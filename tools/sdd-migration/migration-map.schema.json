@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vedo.local/sdd/migration-map.schema.json",
+  "title": "VEDO legacy to SDD migration register",
+  "description": "One row per legacy artifact (or per target of a split/merge). Shape only; vocabulary regexes and cross-row uniqueness are enforced by validate_map.py.",
+  "type": "object",
+  "required": ["schema_version", "generated_for", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": 1 },
+    "generated_for": { "type": "string", "minLength": 1 },
+    "notes": { "type": "string" },
+    "entries": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/entry" }
+    }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "required": ["legacy_path", "legacy_ids", "disposition", "owner"],
+      "additionalProperties": false,
+      "properties": {
+        "legacy_path": {
+          "type": "string",
+          "pattern": "^(adr|requirements|user-stories|use-cases|c4|ui)/[^/]+\\.(md|yaml)$|^(vision|glossary|context|stack|teo-saas|README)\\.md$"
+        },
+        "legacy_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+          },
+          "uniqueItems": true
+        },
+        "target_path": {
+          "type": "string",
+          "pattern": "^specs/[A-Za-z0-9._/-]+$"
+        },
+        "target_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?:(?:US|UC|TC|BR|ADR|REQ-FR|REQ-NFR|TBD|KI)-[A-Za-z0-9][A-Za-z0-9._-]*|VF[0-9]+(?:\\.[0-9]+)?|G[0-9]+|P[0-9]+|D[0-9]+)$"
+          },
+          "uniqueItems": true
+        },
+        "disposition": {
+          "enum": ["converted", "split", "merged", "archived"]
+        },
+        "class": {
+          "enum": ["as is", "to be"]
+        },
+        "owner": {
+          "enum": [
+            "specs-maintainer",
+            "domain-architect",
+            "qa-lead",
+            "platform-owner"
+          ]
+        },
+        "notes": { "type": "string" }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "disposition": { "const": "converted" } },
+            "required": ["disposition"]
+          },
+          "then": { "required": ["target_path"] }
+        },
+        {
+          "if": {
+            "properties": { "disposition": { "const": "split" } },
+            "required": ["disposition"]
+          },
+          "then": {
+            "required": ["target_path", "target_ids"],
+            "properties": { "target_ids": { "minItems": 1 } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "disposition": { "const": "merged" } },
+            "required": ["disposition"]
+          },
+          "then": { "required": ["target_path", "notes"] }
+        },
+        {
+          "if": {
+            "properties": { "disposition": { "const": "archived" } },
+            "required": ["disposition"]
+          },
+          "then": { "required": ["notes"] }
+        }
+      ]
+    }
+  }
+}

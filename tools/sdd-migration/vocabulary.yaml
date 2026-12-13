@@ -1,0 +1,141 @@
+# Frozen vocabulary for the SDD specification corpus.
+# Single source of truth for domains (L1), subdomains (L2), qualifiers, and
+# per-class ID regexes. Consumed by check_ids.py, validate_map.py, and the
+# converters. Do not redefine these lists anywhere else.
+schema_version: 1
+
+domains:
+  a11y:
+    vision: VF2
+    subdomains: [account, auth, classes, comments, editing, i18n, individuals, navigation, properties, publish, search, versioning]
+  abox:
+    vision: VF4
+    subdomains: [individuals]
+  admin:
+    vision: VF9
+    subdomains: [access, airgap, backup, endpoints, migration, system]
+  api:
+    vision: VF16
+    subdomains: [auth, classes, cypher, docs, integration, ontologies, sparql, webhooks]
+  auth:
+    vision: VF17
+    subdomains: [login]
+  browse:
+    vision: VF1
+    subdomains: [graph, individuals, public, search, tree]
+  diagnostics:
+    vision: VF9
+    subdomains: [trace]
+  editor:
+    vision: VF2
+    subdomains: [annotations, classes, properties, rules]
+  git:
+    vision: VF3
+    subdomains: [branches, commits]
+  io:
+    vision: VF8
+    subdomains: [document, export, forms, import, publish, reports, xlsx]
+  metrics:
+    vision: VF7
+    subdomains: [analytics]
+  ops:
+    vision: VF9
+    subdomains: [operations]
+    reserved: true
+    note: "Declared by the legacy use-case catalog; no US/UC yet."
+  org:
+    vision: VF17
+    subdomains: [groups, projects]
+  platform:
+    vision: VF13
+    subdomains: [landing]
+  projects:
+    vision: VF17
+    subdomains: [fork, lifecycle]
+  support:
+    vision: VF12
+    subdomains: [community, feedback, knowledge, roadmap, status, telemetry, tickets]
+  team:
+    vision: VF5
+    subdomains: [comments, reviews]
+
+two_segment_normalization:
+  # Legacy IDs with two segments are expanded to <class>-<l1>.<l2>.<action>.
+  auth: login
+  projects: lifecycle
+
+fr_domains: [api, data, infra, security, ui, process, integration, stack, ops, docs, support, org, cross, perf]
+
+# Legacy requirement AREA → (domain, qualifier) for REQ-FR target IDs.
+fr_area_map:
+  API: {domain: api, qualifier: contract}
+  DATA: {domain: data, qualifier: model}
+  INFRA: {domain: infra, qualifier: platform}
+  SECURITY: {domain: security, qualifier: boundary}
+  UI: {domain: ui, qualifier: experience}
+  PROCESS: {domain: process, qualifier: workflow}
+  INTEGRATION: {domain: integration, qualifier: boundary}
+  STACK: {domain: stack, qualifier: technology}
+  OPS: {domain: ops, qualifier: operations}
+  DOC: {domain: docs, qualifier: content}
+  SUP: {domain: support, qualifier: service}
+  ORG: {domain: org, qualifier: organization}
+  CROSS: {domain: cross, qualifier: cross-cutting}
+  PERF: {domain: perf, qualifier: performance}
+
+# Legacy `Атрибут качества` → ISO/IEC 25010 characteristic.
+quality_attributes:
+  Functionality: functional-suitability
+  Usability: usability
+  Supportability: maintainability
+  Reliability: reliability
+  Security: security
+  Performance: performance-efficiency
+  Interface: compatibility
+  Implementation: maintainability
+  Physical: portability
+
+# Section keywords used for grouped files whose individual sections carry a
+# quality attribute that is not in the file-level metadata table.
+quality_keywords:
+  accessibility: usability
+  performance: performance-efficiency
+  security: security
+  reliability: reliability
+  maintainability: maintainability
+  portability: portability
+  compatibility: compatibility
+
+qualifiers:
+  FR: [contract, model, platform, boundary, experience, workflow, technology, operations, content, service, organization, cross-cutting, performance]
+  NFR:
+    areas: [api, data, infra, security, ui, process, integration, stack, ops, doc, sup, cross, perf]
+    attributes:
+      - functional-suitability
+      - usability
+      - maintainability
+      - reliability
+      - security
+      - performance-efficiency
+      - compatibility
+      - portability
+
+adr:
+  levels: [BIZ, DES, IMPL]
+  areas: [API, DATA, INFRA, SECURITY, UI, PROCESS, INTEGRATION, STACK, OPS, DOC, SUP, ORG, CROSS, PERF]
+  statuses: [ПРИНЯТО, ПРЕДЛОЖЕНО, УСТАРЕЛО, ЗАМЕНЕНО]
+
+business_rule:
+  types: [fact, action, integrity, auth, derivation]
+
+id_patterns:
+  US: '^US-(?P<l1>[a-z][a-z0-9]*)\.(?P<l2>[a-z][a-z0-9-]*)\.(?P<action>[a-z0-9][a-z0-9-]*)$'
+  UC: '^UC-(?P<l1>[a-z][a-z0-9]*)\.(?P<l2>[a-z][a-z0-9-]*)\.(?P<action>[a-z0-9][a-z0-9-]*)$'
+  TC: '^TC-(?P<l1>[a-z][a-z0-9]*)\.(?P<l2>[a-z][a-z0-9-]*)\.(?P<action>[a-z0-9][a-z0-9-]*)$'
+  REQ-FR: '^REQ-FR-(?P<domain>[a-z][a-z0-9-]*)\.(?P<qualifier>[a-z][a-z0-9-]*)\.(?P<action>[a-z0-9][a-z0-9-]*)$'
+  REQ-NFR: '^REQ-NFR-(?P<area>[a-z][a-z0-9-]*)\.(?P<qualifier>[a-z][a-z0-9-]*)\.(?P<attribute>[a-z0-9][a-z0-9-]*)$'
+  BR: '^BR-(?P<type>fact|action|integrity|auth|derivation)\.(?P<tag>[a-z0-9][a-z0-9-]*)$'
+  ADR: '^ADR-(?P<level>BIZ|DES|IMPL)\.(?P<area>[A-Z]+)\.(?P<tag>[a-z0-9][a-z0-9-]*)$'
+  TBD: '^TBD-(?P<area>[a-z]+)(?P<number>[0-9]+)$'
+  KI: '^KI-(?P<number>[0-9]{3})$'
+  VF: '^VF(?P<number>[0-9]+)(?:\.(?P<sub>[0-9]+))?$'

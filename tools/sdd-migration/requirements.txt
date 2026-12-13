@@ -1,0 +1,5 @@
+pyyaml>=6.0
+jsonschema>=4.20
+pytest>=8.0
+rdflib>=7.0
+gherkin-official>=29.0
