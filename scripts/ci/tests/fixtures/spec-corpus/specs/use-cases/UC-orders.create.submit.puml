@@ -1,0 +1,33 @@
+@startuml uc-sequence
+' UC-orders.create.submit: Отправка заказа
+' Актор: Клиент
+' Приоритет: P0
+' Ключевая функция: VF1.1
+' Домен: orders
+' Поддомен: create
+' Канал: API
+' Класс: to be
+' Источник: US-orders.create.submit; BR-integrity.order-total; VF1.1
+' Постусловия: заказ создан, событие OrderSubmitted опубликовано
+
+title UC-orders.create.submit: Отправка заказа
+
+autonumber
+
+participant "Клиент" as C
+participant "orders-service" as S
+participant "billing-service" as B
+
+== 1. Основной поток ==
+C -> S: POST /orders
+S -> S: Валидация корзины (BR-integrity.order-total)
+S -> B: Запрос авторизации платежа
+B --> S: Подтверждение
+S --> C: 201 Created, номер заказа
+
+== Альтернативный поток A1 ==
+alt A1: Корзина пуста
+    S --> C: 400 Bad Request
+end
+
+@enduml

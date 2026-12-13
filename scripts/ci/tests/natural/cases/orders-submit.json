@@ -1,0 +1,21 @@
+{
+  "id": "N-orders-submit",
+  "question": "Что происходит при подтверждении корзины и публикуется ли OrderSubmitted?",
+  "topics": ["orders"],
+  "expect": {
+    "sources": ["REQ-FR-orders.create.submit"],
+    "anchors": [
+      { "source": "REQ-FR-orders.create.submit", "text": "подтверждении корзины" }
+    ],
+    "chain": [
+      "REQ-FR-orders.create.submit",
+      "UC-orders.create.submit",
+      "US-orders.create.submit"
+    ],
+    "full": [
+      "REQ-FR-orders.create.submit",
+      "UC-orders.create.submit",
+      "US-orders.create.submit"
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/"
+             id="definitions_order_discount"
+             name="OrderDiscount"
+             namespace="http://example.org/dmn/orders">
+  <inputData id="InputData_order_total" name="OrderTotal">
+    <variable id="Variable_order_total" name="OrderTotal" typeRef="number"/>
+  </inputData>
+
+  <decision id="Decision_discount" name="OrderDiscount">
+    <variable id="Variable_discount" name="Discount" typeRef="string"/>
+    <decisionTable id="DecisionTable_discount" hitPolicy="UNIQUE">
+      <input id="Input_order_total" label="OrderTotal">
+        <inputExpression id="InputExpression_order_total" typeRef="number">
+          <text>OrderTotal</text>
+        </inputExpression>
+      </input>
+      <output id="Output_discount" label="Discount" name="Discount" typeRef="string"/>
+      <rule id="Rule_large_order">
+        <inputEntry id="InputEntry_large_order"><text>&gt;= 10000</text></inputEntry>
+        <outputEntry id="OutputEntry_large_order"><text>"10%"</text></outputEntry>
+      </rule>
+      <rule id="Rule_regular_order">
+        <inputEntry id="InputEntry_regular_order"><text>&lt; 10000</text></inputEntry>
+        <outputEntry id="OutputEntry_regular_order"><text>"0%"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+</definitions>

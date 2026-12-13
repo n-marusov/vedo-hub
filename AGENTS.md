@@ -1,5 +1,70 @@
 # AGENTS.md
 
+> Протокол для ИИ-агента в проекте на шаблонах SDD (`sdd-template`).
+
+## Источник требований
+
+- Ответ на вопрос о требованиях — через [`specs/AGENTS.md`](specs/AGENTS.md) и
+  `specs/index/`: фрагменты с `path:lines`, `corpus_sha256` и grounding envelope.
+- `README.md` каталогов `specs/`, `_contract.yaml` и `_template.*` — контракты
+  авторства, а не источник требований: по ним создают и правят артефакты.
+- Если индекс `stale` или `missing` — включи `index: stale` и переходи на
+  `grep`-протокол из `specs/AGENTS.md`.
+
+## Запись артефактов
+
+- Артефакты `specs/` меняются через `/sdd` (write-тулы `sdd-mcp` за флагом
+  `--allow-write`): `add`, `update`, `delete`, `link`, `status`, `gaps --register`.
+- Ручная правка файлов допустима, но после неё обязательны валидаторы и
+  перегенерация индекса:
+
+```bash
+python -m pip install -r scripts/ci/requirements.txt   # PyYAML, jsonschema, pytest
+python3 scripts/ci/build_manifest.py
+python3 scripts/ci/build_index.py
+python3 scripts/ci/validate_yaml.py
+python3 scripts/ci/validate_markdown.py
+```
+
+- `specs/manifest.json` и `specs/index/` коммитятся вместе с артефактами:
+  `build_manifest.py --check` и `build_index.py --check` — гейты дрейфа.
+- Временные файлы — только в системном temp (`mktemp -d`) с удалением после
+  операции. `.tmp` в рабочем дереве не создаётся: `sdd-mcp` удаляет его после
+  записи артефакта и `reindex --write`, а оставшийся вручную — `rm -rf .tmp`.
+
+## Контракты каталогов
+
+- В `specs/` каждая директория содержит `README.md` (контракт для человека и
+  агента), `_contract.yaml` (машинный контракт) и шаблон `_template.*`.
+- Перед созданием артефакта прочитайте контракт, README и шаблон; ID и имя
+  файла не переименовываются.
+
+## MCP-сервер
+
+- `.mcp.json` объявляет `sdd-specs` (read-only) и `sdd-specs-write`
+  (`--allow-write`) поверх `npx -y @ai-dev-workflow/sdd-mcp`.
+- Если сервер недоступен, действует `grep`-протокол `specs/AGENTS.md`.
+- Скилл установлен в [`.agents/skills/sdd/`](.agents/skills/sdd/SKILL.md):
+  команды `add`/`update`/`delete`/`lint`/`find`/`show`/`impact`/`gaps`/`link`/
+  `status`/`reindex`/`verify`, аргументы и коды ошибок — в его `references/`.
+- Полное описание скилла — `docs/sdd-skill.adoc` репозитория `sdd-template`.
+
+## Аудит качества требований
+
+- [`.agents/skills/quality-matrix/`](.agents/skills/quality-matrix/SKILL.md) —
+  read-only аудит требований на полноту и измеримость по матрице 5×4:
+  лакуны, метрологически несостоятельные формулировки, нарушения иерархии
+  факторов и открытые вопросы стейкхолдерам.
+- Скилл не правит артефакты и возвращает отчёт `aif-gate-result`
+  (`pass`/`warn`/`fail`); исправления вносите через `/sdd`.
+
+---
+
+## Карта проекта VEDO Core
+
+> Актуальная структура репозитория и точки входа. Обновляйте при значимых изменениях структуры.
+
+
 > Auto-generated project structure map for AI agents. Keep updated when project structure changes significantly.
 
 ## Project Overview

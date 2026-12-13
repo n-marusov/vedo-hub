@@ -1,0 +1,43 @@
+id: REQ-FR-orders.create.submit
+title: "Отправка оформленного заказа"
+status: approved
+class: "to be"
+priority: P0
+function: [VF1.1]
+channel: API
+domain: orders
+subdomain: create
+
+summary: >
+  Заказ создаётся при подтверждении непустой корзины; публикуется OrderSubmitted.
+topics: [orders, submit]
+keyFacts:
+  - id: F1
+    fact: "заказ создаётся при подтверждении корзины"
+    source: BR-integrity.order-total
+tbd: [TBD-001]
+
+source:
+  useCase: UC-orders.create.submit
+  userStory: US-orders.create.submit
+  problems: [P1]
+  businessRules: [BR-integrity.order-total]
+
+events: [OrderSubmitted]
+related:
+  - REQ-NFR-api.create.latency
+  - REQ-FR-orders.create.validate
+
+description: >
+  При подтверждении корзины система создаёт заказ, фиксирует сумму и публикует
+  событие OrderSubmitted; клиент получает номер заказа.
+
+acceptanceCriteria:
+  - id: AC-1
+    given: "корзина содержит товары"
+    when: "клиент подтверждает заказ"
+    then: "создан заказ со статусом «принят»"
+  - id: AC-2
+    given: "корзина пуста"
+    when: "клиент подтверждает заказ"
+    then: "возвращается ошибка 400"

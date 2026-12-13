@@ -28,6 +28,33 @@ stages:
 
 # --- Lint Stage ---
 
+# SDD specification corpus: structure, contracts, traceability, index drift.
+# The specs corpus is a git submodule, so the job must check it out explicitly.
+specs-validate:
+  stage: lint
+  image: python:3.12-slim
+  variables:
+    GIT_SUBMODULE_STRATEGY: recursive
+    PIP_CACHE_DIR: ${CI_PROJECT_DIR}/.pip
+  cache:
+    key: specs-validate-pip
+    paths:
+      - .pip/
+  before_script:
+    - git submodule update --init --recursive specs
+    - pip install --quiet --cache-dir .pip -r scripts/ci/requirements.txt
+  script:
+    - bash tools/scripts/specs-validate.sh --fast
+  allow_failure: false
+  rules:
+    - changes:
+        - specs/**/*
+        - scripts/ci/**/*
+        - tools/sdd-migration/**/*
+        - tools/scripts/specs-validate.sh
+        - AGENTS.md
+        - README.md
+
 test-quality-gate:
   stage: lint
   image: alpine:3.19

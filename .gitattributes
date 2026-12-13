@@ -1,2 +1,10 @@
-# Force LF line endings for shell scripts — required for bash/sh on all platforms
+# Единые окончания строк: индекс и sha256 не зависят от платформы.
+#
+# Без этого файла рабочее дерево Windows (CRLF) и Linux (LF) дают разные
+# хэши артефактов, а `build_manifest.py --check` / `build_index.py --check`
+# расходятся между платформами. Установщик переименовывает этот файл в
+# `.gitattributes` (npm не кладёт такие файлы в tarball).
+* text=auto eol=lf
+
+# Shell scripts must be LF so bash/sh works on every platform.
 *.sh text eol=lf

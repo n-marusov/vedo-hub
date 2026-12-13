@@ -226,7 +226,7 @@ Commits 1–2 and 10 touch the root repository and the `specs` submodule; commit
 
 ### Phase 1: Toolchain bootstrap
 
-- [ ] **Task 4: Add the root Node package and registry configuration**
+- [x] **Task 4: Add the root Node package and registry configuration**
   - Add root `package.json` (`"private": true`) with devDependencies `@ai-dev-workflow/sdd-template` and `@ai-dev-workflow/sdd-mcp` (installed when registry access is available), and scripts:
     - `specs:init`: `sdd-template-init`
     - `specs:check`: `sdd-template-init --dry-run --strict`
@@ -240,7 +240,7 @@ Commits 1–2 and 10 touch the root repository and the `specs` submodule; commit
   - Acceptance: `npm pkg get name` returns the private package; `node -e "require('./package.json')"` succeeds; `package-lock.json` is committed only after a successful registry install; no secret in `.npmrc` or git diff.
   - Depends on: Task 1.
 
-- [ ] **Task 4a: Bridge the legacy traceability gate before deletion**
+- [x] **Task 4a: Bridge the legacy traceability gate before deletion**
   - Extend `tools/scripts/traceability-validator.sh` with `--legacy-root` (or `TRACEABILITY_ROOT`) and point `Makefile` `test-gates-fast`/`test-gates-full` at `$SPECS_LEGACY` until Task 27. Without this bridge, `make test-gates-fast` fails from Task 5 through Task 27 because the script already hardcodes `specs/requirements`, `specs/user-stories`, and `specs/use-cases`.
   - Add `tools/sdd-migration/check_traceability_consumers.py` to inventory every consumer of `.ai-factory/traceability/traceability.ttl`: `.ai-factory/scripts/sync-verifiedby.sh`, `.ai-factory/rules/base.md`, `.ai-factory/rules/test-quality.md`, `.agents/skills/aif-test-quality/**`, `.ai-factory/skill-context/aif-implement/SKILL.md`, and `.ai-factory/skill-context/aif-verify/SKILL.md`.
   - Decide per consumer: rewrite to `specs/traceability.yaml`, or keep a generated TTL projection until the AI Factory skills support YAML. Record the decision in `tools/sdd-migration/MAPPING.md`.
@@ -249,7 +249,7 @@ Commits 1–2 and 10 touch the root repository and the `specs` submodule; commit
   - Acceptance: `make test-gates-fast` is green with `TRACEABILITY_ROOT=$SPECS_LEGACY`; Task 6 re-checks it after legacy deletion; `check_traceability_consumers.py` reports every consumer with a disposition; no consumer silently reads a missing path.
   - Depends on: Tasks 1, 4.
 
-- [ ] **Task 5: Deploy the SDD scaffold and resolve ownership conflicts**
+- [x] **Task 5: Deploy the SDD scaffold and resolve ownership conflicts**
   - Remove the legacy corpus from the working tree after Task 1 has captured it and Task 3 has mapped it. Legacy content remains in `main` history and in `$SPECS_LEGACY`; all converters from this point read legacy sources from `$SPECS_LEGACY`, never from `specs/`.
   - Back up the existing root `AGENTS.md`, `specs/README.md`, and legacy catalog READMEs to a temporary directory outside the repository (or rely on git history). Do not write backups into the read-only `$SPECS_LEGACY` worktree.
   - Run the local installer to create `specs/` scaffold, `scripts/ci/`, `.agents/skills/{sdd,quality-matrix}/`, `.ai-factory/references/`, `.mcp.json`, and `.sdd-template.lock.json`.

@@ -37,13 +37,13 @@ pre-commit:
     # Vendored third-party skills under .agents/skills/ keep upstream formatting.
     - name: ruff
       glob: "**/*.py"
-      exclude: ".agents/**"
+      exclude: "{.agents,scripts/ci}/**"
       run: uv run ruff check --fix {staged_files}
       stage_fixed: true
 
     - name: ruff-format
       glob: "**/*.py"
-      exclude: ".agents/**"
+      exclude: "{.agents,scripts/ci}/**"
       run: uv run ruff format {staged_files}
       stage_fixed: true
 
@@ -99,6 +99,10 @@ pre-push:
 # =============================================================================
 # Custom tasks — run on demand via `lefthook run <task-name>`
 # =============================================================================
+specs-fast:
+  glob: ["specs/**", "scripts/ci/**", "tools/scripts/specs-validate.sh"]
+  run: bash tools/scripts/specs-validate.sh --fast
+
 format:
   jobs:
     - name: fmt-python

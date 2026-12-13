@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "sdd-specs": {
+      "command": "npx",
+      "args": ["-y", "@ai-dev-workflow/sdd-mcp", "--root", "."]
+    },
+    "sdd-specs-write": {
+      "command": "npx",
+      "args": ["-y", "@ai-dev-workflow/sdd-mcp", "--root", ".", "--allow-write"]
+    }
+  }
+}

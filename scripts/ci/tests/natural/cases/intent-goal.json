@@ -1,0 +1,11 @@
+{
+  "id": "N-intent-goal",
+  "question": "В чём назначение продукта?",
+  "expect": {
+    "sources": ["vision"],
+    "anchors": [
+      { "source": "vision", "text": "Сократить медианное время оформления заказа до 2 минут" }
+    ],
+    "full": ["vision"]
+  }
+}

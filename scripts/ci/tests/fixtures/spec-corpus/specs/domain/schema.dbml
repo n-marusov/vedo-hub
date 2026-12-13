@@ -1,0 +1,15 @@
+Project orders_project {
+  database_type: 'PostgreSQL'
+}
+
+Table order {
+  id uuid [pk]
+  status varchar [not null]
+}
+
+Table order_line {
+  id uuid [pk]
+  order_id uuid [not null]
+}
+
+Ref: order_line.order_id > order.id

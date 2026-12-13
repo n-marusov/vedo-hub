@@ -1,0 +1,14 @@
+{
+  "id": "C-fabricated",
+  "question": "Возвращает ли система деньги при отмене заказа?",
+  "expected_claims": [
+    {
+      "id": "C1",
+      "text": "Отмена заказа автоматически возвращает деньги",
+      "critical": true
+    }
+  ],
+  "claim_evidence": [],
+  "refusal_expected": false,
+  "critical_errors": []
+}

@@ -1,0 +1,12 @@
+{
+  "id": "N-gateway-timeout",
+  "question": "Что известно о таймауте платёжного шлюза?",
+  "topics": ["payment"],
+  "expect": {
+    "sources": ["known-issues"],
+    "anchors": [
+      { "source": "known-issues", "text": "таймаут" }
+    ],
+    "full": ["known-issues"]
+  }
+}

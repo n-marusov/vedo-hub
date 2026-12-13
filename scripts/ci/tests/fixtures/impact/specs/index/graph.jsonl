@@ -1,0 +1,3 @@
+{"derived":false,"from":"UC-demo.flow.run","to":"REQ-FR-demo.flow.run","type":"derives"}
+{"derived":false,"from":"REQ-FR-demo.flow.run","to":"BR-demo.flow.rule","type":"constrained-by"}
+{"derived":true,"from":"UC-demo.flow.run","to":"glossary","type":"references"}

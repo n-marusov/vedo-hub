@@ -1,0 +1,21 @@
+{
+  "id": "C-fabricated-supported",
+  "question": "Отклоняется ли пустая корзина?",
+  "expected_claims": [
+    {
+      "id": "C1",
+      "text": "Пустая корзина автоматически оплачивается бонусами",
+      "critical": true
+    }
+  ],
+  "claim_evidence": [
+    {
+      "claim_id": "C1",
+      "source": "REQ-FR-orders.create.submit",
+      "anchor": "корзина пуста",
+      "critical": true
+    }
+  ],
+  "refusal_expected": false,
+  "critical_errors": ["C1"]
+}

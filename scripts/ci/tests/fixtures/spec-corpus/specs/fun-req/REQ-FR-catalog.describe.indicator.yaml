@@ -1,0 +1,25 @@
+id: REQ-FR-catalog.describe.indicator
+title: "Индикатор block-скаляра отдельной строкой"
+status: proposed
+class: "to be"
+priority: P2
+function: [VF2]
+channel: CLI
+domain: catalog
+subdomain: describe
+
+summary: >
+  Сводка обычным folded-скаляром.
+topics: [catalog, description]
+tbd: []
+
+description:
+  >
+  Индикатор стоит отдельной строкой: граница фрагмента — эта строка.
+  Вторая строка продолжает абзац.
+
+acceptanceCriteria:
+  - id: AC-1
+    given: "каталог открыт"
+    when: "клиент выбирает раздел"
+    then: "раздел показан"

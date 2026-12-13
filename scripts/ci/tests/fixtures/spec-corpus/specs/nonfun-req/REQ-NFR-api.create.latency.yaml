@@ -1,0 +1,45 @@
+id: REQ-NFR-api.create.latency
+title: "Задержка оформления заказа"
+status: approved
+class: "to be"
+priority: P0
+area: api
+function: [VF1.1]
+domain: orders
+
+summary: >
+  Оформление заказа укладывается в p95 <= 300 ms при пиковой нагрузке.
+topics: [orders, latency]
+normativeValues:
+  - id: NV1
+    metric: p95-latency
+    target: "<= 300 ms"
+    phase: "as is"
+    current: "<= 300 ms"
+    source: REQ-FR-orders.create.submit
+tbd: []
+
+quality:
+  characteristic: performance
+  subcharacteristic: time-behaviour
+  metric: p95-latency
+  target: "<= 300 ms"
+  measurement: "нагрузочный тест, 50 RPS, 10 минут"
+  conditions: "production-подобное окружение"
+
+source:
+  goals: [G1]
+  problems: [P1]
+  constraints: ["vision.md §2.7"]
+
+related:
+  - REQ-FR-orders.create.submit
+
+description: >
+  Оформление заказа укладывается в целевую задержку p95 при пиковой нагрузке.
+
+acceptanceCriteria:
+  - id: AC-1
+    metric: p95-latency
+    target: "<= 300 ms"
+    verification: "нагрузочный тест, 50 RPS"

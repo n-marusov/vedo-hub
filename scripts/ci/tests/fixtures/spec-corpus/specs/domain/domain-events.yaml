@@ -1,0 +1,10 @@
+version: 1
+
+events:
+  - name: OrderSubmitted
+    trigger: Клиент подтвердил заказ
+    producer: orders-service
+    consumers: [billing-service]
+    payload: OrderSubmittedPayload
+
+cascades: []

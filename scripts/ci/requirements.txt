@@ -1,0 +1,11 @@
+PyYAML==6.0.2
+jsonschema==4.23.0
+gherkin-official==43.0.0
+openapi-spec-validator==0.7.1
+rdflib==7.1.1
+pydbml==1.2.1
+pytest==8.3.4
+
+# Optional rerank extra (P2, not installed by default):
+# sentence-transformers>=3.2  # --rerank=embedding, local model only
+# transformers>=4.45         # --rerank=nli, local model only

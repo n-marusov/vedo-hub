@@ -1,0 +1,57 @@
+asyncapi: 3.0.0
+
+info:
+  title: "События заказов"
+  version: 1.0.0
+  description: >
+    Внешнее представление доменного события OrderSubmitted.
+
+servers:
+  production:
+    host: "broker.example.org:9092"
+    protocol: kafka
+
+defaultContentType: application/json
+
+channels:
+  orderEvents:
+    address: order.events
+    messages:
+      OrderSubmitted:
+        $ref: "#/components/messages/OrderSubmitted"
+
+operations:
+  publishOrderSubmitted:
+    action: send
+    channel:
+      $ref: "#/channels/orderEvents"
+    messages:
+      - $ref: "#/channels/orderEvents/messages/OrderSubmitted"
+    x-requirements:
+      - REQ-FR-orders.create.submit
+
+components:
+  messages:
+    OrderSubmitted:
+      name: OrderSubmitted
+      title: "Заказ отправлен"
+      summary: "Клиент подтвердил заказ"
+      contentType: application/json
+      x-requirements:
+        - REQ-FR-orders.create.submit
+      payload:
+        $ref: "#/components/schemas/OrderSubmittedPayload"
+
+  schemas:
+    OrderSubmittedPayload:
+      type: object
+      required: [eventId, orderId, total]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+        total:
+          type: number
+      additionalProperties: false

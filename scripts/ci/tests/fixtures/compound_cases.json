@@ -1,0 +1,65 @@
+[
+  {
+    "name": "space-separated-english",
+    "text": "business rules",
+    "stopwords": [],
+    "vocabulary": ["business-rule"],
+    "expected": ["business-rules"]
+  },
+  {
+    "name": "stopword-filtered-sequence",
+    "text": "бизнес и правила",
+    "stopwords": ["и"],
+    "vocabulary": ["бизнес-правил"],
+    "expected": ["бизнес-правила"]
+  },
+  {
+    "name": "stopword-part-from-raw-sequence",
+    "text": "кол во",
+    "stopwords": ["во"],
+    "vocabulary": ["кол-в"],
+    "expected": ["кол-во"]
+  },
+  {
+    "name": "symbol-run-keeps-adjacency",
+    "text": "a -- b",
+    "stopwords": [],
+    "vocabulary": ["a-b"],
+    "expected": ["a-b"]
+  },
+  {
+    "name": "three-parts",
+    "text": "2026 11 20",
+    "stopwords": [],
+    "vocabulary": ["2026-11-20"],
+    "expected": ["2026-11-20"]
+  },
+  {
+    "name": "single-token",
+    "text": "business-rules",
+    "stopwords": [],
+    "vocabulary": ["business-rule"],
+    "expected": []
+  },
+  {
+    "name": "reordered-parts",
+    "text": "rules business",
+    "stopwords": [],
+    "vocabulary": ["business-rule"],
+    "expected": []
+  },
+  {
+    "name": "max-parts",
+    "text": "one two three four five",
+    "stopwords": [],
+    "vocabulary": ["one-two-three-four", "one-two-three-four-five"],
+    "expected": ["one-two-three-four"]
+  },
+  {
+    "name": "empty-vocabulary",
+    "text": "unknown words",
+    "stopwords": [],
+    "vocabulary": [],
+    "expected": []
+  }
+]

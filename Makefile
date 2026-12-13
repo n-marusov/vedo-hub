@@ -818,6 +818,8 @@ test-gates-fast: ## Gate tests — fail-fast (unit + static, no infra needed)
 		@bash $(ROOT)/tests/gates/test_python_manifests.sh || { printf "$(C_RED)[FAIL]$(C_RESET) python-manifests gate failed\n"; exit 1; }
 		@printf "$(C_CYAN)[Gates]$(C_RESET) static test quality (anti-patterns + TQS)...\n"
 		@bash $(ROOT)/tools/scripts/test-quality-gate.sh --score $(ROOT)/apps/services || { printf "$(C_RED)[FAIL]$(C_RESET) test-quality gate failed\n"; exit 1; }
+		@printf "$(C_CYAN)[Gates]$(C_RESET) SDD specs validators...\n"
+		@bash $(ROOT)/tools/scripts/specs-validate.sh --fast || { printf "$(C_RED)[FAIL]$(C_RESET) specs validation gate failed\n"; exit 1; }
 		@printf "$(C_CYAN)[Gates]$(C_RESET) traceability (TTL → RCS)...\n"
 		@bash $(ROOT)/tools/scripts/traceability-validator.sh $(TRACEABILITY_LEGACY_ARGS) || { printf "$(C_RED)[FAIL]$(C_RESET) traceability gate failed\n"; exit 1; }
 		@printf "$(C_GREEN)[PASS]$(C_RESET) all gates + quality checks passed\n"
@@ -835,6 +837,8 @@ test-gates-full: ## Gate tests — full statistics (unit + static, collect all f
 		bash $(ROOT)/tests/gates/test_python_manifests.sh 2>&1 || gate_failures="$${gate_failures} python-manifests"; \
 		printf "$(C_CYAN)[Gates]$(C_RESET) static test quality...\n"; \
 		bash $(ROOT)/tools/scripts/test-quality-gate.sh --score $(ROOT)/apps/services 2>&1 || gate_failures="$${gate_failures} test-quality"; \
+		printf "$(C_CYAN)[Gates]$(C_RESET) SDD specs validators...\n"; \
+		bash $(ROOT)/tools/scripts/specs-validate.sh --fast 2>&1 || gate_failures="$${gate_failures} specs-validate"; \
 		printf "$(C_CYAN)[Gates]$(C_RESET) traceability...\n"; \
 		bash $(ROOT)/tools/scripts/traceability-validator.sh $(TRACEABILITY_LEGACY_ARGS) 2>&1 || gate_failures="$${gate_failures} traceability"; \
 		if [ -n "$$gate_failures" ]; then \

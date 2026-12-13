@@ -1,0 +1,28 @@
+id: REQ-FR-orders.create.validate
+title: "Валидация корзины перед оформлением"
+status: approved
+class: "to be"
+priority: P1
+function: [VF1.1]
+channel: API
+domain: orders
+subdomain: create
+
+source:
+  useCase: UC-orders.create.submit
+  userStory: US-orders.create.submit
+  problems: [P1]
+  businessRules: [BR-integrity.order-total]
+
+related:
+  - REQ-FR-orders.create.submit
+
+description: >
+  Система проверяет наличие товаров, остатки и минимальную сумму заказа до
+  создания заказа.
+
+acceptanceCriteria:
+  - id: AC-1
+    given: "в корзине есть товар не в наличии"
+    when: "клиент подтверждает заказ"
+    then: "заказ не создаётся, возвращается перечень недоступных товаров"

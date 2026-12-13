@@ -1,0 +1,4 @@
+{"id":"UC-demo.flow.run","type":"UC","path":"specs/use-cases/UC-demo.flow.run.puml","title":"Сценарий"}
+{"id":"REQ-FR-demo.flow.run","type":"FR","path":"specs/fun-req/REQ-FR-demo.flow.run.yaml","title":"Требование"}
+{"id":"BR-demo.flow.rule","type":"BR","path":"specs/business-rules/BR-demo.flow.rule.yaml","title":"Правило"}
+{"id":"glossary","type":"GLOSSARY","path":"specs/glossary.md","title":"Глоссарий"}

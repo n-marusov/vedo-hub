@@ -1,0 +1,13 @@
+schema: 1
+type: ROOT
+dir: specs
+impact_policy:
+  UC:
+    must:
+      - {direction: out, edge: derives}
+    review:
+      - {direction: out, edge: references}
+  FR:
+    must:
+      - {direction: out, edge: constrained-by}
+impact_nodes: 20

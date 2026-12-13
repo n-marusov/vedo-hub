@@ -75,3 +75,122 @@ repos:
         language: system
         files: ^apps/services/.*\.rs$
         pass_filenames: false
+
+  # ============================================================================
+  # SDD specs — artifact validators (from sdd-template; also run via lefthook
+  # `specs-fast` and `tools/scripts/specs-validate.sh`).
+  # ============================================================================
+  - repo: local
+    hooks:
+      - id: specs-validate-yaml
+        name: SDD — YAML registries and requirements
+        entry: python3 scripts/ci/validate_yaml.py
+        language: python
+        additional_dependencies:
+          - PyYAML==6.0.2
+        pass_filenames: false
+        files: ^(specs/|scripts/ci/|README\.md$|AGENTS\.md$)
+
+      - id: specs-validate-contracts
+        name: SDD — contract registry
+        entry: python3 scripts/ci/validate_contracts.py
+        language: python
+        additional_dependencies:
+          - PyYAML==6.0.2
+        pass_filenames: false
+        files: ^(specs/|scripts/ci/|README\.md$|AGENTS\.md$)
+
+      - id: specs-validate-traceability
+        name: SDD — traceability
+        entry: python3 scripts/ci/validate_traceability.py
+        language: python
+        additional_dependencies:
+          - PyYAML==6.0.2
+        pass_filenames: false
+        files: ^(specs/|scripts/ci/|README\.md$|AGENTS\.md$)
+
+      - id: specs-validate-markdown
+        name: SDD — Markdown artifacts
+        entry: python3 scripts/ci/validate_markdown.py
+        language: python
+        pass_filenames: false
+        files: ^(specs/|scripts/ci/|README\.md$|AGENTS\.md$)
+
+      - id: specs-validate-status
+        name: SDD — statuses and required fields
+        entry: python3 scripts/ci/validate_status.py
+        language: python
+        additional_dependencies:
+          - PyYAML==6.0.2
+        pass_filenames: false
+        files: ^(specs/|scripts/ci/)
+
+      - id: specs-validate-references
+        name: SDD — identifier references
+        entry: python3 scripts/ci/validate_references.py
+        language: python
+        additional_dependencies:
+          - PyYAML==6.0.2
+        pass_filenames: false
+        files: ^(specs/|scripts/ci/)
+
+      - id: specs-validate-manifest
+        name: SDD — corpus manifest
+        entry: python3 scripts/ci/build_manifest.py --check
+        language: python
+        additional_dependencies:
+          - PyYAML==6.0.2
+        pass_filenames: false
+        files: ^(specs/|scripts/ci/)
+
+      - id: specs-validate-contract-links
+        name: SDD — catalog contracts
+        entry: python3 scripts/ci/validate_contract_links.py
+        language: python
+        additional_dependencies:
+          - PyYAML==6.0.2
+        pass_filenames: false
+        files: ^(specs/|scripts/ci/)
+
+      - id: specs-validate-index
+        name: SDD — machine index
+        entry: python3 scripts/ci/build_index.py --check
+        language: python
+        additional_dependencies:
+          - PyYAML==6.0.2
+        pass_filenames: false
+        files: ^(specs/|scripts/ci/)
+
+      - id: specs-validate-gherkin
+        name: SDD — Gherkin artifacts
+        entry: python3 scripts/ci/validate_gherkin.py
+        language: python
+        additional_dependencies:
+          - gherkin-official==43.0.0
+        pass_filenames: false
+        files: ^(specs/|scripts/ci/)
+
+      - id: specs-validate-json-schema
+        name: SDD — JSON Schema
+        entry: python3 scripts/ci/validate_json.py
+        language: python
+        additional_dependencies:
+          - jsonschema==4.23.0
+        pass_filenames: false
+        files: ^(specs/|scripts/ci/)
+
+      - id: specs-validate-dmn
+        name: SDD — DMN models
+        entry: python3 scripts/ci/validate_dmn.py
+        language: python
+        pass_filenames: false
+        files: ^(specs/|scripts/ci/)
+
+      - id: specs-validate-dbml
+        name: SDD — DBML models
+        entry: python3 scripts/ci/validate_dbml.py
+        language: python
+        additional_dependencies:
+          - pydbml==1.2.1
+        pass_filenames: false
+        files: ^(specs/|scripts/ci/)

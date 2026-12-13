@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generator": "scripts/ci/eval_index.py --write-baseline",
+  "corpus": "scripts/ci/tests/fixtures/spec-corpus",
+  "queries": 21,
+  "aggregate": {
+    "queries": 21,
+    "id_exact": 0.8571,
+    "term_recall_at_5": 1.0,
+    "impact_parity": 0.0,
+    "exact_citation": 0.9524,
+    "tool_calls": 118,
+    "lines": 4434,
+    "tokens": 28061
+  },
+  "thresholds": {
+    "id_exact": 1.0,
+    "term_recall_at_5": 0.85,
+    "exact_citation": 0.95,
+    "token_reduction": 0.5,
+    "read_reduction": 0.5
+  }
+}

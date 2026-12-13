@@ -1,0 +1,25 @@
+id: REQ-FR-catalog.describe.literal
+title: "Описание literal-скаляром с пустой строкой"
+status: proposed
+class: "to be"
+priority: P2
+function: [VF2]
+channel: GUI
+domain: catalog
+subdomain: describe
+
+summary: >
+  Сводка в folded-скаляре; описание ниже — literal.
+topics: [catalog, description]
+tbd: []
+
+description: |
+
+  Literal-скаляр сохраняет переводы строк дословно.
+  Вторая строка.
+
+acceptanceCriteria:
+  - id: AC-1
+    given: "каталог открыт"
+    when: "клиент выбирает раздел"
+    then: "текст показан без переформатирования"

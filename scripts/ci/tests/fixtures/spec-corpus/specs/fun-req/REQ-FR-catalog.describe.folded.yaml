@@ -1,0 +1,25 @@
+id: REQ-FR-catalog.describe.folded
+title: "Описание с пустой строкой после индикатора"
+status: proposed
+class: "to be"
+priority: P1
+function: [VF2]
+channel: API
+domain: catalog
+subdomain: describe
+
+summary: >
+  Сводка в folded-скаляре без пустой строки после индикатора.
+topics: [catalog, description]
+tbd: []
+
+description: >
+
+  Описание после пустой строки: порядок разделов фиксирован.
+  Вторая строка продолжает тот же абзац.
+
+acceptanceCriteria:
+  - id: AC-1
+    given: "каталог открыт"
+    when: "клиент выбирает раздел"
+    then: "порядок разделов соответствует описанию"

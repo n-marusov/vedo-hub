@@ -1,0 +1,19 @@
+{
+  "id": "N-latency",
+  "question": "Какая целевая задержка p95 при оформлении заказа?",
+  "topics": ["orders", "latency"],
+  "expect": {
+    "sources": ["REQ-NFR-api.create.latency"],
+    "anchors": [
+      { "source": "REQ-NFR-api.create.latency", "text": "p95" }
+    ],
+    "chain": [
+      "REQ-FR-orders.create.submit",
+      "REQ-NFR-api.create.latency"
+    ],
+    "full": [
+      "REQ-NFR-api.create.latency",
+      "REQ-FR-orders.create.submit"
+    ]
+  }
+}

@@ -1,0 +1,5707 @@
+{
+  "budgets": {
+    "answer": 8,
+    "codegen": 5,
+    "gaps": 10,
+    "id": 3,
+    "impact": 20,
+    "index": 20,
+    "navigate": 5,
+    "slice": 12,
+    "term": 5
+  },
+  "cases": [
+    {
+      "alias_expanded": [
+        "create",
+        "fr",
+        "order",
+        "orders",
+        "purchase",
+        "req",
+        "req-fr-orders",
+        "submit",
+        "заказ",
+        "заказ клиента"
+      ],
+      "budget": 3,
+      "chosen": [
+        "REQ-FR-orders.create.submit#header",
+        "REQ-FR-orders.create.submit#document",
+        "REQ-FR-orders.create.submit#ac-1"
+      ],
+      "class": "id",
+      "id": "q01",
+      "idf": {
+        "create": 2.432103897,
+        "fr": 0.0,
+        "order": 2.639743262,
+        "orders": 0.0,
+        "purchase": 4.799227511,
+        "req": 0.0,
+        "req-fr-orders": 0.0,
+        "submit": 2.56563529,
+        "заказ": 1.786965936,
+        "заказ клиента": 0.0
+      },
+      "meta": {
+        "budget": 3,
+        "expanded": 0,
+        "mode": "id",
+        "skipped": 0
+      },
+      "mode": "id",
+      "query": "REQ-FR-orders.create.submit",
+      "query_keys": [
+        "create",
+        "fr",
+        "orders",
+        "req",
+        "req-fr-orders",
+        "submit"
+      ],
+      "scores": [
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 36.560381906
+        },
+        {
+          "key": "BR-integrity.order-total#pr1",
+          "score": 34.920381469
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#nv1",
+          "score": 34.920381469
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#header",
+          "score": 31.232401032
+        },
+        {
+          "key": "BR-integrity.order-total#header",
+          "score": 28.800297135
+        },
+        {
+          "key": "TC-orders.create.submit#header",
+          "score": 28.64115212
+        },
+        {
+          "key": "UC-orders.create.submit#header",
+          "score": 28.273345154
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#header",
+          "score": 25.871503225
+        },
+        {
+          "key": "US-orders.create.submit#header",
+          "score": 25.633601892
+        },
+        {
+          "key": "REQ-FR-orders.create.validate#header",
+          "score": 23.502578229
+        },
+        {
+          "key": "known-issues#header",
+          "score": 20.881067349
+        },
+        {
+          "key": "open-questions#header",
+          "score": 20.881067349
+        },
+        {
+          "key": "UC-orders.create.submit#messages-22",
+          "score": 19.92019139
+        },
+        {
+          "key": "workspace#element-orders",
+          "score": 19.92019139
+        },
+        {
+          "key": "contract-orders-rest#getOrder",
+          "score": 18.280190953
+        },
+        {
+          "key": "contract-orders-rest#submitOrder",
+          "score": 18.280190953
+        },
+        {
+          "key": "contract-orders-events#OrderSubmitted",
+          "score": 15.640447691
+        },
+        {
+          "key": "known-issues#ki-001",
+          "score": 14.32057606
+        },
+        {
+          "key": "open-questions#tbd-001",
+          "score": 14.32057606
+        },
+        {
+          "key": "glossary#1-базовые-понятия-глоссария",
+          "score": 13.838905063
+        }
+      ],
+      "stemmed": [
+        "create",
+        "fr",
+        "order",
+        "req",
+        "submit"
+      ],
+      "terms": [
+        "create",
+        "fr",
+        "orders",
+        "req",
+        "submit"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "api",
+        "create",
+        "latency",
+        "nfr",
+        "req",
+        "req-nfr-api"
+      ],
+      "budget": 3,
+      "chosen": [
+        "REQ-NFR-api.create.latency#header",
+        "REQ-NFR-api.create.latency#document",
+        "REQ-NFR-api.create.latency#ac-1"
+      ],
+      "class": "id",
+      "id": "q02",
+      "idf": {
+        "api": 3.499944527,
+        "create": 2.432103897,
+        "latency": 4.106080331,
+        "nfr": 5.204692619,
+        "req": 0.0,
+        "req-nfr-api": 4.288401888
+      },
+      "meta": {
+        "budget": 3,
+        "expanded": 0,
+        "mode": "id",
+        "skipped": 0
+      },
+      "mode": "id",
+      "query": "REQ-NFR-api.create.latency",
+      "query_keys": [
+        "api",
+        "create",
+        "latency",
+        "nfr",
+        "req",
+        "req-nfr-api"
+      ],
+      "scores": [
+        {
+          "key": "REQ-NFR-api.create.latency#header",
+          "score": 42.979591928
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#header",
+          "score": 32.479758346
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 17.796145273
+        },
+        {
+          "key": "REQ-FR-orders.create.validate#header",
+          "score": 17.796145273
+        },
+        {
+          "key": "UC-orders.create.submit#header",
+          "score": 17.796145273
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#требование-источник",
+          "score": 16.239879173
+        },
+        {
+          "key": "workspace#element-api",
+          "score": 15.749750372
+        },
+        {
+          "key": "workspace#element-orders",
+          "score": 15.749750372
+        },
+        {
+          "key": "BR-integrity.order-total#pr1",
+          "score": 10.944467537
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#nv1",
+          "score": 10.944467537
+        },
+        {
+          "key": "REQ-FR-catalog.describe.folded#header",
+          "score": 10.499833581
+        },
+        {
+          "key": "workspace#header",
+          "score": 10.499833581
+        },
+        {
+          "key": "contract-orders-rest#contract",
+          "score": 8.898072636
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#refs-related",
+          "score": 8.119939587
+        },
+        {
+          "key": "TC-orders.create.submit#header",
+          "score": 7.296311691
+        },
+        {
+          "key": "US-orders.create.submit#header",
+          "score": 7.296311691
+        },
+        {
+          "key": "TC-orders.create.submit#заказ-создаётся-через-api",
+          "score": 5.249916791
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#рассмотренные-альтернативы",
+          "score": 5.204692619
+        },
+        {
+          "key": "BR-integrity.order-total#header",
+          "score": 4.864207794
+        },
+        {
+          "key": "known-issues#header",
+          "score": 4.864207794
+        }
+      ],
+      "stemmed": [
+        "api",
+        "create",
+        "latency",
+        "nfr",
+        "req"
+      ],
+      "terms": [
+        "api",
+        "create",
+        "latency",
+        "nfr",
+        "req"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "br",
+        "br-integrity",
+        "integrity",
+        "order",
+        "order-total",
+        "purchase",
+        "total",
+        "заказ",
+        "заказ клиента"
+      ],
+      "budget": 3,
+      "chosen": [
+        "BR-integrity.order-total#header",
+        "BR-integrity.order-total#document",
+        "BR-integrity.order-total#statement"
+      ],
+      "class": "id",
+      "id": "q03",
+      "idf": {
+        "br": 0.0,
+        "br-integrity": 3.700615223,
+        "integrity": 5.204692619,
+        "order": 2.639743262,
+        "order-total": 3.700615223,
+        "purchase": 4.799227511,
+        "total": 4.799227511,
+        "заказ": 1.786965936,
+        "заказ клиента": 0.0
+      },
+      "meta": {
+        "budget": 3,
+        "expanded": 0,
+        "mode": "id",
+        "skipped": 0
+      },
+      "mode": "id",
+      "query": "BR-integrity.order-total",
+      "query_keys": [
+        "br",
+        "br-integrity",
+        "integrity",
+        "order",
+        "order-total",
+        "total"
+      ],
+      "scores": [
+        {
+          "key": "BR-integrity.order-total#header",
+          "score": 65.495579321
+        },
+        {
+          "key": "UC-orders.create.submit#messages-22",
+          "score": 53.225728393
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#f1",
+          "score": 41.346883715
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 28.082588484
+        },
+        {
+          "key": "UC-orders.create.submit#header",
+          "score": 28.082588484
+        },
+        {
+          "key": "workspace#element-orders",
+          "score": 19.92019139
+        },
+        {
+          "key": "glossary#1-базовые-понятия-глоссария",
+          "score": 13.838905063
+        },
+        {
+          "key": "glossary#заказ-order",
+          "score": 13.838905063
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "workspace#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "schema#relationship-order_lineorder_id-orderid",
+          "score": 11.878844679
+        },
+        {
+          "key": "schema#table-order",
+          "score": 11.878844679
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#требование-источник",
+          "score": 11.101845668
+        },
+        {
+          "key": "US-orders.create.submit#header",
+          "score": 10.640384331
+        },
+        {
+          "key": "BR-integrity.order-total#statement",
+          "score": 8.041346711
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#ac-1",
+          "score": 8.041346711
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#ac-2",
+          "score": 8.041346711
+        },
+        {
+          "key": "REQ-FR-orders.create.validate#ac-1",
+          "score": 8.041346711
+        },
+        {
+          "key": "domain-events#event-ordersubmitted",
+          "score": 8.041346711
+        },
+        {
+          "key": "workspace#element-api",
+          "score": 8.041346711
+        }
+      ],
+      "stemmed": [
+        "br",
+        "integrity",
+        "order",
+        "total"
+      ],
+      "terms": [
+        "br",
+        "integrity",
+        "order",
+        "total"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "adr",
+        "adr-2",
+        "arch",
+        "gateway",
+        "payment",
+        "payment-gateway",
+        "платёж",
+        "транзакция"
+      ],
+      "budget": 3,
+      "chosen": [
+        "ADR-2.ARCH.payment-gateway#header",
+        "ADR-2.ARCH.payment-gateway#контекст",
+        "ADR-2.ARCH.payment-gateway#последствия"
+      ],
+      "class": "id",
+      "id": "q04",
+      "idf": {
+        "adr": 0.0,
+        "adr-2": 5.204692619,
+        "arch": 5.204692619,
+        "gateway": 0.0,
+        "payment": 4.511545439,
+        "payment-gateway": 5.204692619,
+        "платёж": 4.288401888,
+        "транзакция": 0.0
+      },
+      "meta": {
+        "budget": 3,
+        "expanded": 0,
+        "mode": "id",
+        "skipped": 0
+      },
+      "mode": "id",
+      "query": "ADR-2.ARCH.payment-gateway",
+      "query_keys": [
+        "adr",
+        "adr-2",
+        "arch",
+        "gateway",
+        "payment",
+        "payment-gateway"
+      ],
+      "scores": [
+        {
+          "key": "ADR-2.ARCH.payment-gateway#header",
+          "score": 60.376869891
+        },
+        {
+          "key": "glossary#платёж-payment",
+          "score": 19.967239148
+        },
+        {
+          "key": "glossary#1-базовые-понятия-глоссария",
+          "score": 13.311492765
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#рассмотренные-альтернативы",
+          "score": 13.19992099
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#решение",
+          "score": 6.432602831
+        }
+      ],
+      "stemmed": [
+        "adr",
+        "arch",
+        "gateway",
+        "payment"
+      ],
+      "terms": [
+        "adr",
+        "arch",
+        "gateway",
+        "payment"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "create",
+        "order",
+        "orders",
+        "purchase",
+        "submit",
+        "uc",
+        "uc-orders",
+        "заказ",
+        "заказ клиента"
+      ],
+      "budget": 3,
+      "chosen": [
+        "UC-orders.create.submit#header",
+        "UC-orders.create.submit#messages-22",
+        "UC-orders.create.submit#messages-30"
+      ],
+      "class": "id",
+      "id": "q05",
+      "idf": {
+        "create": 2.432103897,
+        "order": 2.639743262,
+        "orders": 0.0,
+        "purchase": 4.799227511,
+        "submit": 2.56563529,
+        "uc": 4.511545439,
+        "uc-orders": 0.0,
+        "заказ": 1.786965936,
+        "заказ клиента": 0.0
+      },
+      "meta": {
+        "budget": 3,
+        "expanded": 0,
+        "mode": "id",
+        "skipped": 0
+      },
+      "mode": "id",
+      "query": "UC-orders.create.submit",
+      "query_keys": [
+        "create",
+        "orders",
+        "submit",
+        "uc",
+        "uc-orders"
+      ],
+      "scores": [
+        {
+          "key": "US-orders.create.submit#header",
+          "score": 52.033443871
+        },
+        {
+          "key": "UC-orders.create.submit#header",
+          "score": 41.138550816
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 28.273345154
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#header",
+          "score": 25.707709864
+        },
+        {
+          "key": "BR-integrity.order-total#header",
+          "score": 23.275605967
+        },
+        {
+          "key": "BR-integrity.order-total#pr1",
+          "score": 22.489826341
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#nv1",
+          "score": 22.489826341
+        },
+        {
+          "key": "TC-orders.create.submit#header",
+          "score": 20.354115368
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#header",
+          "score": 20.346812057
+        },
+        {
+          "key": "UC-orders.create.submit#messages-22",
+          "score": 19.92019139
+        },
+        {
+          "key": "workspace#element-orders",
+          "score": 19.92019139
+        },
+        {
+          "key": "known-issues#header",
+          "score": 15.356376181
+        },
+        {
+          "key": "open-questions#header",
+          "score": 15.356376181
+        },
+        {
+          "key": "REQ-FR-orders.create.validate#header",
+          "score": 15.215541477
+        },
+        {
+          "key": "contract-orders-rest#getOrder",
+          "score": 14.136672577
+        },
+        {
+          "key": "contract-orders-rest#submitOrder",
+          "score": 14.136672577
+        },
+        {
+          "key": "glossary#1-базовые-понятия-глоссария",
+          "score": 13.838905063
+        },
+        {
+          "key": "glossary#заказ-order",
+          "score": 13.838905063
+        },
+        {
+          "key": "workspace#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "vision#2-рамки-и-ограничения-проекта",
+          "score": 12.263841502
+        }
+      ],
+      "stemmed": [
+        "create",
+        "order",
+        "submit",
+        "uc"
+      ],
+      "terms": [
+        "create",
+        "orders",
+        "submit",
+        "uc"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "create",
+        "order",
+        "orders",
+        "purchase",
+        "submit",
+        "tc",
+        "tc-orders",
+        "заказ",
+        "заказ клиента"
+      ],
+      "budget": 3,
+      "chosen": [
+        "TC-orders.create.submit#header",
+        "TC-orders.create.submit#background",
+        "TC-orders.create.submit#заказ-создаётся-через-api"
+      ],
+      "class": "id",
+      "id": "q06",
+      "idf": {
+        "create": 2.432103897,
+        "order": 2.639743262,
+        "orders": 0.0,
+        "purchase": 4.799227511,
+        "submit": 2.56563529,
+        "tc": 0.0,
+        "tc-orders": 0.0,
+        "заказ": 1.786965936,
+        "заказ клиента": 0.0
+      },
+      "meta": {
+        "budget": 3,
+        "expanded": 0,
+        "mode": "id",
+        "skipped": 0
+      },
+      "mode": "id",
+      "query": "TC-orders.create.submit",
+      "query_keys": [
+        "create",
+        "orders",
+        "submit",
+        "tc",
+        "tc-orders"
+      ],
+      "scores": [
+        {
+          "key": "TC-orders.create.submit#header",
+          "score": 33.219321031
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 28.273345154
+        },
+        {
+          "key": "UC-orders.create.submit#header",
+          "score": 28.273345154
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#header",
+          "score": 25.707709864
+        },
+        {
+          "key": "US-orders.create.submit#header",
+          "score": 25.633601892
+        },
+        {
+          "key": "BR-integrity.order-total#header",
+          "score": 23.275605967
+        },
+        {
+          "key": "BR-integrity.order-total#pr1",
+          "score": 22.489826341
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#nv1",
+          "score": 22.489826341
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#header",
+          "score": 20.346812057
+        },
+        {
+          "key": "UC-orders.create.submit#messages-22",
+          "score": 19.92019139
+        },
+        {
+          "key": "workspace#element-orders",
+          "score": 19.92019139
+        },
+        {
+          "key": "vision#14-критерии-успеха",
+          "score": 16.609660515
+        },
+        {
+          "key": "vision#d1",
+          "score": 16.609660515
+        },
+        {
+          "key": "known-issues#header",
+          "score": 15.356376181
+        },
+        {
+          "key": "open-questions#header",
+          "score": 15.356376181
+        },
+        {
+          "key": "REQ-FR-orders.create.validate#header",
+          "score": 15.215541477
+        },
+        {
+          "key": "contract-orders-rest#getOrder",
+          "score": 14.136672577
+        },
+        {
+          "key": "contract-orders-rest#submitOrder",
+          "score": 14.136672577
+        },
+        {
+          "key": "glossary#1-базовые-понятия-глоссария",
+          "score": 13.838905063
+        },
+        {
+          "key": "glossary#заказ-order",
+          "score": 13.838905063
+        }
+      ],
+      "stemmed": [
+        "create",
+        "order",
+        "submit",
+        "tc"
+      ],
+      "terms": [
+        "create",
+        "orders",
+        "submit",
+        "tc"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "contract",
+        "contract-orders-rest",
+        "order",
+        "orders",
+        "purchase",
+        "rest",
+        "заказ",
+        "заказ клиента"
+      ],
+      "budget": 3,
+      "chosen": [
+        "contract-orders-rest#contract",
+        "contract-orders-rest#getOrder",
+        "contract-orders-rest#submitOrder"
+      ],
+      "class": "id",
+      "id": "q07",
+      "idf": {
+        "contract": 0.0,
+        "contract-orders-rest": 0.0,
+        "order": 2.639743262,
+        "orders": 0.0,
+        "purchase": 4.799227511,
+        "rest": 5.204692619,
+        "заказ": 1.786965936,
+        "заказ клиента": 0.0
+      },
+      "meta": {
+        "budget": 3,
+        "expanded": 0,
+        "mode": "id",
+        "skipped": 0
+      },
+      "mode": "id",
+      "query": "contract-orders-rest",
+      "query_keys": [
+        "contract",
+        "contract-orders-rest",
+        "orders",
+        "rest"
+      ],
+      "scores": [
+        {
+          "key": "UC-orders.create.submit#messages-22",
+          "score": 19.92019139
+        },
+        {
+          "key": "workspace#element-orders",
+          "score": 19.92019139
+        },
+        {
+          "key": "glossary#1-базовые-понятия-глоссария",
+          "score": 13.838905063
+        },
+        {
+          "key": "glossary#заказ-order",
+          "score": 13.838905063
+        },
+        {
+          "key": "BR-integrity.order-total#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "UC-orders.create.submit#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "workspace#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "schema#relationship-order_lineorder_id-orderid",
+          "score": 11.878844679
+        },
+        {
+          "key": "schema#table-order",
+          "score": 11.878844679
+        },
+        {
+          "key": "US-orders.create.submit#header",
+          "score": 10.640384331
+        },
+        {
+          "key": "contract-orders-rest#contract",
+          "score": 10.487487833
+        },
+        {
+          "key": "BR-integrity.order-total#statement",
+          "score": 8.041346711
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#ac-1",
+          "score": 8.041346711
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#ac-2",
+          "score": 8.041346711
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#f1",
+          "score": 8.041346711
+        },
+        {
+          "key": "REQ-FR-orders.create.validate#ac-1",
+          "score": 8.041346711
+        },
+        {
+          "key": "domain-events#event-ordersubmitted",
+          "score": 8.041346711
+        },
+        {
+          "key": "workspace#element-api",
+          "score": 8.041346711
+        }
+      ],
+      "stemmed": [
+        "contract",
+        "order",
+        "rest"
+      ],
+      "terms": [
+        "contract",
+        "orders",
+        "rest"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "basket",
+        "cart",
+        "идемпотентность",
+        "ключ",
+        "корзина",
+        "корзины"
+      ],
+      "budget": 5,
+      "chosen": [
+        "open-questions#header",
+        "glossary#1-базовые-понятия-глоссария",
+        "BR-integrity.order-total#statement",
+        "REQ-FR-orders.create.submit#header",
+        "REQ-FR-orders.create.validate#ac-1"
+      ],
+      "class": "term",
+      "id": "q08-navigate",
+      "idf": {
+        "basket": 4.799227511,
+        "cart": 4.799227511,
+        "идемпотентность": 4.511545439,
+        "ключ": 4.511545439,
+        "корзина": 0.0,
+        "корзины": 0.0
+      },
+      "meta": {
+        "budget": 5,
+        "expanded": 1,
+        "mode": "navigate",
+        "skipped": 7
+      },
+      "mode": "navigate",
+      "query": "идемпотентность ключ корзины",
+      "query_keys": [
+        "идемпотентность",
+        "ключ",
+        "корзины"
+      ],
+      "scores": [
+        {
+          "key": "open-questions#header",
+          "score": 27.915655144
+        },
+        {
+          "key": "glossary#1-базовые-понятия-глоссария",
+          "score": 18.416128496
+        },
+        {
+          "key": "glossary#корзина-cart",
+          "score": 18.416128496
+        },
+        {
+          "key": "open-questions#tbd-001",
+          "score": 17.553082279
+        },
+        {
+          "key": "BR-integrity.order-total#statement",
+          "score": 12.055337888
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#ac-1",
+          "score": 12.055337888
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#ac-2",
+          "score": 12.055337888
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#f1",
+          "score": 12.055337888
+        },
+        {
+          "key": "REQ-FR-orders.create.validate#ac-1",
+          "score": 12.055337888
+        },
+        {
+          "key": "UC-orders.create.submit#messages-22",
+          "score": 12.055337888
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#решение",
+          "score": 10.785764121
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#document",
+          "score": 8.036891925
+        },
+        {
+          "key": "REQ-FR-orders.create.validate#header",
+          "score": 8.036891925
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#последствия",
+          "score": 6.767318158
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 5.35792795
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#description",
+          "score": 4.018445963
+        },
+        {
+          "key": "TC-orders.create.submit#background",
+          "score": 4.018445963
+        },
+        {
+          "key": "TC-orders.create.submit#пустая-корзина-отклоняется",
+          "score": 4.018445963
+        },
+        {
+          "key": "US-orders.create.submit#background",
+          "score": 4.018445963
+        },
+        {
+          "key": "US-orders.create.submit#пустая-корзина",
+          "score": 4.018445963
+        }
+      ],
+      "stemmed": [
+        "идемпотентность",
+        "ключ",
+        "корзин"
+      ],
+      "terms": [
+        "идемпотентность",
+        "ключ",
+        "корзины"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "basket",
+        "cart",
+        "идемпотентность",
+        "ключ",
+        "корзина",
+        "корзины"
+      ],
+      "budget": 8,
+      "chosen": [
+        "open-questions#header",
+        "glossary#1-базовые-понятия-глоссария",
+        "BR-integrity.order-total#statement",
+        "REQ-FR-orders.create.submit#ac-1",
+        "REQ-FR-orders.create.submit#header",
+        "glossary#корзина-cart",
+        "open-questions#tbd-001",
+        "REQ-FR-orders.create.validate#ac-1"
+      ],
+      "class": "term",
+      "id": "q08-answer",
+      "idf": {
+        "basket": 4.799227511,
+        "cart": 4.799227511,
+        "идемпотентность": 4.511545439,
+        "ключ": 4.511545439,
+        "корзина": 0.0,
+        "корзины": 0.0
+      },
+      "meta": {
+        "budget": 8,
+        "expanded": 1,
+        "mode": "answer",
+        "skipped": 4
+      },
+      "mode": "answer",
+      "query": "идемпотентность ключ корзины",
+      "query_keys": [
+        "идемпотентность",
+        "ключ",
+        "корзины"
+      ],
+      "scores": [
+        {
+          "key": "open-questions#header",
+          "score": 27.915655144
+        },
+        {
+          "key": "glossary#1-базовые-понятия-глоссария",
+          "score": 18.416128496
+        },
+        {
+          "key": "glossary#корзина-cart",
+          "score": 18.416128496
+        },
+        {
+          "key": "open-questions#tbd-001",
+          "score": 17.553082279
+        },
+        {
+          "key": "BR-integrity.order-total#statement",
+          "score": 12.055337888
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#ac-1",
+          "score": 12.055337888
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#ac-2",
+          "score": 12.055337888
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#f1",
+          "score": 12.055337888
+        },
+        {
+          "key": "REQ-FR-orders.create.validate#ac-1",
+          "score": 12.055337888
+        },
+        {
+          "key": "UC-orders.create.submit#messages-22",
+          "score": 12.055337888
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#решение",
+          "score": 10.785764121
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#document",
+          "score": 8.036891925
+        },
+        {
+          "key": "REQ-FR-orders.create.validate#header",
+          "score": 8.036891925
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#последствия",
+          "score": 6.767318158
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 5.35792795
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#description",
+          "score": 4.018445963
+        },
+        {
+          "key": "TC-orders.create.submit#background",
+          "score": 4.018445963
+        },
+        {
+          "key": "TC-orders.create.submit#пустая-корзина-отклоняется",
+          "score": 4.018445963
+        },
+        {
+          "key": "US-orders.create.submit#background",
+          "score": 4.018445963
+        },
+        {
+          "key": "US-orders.create.submit#пустая-корзина",
+          "score": 4.018445963
+        }
+      ],
+      "stemmed": [
+        "идемпотентность",
+        "ключ",
+        "корзин"
+      ],
+      "terms": [
+        "идемпотентность",
+        "ключ",
+        "корзины"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "платёжного",
+        "таймаут",
+        "шлюза"
+      ],
+      "budget": 5,
+      "chosen": [
+        "known-issues#header",
+        "ADR-2.ARCH.payment-gateway#header",
+        "vision#28-предположения-и-зависимости",
+        "REQ-FR-orders.create.submit#header"
+      ],
+      "class": "term",
+      "id": "q09-navigate",
+      "idf": {
+        "платёжного": 0.0,
+        "таймаут": 4.106080331,
+        "шлюза": 0.0
+      },
+      "meta": {
+        "budget": 5,
+        "expanded": 1,
+        "mode": "navigate",
+        "skipped": 11
+      },
+      "mode": "navigate",
+      "query": "таймаут платёжного шлюза",
+      "query_keys": [
+        "платёжного",
+        "таймаут",
+        "шлюза"
+      ],
+      "scores": [
+        {
+          "key": "known-issues#header",
+          "score": 34.673863526
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#header",
+          "score": 22.355622534
+        },
+        {
+          "key": "known-issues#ki-001",
+          "score": 17.336931763
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#контекст",
+          "score": 11.409037287
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#последствия",
+          "score": 11.409037287
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#рассмотренные-альтернативы",
+          "score": 11.409037287
+        },
+        {
+          "key": "vision#28-предположения-и-зависимости",
+          "score": 11.177811267
+        },
+        {
+          "key": "vision#a1",
+          "score": 11.177811267
+        },
+        {
+          "key": "vision#2-рамки-и-ограничения-проекта",
+          "score": 7.451874178
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#решение",
+          "score": 5.249916791
+        }
+      ],
+      "stemmed": [
+        "платёжн",
+        "таймаут",
+        "шлюз"
+      ],
+      "terms": [
+        "платёжного",
+        "таймаут",
+        "шлюза"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "платёжного",
+        "таймаут",
+        "шлюза"
+      ],
+      "budget": 8,
+      "chosen": [
+        "known-issues#header",
+        "ADR-2.ARCH.payment-gateway#header",
+        "vision#28-предположения-и-зависимости",
+        "REQ-FR-orders.create.submit#header",
+        "known-issues#ki-001",
+        "ADR-2.ARCH.payment-gateway#контекст",
+        "vision#a1"
+      ],
+      "class": "term",
+      "id": "q09-answer",
+      "idf": {
+        "платёжного": 0.0,
+        "таймаут": 4.106080331,
+        "шлюза": 0.0
+      },
+      "meta": {
+        "budget": 8,
+        "expanded": 1,
+        "mode": "answer",
+        "skipped": 11
+      },
+      "mode": "answer",
+      "query": "таймаут платёжного шлюза",
+      "query_keys": [
+        "платёжного",
+        "таймаут",
+        "шлюза"
+      ],
+      "scores": [
+        {
+          "key": "known-issues#header",
+          "score": 34.673863526
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#header",
+          "score": 22.355622534
+        },
+        {
+          "key": "known-issues#ki-001",
+          "score": 17.336931763
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#контекст",
+          "score": 11.409037287
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#последствия",
+          "score": 11.409037287
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#рассмотренные-альтернативы",
+          "score": 11.409037287
+        },
+        {
+          "key": "vision#28-предположения-и-зависимости",
+          "score": 11.177811267
+        },
+        {
+          "key": "vision#a1",
+          "score": 11.177811267
+        },
+        {
+          "key": "vision#2-рамки-и-ограничения-проекта",
+          "score": 7.451874178
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#решение",
+          "score": 5.249916791
+        }
+      ],
+      "stemmed": [
+        "платёжн",
+        "таймаут",
+        "шлюз"
+      ],
+      "terms": [
+        "платёжного",
+        "таймаут",
+        "шлюза"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "order",
+        "p95",
+        "purchase",
+        "задержка",
+        "заказ",
+        "заказ клиента",
+        "заказа",
+        "оформления"
+      ],
+      "budget": 5,
+      "chosen": [
+        "REQ-NFR-api.create.latency#header",
+        "US-orders.create.submit#header",
+        "UC-orders.create.submit#messages-22",
+        "ADR-2.ARCH.payment-gateway#header",
+        "REQ-FR-orders.create.submit#header"
+      ],
+      "class": "term",
+      "id": "q10-navigate",
+      "idf": {
+        "order": 2.639743262,
+        "p95": 4.288401888,
+        "purchase": 4.799227511,
+        "задержка": 0.0,
+        "заказ": 1.786965936,
+        "заказ клиента": 0.0,
+        "заказа": 0.0,
+        "оформления": 0.0
+      },
+      "meta": {
+        "budget": 5,
+        "expanded": 2,
+        "mode": "navigate",
+        "skipped": 2
+      },
+      "mode": "navigate",
+      "query": "p95 задержка оформления заказа",
+      "query_keys": [
+        "p95",
+        "задержка",
+        "заказа",
+        "оформления"
+      ],
+      "scores": [
+        {
+          "key": "REQ-NFR-api.create.latency#header",
+          "score": 44.767320918
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#document",
+          "score": 27.601856703
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#description",
+          "score": 20.56824651
+        },
+        {
+          "key": "US-orders.create.submit#header",
+          "score": 20.016137564
+        },
+        {
+          "key": "UC-orders.create.submit#messages-22",
+          "score": 19.92019139
+        },
+        {
+          "key": "workspace#element-orders",
+          "score": 19.92019139
+        },
+        {
+          "key": "glossary#1-базовые-понятия-глоссария",
+          "score": 16.964156141
+        },
+        {
+          "key": "TC-orders.create.submit#header",
+          "score": 14.73665104
+        },
+        {
+          "key": "glossary#заказ-order",
+          "score": 13.838905063
+        },
+        {
+          "key": "BR-integrity.order-total#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "UC-orders.create.submit#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "workspace#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "schema#relationship-order_lineorder_id-orderid",
+          "score": 11.878844679
+        },
+        {
+          "key": "schema#table-order",
+          "score": 11.878844679
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#рассмотренные-альтернативы",
+          "score": 11.48039623
+        },
+        {
+          "key": "vision#2-рамки-и-ограничения-проекта",
+          "score": 10.008068782
+        },
+        {
+          "key": "vision#22-декомпозиция-функций-на-2-уровня",
+          "score": 10.008068782
+        },
+        {
+          "key": "BR-integrity.order-total#statement",
+          "score": 8.041346711
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#ac-1",
+          "score": 8.041346711
+        }
+      ],
+      "stemmed": [
+        "p95",
+        "задержк",
+        "заказ",
+        "оформлен"
+      ],
+      "terms": [
+        "p95",
+        "задержка",
+        "заказа",
+        "оформления"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "order",
+        "p95",
+        "purchase",
+        "задержка",
+        "заказ",
+        "заказ клиента",
+        "заказа",
+        "оформления"
+      ],
+      "budget": 8,
+      "chosen": [
+        "REQ-NFR-api.create.latency#header",
+        "US-orders.create.submit#header",
+        "UC-orders.create.submit#messages-22",
+        "workspace#element-orders",
+        "ADR-2.ARCH.payment-gateway#header",
+        "REQ-FR-orders.create.submit#header",
+        "REQ-NFR-api.create.latency#document",
+        "glossary#1-базовые-понятия-глоссария"
+      ],
+      "class": "term",
+      "id": "q10-answer",
+      "idf": {
+        "order": 2.639743262,
+        "p95": 4.288401888,
+        "purchase": 4.799227511,
+        "задержка": 0.0,
+        "заказ": 1.786965936,
+        "заказ клиента": 0.0,
+        "заказа": 0.0,
+        "оформления": 0.0
+      },
+      "meta": {
+        "budget": 8,
+        "expanded": 2,
+        "mode": "answer",
+        "skipped": 3
+      },
+      "mode": "answer",
+      "query": "p95 задержка оформления заказа",
+      "query_keys": [
+        "p95",
+        "задержка",
+        "заказа",
+        "оформления"
+      ],
+      "scores": [
+        {
+          "key": "REQ-NFR-api.create.latency#header",
+          "score": 44.767320918
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#document",
+          "score": 27.601856703
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#description",
+          "score": 20.56824651
+        },
+        {
+          "key": "US-orders.create.submit#header",
+          "score": 20.016137564
+        },
+        {
+          "key": "UC-orders.create.submit#messages-22",
+          "score": 19.92019139
+        },
+        {
+          "key": "workspace#element-orders",
+          "score": 19.92019139
+        },
+        {
+          "key": "glossary#1-базовые-понятия-глоссария",
+          "score": 16.964156141
+        },
+        {
+          "key": "TC-orders.create.submit#header",
+          "score": 14.73665104
+        },
+        {
+          "key": "glossary#заказ-order",
+          "score": 13.838905063
+        },
+        {
+          "key": "BR-integrity.order-total#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "UC-orders.create.submit#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "workspace#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "schema#relationship-order_lineorder_id-orderid",
+          "score": 11.878844679
+        },
+        {
+          "key": "schema#table-order",
+          "score": 11.878844679
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#рассмотренные-альтернативы",
+          "score": 11.48039623
+        },
+        {
+          "key": "vision#2-рамки-и-ограничения-проекта",
+          "score": 10.008068782
+        },
+        {
+          "key": "vision#22-декомпозиция-функций-на-2-уровня",
+          "score": 10.008068782
+        },
+        {
+          "key": "BR-integrity.order-total#statement",
+          "score": 8.041346711
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#ac-1",
+          "score": 8.041346711
+        }
+      ],
+      "stemmed": [
+        "p95",
+        "задержк",
+        "заказ",
+        "оформлен"
+      ],
+      "terms": [
+        "p95",
+        "задержка",
+        "заказа",
+        "оформления"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "basket",
+        "cart",
+        "корзина",
+        "отклонение",
+        "ошибка",
+        "пуста"
+      ],
+      "budget": 5,
+      "chosen": [
+        "REQ-FR-orders.create.submit#ac-2",
+        "glossary#1-базовые-понятия-глоссария",
+        "US-orders.create.submit#пустая-корзина",
+        "ADR-2.ARCH.payment-gateway#header",
+        "BR-integrity.order-total#header"
+      ],
+      "class": "term",
+      "id": "q11-navigate",
+      "idf": {
+        "basket": 4.799227511,
+        "cart": 4.799227511,
+        "корзина": 0.0,
+        "отклонение": 0.0,
+        "ошибка": 0.0,
+        "пуста": 0.0
+      },
+      "meta": {
+        "budget": 5,
+        "expanded": 2,
+        "mode": "navigate",
+        "skipped": 1
+      },
+      "mode": "navigate",
+      "query": "корзина пуста ошибка отклонение",
+      "query_keys": [
+        "корзина",
+        "отклонение",
+        "ошибка",
+        "пуста"
+      ],
+      "scores": [
+        {
+          "key": "REQ-FR-orders.create.submit#ac-2",
+          "score": 50.30463019
+        },
+        {
+          "key": "glossary#1-базовые-понятия-глоссария",
+          "score": 18.416128496
+        },
+        {
+          "key": "glossary#корзина-cart",
+          "score": 18.416128496
+        },
+        {
+          "key": "US-orders.create.submit#пустая-корзина",
+          "score": 16.768210063
+        },
+        {
+          "key": "BR-integrity.order-total#statement",
+          "score": 12.055337888
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#ac-1",
+          "score": 12.055337888
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#f1",
+          "score": 12.055337888
+        },
+        {
+          "key": "REQ-FR-orders.create.validate#ac-1",
+          "score": 12.055337888
+        },
+        {
+          "key": "UC-orders.create.submit#messages-22",
+          "score": 12.055337888
+        },
+        {
+          "key": "REQ-FR-catalog.describe.folded#document",
+          "score": 11.101845668
+        },
+        {
+          "key": "REQ-FR-catalog.describe.folded#header",
+          "score": 11.101845668
+        },
+        {
+          "key": "REQ-FR-catalog.describe.literal#header",
+          "score": 11.101845668
+        },
+        {
+          "key": "TC-orders.create.submit#пустая-корзина-отклоняется",
+          "score": 9.569368797
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#document",
+          "score": 8.036891925
+        },
+        {
+          "key": "REQ-FR-orders.create.validate#header",
+          "score": 8.036891925
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#рассмотренные-альтернативы",
+          "score": 7.807038929
+        },
+        {
+          "key": "contract-orders-rest#submitOrder",
+          "score": 6.379579198
+        },
+        {
+          "key": "REQ-FR-catalog.describe.folded#description",
+          "score": 5.550922834
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 5.35792795
+        },
+        {
+          "key": "open-questions#header",
+          "score": 5.35792795
+        }
+      ],
+      "stemmed": [
+        "корзин",
+        "отклонен",
+        "ошибк",
+        "пуст"
+      ],
+      "terms": [
+        "корзина",
+        "отклонение",
+        "ошибка",
+        "пуста"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "basket",
+        "cart",
+        "корзина",
+        "отклонение",
+        "ошибка",
+        "пуста"
+      ],
+      "budget": 8,
+      "chosen": [
+        "REQ-FR-orders.create.submit#ac-2",
+        "glossary#1-базовые-понятия-глоссария",
+        "US-orders.create.submit#пустая-корзина",
+        "BR-integrity.order-total#statement",
+        "ADR-2.ARCH.payment-gateway#header",
+        "BR-integrity.order-total#header",
+        "contract-orders-rest#contract",
+        "REQ-FR-orders.create.validate#header"
+      ],
+      "class": "term",
+      "id": "q11-answer",
+      "idf": {
+        "basket": 4.799227511,
+        "cart": 4.799227511,
+        "корзина": 0.0,
+        "отклонение": 0.0,
+        "ошибка": 0.0,
+        "пуста": 0.0
+      },
+      "meta": {
+        "budget": 8,
+        "expanded": 4,
+        "mode": "answer",
+        "skipped": 1
+      },
+      "mode": "answer",
+      "query": "корзина пуста ошибка отклонение",
+      "query_keys": [
+        "корзина",
+        "отклонение",
+        "ошибка",
+        "пуста"
+      ],
+      "scores": [
+        {
+          "key": "REQ-FR-orders.create.submit#ac-2",
+          "score": 50.30463019
+        },
+        {
+          "key": "glossary#1-базовые-понятия-глоссария",
+          "score": 18.416128496
+        },
+        {
+          "key": "glossary#корзина-cart",
+          "score": 18.416128496
+        },
+        {
+          "key": "US-orders.create.submit#пустая-корзина",
+          "score": 16.768210063
+        },
+        {
+          "key": "BR-integrity.order-total#statement",
+          "score": 12.055337888
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#ac-1",
+          "score": 12.055337888
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#f1",
+          "score": 12.055337888
+        },
+        {
+          "key": "REQ-FR-orders.create.validate#ac-1",
+          "score": 12.055337888
+        },
+        {
+          "key": "UC-orders.create.submit#messages-22",
+          "score": 12.055337888
+        },
+        {
+          "key": "REQ-FR-catalog.describe.folded#document",
+          "score": 11.101845668
+        },
+        {
+          "key": "REQ-FR-catalog.describe.folded#header",
+          "score": 11.101845668
+        },
+        {
+          "key": "REQ-FR-catalog.describe.literal#header",
+          "score": 11.101845668
+        },
+        {
+          "key": "TC-orders.create.submit#пустая-корзина-отклоняется",
+          "score": 9.569368797
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#document",
+          "score": 8.036891925
+        },
+        {
+          "key": "REQ-FR-orders.create.validate#header",
+          "score": 8.036891925
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#рассмотренные-альтернативы",
+          "score": 7.807038929
+        },
+        {
+          "key": "contract-orders-rest#submitOrder",
+          "score": 6.379579198
+        },
+        {
+          "key": "REQ-FR-catalog.describe.folded#description",
+          "score": 5.550922834
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 5.35792795
+        },
+        {
+          "key": "open-questions#header",
+          "score": 5.35792795
+        }
+      ],
+      "stemmed": [
+        "корзин",
+        "отклонен",
+        "ошибк",
+        "пуст"
+      ],
+      "terms": [
+        "корзина",
+        "отклонение",
+        "ошибка",
+        "пуста"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "order",
+        "purchase",
+        "заказ",
+        "заказ клиента",
+        "заказа",
+        "отрицательная",
+        "скидки",
+        "сумма"
+      ],
+      "budget": 5,
+      "chosen": [
+        "BR-integrity.order-total#header",
+        "UC-orders.create.submit#messages-22",
+        "workspace#element-orders",
+        "ADR-2.ARCH.payment-gateway#header",
+        "REQ-FR-orders.create.submit#header"
+      ],
+      "class": "term",
+      "id": "q12-navigate",
+      "idf": {
+        "order": 2.639743262,
+        "purchase": 4.799227511,
+        "заказ": 1.786965936,
+        "заказ клиента": 0.0,
+        "заказа": 0.0,
+        "отрицательная": 0.0,
+        "скидки": 0.0,
+        "сумма": 0.0
+      },
+      "meta": {
+        "budget": 5,
+        "expanded": 2,
+        "mode": "navigate",
+        "skipped": 2
+      },
+      "mode": "navigate",
+      "query": "сумма заказа скидки отрицательная",
+      "query_keys": [
+        "заказа",
+        "отрицательная",
+        "скидки",
+        "сумма"
+      ],
+      "scores": [
+        {
+          "key": "BR-integrity.order-total#header",
+          "score": 52.861256782
+        },
+        {
+          "key": "BR-integrity.order-total#statement",
+          "score": 45.816516693
+        },
+        {
+          "key": "BR-integrity.order-total#document",
+          "score": 44.942026996
+        },
+        {
+          "key": "UC-orders.create.submit#messages-22",
+          "score": 19.92019139
+        },
+        {
+          "key": "workspace#element-orders",
+          "score": 19.92019139
+        },
+        {
+          "key": "glossary#1-базовые-понятия-глоссария",
+          "score": 13.838905063
+        },
+        {
+          "key": "glossary#заказ-order",
+          "score": 13.838905063
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "UC-orders.create.submit#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "workspace#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "schema#relationship-order_lineorder_id-orderid",
+          "score": 11.878844679
+        },
+        {
+          "key": "schema#table-order",
+          "score": 11.878844679
+        },
+        {
+          "key": "US-orders.create.submit#header",
+          "score": 10.640384331
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#последствия",
+          "score": 9.113051735
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#description",
+          "score": 8.8395694
+        },
+        {
+          "key": "REQ-FR-orders.create.validate#description",
+          "score": 8.8395694
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#ac-1",
+          "score": 8.041346711
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#ac-2",
+          "score": 8.041346711
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#f1",
+          "score": 8.041346711
+        }
+      ],
+      "stemmed": [
+        "заказ",
+        "отрицательн",
+        "скидк",
+        "сумм"
+      ],
+      "terms": [
+        "заказа",
+        "отрицательная",
+        "скидки",
+        "сумма"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "order",
+        "purchase",
+        "заказ",
+        "заказ клиента",
+        "заказа",
+        "отрицательная",
+        "скидки",
+        "сумма"
+      ],
+      "budget": 8,
+      "chosen": [
+        "BR-integrity.order-total#header",
+        "UC-orders.create.submit#messages-22",
+        "workspace#element-orders",
+        "glossary#1-базовые-понятия-глоссария",
+        "ADR-2.ARCH.payment-gateway#header",
+        "REQ-FR-orders.create.submit#header",
+        "REQ-FR-orders.create.validate#header",
+        "UC-orders.create.submit#header"
+      ],
+      "class": "term",
+      "id": "q12-answer",
+      "idf": {
+        "order": 2.639743262,
+        "purchase": 4.799227511,
+        "заказ": 1.786965936,
+        "заказ клиента": 0.0,
+        "заказа": 0.0,
+        "отрицательная": 0.0,
+        "скидки": 0.0,
+        "сумма": 0.0
+      },
+      "meta": {
+        "budget": 8,
+        "expanded": 4,
+        "mode": "answer",
+        "skipped": 2
+      },
+      "mode": "answer",
+      "query": "сумма заказа скидки отрицательная",
+      "query_keys": [
+        "заказа",
+        "отрицательная",
+        "скидки",
+        "сумма"
+      ],
+      "scores": [
+        {
+          "key": "BR-integrity.order-total#header",
+          "score": 52.861256782
+        },
+        {
+          "key": "BR-integrity.order-total#statement",
+          "score": 45.816516693
+        },
+        {
+          "key": "BR-integrity.order-total#document",
+          "score": 44.942026996
+        },
+        {
+          "key": "UC-orders.create.submit#messages-22",
+          "score": 19.92019139
+        },
+        {
+          "key": "workspace#element-orders",
+          "score": 19.92019139
+        },
+        {
+          "key": "glossary#1-базовые-понятия-глоссария",
+          "score": 13.838905063
+        },
+        {
+          "key": "glossary#заказ-order",
+          "score": 13.838905063
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "UC-orders.create.submit#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "workspace#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "schema#relationship-order_lineorder_id-orderid",
+          "score": 11.878844679
+        },
+        {
+          "key": "schema#table-order",
+          "score": 11.878844679
+        },
+        {
+          "key": "US-orders.create.submit#header",
+          "score": 10.640384331
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#последствия",
+          "score": 9.113051735
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#description",
+          "score": 8.8395694
+        },
+        {
+          "key": "REQ-FR-orders.create.validate#description",
+          "score": 8.8395694
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#ac-1",
+          "score": 8.041346711
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#ac-2",
+          "score": 8.041346711
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#f1",
+          "score": 8.041346711
+        }
+      ],
+      "stemmed": [
+        "заказ",
+        "отрицательн",
+        "скидк",
+        "сумм"
+      ],
+      "terms": [
+        "заказа",
+        "отрицательная",
+        "скидки",
+        "сумма"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "идемпотентный",
+        "ключ",
+        "платёжный",
+        "шлюз"
+      ],
+      "budget": 5,
+      "chosen": [
+        "ADR-2.ARCH.payment-gateway#header",
+        "known-issues#header",
+        "vision#28-предположения-и-зависимости",
+        "BR-integrity.order-total#header",
+        "REQ-FR-orders.create.submit#header"
+      ],
+      "class": "term",
+      "id": "q13-navigate",
+      "idf": {
+        "идемпотентный": 0.0,
+        "ключ": 4.511545439,
+        "платёжный": 0.0,
+        "шлюз": 3.499944527
+      },
+      "meta": {
+        "budget": 5,
+        "expanded": 2,
+        "mode": "navigate",
+        "skipped": 2
+      },
+      "mode": "navigate",
+      "query": "платёжный шлюз идемпотентный ключ",
+      "query_keys": [
+        "идемпотентный",
+        "ключ",
+        "платёжный",
+        "шлюз"
+      ],
+      "scores": [
+        {
+          "key": "ADR-2.ARCH.payment-gateway#header",
+          "score": 22.355622534
+        },
+        {
+          "key": "known-issues#header",
+          "score": 22.355622534
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#решение",
+          "score": 12.017234949
+        },
+        {
+          "key": "known-issues#ki-001",
+          "score": 11.177811267
+        },
+        {
+          "key": "vision#28-предположения-и-зависимости",
+          "score": 11.177811267
+        },
+        {
+          "key": "vision#a1",
+          "score": 11.177811267
+        },
+        {
+          "key": "open-questions#header",
+          "score": 9.023090878
+        },
+        {
+          "key": "vision#2-рамки-и-ограничения-проекта",
+          "score": 7.451874178
+        },
+        {
+          "key": "open-questions#tbd-001",
+          "score": 6.767318158
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#контекст",
+          "score": 5.249916791
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#последствия",
+          "score": 5.249916791
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#рассмотренные-альтернативы",
+          "score": 5.249916791
+        }
+      ],
+      "stemmed": [
+        "идемпотентн",
+        "ключ",
+        "платёжн",
+        "шлюз"
+      ],
+      "terms": [
+        "идемпотентный",
+        "ключ",
+        "платёжный",
+        "шлюз"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "идемпотентный",
+        "ключ",
+        "платёжный",
+        "шлюз"
+      ],
+      "budget": 8,
+      "chosen": [
+        "ADR-2.ARCH.payment-gateway#header",
+        "known-issues#header",
+        "vision#28-предположения-и-зависимости",
+        "open-questions#header",
+        "BR-integrity.order-total#header",
+        "REQ-FR-orders.create.submit#header",
+        "REQ-NFR-api.create.latency#header",
+        "ADR-2.ARCH.payment-gateway#решение"
+      ],
+      "class": "term",
+      "id": "q13-answer",
+      "idf": {
+        "идемпотентный": 0.0,
+        "ключ": 4.511545439,
+        "платёжный": 0.0,
+        "шлюз": 3.499944527
+      },
+      "meta": {
+        "budget": 8,
+        "expanded": 3,
+        "mode": "answer",
+        "skipped": 3
+      },
+      "mode": "answer",
+      "query": "платёжный шлюз идемпотентный ключ",
+      "query_keys": [
+        "идемпотентный",
+        "ключ",
+        "платёжный",
+        "шлюз"
+      ],
+      "scores": [
+        {
+          "key": "ADR-2.ARCH.payment-gateway#header",
+          "score": 22.355622534
+        },
+        {
+          "key": "known-issues#header",
+          "score": 22.355622534
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#решение",
+          "score": 12.017234949
+        },
+        {
+          "key": "known-issues#ki-001",
+          "score": 11.177811267
+        },
+        {
+          "key": "vision#28-предположения-и-зависимости",
+          "score": 11.177811267
+        },
+        {
+          "key": "vision#a1",
+          "score": 11.177811267
+        },
+        {
+          "key": "open-questions#header",
+          "score": 9.023090878
+        },
+        {
+          "key": "vision#2-рамки-и-ограничения-проекта",
+          "score": 7.451874178
+        },
+        {
+          "key": "open-questions#tbd-001",
+          "score": 6.767318158
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#контекст",
+          "score": 5.249916791
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#последствия",
+          "score": 5.249916791
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#рассмотренные-альтернативы",
+          "score": 5.249916791
+        }
+      ],
+      "stemmed": [
+        "идемпотентн",
+        "ключ",
+        "платёжн",
+        "шлюз"
+      ],
+      "terms": [
+        "идемпотентный",
+        "ключ",
+        "платёжный",
+        "шлюз"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "order",
+        "ordersubmitted",
+        "purchase",
+        "заказ",
+        "заказ клиента",
+        "заказа",
+        "оформление",
+        "событие"
+      ],
+      "budget": 5,
+      "chosen": [
+        "US-orders.create.submit#header",
+        "UC-orders.create.submit#header",
+        "REQ-NFR-api.create.latency#header",
+        "REQ-FR-orders.create.submit#header",
+        "REQ-FR-orders.create.validate#header"
+      ],
+      "class": "term",
+      "id": "q14-navigate",
+      "idf": {
+        "order": 2.639743262,
+        "ordersubmitted": 3.125251078,
+        "purchase": 4.799227511,
+        "заказ": 1.786965936,
+        "заказ клиента": 0.0,
+        "заказа": 0.0,
+        "оформление": 0.0,
+        "событие": 0.0
+      },
+      "meta": {
+        "budget": 5,
+        "expanded": 2,
+        "mode": "navigate",
+        "skipped": 0
+      },
+      "mode": "navigate",
+      "query": "оформление заказа событие OrderSubmitted",
+      "query_keys": [
+        "ordersubmitted",
+        "заказа",
+        "оформление",
+        "событие"
+      ],
+      "scores": [
+        {
+          "key": "US-orders.create.submit#header",
+          "score": 40.493736465
+        },
+        {
+          "key": "UC-orders.create.submit#header",
+          "score": 26.931860194
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#header",
+          "score": 22.655880826
+        },
+        {
+          "key": "domain-events#event-ordersubmitted",
+          "score": 22.104976561
+        },
+        {
+          "key": "UC-orders.create.submit#messages-22",
+          "score": 19.92019139
+        },
+        {
+          "key": "workspace#element-orders",
+          "score": 19.92019139
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 19.530629749
+        },
+        {
+          "key": "glossary#1-базовые-понятия-глоссария",
+          "score": 16.964156141
+        },
+        {
+          "key": "TC-orders.create.submit#заказ-создаётся-через-api",
+          "score": 16.878863247
+        },
+        {
+          "key": "vision#2-рамки-и-ограничения-проекта",
+          "score": 16.833935082
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#document",
+          "score": 14.73665104
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#document",
+          "score": 14.73665104
+        },
+        {
+          "key": "TC-orders.create.submit#header",
+          "score": 14.73665104
+        },
+        {
+          "key": "glossary#заказ-order",
+          "score": 13.838905063
+        },
+        {
+          "key": "BR-integrity.order-total#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "workspace#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#description",
+          "score": 12.919248354
+        },
+        {
+          "key": "US-orders.create.submit#успешная-отправка-заказа",
+          "score": 12.919248354
+        },
+        {
+          "key": "contract-orders-events#contract",
+          "score": 12.919248354
+        },
+        {
+          "key": "vision#24-основные-события-предметной-области",
+          "score": 12.919248354
+        }
+      ],
+      "stemmed": [
+        "ordersubmitted",
+        "заказ",
+        "оформлен",
+        "событ"
+      ],
+      "terms": [
+        "ordersubmitted",
+        "заказа",
+        "оформление",
+        "событие"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "order",
+        "ordersubmitted",
+        "purchase",
+        "заказ",
+        "заказ клиента",
+        "заказа",
+        "оформление",
+        "событие"
+      ],
+      "budget": 8,
+      "chosen": [
+        "US-orders.create.submit#header",
+        "UC-orders.create.submit#header",
+        "REQ-NFR-api.create.latency#header",
+        "domain-events#event-ordersubmitted",
+        "REQ-FR-orders.create.submit#header",
+        "REQ-FR-orders.create.validate#header",
+        "TC-orders.create.submit#header",
+        "UC-orders.create.submit#messages-22"
+      ],
+      "class": "term",
+      "id": "q14-answer",
+      "idf": {
+        "order": 2.639743262,
+        "ordersubmitted": 3.125251078,
+        "purchase": 4.799227511,
+        "заказ": 1.786965936,
+        "заказ клиента": 0.0,
+        "заказа": 0.0,
+        "оформление": 0.0,
+        "событие": 0.0
+      },
+      "meta": {
+        "budget": 8,
+        "expanded": 4,
+        "mode": "answer",
+        "skipped": 0
+      },
+      "mode": "answer",
+      "query": "оформление заказа событие OrderSubmitted",
+      "query_keys": [
+        "ordersubmitted",
+        "заказа",
+        "оформление",
+        "событие"
+      ],
+      "scores": [
+        {
+          "key": "US-orders.create.submit#header",
+          "score": 40.493736465
+        },
+        {
+          "key": "UC-orders.create.submit#header",
+          "score": 26.931860194
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#header",
+          "score": 22.655880826
+        },
+        {
+          "key": "domain-events#event-ordersubmitted",
+          "score": 22.104976561
+        },
+        {
+          "key": "UC-orders.create.submit#messages-22",
+          "score": 19.92019139
+        },
+        {
+          "key": "workspace#element-orders",
+          "score": 19.92019139
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 19.530629749
+        },
+        {
+          "key": "glossary#1-базовые-понятия-глоссария",
+          "score": 16.964156141
+        },
+        {
+          "key": "TC-orders.create.submit#заказ-создаётся-через-api",
+          "score": 16.878863247
+        },
+        {
+          "key": "vision#2-рамки-и-ограничения-проекта",
+          "score": 16.833935082
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#document",
+          "score": 14.73665104
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#document",
+          "score": 14.73665104
+        },
+        {
+          "key": "TC-orders.create.submit#header",
+          "score": 14.73665104
+        },
+        {
+          "key": "glossary#заказ-order",
+          "score": 13.838905063
+        },
+        {
+          "key": "BR-integrity.order-total#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "workspace#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#description",
+          "score": 12.919248354
+        },
+        {
+          "key": "US-orders.create.submit#успешная-отправка-заказа",
+          "score": 12.919248354
+        },
+        {
+          "key": "contract-orders-events#contract",
+          "score": 12.919248354
+        },
+        {
+          "key": "vision#24-основные-события-предметной-области",
+          "score": 12.919248354
+        }
+      ],
+      "stemmed": [
+        "ordersubmitted",
+        "заказ",
+        "оформлен",
+        "событ"
+      ],
+      "terms": [
+        "ordersubmitted",
+        "заказа",
+        "оформление",
+        "событие"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "create",
+        "order",
+        "orders",
+        "purchase",
+        "submit",
+        "uc",
+        "uc-orders",
+        "заказ",
+        "заказ клиента"
+      ],
+      "budget": 12,
+      "chosen": [
+        "UC-orders.create.submit#header",
+        "US-orders.create.submit#header",
+        "REQ-FR-orders.create.submit#header",
+        "REQ-FR-orders.create.validate#header",
+        "BR-integrity.order-total#header",
+        "contract-orders-events#OrderSubmitted",
+        "contract-orders-grpc#CreateOrder",
+        "contract-orders-rest#contract",
+        "ADR-2.ARCH.payment-gateway#header",
+        "TC-orders.create.submit#header"
+      ],
+      "class": "slice",
+      "id": "q15",
+      "idf": {
+        "create": 2.432103897,
+        "order": 2.639743262,
+        "orders": 0.0,
+        "purchase": 4.799227511,
+        "submit": 2.56563529,
+        "uc": 4.511545439,
+        "uc-orders": 0.0,
+        "заказ": 1.786965936,
+        "заказ клиента": 0.0
+      },
+      "meta": {
+        "budget": 12,
+        "expanded": 0,
+        "mode": "slice",
+        "skipped": 0
+      },
+      "mode": "slice",
+      "query": "UC-orders.create.submit",
+      "query_keys": [
+        "create",
+        "orders",
+        "submit",
+        "uc",
+        "uc-orders"
+      ],
+      "scores": [
+        {
+          "key": "US-orders.create.submit#header",
+          "score": 52.033443871
+        },
+        {
+          "key": "UC-orders.create.submit#header",
+          "score": 41.138550816
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 28.273345154
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#header",
+          "score": 25.707709864
+        },
+        {
+          "key": "BR-integrity.order-total#header",
+          "score": 23.275605967
+        },
+        {
+          "key": "BR-integrity.order-total#pr1",
+          "score": 22.489826341
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#nv1",
+          "score": 22.489826341
+        },
+        {
+          "key": "TC-orders.create.submit#header",
+          "score": 20.354115368
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#header",
+          "score": 20.346812057
+        },
+        {
+          "key": "UC-orders.create.submit#messages-22",
+          "score": 19.92019139
+        },
+        {
+          "key": "workspace#element-orders",
+          "score": 19.92019139
+        },
+        {
+          "key": "known-issues#header",
+          "score": 15.356376181
+        },
+        {
+          "key": "open-questions#header",
+          "score": 15.356376181
+        },
+        {
+          "key": "REQ-FR-orders.create.validate#header",
+          "score": 15.215541477
+        },
+        {
+          "key": "contract-orders-rest#getOrder",
+          "score": 14.136672577
+        },
+        {
+          "key": "contract-orders-rest#submitOrder",
+          "score": 14.136672577
+        },
+        {
+          "key": "glossary#1-базовые-понятия-глоссария",
+          "score": 13.838905063
+        },
+        {
+          "key": "glossary#заказ-order",
+          "score": 13.838905063
+        },
+        {
+          "key": "workspace#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "vision#2-рамки-и-ограничения-проекта",
+          "score": 12.263841502
+        }
+      ],
+      "stemmed": [
+        "create",
+        "order",
+        "submit",
+        "uc"
+      ],
+      "terms": [
+        "create",
+        "orders",
+        "submit",
+        "uc"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "order",
+        "purchase",
+        "заказ",
+        "заказ клиента",
+        "заказа",
+        "оформление"
+      ],
+      "budget": 12,
+      "chosen": [
+        "UC-orders.create.submit#header",
+        "US-orders.create.submit#header",
+        "REQ-FR-orders.create.submit#header",
+        "REQ-FR-orders.create.validate#header",
+        "BR-integrity.order-total#header",
+        "contract-orders-events#OrderSubmitted",
+        "contract-orders-grpc#CreateOrder",
+        "contract-orders-rest#contract",
+        "ADR-2.ARCH.payment-gateway#header",
+        "TC-orders.create.submit#header"
+      ],
+      "class": "slice",
+      "id": "q16",
+      "idf": {
+        "order": 2.639743262,
+        "purchase": 4.799227511,
+        "заказ": 1.786965936,
+        "заказ клиента": 0.0,
+        "заказа": 0.0,
+        "оформление": 0.0
+      },
+      "meta": {
+        "budget": 12,
+        "expanded": 0,
+        "mode": "slice",
+        "skipped": 0
+      },
+      "mode": "slice",
+      "query": "оформление заказа",
+      "query_keys": [
+        "заказа",
+        "оформление"
+      ],
+      "scores": [
+        {
+          "key": "REQ-NFR-api.create.latency#header",
+          "score": 22.655880826
+        },
+        {
+          "key": "US-orders.create.submit#header",
+          "score": 20.016137564
+        },
+        {
+          "key": "UC-orders.create.submit#messages-22",
+          "score": 19.92019139
+        },
+        {
+          "key": "workspace#element-orders",
+          "score": 19.92019139
+        },
+        {
+          "key": "glossary#1-базовые-понятия-глоссария",
+          "score": 16.964156141
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#document",
+          "score": 14.73665104
+        },
+        {
+          "key": "TC-orders.create.submit#header",
+          "score": 14.73665104
+        },
+        {
+          "key": "glossary#заказ-order",
+          "score": 13.838905063
+        },
+        {
+          "key": "BR-integrity.order-total#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "UC-orders.create.submit#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "workspace#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "schema#relationship-order_lineorder_id-orderid",
+          "score": 11.878844679
+        },
+        {
+          "key": "schema#table-order",
+          "score": 11.878844679
+        },
+        {
+          "key": "vision#2-рамки-и-ограничения-проекта",
+          "score": 10.008068782
+        },
+        {
+          "key": "vision#22-декомпозиция-функций-на-2-уровня",
+          "score": 10.008068782
+        },
+        {
+          "key": "BR-integrity.order-total#statement",
+          "score": 8.041346711
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#ac-1",
+          "score": 8.041346711
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#ac-2",
+          "score": 8.041346711
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#f1",
+          "score": 8.041346711
+        }
+      ],
+      "stemmed": [
+        "заказ",
+        "оформлен"
+      ],
+      "terms": [
+        "заказа",
+        "оформление"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "tbd"
+      ],
+      "budget": 10,
+      "chosen": [
+        "TBD-001"
+      ],
+      "class": "gaps",
+      "id": "q17",
+      "idf": {
+        "tbd": 3.25878247
+      },
+      "meta": {
+        "budget": 10,
+        "expanded": 0,
+        "mode": "gaps",
+        "skipped": 0
+      },
+      "mode": "gaps",
+      "query": "tbd",
+      "query_keys": [
+        "tbd"
+      ],
+      "scores": [
+        {
+          "key": "open-questions#header",
+          "score": 9.776347411
+        },
+        {
+          "key": "BR-integrity.order-total#header",
+          "score": 6.517564941
+        },
+        {
+          "key": "REQ-FR-catalog.describe.folded#header",
+          "score": 6.517564941
+        },
+        {
+          "key": "REQ-FR-catalog.describe.indicator#header",
+          "score": 6.517564941
+        },
+        {
+          "key": "REQ-FR-catalog.describe.literal#header",
+          "score": 6.517564941
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 6.517564941
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#header",
+          "score": 6.517564941
+        },
+        {
+          "key": "BR-integrity.order-total#refs-tbd",
+          "score": 2.444086853
+        },
+        {
+          "key": "REQ-FR-catalog.describe.folded#refs-tbd",
+          "score": 2.444086853
+        },
+        {
+          "key": "REQ-FR-catalog.describe.indicator#refs-tbd",
+          "score": 2.444086853
+        },
+        {
+          "key": "REQ-FR-catalog.describe.literal#refs-tbd",
+          "score": 2.444086853
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#refs-tbd",
+          "score": 2.444086853
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#refs-tbd",
+          "score": 2.444086853
+        }
+      ],
+      "stemmed": [
+        "tbd"
+      ],
+      "terms": [
+        "tbd"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "ki"
+      ],
+      "budget": 10,
+      "chosen": [
+        "KI-001"
+      ],
+      "class": "gaps",
+      "id": "q18",
+      "idf": {
+        "ki": 0.0
+      },
+      "meta": {
+        "budget": 10,
+        "expanded": 0,
+        "mode": "gaps",
+        "skipped": 0
+      },
+      "mode": "gaps",
+      "query": "ki",
+      "query_keys": [
+        "ki"
+      ],
+      "scores": [],
+      "stemmed": [
+        "ki"
+      ],
+      "terms": [
+        "ki"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "order",
+        "purchase",
+        "rest",
+        "submit",
+        "заказ",
+        "заказ клиента"
+      ],
+      "budget": 5,
+      "chosen": [
+        "contract-orders-rest#submitOrder",
+        "contract-orders-events#OrderSubmitted",
+        "contract-orders-events#publishordersubmitted",
+        "contract-orders-rest#getOrder",
+        "contract-orders-grpc#CreateOrder"
+      ],
+      "class": "codegen",
+      "id": "q19",
+      "idf": {
+        "order": 2.639743262,
+        "purchase": 4.799227511,
+        "rest": 5.204692619,
+        "submit": 2.56563529,
+        "заказ": 1.786965936,
+        "заказ клиента": 0.0
+      },
+      "meta": {
+        "budget": 5,
+        "expanded": 0,
+        "mode": "codegen",
+        "skipped": 0
+      },
+      "mode": "codegen",
+      "query": "submit order REST",
+      "query_keys": [
+        "order",
+        "rest",
+        "submit"
+      ],
+      "scores": [
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 20.977033462
+        },
+        {
+          "key": "UC-orders.create.submit#header",
+          "score": 20.977033462
+        },
+        {
+          "key": "UC-orders.create.submit#messages-22",
+          "score": 19.92019139
+        },
+        {
+          "key": "workspace#element-orders",
+          "score": 19.92019139
+        },
+        {
+          "key": "BR-integrity.order-total#header",
+          "score": 18.411398173
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#header",
+          "score": 18.411398173
+        },
+        {
+          "key": "US-orders.create.submit#header",
+          "score": 18.337290201
+        },
+        {
+          "key": "glossary#1-базовые-понятия-глоссария",
+          "score": 13.838905063
+        },
+        {
+          "key": "glossary#заказ-order",
+          "score": 13.838905063
+        },
+        {
+          "key": "workspace#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "TC-orders.create.submit#header",
+          "score": 13.057803677
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#header",
+          "score": 13.050500365
+        },
+        {
+          "key": "schema#relationship-order_lineorder_id-orderid",
+          "score": 11.878844679
+        },
+        {
+          "key": "schema#table-order",
+          "score": 11.878844679
+        },
+        {
+          "key": "BR-integrity.order-total#pr1",
+          "score": 11.545358804
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#nv1",
+          "score": 11.545358804
+        },
+        {
+          "key": "known-issues#header",
+          "score": 10.492168387
+        },
+        {
+          "key": "open-questions#header",
+          "score": 10.492168387
+        },
+        {
+          "key": "contract-orders-rest#getOrder",
+          "score": 10.488516731
+        },
+        {
+          "key": "contract-orders-rest#submitOrder",
+          "score": 10.488516731
+        }
+      ],
+      "stemmed": [
+        "order",
+        "rest",
+        "submit"
+      ],
+      "terms": [
+        "order",
+        "rest",
+        "submit"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "event",
+        "order",
+        "purchase",
+        "submitted",
+        "заказ",
+        "заказ клиента"
+      ],
+      "budget": 5,
+      "chosen": [
+        "contract-orders-events#OrderSubmitted",
+        "contract-orders-events#publishordersubmitted",
+        "contract-orders-grpc#CreateOrder",
+        "contract-orders-grpc#CreateOrderReply",
+        "contract-orders-grpc#CreateOrderRequest"
+      ],
+      "class": "codegen",
+      "id": "q20",
+      "idf": {
+        "event": 4.799227511,
+        "order": 2.639743262,
+        "purchase": 4.799227511,
+        "submitted": 0.0,
+        "заказ": 1.786965936,
+        "заказ клиента": 0.0
+      },
+      "meta": {
+        "budget": 5,
+        "expanded": 0,
+        "mode": "codegen",
+        "skipped": 0
+      },
+      "mode": "codegen",
+      "query": "order submitted event",
+      "query_keys": [
+        "event",
+        "order",
+        "submitted"
+      ],
+      "scores": [
+        {
+          "key": "UC-orders.create.submit#messages-22",
+          "score": 19.92019139
+        },
+        {
+          "key": "workspace#element-orders",
+          "score": 19.92019139
+        },
+        {
+          "key": "domain-events#header",
+          "score": 14.397682534
+        },
+        {
+          "key": "glossary#1-базовые-понятия-глоссария",
+          "score": 13.838905063
+        },
+        {
+          "key": "glossary#заказ-order",
+          "score": 13.838905063
+        },
+        {
+          "key": "BR-integrity.order-total#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "UC-orders.create.submit#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "workspace#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "schema#relationship-order_lineorder_id-orderid",
+          "score": 11.878844679
+        },
+        {
+          "key": "schema#table-order",
+          "score": 11.878844679
+        },
+        {
+          "key": "US-orders.create.submit#header",
+          "score": 10.640384331
+        },
+        {
+          "key": "BR-integrity.order-total#statement",
+          "score": 8.041346711
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#ac-1",
+          "score": 8.041346711
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#ac-2",
+          "score": 8.041346711
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#f1",
+          "score": 8.041346711
+        },
+        {
+          "key": "REQ-FR-orders.create.validate#ac-1",
+          "score": 8.041346711
+        },
+        {
+          "key": "domain-events#event-ordersubmitted",
+          "score": 8.041346711
+        },
+        {
+          "key": "workspace#element-api",
+          "score": 8.041346711
+        }
+      ],
+      "stemmed": [
+        "event",
+        "order",
+        "submitted"
+      ],
+      "terms": [
+        "event",
+        "order",
+        "submitted"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "create",
+        "grpc",
+        "order",
+        "purchase",
+        "заказ",
+        "заказ клиента"
+      ],
+      "budget": 5,
+      "chosen": [
+        "contract-orders-grpc#CreateOrder",
+        "contract-orders-grpc#CreateOrderReply",
+        "contract-orders-grpc#CreateOrderRequest",
+        "contract-orders-grpc#GetOrder",
+        "contract-orders-grpc#GetOrderReply"
+      ],
+      "class": "codegen",
+      "id": "q21",
+      "idf": {
+        "create": 2.432103897,
+        "grpc": 4.288401888,
+        "order": 2.639743262,
+        "purchase": 4.799227511,
+        "заказ": 1.786965936,
+        "заказ клиента": 0.0
+      },
+      "meta": {
+        "budget": 5,
+        "expanded": 0,
+        "mode": "codegen",
+        "skipped": 0
+      },
+      "mode": "codegen",
+      "query": "create order grpc",
+      "query_keys": [
+        "create",
+        "grpc",
+        "order"
+      ],
+      "scores": [
+        {
+          "key": "workspace#element-orders",
+          "score": 39.217999884
+        },
+        {
+          "key": "workspace#element-api",
+          "score": 27.339155205
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 20.576439285
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#header",
+          "score": 20.576439285
+        },
+        {
+          "key": "UC-orders.create.submit#header",
+          "score": 20.576439285
+        },
+        {
+          "key": "UC-orders.create.submit#messages-22",
+          "score": 19.92019139
+        },
+        {
+          "key": "workspace#element-mdlclient",
+          "score": 19.297808494
+        },
+        {
+          "key": "workspace#relationships-controller",
+          "score": 19.297808494
+        },
+        {
+          "key": "BR-integrity.order-total#header",
+          "score": 18.144335387
+        },
+        {
+          "key": "US-orders.create.submit#header",
+          "score": 17.936696023
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#header",
+          "score": 15.215541477
+        },
+        {
+          "key": "REQ-FR-orders.create.validate#header",
+          "score": 15.215541477
+        },
+        {
+          "key": "glossary#1-базовые-понятия-глоссария",
+          "score": 13.838905063
+        },
+        {
+          "key": "glossary#заказ-order",
+          "score": 13.838905063
+        },
+        {
+          "key": "workspace#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "TC-orders.create.submit#header",
+          "score": 12.657209499
+        },
+        {
+          "key": "schema#relationship-order_lineorder_id-orderid",
+          "score": 11.878844679
+        },
+        {
+          "key": "schema#table-order",
+          "score": 11.878844679
+        },
+        {
+          "key": "BR-integrity.order-total#pr1",
+          "score": 10.944467537
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#nv1",
+          "score": 10.944467537
+        }
+      ],
+      "stemmed": [
+        "create",
+        "grpc",
+        "order"
+      ],
+      "terms": [
+        "create",
+        "grpc",
+        "order"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "10000"
+      ],
+      "budget": 5,
+      "chosen": [
+        "BR-decision.order-discount#decision-orderdiscount"
+      ],
+      "class": "term",
+      "id": "single-1-navigate",
+      "idf": {
+        "10000": 5.204692619
+      },
+      "meta": {
+        "budget": 5,
+        "expanded": 0,
+        "mode": "navigate",
+        "skipped": 0
+      },
+      "mode": "navigate",
+      "query": "10000",
+      "query_keys": [
+        "10000"
+      ],
+      "scores": [
+        {
+          "key": "BR-decision.order-discount#decision-orderdiscount",
+          "score": 15.614077858
+        }
+      ],
+      "stemmed": [
+        "10000"
+      ],
+      "terms": [
+        "10000"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "10000"
+      ],
+      "budget": 8,
+      "chosen": [
+        "BR-decision.order-discount#decision-orderdiscount"
+      ],
+      "class": "term",
+      "id": "single-1-answer",
+      "idf": {
+        "10000": 5.204692619
+      },
+      "meta": {
+        "budget": 8,
+        "expanded": 0,
+        "mode": "answer",
+        "skipped": 0
+      },
+      "mode": "answer",
+      "query": "10000",
+      "query_keys": [
+        "10000"
+      ],
+      "scores": [
+        {
+          "key": "BR-decision.order-discount#decision-orderdiscount",
+          "score": 15.614077858
+        }
+      ],
+      "stemmed": [
+        "10000"
+      ],
+      "terms": [
+        "10000"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "200"
+      ],
+      "budget": 5,
+      "chosen": [
+        "contract-orders-rest#getOrder",
+        "REQ-FR-orders.create.submit#header",
+        "REQ-FR-orders.create.validate#header"
+      ],
+      "class": "term",
+      "id": "single-2-navigate",
+      "idf": {
+        "200": 5.204692619
+      },
+      "meta": {
+        "budget": 5,
+        "expanded": 2,
+        "mode": "navigate",
+        "skipped": 0
+      },
+      "mode": "navigate",
+      "query": "200",
+      "query_keys": [
+        "200"
+      ],
+      "scores": [
+        {
+          "key": "contract-orders-rest#getOrder",
+          "score": 7.807038929
+        }
+      ],
+      "stemmed": [
+        "200"
+      ],
+      "terms": [
+        "200"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "200"
+      ],
+      "budget": 8,
+      "chosen": [
+        "contract-orders-rest#getOrder",
+        "REQ-FR-orders.create.submit#header",
+        "REQ-FR-orders.create.validate#header"
+      ],
+      "class": "term",
+      "id": "single-2-answer",
+      "idf": {
+        "200": 5.204692619
+      },
+      "meta": {
+        "budget": 8,
+        "expanded": 2,
+        "mode": "answer",
+        "skipped": 0
+      },
+      "mode": "answer",
+      "query": "200",
+      "query_keys": [
+        "200"
+      ],
+      "scores": [
+        {
+          "key": "contract-orders-rest#getOrder",
+          "score": 7.807038929
+        }
+      ],
+      "stemmed": [
+        "200"
+      ],
+      "terms": [
+        "200"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "11",
+        "20",
+        "2026",
+        "2026-11-20"
+      ],
+      "budget": 5,
+      "chosen": [
+        "ADR-2.ARCH.payment-gateway#header",
+        "BR-integrity.order-total#header",
+        "REQ-FR-orders.create.submit#header",
+        "REQ-NFR-api.create.latency#header"
+      ],
+      "class": "term",
+      "id": "single-3-navigate",
+      "idf": {
+        "11": 0.0,
+        "20": 0.0,
+        "2026": 0.0,
+        "2026-11-20": 5.204692619
+      },
+      "meta": {
+        "budget": 5,
+        "expanded": 3,
+        "mode": "navigate",
+        "skipped": 0
+      },
+      "mode": "navigate",
+      "query": "2026-11-20",
+      "query_keys": [
+        "11",
+        "20",
+        "2026",
+        "2026-11-20"
+      ],
+      "scores": [
+        {
+          "key": "ADR-2.ARCH.payment-gateway#header",
+          "score": 15.614077858
+        }
+      ],
+      "stemmed": [
+        "11",
+        "20",
+        "2026"
+      ],
+      "terms": [
+        "11",
+        "20",
+        "2026"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "11",
+        "20",
+        "2026",
+        "2026-11-20"
+      ],
+      "budget": 8,
+      "chosen": [
+        "ADR-2.ARCH.payment-gateway#header",
+        "BR-integrity.order-total#header",
+        "REQ-FR-orders.create.submit#header",
+        "REQ-NFR-api.create.latency#header"
+      ],
+      "class": "term",
+      "id": "single-3-answer",
+      "idf": {
+        "11": 0.0,
+        "20": 0.0,
+        "2026": 0.0,
+        "2026-11-20": 5.204692619
+      },
+      "meta": {
+        "budget": 8,
+        "expanded": 3,
+        "mode": "answer",
+        "skipped": 0
+      },
+      "mode": "answer",
+      "query": "2026-11-20",
+      "query_keys": [
+        "11",
+        "20",
+        "2026",
+        "2026-11-20"
+      ],
+      "scores": [
+        {
+          "key": "ADR-2.ARCH.payment-gateway#header",
+          "score": 15.614077858
+        }
+      ],
+      "stemmed": [
+        "11",
+        "20",
+        "2026"
+      ],
+      "terms": [
+        "11",
+        "20",
+        "2026"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "adr",
+        "adr-2",
+        "arch",
+        "gateway",
+        "header",
+        "payment",
+        "payment-gateway",
+        "платёж",
+        "транзакция"
+      ],
+      "budget": 1,
+      "chosen": [
+        "ADR-2.ARCH.payment-gateway#header"
+      ],
+      "class": "fragment",
+      "id": "fragment-key",
+      "idf": {
+        "adr": 0.0,
+        "adr-2": 5.204692619,
+        "arch": 5.204692619,
+        "gateway": 0.0,
+        "header": 0.0,
+        "payment": 4.511545439,
+        "payment-gateway": 5.204692619,
+        "платёж": 4.288401888,
+        "транзакция": 0.0
+      },
+      "meta": {
+        "budget": 1,
+        "expanded": 0,
+        "mode": "fragment",
+        "skipped": 0
+      },
+      "mode": "fragment",
+      "query": "ADR-2.ARCH.payment-gateway#header",
+      "query_keys": [
+        "adr",
+        "adr-2",
+        "arch",
+        "gateway",
+        "header",
+        "payment",
+        "payment-gateway"
+      ],
+      "scores": [
+        {
+          "key": "ADR-2.ARCH.payment-gateway#header",
+          "score": 60.376869891
+        },
+        {
+          "key": "glossary#платёж-payment",
+          "score": 19.967239148
+        },
+        {
+          "key": "glossary#1-базовые-понятия-глоссария",
+          "score": 13.311492765
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#рассмотренные-альтернативы",
+          "score": 13.19992099
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#решение",
+          "score": 6.432602831
+        }
+      ],
+      "stemmed": [
+        "adr",
+        "arch",
+        "gateway",
+        "header",
+        "payment"
+      ],
+      "terms": [
+        "adr",
+        "arch",
+        "gateway",
+        "header",
+        "payment"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "adr"
+      ],
+      "budget": 20,
+      "chosen": [
+        "ADR-2.ARCH.payment-gateway"
+      ],
+      "class": "facet",
+      "filters": {
+        "type": "ADR"
+      },
+      "id": "facet-type",
+      "idf": {
+        "adr": 0.0
+      },
+      "meta": {
+        "budget": 20,
+        "expanded": 0,
+        "mode": "index",
+        "skipped": 0
+      },
+      "mode": "index",
+      "query": "ADR",
+      "query_keys": [
+        "adr"
+      ],
+      "scores": [],
+      "stemmed": [
+        "adr"
+      ],
+      "terms": [
+        "adr"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "catalog"
+      ],
+      "budget": 20,
+      "chosen": [
+        "REQ-FR-catalog.describe.folded",
+        "REQ-FR-catalog.describe.indicator",
+        "REQ-FR-catalog.describe.literal"
+      ],
+      "class": "facet",
+      "filters": {
+        "domain": "catalog"
+      },
+      "id": "facet-domain",
+      "idf": {
+        "catalog": 3.951929651
+      },
+      "meta": {
+        "budget": 20,
+        "expanded": 0,
+        "mode": "index",
+        "skipped": 0
+      },
+      "mode": "index",
+      "query": "catalog",
+      "query_keys": [
+        "catalog"
+      ],
+      "scores": [
+        {
+          "key": "REQ-FR-catalog.describe.folded#header",
+          "score": 11.855788953
+        },
+        {
+          "key": "REQ-FR-catalog.describe.indicator#header",
+          "score": 11.855788953
+        },
+        {
+          "key": "REQ-FR-catalog.describe.literal#header",
+          "score": 11.855788953
+        },
+        {
+          "key": "REQ-FR-catalog.describe.folded#refs-topics",
+          "score": 2.963947238
+        },
+        {
+          "key": "REQ-FR-catalog.describe.indicator#refs-topics",
+          "score": 2.963947238
+        },
+        {
+          "key": "REQ-FR-catalog.describe.literal#refs-topics",
+          "score": 2.963947238
+        }
+      ],
+      "stemmed": [
+        "catalog"
+      ],
+      "terms": [
+        "catalog"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "create"
+      ],
+      "budget": 20,
+      "chosen": [
+        "REQ-FR-orders.create.submit",
+        "REQ-FR-orders.create.validate",
+        "REQ-NFR-api.create.latency",
+        "TC-orders.create.submit",
+        "UC-orders.create.submit",
+        "US-orders.create.submit"
+      ],
+      "class": "facet",
+      "filters": {
+        "subdomain": "create"
+      },
+      "id": "facet-subdomain",
+      "idf": {
+        "create": 2.432103897
+      },
+      "meta": {
+        "budget": 20,
+        "expanded": 0,
+        "mode": "index",
+        "skipped": 0
+      },
+      "mode": "index",
+      "query": "create",
+      "query_keys": [
+        "create"
+      ],
+      "scores": [
+        {
+          "key": "BR-integrity.order-total#pr1",
+          "score": 10.944467537
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#nv1",
+          "score": 10.944467537
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#header",
+          "score": 7.296311691
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 7.296311691
+        },
+        {
+          "key": "REQ-FR-orders.create.validate#header",
+          "score": 7.296311691
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#header",
+          "score": 7.296311691
+        },
+        {
+          "key": "TC-orders.create.submit#header",
+          "score": 7.296311691
+        },
+        {
+          "key": "UC-orders.create.submit#header",
+          "score": 7.296311691
+        },
+        {
+          "key": "US-orders.create.submit#header",
+          "score": 7.296311691
+        },
+        {
+          "key": "BR-integrity.order-total#header",
+          "score": 4.864207794
+        },
+        {
+          "key": "known-issues#header",
+          "score": 4.864207794
+        },
+        {
+          "key": "open-questions#header",
+          "score": 4.864207794
+        },
+        {
+          "key": "ADR-2.ARCH.payment-gateway#требование-источник",
+          "score": 3.648155846
+        },
+        {
+          "key": "contract-orders-events#OrderSubmitted",
+          "score": 3.648155846
+        },
+        {
+          "key": "contract-orders-events#publishOrderSubmitted",
+          "score": 3.648155846
+        },
+        {
+          "key": "contract-orders-rest#contract",
+          "score": 3.648155846
+        },
+        {
+          "key": "contract-orders-rest#getOrder",
+          "score": 3.648155846
+        },
+        {
+          "key": "contract-orders-rest#submitOrder",
+          "score": 3.648155846
+        },
+        {
+          "key": "known-issues#ki-001",
+          "score": 3.648155846
+        },
+        {
+          "key": "open-questions#tbd-001",
+          "score": 3.648155846
+        }
+      ],
+      "stemmed": [
+        "create"
+      ],
+      "terms": [
+        "create"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "vf1"
+      ],
+      "budget": 20,
+      "chosen": [
+        "BR-integrity.order-total",
+        "REQ-FR-orders.create.submit",
+        "REQ-FR-orders.create.validate",
+        "REQ-NFR-api.create.latency",
+        "UC-orders.create.submit",
+        "US-orders.create.submit"
+      ],
+      "class": "facet",
+      "filters": {
+        "capability": "VF1.1"
+      },
+      "id": "facet-capability",
+      "idf": {
+        "vf1": 3.41293315
+      },
+      "meta": {
+        "budget": 20,
+        "expanded": 0,
+        "mode": "index",
+        "skipped": 0
+      },
+      "mode": "index",
+      "query": "VF1.1",
+      "query_keys": [
+        "vf1"
+      ],
+      "scores": [
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 10.23879945
+        },
+        {
+          "key": "REQ-FR-orders.create.validate#header",
+          "score": 10.23879945
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#header",
+          "score": 10.23879945
+        },
+        {
+          "key": "UC-orders.create.submit#header",
+          "score": 10.23879945
+        },
+        {
+          "key": "US-orders.create.submit#header",
+          "score": 10.23879945
+        },
+        {
+          "key": "vision#2-рамки-и-ограничения-проекта",
+          "score": 5.119399725
+        },
+        {
+          "key": "vision#22-декомпозиция-функций-на-2-уровня",
+          "score": 5.119399725
+        },
+        {
+          "key": "vision#vf1",
+          "score": 5.119399725
+        },
+        {
+          "key": "BR-integrity.order-total#refs-functions",
+          "score": 2.559699863
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#refs-function",
+          "score": 2.559699863
+        },
+        {
+          "key": "REQ-FR-orders.create.validate#refs-function",
+          "score": 2.559699863
+        }
+      ],
+      "stemmed": [
+        "vf1"
+      ],
+      "terms": [
+        "vf1"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "approved"
+      ],
+      "budget": 20,
+      "chosen": [
+        "BR-integrity.order-total",
+        "REQ-FR-orders.create.submit",
+        "REQ-FR-orders.create.validate",
+        "REQ-NFR-api.create.latency"
+      ],
+      "class": "facet",
+      "filters": {
+        "status": "approved"
+      },
+      "id": "facet-status",
+      "idf": {
+        "approved": 4.511545439
+      },
+      "meta": {
+        "budget": 20,
+        "expanded": 0,
+        "mode": "index",
+        "skipped": 0
+      },
+      "mode": "index",
+      "query": "approved",
+      "query_keys": [
+        "approved"
+      ],
+      "scores": [
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 13.534636316
+        },
+        {
+          "key": "REQ-FR-orders.create.validate#header",
+          "score": 13.534636316
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#header",
+          "score": 13.534636316
+        }
+      ],
+      "stemmed": [
+        "approved"
+      ],
+      "terms": [
+        "approved"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "catalog"
+      ],
+      "budget": 20,
+      "chosen": [
+        "REQ-FR-catalog.describe.folded",
+        "REQ-FR-catalog.describe.indicator",
+        "REQ-FR-catalog.describe.literal"
+      ],
+      "class": "facet",
+      "filters": {
+        "topic": "catalog"
+      },
+      "id": "facet-topic",
+      "idf": {
+        "catalog": 3.951929651
+      },
+      "meta": {
+        "budget": 20,
+        "expanded": 0,
+        "mode": "index",
+        "skipped": 0
+      },
+      "mode": "index",
+      "query": "catalog",
+      "query_keys": [
+        "catalog"
+      ],
+      "scores": [
+        {
+          "key": "REQ-FR-catalog.describe.folded#header",
+          "score": 11.855788953
+        },
+        {
+          "key": "REQ-FR-catalog.describe.indicator#header",
+          "score": 11.855788953
+        },
+        {
+          "key": "REQ-FR-catalog.describe.literal#header",
+          "score": 11.855788953
+        },
+        {
+          "key": "REQ-FR-catalog.describe.folded#refs-topics",
+          "score": 2.963947238
+        },
+        {
+          "key": "REQ-FR-catalog.describe.indicator#refs-topics",
+          "score": 2.963947238
+        },
+        {
+          "key": "REQ-FR-catalog.describe.literal#refs-topics",
+          "score": 2.963947238
+        }
+      ],
+      "stemmed": [
+        "catalog"
+      ],
+      "terms": [
+        "catalog"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "background"
+      ],
+      "budget": 20,
+      "chosen": [
+        "TC-orders.create.submit",
+        "US-orders.create.submit"
+      ],
+      "class": "facet",
+      "filters": {
+        "kind": "background"
+      },
+      "id": "facet-kind",
+      "idf": {
+        "background": 0.0
+      },
+      "meta": {
+        "budget": 20,
+        "expanded": 0,
+        "mode": "index",
+        "skipped": 0
+      },
+      "mode": "index",
+      "query": "background",
+      "query_keys": [
+        "background"
+      ],
+      "scores": [],
+      "stemmed": [
+        "background"
+      ],
+      "terms": [
+        "background"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "order",
+        "purchase",
+        "заказ",
+        "заказ клиента",
+        "заказа",
+        "оформление",
+        "термин0",
+        "термин1",
+        "термин10",
+        "термин11",
+        "термин12",
+        "термин13",
+        "термин14",
+        "термин15",
+        "термин16",
+        "термин17",
+        "термин18",
+        "термин19",
+        "термин2",
+        "термин20",
+        "термин21",
+        "термин22",
+        "термин23",
+        "термин24",
+        "термин25",
+        "термин26",
+        "термин27",
+        "термин28",
+        "термин29",
+        "термин3",
+        "термин30",
+        "термин31",
+        "термин32",
+        "термин33",
+        "термин34",
+        "термин35",
+        "термин36",
+        "термин37",
+        "термин38",
+        "термин39",
+        "термин4",
+        "термин40",
+        "термин41",
+        "термин42",
+        "термин43",
+        "термин44",
+        "термин45",
+        "термин46",
+        "термин47",
+        "термин48",
+        "термин49",
+        "термин5",
+        "термин50",
+        "термин51",
+        "термин52",
+        "термин53",
+        "термин54",
+        "термин55",
+        "термин56",
+        "термин57",
+        "термин58",
+        "термин59",
+        "термин6",
+        "термин60",
+        "термин61",
+        "термин7",
+        "термин8",
+        "термин9"
+      ],
+      "budget": 5,
+      "chosen": [
+        "REQ-NFR-api.create.latency#header",
+        "US-orders.create.submit#header",
+        "UC-orders.create.submit#messages-22",
+        "ADR-2.ARCH.payment-gateway#header",
+        "REQ-FR-orders.create.submit#header"
+      ],
+      "class": "term",
+      "id": "long-64-navigate",
+      "idf": {
+        "order": 2.639743262,
+        "purchase": 4.799227511,
+        "заказ": 1.786965936,
+        "заказ клиента": 0.0,
+        "заказа": 0.0,
+        "оформление": 0.0,
+        "термин0": 0.0,
+        "термин1": 0.0,
+        "термин10": 0.0,
+        "термин11": 0.0,
+        "термин12": 0.0,
+        "термин13": 0.0,
+        "термин14": 0.0,
+        "термин15": 0.0,
+        "термин16": 0.0,
+        "термин17": 0.0,
+        "термин18": 0.0,
+        "термин19": 0.0,
+        "термин2": 0.0,
+        "термин20": 0.0,
+        "термин21": 0.0,
+        "термин22": 0.0,
+        "термин23": 0.0,
+        "термин24": 0.0,
+        "термин25": 0.0,
+        "термин26": 0.0,
+        "термин27": 0.0,
+        "термин28": 0.0,
+        "термин29": 0.0,
+        "термин3": 0.0,
+        "термин30": 0.0,
+        "термин31": 0.0,
+        "термин32": 0.0,
+        "термин33": 0.0,
+        "термин34": 0.0,
+        "термин35": 0.0,
+        "термин36": 0.0,
+        "термин37": 0.0,
+        "термин38": 0.0,
+        "термин39": 0.0,
+        "термин4": 0.0,
+        "термин40": 0.0,
+        "термин41": 0.0,
+        "термин42": 0.0,
+        "термин43": 0.0,
+        "термин44": 0.0,
+        "термин45": 0.0,
+        "термин46": 0.0,
+        "термин47": 0.0,
+        "термин48": 0.0,
+        "термин49": 0.0,
+        "термин5": 0.0,
+        "термин50": 0.0,
+        "термин51": 0.0,
+        "термин52": 0.0,
+        "термин53": 0.0,
+        "термин54": 0.0,
+        "термин55": 0.0,
+        "термин56": 0.0,
+        "термин57": 0.0,
+        "термин58": 0.0,
+        "термин59": 0.0,
+        "термин6": 0.0,
+        "термин60": 0.0,
+        "термин61": 0.0,
+        "термин7": 0.0,
+        "термин8": 0.0,
+        "термин9": 0.0
+      },
+      "meta": {
+        "budget": 5,
+        "expanded": 2,
+        "mode": "navigate",
+        "skipped": 0
+      },
+      "mode": "navigate",
+      "query": "оформление заказа термин0 термин1 термин2 термин3 термин4 термин5 термин6 термин7 термин8 термин9 термин10 термин11 термин12 термин13 термин14 термин15 термин16 термин17 термин18 термин19 термин20 термин21 термин22 термин23 термин24 термин25 термин26 термин27 термин28 термин29 термин30 термин31 термин32 термин33 термин34 термин35 термин36 термин37 термин38 термин39 термин40 термин41 термин42 термин43 термин44 термин45 термин46 термин47 термин48 термин49 термин50 термин51 термин52 термин53 термин54 термин55 термин56 термин57 термин58 термин59 термин60 термин61 термин62 термин63 термин64 термин65 термин66 термин67 термин68 термин69 термин70 термин71 термин72 термин73 термин74 термин75 термин76 термин77 термин78 термин79",
+      "query_keys": [
+        "заказа",
+        "оформление",
+        "термин0",
+        "термин1",
+        "термин10",
+        "термин11",
+        "термин12",
+        "термин13",
+        "термин14",
+        "термин15",
+        "термин16",
+        "термин17",
+        "термин18",
+        "термин19",
+        "термин2",
+        "термин20",
+        "термин21",
+        "термин22",
+        "термин23",
+        "термин24",
+        "термин25",
+        "термин26",
+        "термин27",
+        "термин28",
+        "термин29",
+        "термин3",
+        "термин30",
+        "термин31",
+        "термин32",
+        "термин33",
+        "термин34",
+        "термин35",
+        "термин36",
+        "термин37",
+        "термин38",
+        "термин39",
+        "термин4",
+        "термин40",
+        "термин41",
+        "термин42",
+        "термин43",
+        "термин44",
+        "термин45",
+        "термин46",
+        "термин47",
+        "термин48",
+        "термин49",
+        "термин5",
+        "термин50",
+        "термин51",
+        "термин52",
+        "термин53",
+        "термин54",
+        "термин55",
+        "термин56",
+        "термин57",
+        "термин58",
+        "термин59",
+        "термин6",
+        "термин60",
+        "термин61",
+        "термин7",
+        "термин8",
+        "термин9"
+      ],
+      "scores": [
+        {
+          "key": "REQ-NFR-api.create.latency#header",
+          "score": 22.655880826
+        },
+        {
+          "key": "US-orders.create.submit#header",
+          "score": 20.016137564
+        },
+        {
+          "key": "UC-orders.create.submit#messages-22",
+          "score": 19.92019139
+        },
+        {
+          "key": "workspace#element-orders",
+          "score": 19.92019139
+        },
+        {
+          "key": "glossary#1-базовые-понятия-глоссария",
+          "score": 16.964156141
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#document",
+          "score": 14.73665104
+        },
+        {
+          "key": "TC-orders.create.submit#header",
+          "score": 14.73665104
+        },
+        {
+          "key": "glossary#заказ-order",
+          "score": 13.838905063
+        },
+        {
+          "key": "BR-integrity.order-total#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "UC-orders.create.submit#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "workspace#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "schema#relationship-order_lineorder_id-orderid",
+          "score": 11.878844679
+        },
+        {
+          "key": "schema#table-order",
+          "score": 11.878844679
+        },
+        {
+          "key": "vision#2-рамки-и-ограничения-проекта",
+          "score": 10.008068782
+        },
+        {
+          "key": "vision#22-декомпозиция-функций-на-2-уровня",
+          "score": 10.008068782
+        },
+        {
+          "key": "BR-integrity.order-total#statement",
+          "score": 8.041346711
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#ac-1",
+          "score": 8.041346711
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#ac-2",
+          "score": 8.041346711
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#f1",
+          "score": 8.041346711
+        }
+      ],
+      "stemmed": [
+        "заказ",
+        "оформлен",
+        "термин0",
+        "термин1",
+        "термин10",
+        "термин11",
+        "термин12",
+        "термин13",
+        "термин14",
+        "термин15",
+        "термин16",
+        "термин17",
+        "термин18",
+        "термин19",
+        "термин2",
+        "термин20",
+        "термин21",
+        "термин22",
+        "термин23",
+        "термин24",
+        "термин25",
+        "термин26",
+        "термин27",
+        "термин28",
+        "термин29",
+        "термин3",
+        "термин30",
+        "термин31",
+        "термин32",
+        "термин33",
+        "термин34",
+        "термин35",
+        "термин36",
+        "термин37",
+        "термин38",
+        "термин39",
+        "термин4",
+        "термин40",
+        "термин41",
+        "термин42",
+        "термин43",
+        "термин44",
+        "термин45",
+        "термин46",
+        "термин47",
+        "термин48",
+        "термин49",
+        "термин5",
+        "термин50",
+        "термин51",
+        "термин52",
+        "термин53",
+        "термин54",
+        "термин55",
+        "термин56",
+        "термин57",
+        "термин58",
+        "термин59",
+        "термин6",
+        "термин60",
+        "термин61",
+        "термин7",
+        "термин8",
+        "термин9"
+      ],
+      "terms": [
+        "заказа",
+        "оформление",
+        "термин0",
+        "термин1",
+        "термин10",
+        "термин11",
+        "термин12",
+        "термин13",
+        "термин14",
+        "термин15",
+        "термин16",
+        "термин17",
+        "термин18",
+        "термин19",
+        "термин2",
+        "термин20",
+        "термин21",
+        "термин22",
+        "термин23",
+        "термин24",
+        "термин25",
+        "термин26",
+        "термин27",
+        "термин28",
+        "термин29",
+        "термин3",
+        "термин30",
+        "термин31",
+        "термин32",
+        "термин33",
+        "термин34",
+        "термин35",
+        "термин36",
+        "термин37",
+        "термин38",
+        "термин39",
+        "термин4",
+        "термин40",
+        "термин41",
+        "термин42",
+        "термин43",
+        "термин44",
+        "термин45",
+        "термин46",
+        "термин47",
+        "термин48",
+        "термин49",
+        "термин5",
+        "термин50",
+        "термин51",
+        "термин52",
+        "термин53",
+        "термин54",
+        "термин55",
+        "термин56",
+        "термин57",
+        "термин58",
+        "термин59",
+        "термин6",
+        "термин60",
+        "термин61",
+        "термин7",
+        "термин8",
+        "термин9"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "order",
+        "purchase",
+        "заказ",
+        "заказ клиента",
+        "заказа",
+        "оформление",
+        "термин0",
+        "термин1",
+        "термин10",
+        "термин11",
+        "термин12",
+        "термин13",
+        "термин14",
+        "термин15",
+        "термин16",
+        "термин17",
+        "термин18",
+        "термин19",
+        "термин2",
+        "термин20",
+        "термин21",
+        "термин22",
+        "термин23",
+        "термин24",
+        "термин25",
+        "термин26",
+        "термин27",
+        "термин28",
+        "термин29",
+        "термин3",
+        "термин30",
+        "термин31",
+        "термин32",
+        "термин33",
+        "термин34",
+        "термин35",
+        "термин36",
+        "термин37",
+        "термин38",
+        "термин39",
+        "термин4",
+        "термин40",
+        "термин41",
+        "термин42",
+        "термин43",
+        "термин44",
+        "термин45",
+        "термин46",
+        "термин47",
+        "термин48",
+        "термин49",
+        "термин5",
+        "термин50",
+        "термин51",
+        "термин52",
+        "термин53",
+        "термин54",
+        "термин55",
+        "термин56",
+        "термин57",
+        "термин58",
+        "термин59",
+        "термин6",
+        "термин60",
+        "термин61",
+        "термин7",
+        "термин8",
+        "термин9"
+      ],
+      "budget": 8,
+      "chosen": [
+        "REQ-NFR-api.create.latency#header",
+        "US-orders.create.submit#header",
+        "UC-orders.create.submit#messages-22",
+        "workspace#element-orders",
+        "ADR-2.ARCH.payment-gateway#header",
+        "REQ-FR-orders.create.submit#header",
+        "glossary#1-базовые-понятия-глоссария",
+        "REQ-NFR-api.create.latency#document"
+      ],
+      "class": "term",
+      "id": "long-64-answer",
+      "idf": {
+        "order": 2.639743262,
+        "purchase": 4.799227511,
+        "заказ": 1.786965936,
+        "заказ клиента": 0.0,
+        "заказа": 0.0,
+        "оформление": 0.0,
+        "термин0": 0.0,
+        "термин1": 0.0,
+        "термин10": 0.0,
+        "термин11": 0.0,
+        "термин12": 0.0,
+        "термин13": 0.0,
+        "термин14": 0.0,
+        "термин15": 0.0,
+        "термин16": 0.0,
+        "термин17": 0.0,
+        "термин18": 0.0,
+        "термин19": 0.0,
+        "термин2": 0.0,
+        "термин20": 0.0,
+        "термин21": 0.0,
+        "термин22": 0.0,
+        "термин23": 0.0,
+        "термин24": 0.0,
+        "термин25": 0.0,
+        "термин26": 0.0,
+        "термин27": 0.0,
+        "термин28": 0.0,
+        "термин29": 0.0,
+        "термин3": 0.0,
+        "термин30": 0.0,
+        "термин31": 0.0,
+        "термин32": 0.0,
+        "термин33": 0.0,
+        "термин34": 0.0,
+        "термин35": 0.0,
+        "термин36": 0.0,
+        "термин37": 0.0,
+        "термин38": 0.0,
+        "термин39": 0.0,
+        "термин4": 0.0,
+        "термин40": 0.0,
+        "термин41": 0.0,
+        "термин42": 0.0,
+        "термин43": 0.0,
+        "термин44": 0.0,
+        "термин45": 0.0,
+        "термин46": 0.0,
+        "термин47": 0.0,
+        "термин48": 0.0,
+        "термин49": 0.0,
+        "термин5": 0.0,
+        "термин50": 0.0,
+        "термин51": 0.0,
+        "термин52": 0.0,
+        "термин53": 0.0,
+        "термин54": 0.0,
+        "термин55": 0.0,
+        "термин56": 0.0,
+        "термин57": 0.0,
+        "термин58": 0.0,
+        "термин59": 0.0,
+        "термин6": 0.0,
+        "термин60": 0.0,
+        "термин61": 0.0,
+        "термин7": 0.0,
+        "термин8": 0.0,
+        "термин9": 0.0
+      },
+      "meta": {
+        "budget": 8,
+        "expanded": 2,
+        "mode": "answer",
+        "skipped": 0
+      },
+      "mode": "answer",
+      "query": "оформление заказа термин0 термин1 термин2 термин3 термин4 термин5 термин6 термин7 термин8 термин9 термин10 термин11 термин12 термин13 термин14 термин15 термин16 термин17 термин18 термин19 термин20 термин21 термин22 термин23 термин24 термин25 термин26 термин27 термин28 термин29 термин30 термин31 термин32 термин33 термин34 термин35 термин36 термин37 термин38 термин39 термин40 термин41 термин42 термин43 термин44 термин45 термин46 термин47 термин48 термин49 термин50 термин51 термин52 термин53 термин54 термин55 термин56 термин57 термин58 термин59 термин60 термин61 термин62 термин63 термин64 термин65 термин66 термин67 термин68 термин69 термин70 термин71 термин72 термин73 термин74 термин75 термин76 термин77 термин78 термин79",
+      "query_keys": [
+        "заказа",
+        "оформление",
+        "термин0",
+        "термин1",
+        "термин10",
+        "термин11",
+        "термин12",
+        "термин13",
+        "термин14",
+        "термин15",
+        "термин16",
+        "термин17",
+        "термин18",
+        "термин19",
+        "термин2",
+        "термин20",
+        "термин21",
+        "термин22",
+        "термин23",
+        "термин24",
+        "термин25",
+        "термин26",
+        "термин27",
+        "термин28",
+        "термин29",
+        "термин3",
+        "термин30",
+        "термин31",
+        "термин32",
+        "термин33",
+        "термин34",
+        "термин35",
+        "термин36",
+        "термин37",
+        "термин38",
+        "термин39",
+        "термин4",
+        "термин40",
+        "термин41",
+        "термин42",
+        "термин43",
+        "термин44",
+        "термин45",
+        "термин46",
+        "термин47",
+        "термин48",
+        "термин49",
+        "термин5",
+        "термин50",
+        "термин51",
+        "термин52",
+        "термин53",
+        "термин54",
+        "термин55",
+        "термин56",
+        "термин57",
+        "термин58",
+        "термин59",
+        "термин6",
+        "термин60",
+        "термин61",
+        "термин7",
+        "термин8",
+        "термин9"
+      ],
+      "scores": [
+        {
+          "key": "REQ-NFR-api.create.latency#header",
+          "score": 22.655880826
+        },
+        {
+          "key": "US-orders.create.submit#header",
+          "score": 20.016137564
+        },
+        {
+          "key": "UC-orders.create.submit#messages-22",
+          "score": 19.92019139
+        },
+        {
+          "key": "workspace#element-orders",
+          "score": 19.92019139
+        },
+        {
+          "key": "glossary#1-базовые-понятия-глоссария",
+          "score": 16.964156141
+        },
+        {
+          "key": "REQ-NFR-api.create.latency#document",
+          "score": 14.73665104
+        },
+        {
+          "key": "TC-orders.create.submit#header",
+          "score": 14.73665104
+        },
+        {
+          "key": "glossary#заказ-order",
+          "score": 13.838905063
+        },
+        {
+          "key": "BR-integrity.order-total#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "UC-orders.create.submit#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "workspace#header",
+          "score": 13.280127593
+        },
+        {
+          "key": "schema#relationship-order_lineorder_id-orderid",
+          "score": 11.878844679
+        },
+        {
+          "key": "schema#table-order",
+          "score": 11.878844679
+        },
+        {
+          "key": "vision#2-рамки-и-ограничения-проекта",
+          "score": 10.008068782
+        },
+        {
+          "key": "vision#22-декомпозиция-функций-на-2-уровня",
+          "score": 10.008068782
+        },
+        {
+          "key": "BR-integrity.order-total#statement",
+          "score": 8.041346711
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#ac-1",
+          "score": 8.041346711
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#ac-2",
+          "score": 8.041346711
+        },
+        {
+          "key": "REQ-FR-orders.create.submit#f1",
+          "score": 8.041346711
+        }
+      ],
+      "stemmed": [
+        "заказ",
+        "оформлен",
+        "термин0",
+        "термин1",
+        "термин10",
+        "термин11",
+        "термин12",
+        "термин13",
+        "термин14",
+        "термин15",
+        "термин16",
+        "термин17",
+        "термин18",
+        "термин19",
+        "термин2",
+        "термин20",
+        "термин21",
+        "термин22",
+        "термин23",
+        "термин24",
+        "термин25",
+        "термин26",
+        "термин27",
+        "термин28",
+        "термин29",
+        "термин3",
+        "термин30",
+        "термин31",
+        "термин32",
+        "термин33",
+        "термин34",
+        "термин35",
+        "термин36",
+        "термин37",
+        "термин38",
+        "термин39",
+        "термин4",
+        "термин40",
+        "термин41",
+        "термин42",
+        "термин43",
+        "термин44",
+        "термин45",
+        "термин46",
+        "термин47",
+        "термин48",
+        "термин49",
+        "термин5",
+        "термин50",
+        "термин51",
+        "термин52",
+        "термин53",
+        "термин54",
+        "термин55",
+        "термин56",
+        "термин57",
+        "термин58",
+        "термин59",
+        "термин6",
+        "термин60",
+        "термин61",
+        "термин7",
+        "термин8",
+        "термин9"
+      ],
+      "terms": [
+        "заказа",
+        "оформление",
+        "термин0",
+        "термин1",
+        "термин10",
+        "термин11",
+        "термин12",
+        "термин13",
+        "термин14",
+        "термин15",
+        "термин16",
+        "термин17",
+        "термин18",
+        "термин19",
+        "термин2",
+        "термин20",
+        "термин21",
+        "термин22",
+        "термин23",
+        "термин24",
+        "термин25",
+        "термин26",
+        "термин27",
+        "термин28",
+        "термин29",
+        "термин3",
+        "термин30",
+        "термин31",
+        "термин32",
+        "термин33",
+        "термин34",
+        "термин35",
+        "термин36",
+        "термин37",
+        "термин38",
+        "термин39",
+        "термин4",
+        "термин40",
+        "термин41",
+        "термин42",
+        "термин43",
+        "термин44",
+        "термин45",
+        "термин46",
+        "термин47",
+        "термин48",
+        "термин49",
+        "термин5",
+        "термин50",
+        "термин51",
+        "термин52",
+        "термин53",
+        "термин54",
+        "термин55",
+        "термин56",
+        "термин57",
+        "термин58",
+        "термин59",
+        "термин6",
+        "термин60",
+        "термин61",
+        "термин7",
+        "термин8",
+        "термин9"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "billing",
+        "billing-service",
+        "service"
+      ],
+      "budget": 5,
+      "chosen": [
+        "domain-events#event-ordersubmitted",
+        "UC-orders.create.submit#section-billing-service"
+      ],
+      "class": "term",
+      "id": "compound-billing-navigate",
+      "idf": {
+        "billing": 0.0,
+        "billing-service": 4.799227511,
+        "service": 0.0
+      },
+      "meta": {
+        "budget": 5,
+        "expanded": 0,
+        "mode": "navigate",
+        "skipped": 0
+      },
+      "mode": "navigate",
+      "query": "billing service",
+      "query_keys": [
+        "billing",
+        "billing-service",
+        "service"
+      ],
+      "scores": [
+        {
+          "key": "domain-events#event-ordersubmitted",
+          "score": 21.596523801
+        },
+        {
+          "key": "UC-orders.create.submit#section-billing-service",
+          "score": 10.7982619
+        }
+      ],
+      "stemmed": [
+        "billing",
+        "service"
+      ],
+      "terms": [
+        "billing",
+        "service"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "billing",
+        "billing-service",
+        "service"
+      ],
+      "budget": 8,
+      "chosen": [
+        "domain-events#event-ordersubmitted",
+        "UC-orders.create.submit#section-billing-service"
+      ],
+      "class": "term",
+      "id": "compound-billing-answer",
+      "idf": {
+        "billing": 0.0,
+        "billing-service": 4.799227511,
+        "service": 0.0
+      },
+      "meta": {
+        "budget": 8,
+        "expanded": 0,
+        "mode": "answer",
+        "skipped": 0
+      },
+      "mode": "answer",
+      "query": "billing service",
+      "query_keys": [
+        "billing",
+        "billing-service",
+        "service"
+      ],
+      "scores": [
+        {
+          "key": "domain-events#event-ordersubmitted",
+          "score": 21.596523801
+        },
+        {
+          "key": "UC-orders.create.submit#section-billing-service",
+          "score": 10.7982619
+        }
+      ],
+      "stemmed": [
+        "billing",
+        "service"
+      ],
+      "terms": [
+        "billing",
+        "service"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "бизнес",
+        "бизнес-правила",
+        "правила"
+      ],
+      "budget": 5,
+      "chosen": [
+        "ADR-2.ARCH.payment-gateway#требование-источник",
+        "BR-integrity.order-total#header",
+        "REQ-FR-orders.create.submit#header",
+        "REQ-NFR-api.create.latency#header"
+      ],
+      "class": "term",
+      "id": "compound-ru-navigate",
+      "idf": {
+        "бизнес": 0.0,
+        "бизнес-правила": 0.0,
+        "правила": 0.0
+      },
+      "meta": {
+        "budget": 5,
+        "expanded": 3,
+        "mode": "navigate",
+        "skipped": 0
+      },
+      "mode": "navigate",
+      "query": "бизнес правила",
+      "query_keys": [
+        "бизнес",
+        "бизнес-правила",
+        "правила"
+      ],
+      "scores": [
+        {
+          "key": "ADR-2.ARCH.payment-gateway#требование-источник",
+          "score": 7.807038929
+        }
+      ],
+      "stemmed": [
+        "бизнес",
+        "правил"
+      ],
+      "terms": [
+        "бизнес",
+        "правила"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "бизнес",
+        "бизнес-правила",
+        "правила"
+      ],
+      "budget": 8,
+      "chosen": [
+        "ADR-2.ARCH.payment-gateway#требование-источник",
+        "BR-integrity.order-total#header",
+        "REQ-FR-orders.create.submit#header",
+        "REQ-NFR-api.create.latency#header"
+      ],
+      "class": "term",
+      "id": "compound-ru-answer",
+      "idf": {
+        "бизнес": 0.0,
+        "бизнес-правила": 0.0,
+        "правила": 0.0
+      },
+      "meta": {
+        "budget": 8,
+        "expanded": 3,
+        "mode": "answer",
+        "skipped": 0
+      },
+      "mode": "answer",
+      "query": "бизнес правила",
+      "query_keys": [
+        "бизнес",
+        "бизнес-правила",
+        "правила"
+      ],
+      "scores": [
+        {
+          "key": "ADR-2.ARCH.payment-gateway#требование-источник",
+          "score": 7.807038929
+        }
+      ],
+      "stemmed": [
+        "бизнес",
+        "правил"
+      ],
+      "terms": [
+        "бизнес",
+        "правила"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "бизнес",
+        "бизнес-правила",
+        "правила"
+      ],
+      "budget": 5,
+      "chosen": [
+        "ADR-2.ARCH.payment-gateway#требование-источник",
+        "BR-integrity.order-total#header",
+        "REQ-FR-orders.create.submit#header",
+        "REQ-NFR-api.create.latency#header"
+      ],
+      "class": "term",
+      "id": "compound-stopword-navigate",
+      "idf": {
+        "бизнес": 0.0,
+        "бизнес-правила": 0.0,
+        "правила": 0.0
+      },
+      "meta": {
+        "budget": 5,
+        "expanded": 3,
+        "mode": "navigate",
+        "skipped": 0
+      },
+      "mode": "navigate",
+      "query": "бизнес и правила",
+      "query_keys": [
+        "бизнес",
+        "бизнес-правила",
+        "правила"
+      ],
+      "scores": [
+        {
+          "key": "ADR-2.ARCH.payment-gateway#требование-источник",
+          "score": 7.807038929
+        }
+      ],
+      "stemmed": [
+        "бизнес",
+        "правил"
+      ],
+      "terms": [
+        "бизнес",
+        "правила"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "бизнес",
+        "бизнес-правила",
+        "правила"
+      ],
+      "budget": 8,
+      "chosen": [
+        "ADR-2.ARCH.payment-gateway#требование-источник",
+        "BR-integrity.order-total#header",
+        "REQ-FR-orders.create.submit#header",
+        "REQ-NFR-api.create.latency#header"
+      ],
+      "class": "term",
+      "id": "compound-stopword-answer",
+      "idf": {
+        "бизнес": 0.0,
+        "бизнес-правила": 0.0,
+        "правила": 0.0
+      },
+      "meta": {
+        "budget": 8,
+        "expanded": 3,
+        "mode": "answer",
+        "skipped": 0
+      },
+      "mode": "answer",
+      "query": "бизнес и правила",
+      "query_keys": [
+        "бизнес",
+        "бизнес-правила",
+        "правила"
+      ],
+      "scores": [
+        {
+          "key": "ADR-2.ARCH.payment-gateway#требование-источник",
+          "score": 7.807038929
+        }
+      ],
+      "stemmed": [
+        "бизнес",
+        "правил"
+      ],
+      "terms": [
+        "бизнес",
+        "правила"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "11",
+        "20",
+        "2026",
+        "2026-11-20"
+      ],
+      "budget": 5,
+      "chosen": [
+        "ADR-2.ARCH.payment-gateway#header",
+        "BR-integrity.order-total#header",
+        "REQ-FR-orders.create.submit#header",
+        "REQ-NFR-api.create.latency#header"
+      ],
+      "class": "term",
+      "id": "compound-three-parts-navigate",
+      "idf": {
+        "11": 0.0,
+        "20": 0.0,
+        "2026": 0.0,
+        "2026-11-20": 5.204692619
+      },
+      "meta": {
+        "budget": 5,
+        "expanded": 3,
+        "mode": "navigate",
+        "skipped": 0
+      },
+      "mode": "navigate",
+      "query": "2026 11 20",
+      "query_keys": [
+        "11",
+        "20",
+        "2026",
+        "2026-11-20"
+      ],
+      "scores": [
+        {
+          "key": "ADR-2.ARCH.payment-gateway#header",
+          "score": 15.614077858
+        }
+      ],
+      "stemmed": [
+        "11",
+        "20",
+        "2026"
+      ],
+      "terms": [
+        "11",
+        "20",
+        "2026"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "11",
+        "20",
+        "2026",
+        "2026-11-20"
+      ],
+      "budget": 8,
+      "chosen": [
+        "ADR-2.ARCH.payment-gateway#header",
+        "BR-integrity.order-total#header",
+        "REQ-FR-orders.create.submit#header",
+        "REQ-NFR-api.create.latency#header"
+      ],
+      "class": "term",
+      "id": "compound-three-parts-answer",
+      "idf": {
+        "11": 0.0,
+        "20": 0.0,
+        "2026": 0.0,
+        "2026-11-20": 5.204692619
+      },
+      "meta": {
+        "budget": 8,
+        "expanded": 3,
+        "mode": "answer",
+        "skipped": 0
+      },
+      "mode": "answer",
+      "query": "2026 11 20",
+      "query_keys": [
+        "11",
+        "20",
+        "2026",
+        "2026-11-20"
+      ],
+      "scores": [
+        {
+          "key": "ADR-2.ARCH.payment-gateway#header",
+          "score": 15.614077858
+        }
+      ],
+      "stemmed": [
+        "11",
+        "20",
+        "2026"
+      ],
+      "terms": [
+        "11",
+        "20",
+        "2026"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "billing"
+      ],
+      "budget": 5,
+      "chosen": [],
+      "class": "term",
+      "id": "compound-control-navigate",
+      "idf": {
+        "billing": 0.0
+      },
+      "meta": {
+        "budget": 5,
+        "expanded": 0,
+        "mode": "navigate",
+        "skipped": 0
+      },
+      "mode": "navigate",
+      "query": "billing",
+      "query_keys": [
+        "billing"
+      ],
+      "scores": [],
+      "stemmed": [
+        "billing"
+      ],
+      "terms": [
+        "billing"
+      ]
+    },
+    {
+      "alias_expanded": [
+        "billing"
+      ],
+      "budget": 8,
+      "chosen": [],
+      "class": "term",
+      "id": "compound-control-answer",
+      "idf": {
+        "billing": 0.0
+      },
+      "meta": {
+        "budget": 8,
+        "expanded": 0,
+        "mode": "answer",
+        "skipped": 0
+      },
+      "mode": "answer",
+      "query": "billing",
+      "query_keys": [
+        "billing"
+      ],
+      "scores": [],
+      "stemmed": [
+        "billing"
+      ],
+      "terms": [
+        "billing"
+      ]
+    }
+  ],
+  "corpus": "scripts/ci/tests/fixtures/spec-corpus",
+  "corpus_sha256": "7731f528abd3a5ab0380093f5d953d7d28831976d93723f34f277adcbef113a9",
+  "fragments": 133,
+  "generator": "scripts/ci/dump_ranking_golden.py",
+  "schema": 1,
+  "stopwords": [
+    "а",
+    "без",
+    "был",
+    "была",
+    "были",
+    "быть",
+    "в",
+    "во",
+    "все",
+    "для",
+    "до",
+    "его",
+    "ее",
+    "есть",
+    "же",
+    "за",
+    "и",
+    "из",
+    "или",
+    "их",
+    "к",
+    "как",
+    "ли",
+    "на",
+    "над",
+    "не",
+    "о",
+    "об",
+    "от",
+    "по",
+    "под",
+    "при",
+    "с",
+    "со",
+    "у",
+    "через",
+    "что",
+    "это"
+  ],
+  "topics": [],
+  "weights": {
+    "criterion": 3.0,
+    "decision": 3.0,
+    "description": 1.0,
+    "document": 2.0,
+    "element": 3.0,
+    "event": 3.0,
+    "file": 1.0,
+    "gate": 3.0,
+    "header": 2.0,
+    "refs": 0.5,
+    "relationship": 3.0,
+    "section": 1.5,
+    "statement": 3.0,
+    "table": 3.0,
+    "threat": 3.0,
+    "view": 2.0
+  }
+}

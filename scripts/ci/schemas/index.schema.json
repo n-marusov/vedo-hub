@@ -1,0 +1,237 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-dev-workflow.local/sdd/index.schema.json",
+  "title": "specs/index record contract",
+  "description": "Обязательные ключи и допустимые формы записей specs/index. Читатель (Rust) и генераторы (Rust/Python) сверяются с этим файлом. Неизвестные ключи допустимы и не ломают загрузку; отсутствие обязательного ключа, null в non-nullable поле и недопустимые lines дают INCONSISTENT_INDEX.",
+  "x-index-files": [
+    { "file": "meta.json", "schema": "MetaRecord" },
+    { "file": "catalog.jsonl", "schema": "CatalogRecord" },
+    { "file": "fragments.jsonl", "schema": "FragmentRecord" },
+    { "file": "aliases.jsonl", "schema": "AliasRecord" },
+    { "file": "graph.jsonl", "schema": "GraphEdge" },
+    { "file": "gaps.jsonl", "schema": "GapRecord" },
+    { "file": "contracts.jsonl", "schema": "ContractRecord" },
+    { "file": "slices/*.jsonl", "schema": "SliceRow" }
+  ],
+  "$defs": {
+    "MetaRecord": {
+      "type": "object",
+      "required": [
+        "schema",
+        "contract_schema",
+        "generator",
+        "protocol",
+        "corpus_sha256",
+        "counts",
+        "coverage",
+        "tokens"
+      ],
+      "properties": {
+        "schema": { "type": "integer", "const": 1 },
+        "contract_schema": { "type": "integer", "const": 1 },
+        "generator": { "type": "string" },
+        "protocol": { "type": "string" },
+        "corpus_sha256": { "type": "string" },
+        "counts": {
+          "type": "object",
+          "required": [
+            "artifacts",
+            "contracts",
+            "root_docs",
+            "records",
+            "fragments",
+            "aliases",
+            "graph",
+            "gaps",
+            "contract_operations",
+            "slices"
+          ],
+          "properties": {
+            "artifacts": { "type": "integer", "minimum": 0 },
+            "contracts": { "type": "integer", "minimum": 0 },
+            "root_docs": { "type": "integer", "minimum": 0 },
+            "records": { "type": "integer", "minimum": 0 },
+            "fragments": { "type": "integer", "minimum": 0 },
+            "aliases": { "type": "integer", "minimum": 0 },
+            "graph": { "type": "integer", "minimum": 0 },
+            "gaps": { "type": "integer", "minimum": 0 },
+            "contract_operations": { "type": "integer", "minimum": 0 },
+            "slices": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "coverage": { "type": "object" },
+        "tokens": { "type": "object" },
+        "format_version": { "type": "integer", "minimum": 1 },
+        "min_reader": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "CatalogRecord": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "title",
+        "path",
+        "sha256",
+        "status",
+        "class",
+        "priority",
+        "domain",
+        "subdomain",
+        "capability",
+        "topics",
+        "refs",
+        "aliases",
+        "gaps",
+        "fragments"
+      ],
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string" },
+        "title": { "type": ["string", "null"] },
+        "path": { "type": ["string", "null"] },
+        "sha256": { "type": ["string", "null"] },
+        "status": { "type": ["string", "null"] },
+        "class": { "type": ["string", "null"] },
+        "priority": { "type": ["string", "null"] },
+        "domain": {
+          "type": ["string", "array", "null"],
+          "items": { "type": "string" }
+        },
+        "subdomain": {
+          "type": ["string", "array", "null"],
+          "items": { "type": "string" }
+        },
+        "capability": { "type": ["string", "null"] },
+        "topics": { "type": "array", "items": { "type": "string" } },
+        "refs": { "type": "array", "items": { "type": "string" } },
+        "aliases": { "type": "array", "items": { "type": "string" } },
+        "gaps": { "type": "array", "items": { "type": "string" } },
+        "fragments": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "FragmentRecord": {
+      "type": "object",
+      "required": [
+        "key",
+        "artifact",
+        "kind",
+        "path",
+        "lines",
+        "sha",
+        "terms",
+        "terms_total",
+        "terms_capped",
+        "preview",
+        "refs",
+        "gaps",
+        "tokens"
+      ],
+      "properties": {
+        "key": { "type": "string" },
+        "artifact": { "type": "string" },
+        "kind": { "type": "string" },
+        "path": { "type": "string" },
+        "lines": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "integer", "minimum": 1 }
+        },
+        "sha": { "type": "string" },
+        "terms": { "type": "array", "items": { "type": "string" } },
+        "terms_total": { "type": "integer", "minimum": 0 },
+        "terms_capped": { "type": "boolean" },
+        "preview": { "type": "string" },
+        "refs": { "type": "array", "items": { "type": "string" } },
+        "gaps": { "type": "array", "items": { "type": "string" } },
+        "tokens": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "AliasRecord": {
+      "type": "object",
+      "required": ["term", "aliases", "ids"],
+      "properties": {
+        "term": { "type": "string" },
+        "aliases": { "type": "array", "items": { "type": "string" } },
+        "ids": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "GraphEdge": {
+      "type": "object",
+      "required": ["from", "to", "type", "status", "derived"],
+      "properties": {
+        "from": { "type": "string" },
+        "to": { "type": "string" },
+        "type": { "type": ["string", "null"] },
+        "status": { "type": ["string", "null"] },
+        "derived": { "type": "boolean" }
+      }
+    },
+    "GapRecord": {
+      "type": "object",
+      "required": ["id", "type", "path", "lines", "affects", "status"],
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string" },
+        "path": { "type": ["string", "null"] },
+        "lines": {
+          "type": ["array", "null"],
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "integer", "minimum": 1 }
+        },
+        "affects": { "type": "array", "items": { "type": "string" } },
+        "status": { "type": ["string", "null"] }
+      }
+    },
+    "ContractRecord": {
+      "type": "object",
+      "required": [
+        "contract",
+        "operation",
+        "method",
+        "route",
+        "path",
+        "lines",
+        "requirements",
+        "key",
+        "tokens"
+      ],
+      "properties": {
+        "contract": { "type": "string" },
+        "operation": { "type": "string" },
+        "method": { "type": "string" },
+        "route": { "type": "string" },
+        "path": { "type": "string" },
+        "lines": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "integer", "minimum": 1 }
+        },
+        "requirements": { "type": "array", "items": { "type": "string" } },
+        "key": { "type": "string" },
+        "tokens": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "SliceRow": {
+      "type": "object",
+      "required": ["slice", "role", "id", "fragment", "path", "lines", "tokens"],
+      "properties": {
+        "slice": { "type": "string" },
+        "role": { "type": "string" },
+        "id": { "type": "string" },
+        "fragment": { "type": ["string", "null"] },
+        "path": { "type": ["string", "null"] },
+        "lines": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "integer", "minimum": 1 }
+        },
+        "tokens": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

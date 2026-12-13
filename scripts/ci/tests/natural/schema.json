@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://atol.tech/sdd/natural-case.schema.json",
+  "title": "Кейс eval естественных вопросов",
+  "description": "Ожидания ответа: источники, текстовые якоря, цепочка трассируемости и полный набор. Chain проверяет наличие пар, а не порядок.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "question", "expect"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
+    "question": { "type": "string", "minLength": 3 },
+    "topics": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" }
+    },
+    "expect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sources"],
+      "properties": {
+        "sources": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "anchors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "text"],
+            "properties": {
+              "source": { "type": "string", "minLength": 1 },
+              "text": { "type": "string", "minLength": 2 }
+            }
+          }
+        },
+        "chain": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "minItems": 2
+        },
+        "full": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "refusal_expected": { "type": "boolean" }
+  }
+}

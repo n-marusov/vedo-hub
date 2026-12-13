@@ -1,0 +1,245 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://atol.tech/sdd/contract.schema.json",
+  "title": "Контракт каталога specs/",
+  "description": "Машинно-читаемый контракт каталога артефактов: раскладка, ID, обязательные поля, стратегия фрагментации и ссылки на протокол выборки.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "type", "dir", "fragments", "links"],
+  "properties": {
+    "schema": { "const": 1 },
+    "type": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9_-]*$" },
+    "title": { "type": "string", "minLength": 1 },
+    "dir": {
+      "type": "string",
+      "pattern": "^specs(?:/[a-z0-9-]+)*$"
+    },
+    "file_pattern": { "type": "string", "minLength": 1 },
+    "id_pattern": { "type": "string", "minLength": 1 },
+    "template": { "type": "string", "minLength": 1 },
+    "targets": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "required_fields": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }
+    },
+    "enums": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "items": { "type": "string" }
+      }
+    },
+    "fields": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "required": { "type": "boolean" },
+          "id_prefix": { "type": "string" },
+          "source": { "type": "string" }
+        }
+      }
+    },
+    "fragments": { "$ref": "#/$defs/fragments" },
+    "index": { "$ref": "#/$defs/index" },
+    "query": { "$ref": "#/$defs/query" },
+    "eval_budgets": {
+      "type": "object",
+      "additionalProperties": { "type": "integer", "minimum": 1 }
+    },
+    "eval_stopwords": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "eval_weights": {
+      "type": "object",
+      "additionalProperties": { "type": "number", "exclusiveMinimum": 0 }
+    },
+    "eval_intents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "terms", "artifact_types"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+          "terms": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "artifact_types": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "kinds": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "require_overlap": { "type": "boolean" },
+          "max_fragments": { "type": "integer", "minimum": 1, "maximum": 2 }
+        }
+      }
+    },
+    "topics": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" }
+    },
+    "impact_policy": { "$ref": "#/$defs/impact_policy" },
+    "impact_nodes": { "type": "integer", "minimum": 1 },
+    "rerank": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "provider": { "enum": ["none", "embedding", "nli"] },
+        "model": { "type": ["string", "null"] }
+      }
+    },
+    "path_root": { "enum": ["repo", "catalog"] },
+    "links": { "$ref": "#/$defs/links" }
+  },
+  "$defs": {
+    "fragments": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["strategy", "units"],
+      "properties": {
+        "strategy": { "enum": ["yaml", "gherkin", "markdown", "contract", "file", "dsl", "block", "dmn"] },
+        "units": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/unit" }
+        }
+      }
+    },
+    "unit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "enum": [
+            "header",
+            "description",
+            "statement",
+            "criterion",
+            "refs",
+            "background",
+            "scenario",
+            "rule",
+            "heading",
+            "table-row",
+            "contract",
+            "operation",
+            "message",
+            "document",
+            "file",
+            "element",
+            "relationship",
+            "view",
+            "section",
+            "table",
+            "decision",
+            "event",
+            "gate",
+            "threat"
+          ]
+        },
+        "pointer": { "type": "string", "pattern": "^(/|$)" },
+        "pointers": { "type": "array", "items": { "type": "string", "pattern": "^(/|$)" } },
+        "key_field": { "type": "string" },
+        "level": { "type": "integer", "minimum": 1, "maximum": 6 },
+        "id_field": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "index": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["artifacts"],
+      "properties": {
+        "artifacts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              { "type": "string", "minLength": 1 },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["pattern"],
+                "properties": {
+                  "pattern": { "type": "string", "minLength": 1 },
+                  "strategy": { "enum": ["yaml", "gherkin", "markdown", "contract", "file", "dsl", "block", "dmn"] },
+                  "type": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9_-]*$" },
+                  "optional": { "type": "boolean" }
+                }
+              }
+            ]
+          }
+        },
+        "exclude": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "impact_policy": {
+      "type": "object",
+      "description": "Политика change set: изменённый тип артефакта → обязательные (must) и обзорные (review) связи.",
+      "propertyNames": {
+        "enum": ["FR", "NFR", "BR", "US", "UC", "TC", "ADR", "C4", "DOMAIN", "GATES", "THREAT"]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "must": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/impact_rule" }
+          },
+          "review": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/impact_rule" }
+          }
+        }
+      }
+    },
+    "impact_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["direction", "edge"],
+      "properties": {
+        "direction": { "enum": ["in", "out"] },
+        "edge": { "type": "string", "minLength": 1 }
+      }
+    },
+    "query": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["owner"],
+      "properties": {
+        "owner": { "type": "string", "minLength": 1 },
+        "read_first": { "type": "array", "items": { "type": "string" } },
+        "budget": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "links": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "minLength": 1 },
+      "required": ["readme", "protocol", "index", "generator"],
+      "properties": {
+        "readme": { "type": "string" },
+        "protocol": { "type": "string" },
+        "index": { "type": "string" },
+        "generator": { "type": "string" },
+        "manifest": { "type": "string" },
+        "traceability": { "type": "string" },
+        "schema": { "type": "string" }
+      }
+    }
+  }
+}

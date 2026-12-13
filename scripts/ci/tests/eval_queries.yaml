@@ -1,0 +1,120 @@
+# Набор запросов для оценки retrieval-слоя (fixture-корпус).
+#
+# Классы:
+#   id      — точный идентификатор артефакта; ожидается точная цитата фрагмента.
+#   term    — свободные термины; ожидается артефакт в top-5.
+#   slice   — готовый срез по use case или требованию.
+#   gaps    — открытые пробелы (TBD/KI).
+#   codegen — операция/сообщение контракта для генерации кода.
+#
+# expect: полные ключи `artifact#fragment` для id/codegen, ID артефактов для
+# term/slice/gaps.
+
+version: 1
+
+queries:
+  - id: q01
+    class: id
+    query: REQ-FR-orders.create.submit
+    expect: [REQ-FR-orders.create.submit#header]
+
+  - id: q02
+    class: id
+    query: REQ-NFR-api.create.latency
+    expect: [REQ-NFR-api.create.latency#header]
+
+  - id: q03
+    class: id
+    query: BR-integrity.order-total
+    expect: [BR-integrity.order-total#statement]
+
+  - id: q04
+    class: id
+    query: ADR-2.ARCH.payment-gateway
+    expect: [ADR-2.ARCH.payment-gateway#header]
+
+  - id: q05
+    class: id
+    query: UC-orders.create.submit
+    expect: [UC-orders.create.submit#header]
+
+  - id: q06
+    class: id
+    query: TC-orders.create.submit
+    expect: [TC-orders.create.submit#header]
+
+  - id: q07
+    class: id
+    query: contract-orders-rest
+    expect: [contract-orders-rest#contract]
+
+  - id: q08
+    class: term
+    query: идемпотентность ключ корзины
+    expect: [TBD-001]
+
+  - id: q09
+    class: term
+    query: таймаут платёжного шлюза
+    expect: [KI-001]
+
+  - id: q10
+    class: term
+    query: p95 задержка оформления заказа
+    expect: [REQ-NFR-api.create.latency]
+
+  - id: q11
+    class: term
+    query: корзина пуста ошибка отклонение
+    expect: [US-orders.create.submit]
+
+  - id: q12
+    class: term
+    query: сумма заказа скидки отрицательная
+    expect: [BR-integrity.order-total]
+
+  - id: q13
+    class: term
+    query: платёжный шлюз идемпотентный ключ
+    expect: [ADR-2.ARCH.payment-gateway]
+
+  - id: q14
+    class: term
+    query: оформление заказа событие OrderSubmitted
+    expect: [OrderSubmitted]
+
+  - id: q15
+    class: slice
+    query: UC-orders.create.submit
+    expect: [UC-orders.create.submit]
+    roles: [use-case, user-story, requirement, test, contract, adr]
+
+  - id: q16
+    class: slice
+    query: оформление заказа
+    expect: [UC-orders.create.submit]
+
+  - id: q17
+    class: gaps
+    query: tbd
+    expect: [TBD-001]
+
+  - id: q18
+    class: gaps
+    query: ki
+    expect: [KI-001]
+
+  - id: q19
+    class: codegen
+    query: submit order REST
+    expect: [contract-orders-rest#submitOrder]
+
+  - id: q20
+    class: codegen
+    query: order submitted event
+    expect: [contract-orders-events#OrderSubmitted]
+
+  - id: q21
+    class: codegen
+    query: create order grpc
+    expect: [contract-orders-grpc#CreateOrder]

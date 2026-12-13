@@ -1,0 +1,81 @@
+openapi: 3.1.0
+
+info:
+  title: "REST API заказов"
+  version: 1.0.0
+  description: >
+    Оформление и чтение заказов. Бизнес-семантика — в требованиях
+    REQ-FR-orders.create.*, контракт фиксирует интерфейс.
+
+servers:
+  - url: https://api.example.org/v1
+    description: production
+
+paths:
+  /orders:
+    post:
+      operationId: submitOrder
+      summary: "Оформить заказ"
+      tags: [orders]
+      x-requirements:
+        - REQ-FR-orders.create.submit
+        - REQ-FR-orders.create.validate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderCreate"
+      responses:
+        "201":
+          description: "Заказ создан"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "400":
+          description: "Корзина пуста или невалидна"
+
+  /orders/{orderId}:
+    get:
+      operationId: getOrder
+      summary: "Получить заказ"
+      tags: [orders]
+      x-requirements:
+        - REQ-FR-orders.create.submit
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "Заказ"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+components:
+  schemas:
+    Order:
+      type: object
+      required: [id, status, total]
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum: [draft, accepted, paid]
+        total:
+          type: number
+      additionalProperties: false
+
+    OrderCreate:
+      type: object
+      required: [cartId]
+      properties:
+        cartId:
+          type: string
+      additionalProperties: false

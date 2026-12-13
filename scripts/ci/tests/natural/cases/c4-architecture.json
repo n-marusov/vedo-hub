@@ -1,0 +1,12 @@
+{
+  "id": "N-c4-architecture",
+  "question": "Как в C4-модели связаны Controller, MDL gRPC Client и App Lifecycle внутри контейнера API?",
+  "topics": ["orders"],
+  "expect": {
+    "sources": ["workspace"],
+    "anchors": [
+      { "source": "workspace", "text": "controller -> appLifecycle \"Запускает сервер\" \"Go\"" }
+    ],
+    "full": ["workspace"]
+  }
+}

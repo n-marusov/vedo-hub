@@ -1,0 +1,10 @@
+{
+  "id": "N-intent-definition",
+  "question": "Что такое корзина?",
+  "expect": {
+    "sources": ["glossary"],
+    "anchors": [
+      { "source": "glossary", "text": "Набор товаров до оформления заказа" }
+    ]
+  }
+}

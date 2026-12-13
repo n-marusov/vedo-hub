@@ -1,0 +1,78 @@
+# Реестр контрактов fixture-корпуса.
+#
+# Поля: id, name, type, format, version, from, to, status, spec_path,
+# source_paths, requirements, operations|messages, traceability.
+
+- id: contract-orders-rest
+  name: REST API заказов
+  type: rest
+  format: openapi-3.1
+  version: 1.0.0
+  from: clients
+  to: orders-service
+  status: implemented
+  spec_path: specs/contracts/rest/orders.openapi.yaml
+  source_paths: []
+  requirements:
+    - REQ-FR-orders.create.submit
+    - REQ-FR-orders.create.validate
+  operations:
+    - operationId: submitOrder
+      method: POST
+      path: /orders
+    - operationId: getOrder
+      method: GET
+      path: /orders/{orderId}
+  traceability:
+    - VF1.1
+    - UC-orders.create.submit
+    - REQ-FR-orders.create.submit
+
+- id: contract-orders-grpc
+  name: gRPC API заказов
+  type: grpc
+  format: proto
+  version: 1.0.0
+  from: clients
+  to: orders-service
+  status: implemented
+  spec_path: specs/contracts/grpc/orders.proto
+  source_paths: []
+  requirements:
+    - REQ-FR-orders.create.submit
+  traceability:
+    - VF1.1
+    - REQ-FR-orders.create.submit
+
+- id: contract-orders-planned
+  name: Планируемый REST API заказов
+  type: rest
+  format: openapi-3.1
+  version: null
+  from: clients
+  to: orders-service
+  status: planned
+  source_paths: []
+  requirements:
+    - REQ-FR-orders.create.submit
+  traceability:
+    - VF1.1
+
+- id: contract-orders-events
+  name: События заказов
+  type: events
+  format: asyncapi-3.0
+  version: 1.0.0
+  from: orders-service
+  to: billing-service
+  status: implemented
+  spec_path: specs/contracts/events/orders.asyncapi.yaml
+  source_paths: []
+  requirements:
+    - REQ-FR-orders.create.submit
+  messages:
+    - name: OrderSubmitted
+      channel: order.events
+  traceability:
+    - OrderSubmitted
+    - REQ-FR-orders.create.submit

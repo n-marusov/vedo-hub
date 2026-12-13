@@ -1,0 +1,72 @@
+version: 1
+
+relations:
+  - type: derives
+    from:
+      id: VF1
+      path: specs/vision.md
+    to:
+      id: US-orders.create.submit
+      path: specs/user-stories/US-orders.create.submit.feature
+    status: approved
+    evidence: null
+
+  - type: derives
+    from:
+      id: US-orders.create.submit
+      path: specs/user-stories/US-orders.create.submit.feature
+    to:
+      id: UC-orders.create.submit
+      path: specs/use-cases/UC-orders.create.submit.puml
+    status: approved
+    evidence: null
+
+  - type: derives
+    from:
+      id: UC-orders.create.submit
+      path: specs/use-cases/UC-orders.create.submit.puml
+    to:
+      id: REQ-FR-orders.create.submit
+      path: specs/fun-req/REQ-FR-orders.create.submit.yaml
+    status: approved
+    evidence: null
+
+  - type: refines
+    from:
+      id: UC-orders.create.submit
+      path: specs/use-cases/UC-orders.create.submit.puml
+    to:
+      id: REQ-FR-orders.create.validate
+      path: specs/fun-req/REQ-FR-orders.create.validate.yaml
+    status: approved
+    evidence: null
+
+  - type: decided-by
+    from:
+      id: REQ-NFR-api.create.latency
+      path: specs/nonfun-req/REQ-NFR-api.create.latency.yaml
+    to:
+      id: ADR-2.ARCH.payment-gateway
+      path: specs/adr/ADR-2.ARCH.payment-gateway.md
+    status: approved
+    evidence: null
+
+  - type: implemented-by
+    from:
+      id: REQ-FR-orders.create.submit
+      path: specs/fun-req/REQ-FR-orders.create.submit.yaml
+    to:
+      id: contract-orders-rest
+      path: specs/contracts/rest/orders.openapi.yaml
+    status: verified
+    evidence: "validate-openapi"
+
+  - type: verified-by
+    from:
+      id: REQ-FR-orders.create.submit
+      path: specs/fun-req/REQ-FR-orders.create.submit.yaml
+    to:
+      id: TC-orders.create.submit
+      path: specs/qa/TC-orders.create.submit.feature
+    status: verified
+    evidence: "test-agent-protocol"

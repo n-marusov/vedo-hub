@@ -1,0 +1,30 @@
+id: BR-integrity.order-total
+type: integrity
+domain: orders
+priority: High
+
+summary: >
+  Сумма заказа равна сумме позиций со скидками и не может быть отрицательной.
+topics: [orders, total]
+parameters:
+  - id: PR1
+    name: order-total-floor
+    value: "0"
+    source: REQ-FR-orders.create.submit
+tbd: []
+
+statement: >
+  Сумма заказа равна сумме стоимостей позиций корзины с учётом скидок и не
+  может быть отрицательной.
+
+functions: [VF1.1]
+goals: [G1]
+
+boundaries: "Действует для всех каналов оформления заказа."
+
+source: "Продуктовая политика"
+status: approved
+
+related:
+  - REQ-FR-orders.create.submit
+  - REQ-FR-orders.create.validate

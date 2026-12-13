@@ -22,8 +22,9 @@ nul
 # ── Python ─────────────────────────────────────────────────────────────────────
 *.egg-info/
 .venv/
-__pycache__
+__pycache__/
 *.pyc
+.pytest_cache/
 
 # ── Frontend (TypeScript / Vite) ──────────────────────────────────────────────
 apps/services/frontend/dist/
@@ -65,5 +66,17 @@ npm-debug.log*
 tools/sdd-migration/logs/
 
 # ── SDD tooling ────────────────────────────────────────────────────────────────
-node_modules/
+# `.tmp/` is the sdd-mcp scratch dir; it deletes it after writes and reindex.
+.tmp/
+*.tgz
 .worktrees/
+# `.npmrc` is committed by design: it holds the registry name and the
+# `$GITLAB_TOKEN` reference, never the token itself.
+
+# ── llm-wiki (local knowledge store) ───────────────────────────────────────────
+# `.wiki` is a junction to ../llm-wiki/topics/<topic>; knowledge lives outside the repo.
+.wiki/
+mount.log
+mount.out
+mount.err
+outbox/*.md

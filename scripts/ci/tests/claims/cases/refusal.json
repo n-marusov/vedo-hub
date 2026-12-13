@@ -1,0 +1,8 @@
+{
+  "id": "C-refusal",
+  "question": "Какой SLA у платёжного шлюза?",
+  "expected_claims": [],
+  "claim_evidence": [],
+  "refusal_expected": true,
+  "critical_errors": []
+}
