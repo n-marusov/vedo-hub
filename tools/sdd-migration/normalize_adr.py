@@ -295,7 +295,11 @@ def rewrite_links(text: str, logger: Logger, name: str, out_dir: Path) -> str:
         path_part = target.split("#", 1)[0]
         if not path_part:
             return match.group(0)
-        if (out_dir / path_part).exists():
+        candidates = [
+            out_dir / path_part,
+            HERE.parents[1] / "specs" / "adr" / path_part,
+        ]
+        if any(candidate.exists() for candidate in candidates):
             return match.group(0)
         logger.warn("adr.link_removed", adr=name, target=target)
         return f"`{match.group('label')}`"
