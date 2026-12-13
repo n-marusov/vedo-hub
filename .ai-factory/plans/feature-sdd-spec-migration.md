@@ -317,7 +317,7 @@ Commits 1–2 and 10 touch the root repository and the `specs` submodule; commit
 
 ### Phase 3: ADR conversion
 
-- [ ] **Task 11: Build the ADR normalizer and its tests**
+- [x] **Task 11: Build the ADR normalizer and its tests**
   - Add `tools/sdd-migration/normalize_adr.py`:
     - Parse `**Дата:**`, `**Статус:**`, `## Контекст`, `## Требование-источник`, `## Решение`, `## Рассмотренные альтернативы`, `## Последствия`.
     - Map statuses: `Принято`/`ПРИНЯТО`/`ACCEPTED` → `ПРИНЯТО`; `Предложено`/`ПРОПОЗЕД`/`PROPOSED` → `ПРЕДЛОЖЕНО`; `Изменено` → `ПРИНЯТО` with an amendment note; `Устарело` → `УСТАРЕЛО`; `Заменено` → `ЗАМЕНЕНО`.
@@ -328,21 +328,21 @@ Commits 1–2 and 10 touch the root repository and the `specs` submodule; commit
   - Acceptance: dry-run diff is deterministic and idempotent; tests green; 0 files with lost sections.
   - Depends on: Task 10.
 
-- [ ] **Task 12: Apply the ADR normalizer to 126 ADRs**
+- [x] **Task 12: Apply the ADR normalizer to 126 ADRs**
   - Run in batches by area; manually resolve exception reports (legacy ADRs with no requirement source, malformed dates, statuses outside the enum, broken links such as `requirements/branching-model.md`).
   - Update `specs/adr/README.md`: "Применяемые внешние решения" table (organization/parent ADRs, if any) and "Реестр ADR проекта" with 126 rows.
   - Logging: INFO batch progress; WARN every manual exception; ERROR validator failure with file path.
   - Acceptance: 126/126 ADRs have status, date, domain, subdomain, requirements, solution, constraints; `validate_markdown.py`, `validate_status.py`, `validate_references.py` pass; `check_ids.py` passes.
   - Depends on: Task 11.
 
-- [ ] **Task 12a: Update the ADR Go test for the SDD layout**
+- [x] **Task 12a: Update the ADR Go test for the SDD layout**
   - Replace or update `tests/specs/adr_structure_test.go`; it hardcodes `specs/requirements` and the old ADR sections. Delegate structure/status checks to `scripts/ci/validate_markdown.py`/`validate_status.py`, or update paths/fields.
   - Run `cd tests/specs && go test -run 'TestADR' ./...` (separate module; there is no root `go.mod`, so `go test ./tests/specs` is invalid). `traceability_integrity_test.go` stays on the legacy TTL until Task 27.
   - Logging: INFO test file and assertions; WARN legacy allowlist entries; ERROR test failure.
   - Acceptance: `cd tests/specs && go test -run 'TestADR' ./...` green; the ADR test no longer reads a deleted `specs/requirements` path.
   - Depends on: Task 12.
 
-- [ ] **Task 13: Cross-check ADR links against the migration register (mapping-only)**
+- [x] **Task 13: Cross-check ADR links against the migration register (mapping-only)**
   - Add `tools/sdd-migration/check_adr_refs.py` to extract `REQ-*`, `UC-*`, `US-*`, `VF*`, `BR-*` references from every ADR and compare them with `migration-map.yaml` only. Do not require new FR/NFR artifacts here; they do not exist until Phase 5.
   - Emit `tools/sdd-migration/adr-links.json` with `target_id` and `disposition`; add `decided-by` relations only for targets that already exist.
   - Logging: INFO resolved/dangling counts; WARN ADRs without requirement source; ERROR duplicate relation.

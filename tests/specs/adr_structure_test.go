@@ -34,8 +34,8 @@ import (
 // (tests/specs), so ../../specs/adr is the ADR directory.
 const adrDir = "../../specs/adr"
 
-// reqDir resolves to the specs/requirements directory.
-const reqDir = "../../specs/requirements"
+// (legacy specs/requirements was removed by the SDD migration; source
+// requirements are identified by target IDs in the ADR header block.)
 
 // specsRoot resolves to the specs/ directory.
 const specsRoot = "../../specs"
@@ -48,7 +48,8 @@ const modernDateThreshold = "2026-06-01"
 // excludedFiles are non-ADR files inside specs/adr/ that must not be
 // validated as architecture decision records.
 var excludedFiles = map[string]bool{
-	"README.md": true,
+	"README.md":   true,
+	"_template.md": true,
 }
 
 // planADRs are the ADRs created by the REST API realignment plan. They are
@@ -377,30 +378,67 @@ func TestADR_ModernAdrs_ShouldHaveRequiredSections(t *testing.T) {
 	log.Info("adr_validator modern sections summary", "checked", checked, "failed", failures)
 }
 
-// TestADR_NewAdrs_ShouldHaveSourceRequirements verifies the three ADRs
-// reference their source REQ files.
+// sourceRequirementIDs extracts the IDs listed in the normalizer-managed
+// **Требования-источники:** fenced block. The SDD layout carries target IDs
+// (REQ-FR-*, REQ-NFR-*, BR-*) instead of links to legacy files.
+func sourceRequirementIDs(content string) []string {
+	lines := strings.Split(content, "\n")
+	inField := false
+	inFence := false
+	var ids []string
+	for _, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		if strings.HasPrefix(trimmed, "**Требования-источники:**") {
+			inField = true
+			continue
+		}
+		if !inField {
+			continue
+		}
+		if strings.HasPrefix(trimmed, "```") {
+			inFence = !inFence
+			continue
+		}
+		if !inFence {
+			if trimmed != "" {
+				break
+			}
+			continue
+		}
+		for _, token := range strings.Fields(trimmed) {
+			token = strings.Trim(token, "-`* ")
+			if token != "" && (strings.HasPrefix(token, "REQ-") || strings.HasPrefix(token, "BR-") || strings.HasPrefix(token, "TBD-")) {
+				ids = append(ids, token)
+			}
+		}
+	}
+	return ids
+}
+
+// TestADR_NewAdrs_ShouldHaveSourceRequirements verifies the three ADRs carry
+// their target requirement IDs in the **Требования-источники:** block.
 func TestADR_NewAdrs_ShouldHaveSourceRequirements(t *testing.T) {
 	cases := []struct {
-		adr     string
-		reqSlug string
+		adr      string
+		targetID string
 	}{
-		{"ADR-DES.API.write-path-invariant.md", "REQ-CON.SECURITY.write-path-invariant"},
-		{"ADR-DES.API.rest-gitlab-alignment.md", "REQ-FUN.API.rest-gitlab-alignment"},
-		{"ADR-DES.INFRA.publishing-extension.md", "REQ-CON.STACK.publishing-extension"},
+		{"ADR-DES.API.write-path-invariant.md", "BR-integrity.write-path-invariant"},
+		{"ADR-DES.API.rest-gitlab-alignment.md", "REQ-FR-api.contract.rest-gitlab-alignment"},
+		{"ADR-DES.INFRA.publishing-extension.md", "REQ-NFR-stack.functional-suitability.publishing-extension"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.adr, func(t *testing.T) {
 			content := readADR(t, tc.adr)
-			expected := tc.reqSlug + ".md"
+			ids := sourceRequirementIDs(content)
 			found := false
-			for _, target := range linkTargets(content) {
-				if strings.HasSuffix(target, expected) {
+			for _, id := range ids {
+				if id == tc.targetID {
 					found = true
 					break
 				}
 			}
 			if !found {
-				t.Errorf("ADR %s does not link source requirement %s", tc.adr, expected)
+				t.Errorf("ADR %s does not declare source requirement %s (got %v)", tc.adr, tc.targetID, ids)
 			}
 		})
 	}

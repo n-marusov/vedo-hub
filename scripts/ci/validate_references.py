@@ -73,10 +73,33 @@ def scan_file(path: Path, root: Path, report: Report, universe: set[str], extern
     report.checked += 1
 
 
+def migration_map_ids(root: Path) -> set[str]:
+    """ID-мост миграции SDD: легаси- и целевые ID из реестра миграции.
+
+    Пока корпус переезжает по фазам (ADR → US/UC → REQ), ADR ссылаются на
+    идентификаторы, которые появятся в следующих фазах. Реестр миграции —
+    единственный разрешённый источник таких «будущих» ID. После завершения
+    миграции (Task 31) мост отключается вместе с реестром.
+    """
+    path = root / "tools/sdd-migration/migration-map.yaml"
+    if not path.exists():
+        return set()
+    text = path.read_text(encoding="utf-8")
+    ids: set[str] = set()
+    for key in ("legacy_ids", "target_ids"):
+        for block in re.findall(rf"{key}:\s*\n((?:\s*-\s*[^\n]+\n)+)", text):
+            ids.update(re.findall(r"-\s*([A-Za-z0-9][A-Za-z0-9._-]*)", block))
+    return ids
+
+
 def main() -> int:
     root = cli_root()
     report = Report("ссылки в авторском тексте")
     universe = known_ids(root)
+    bridge = migration_map_ids(root)
+    if bridge:
+        universe |= bridge
+        fix_log("validate_references: migration bridge", ids=len(bridge))
     external = external_adr_ids(root)
     fix_log("validate_references: start", ids=len(universe), external_adr=len(external))
     seen: set[Path] = set()

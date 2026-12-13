@@ -377,6 +377,19 @@ func TestTTL_ValidatesReqs_ShouldTargetDeclaredSubjects(t *testing.T) {
 		"targets", len(targets), "failed", failures, "warned", warned)
 }
 
+// legacyReqDir returns the requirements directory of the frozen legacy
+// corpus. The SDD migration removed specs/requirements; until Task 27 finishes
+// the cutover, the legacy files live in the read-only worktree pointed to by
+// TRACEABILITY_ROOT.
+func legacyReqDir(t *testing.T) string {
+	t.Helper()
+	root := os.Getenv("TRACEABILITY_ROOT")
+	if root == "" {
+		t.Skip("TRACEABILITY_ROOT is not set; legacy specs/requirements was removed by the SDD migration")
+	}
+	return filepath.Join(root, "requirements")
+}
+
 // TestTTL_PlanEntries_ShouldResolve verifies the entries added by the REST
 // API realignment plan resolve to existing files.
 func TestTTL_PlanEntries_ShouldResolve(t *testing.T) {
@@ -386,6 +399,7 @@ func TestTTL_PlanEntries_ShouldResolve(t *testing.T) {
 			t.Errorf("plan ADR entry %s missing file %s", slug, path)
 		}
 	}
+	reqDir := legacyReqDir(t)
 	for _, slug := range planREQEntries {
 		path := filepath.Join(reqDir, slug+".md")
 		if _, err := os.Stat(path); err != nil {
