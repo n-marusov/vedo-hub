@@ -41,6 +41,10 @@ REQUIRED_PATTERNS = [
     "TBD",
     "KI",
     "VF",
+    "GOAL",
+    "PROBLEM",
+    "SUCCESS",
+    "ASSUMPTION",
 ]
 CORPUS_GLOBS = {
     "US": ("user-stories", "US-*.feature", True),

@@ -428,7 +428,13 @@ POLICY_REQUIREMENTS = {
     "requirements/REQ-CON.SECURITY.write-path-invariant.md": "BR-integrity.write-path-invariant",
 }
 
-VISION_IDS = [f"VF{n}" for n in range(1, 18)]
+VISION_IDS = (
+    [f"VF{n}" for n in range(1, 18)]
+    + [f"G{n}" for n in range(1, 10)]
+    + [f"P{n}" for n in range(1, 14)]
+    + [f"D{n}" for n in range(1, 10)]
+    + [f"A{n}" for n in range(1, 11)]
+)
 
 
 def load_yaml_file(path: Path) -> Any:

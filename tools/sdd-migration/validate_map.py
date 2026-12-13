@@ -96,7 +96,22 @@ def load_json(path: Path) -> Any:
 def classify_target_id(target_id: str, vocabulary: dict[str, Any]) -> str | None:
     """Return the target class whose regex matches, or None."""
     patterns = vocabulary.get("id_patterns", {})
-    for name in ("US", "UC", "TC", "BR", "ADR", "REQ-FR", "REQ-NFR", "TBD", "KI", "VF"):
+    for name in (
+        "US",
+        "UC",
+        "TC",
+        "BR",
+        "ADR",
+        "REQ-FR",
+        "REQ-NFR",
+        "TBD",
+        "KI",
+        "VF",
+        "GOAL",
+        "PROBLEM",
+        "SUCCESS",
+        "ASSUMPTION",
+    ):
         pattern = patterns.get(name)
         if pattern and re.match(pattern, target_id):
             return name

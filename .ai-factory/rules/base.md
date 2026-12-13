@@ -143,7 +143,7 @@ the change.
 | `specs/use-cases/UC-*` | `vdo:UseCase` |
 | `specs/adr/ADR-*` | `vdo:ArchitectureDecisionRecord` |
 | `specs/c4/*` | `vdo:DesignArtifact` |
-| `specs/ui/*` | `vdo:DesignArtifact` |
+| `design/*` | `vdo:DesignArtifact` |
 | `specs/vision.md`, `specs/context.md`, `specs/stack.md`, `specs/glossary.md` | `vdo:Specification` |
 | `src/services/<name>/` (whole directory) | `vdo:Service` |
 | `src/services/<name>/**/*.{go,rs,py,ts,vue}` | `vdo:CodeArtifact` (skip if directory already covered) |

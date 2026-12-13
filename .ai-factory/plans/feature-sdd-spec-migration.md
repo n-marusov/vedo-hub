@@ -275,7 +275,7 @@ Commits 1–2 and 10 touch the root repository and the `specs` submodule; commit
 
 ### Phase 2: Foundation artifacts
 
-- [ ] **Task 7: Rewrite `specs/vision.md` to the SDD structure**
+- [x] **Task 7: Rewrite `specs/vision.md` to the SDD structure**
   - Map `F1–F17` → `VF1–VF17`; map `F2.1` → `VF2.1`; preserve all L2/L3 detail and section 2.5 (MVP) and 2.6 (Roadmap) verbatim in meaning.
   - Add stable IDs for goals (`G*`), problems (`P*`), success criteria (`D*`), and constraints/assumptions (`§2.7`, `§2.8`); add §3.3 system context (C4 context summary).
   - Replace the legacy 5-column event table with the SDD 3-column table `Событие | Триггер | Значение`; move source/receiver/action detail into `domain/domain-events.yaml`; link both artifacts.
@@ -284,7 +284,7 @@ Commits 1–2 and 10 touch the root repository and the `specs` submodule; commit
   - Acceptance: every `VF*` has at least one L2 entry; every legacy `F*` has a mapping; `validate_markdown.py` passes; diff review shows no loss of MVP/roadmap content.
   - Depends on: Task 3.
 
-- [ ] **Task 8: Normalize `specs/glossary.md`**
+- [x] **Task 8: Normalize `specs/glossary.md`**
   - Add `> aliases:` lines to every term (English heading, abbreviations, common misspellings). Add missing terms from `$SPECS_LEGACY/context.md`, `$SPECS_LEGACY/stack.md`, and the research summary: Project, Ontology, Snapshot/Release, API Key, Capability Scope, Write-path invariant, Membership, Visibility, Branch, Merge Request.
   - Align role definitions with `vision.md` §3.1 (Owner, Maintainer, Developer, Reporter, Guest, knowledge engineer, architect, developer, analyst, DevOps).
   - Add `tools/sdd-migration/check_glossary.py` and a pytest fixture: every term heading has aliases, no duplicate headings, and every term referenced by US/UC/FR exists.
@@ -292,7 +292,7 @@ Commits 1–2 and 10 touch the root repository and the `specs` submodule; commit
   - Acceptance: alias coverage 100%; no duplicate headings; `check_glossary.py --check` exits 0; `validate_markdown.py` passes.
   - Depends on: Task 7.
 
-- [ ] **Task 9: Create `open-questions.md` and `known-issues.md`**
+- [x] **Task 9: Create `open-questions.md` and `known-issues.md`**
   - Seed `open-questions.md` with the six research open questions and every `TBD-*` found in the new corpus. Use IDs `TBD-<area><n>` and link source artifact/section.
   - Seed `known-issues.md` with research findings: publishing stub, write-path violation, versioning/CRUD disconnect, MR workflow absent, role mismatch, broken `branching-model.md` reference, and partial invariant coverage. Use `KI-001…`, severity, affected IDs, status.
   - Add missing source references to `RESEARCH.md` only if a fact has no artifact; otherwise link the artifact.
@@ -300,14 +300,14 @@ Commits 1–2 and 10 touch the root repository and the `specs` submodule; commit
   - Acceptance: every research open question has a TBD; every finding has a KI; `validate_markdown.py` and `validate_references.py` pass.
   - Depends on: Task 7.
 
-- [ ] **Task 10: Finalize the L1/L2 domain taxonomy and VF links**
+- [x] **Task 10: Finalize the L1/L2 domain taxonomy and VF links**
   - Consume `tools/sdd-migration/vocabulary.yaml` from Task 2a; update `specs/use-cases/README.md` domain tables and add the `VF*` mapping for each L1. Do not redefine the vocabulary here.
   - Add `tools/sdd-migration/check_ids.py` to verify every US/UC/FR/NFR/BR/ADR ID matches its contract regex and uses listed domains.
   - Logging: INFO domains/subdomains; WARN artifacts using an unlisted L1/L2; ERROR invalid ID.
   - Acceptance: `check_ids.py --check` exits 0 on the planned IDs; no duplicate IDs; US/UC/FR share the same L1/L2 vocabulary; every L1 has a `VF*` link.
   - Depends on: Tasks 2a, 7.
 
-- [ ] **Task 7a: Relocate non-SDD sources and resolve orphan links**
+- [x] **Task 7a: Relocate non-SDD sources and resolve orphan links**
   - Move `$SPECS_LEGACY/ui/gui-tree.yaml` to `design/gui-tree.yaml` and `$SPECS_LEGACY/ui/customization-variables.md` to `design/customization-variables.md` (or an ADR appendix). Update links from `ADR-DES.UI.design-system-customization-strategy.md`, `.ai-factory/rules/base.md`, `.ai-factory/skill-context/aif-implement/SKILL.md`, and `.ai-factory/skill-context/aif-verify/SKILL.md`.
   - Extract stack/context decisions from `$SPECS_LEGACY/context.md`, `$SPECS_LEGACY/stack.md`, and `$SPECS_LEGACY/teo-saas.md` into `vision.md` §2.7/§2.8, `domain/`, or ADRs; add mapping rows and archive the sources.
   - Replace the `ADR-DES.PROCESS.merge-request-strategy.md` link to the missing `requirements/branching-model.md` with a new `BR-PROCESS.*` or an ADR section that actually exists.

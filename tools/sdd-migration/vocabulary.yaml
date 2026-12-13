@@ -139,3 +139,7 @@ id_patterns:
   TBD: '^TBD-(?P<area>[a-z]+)(?P<number>[0-9]+)$'
   KI: '^KI-(?P<number>[0-9]{3})$'
   VF: '^VF(?P<number>[0-9]+)(?:\.(?P<sub>[0-9]+))?$'
+  GOAL: '^G(?P<number>[0-9]+)$'
+  PROBLEM: '^P(?P<number>[0-9]+)$'
+  SUCCESS: '^D(?P<number>[0-9]+)$'
+  ASSUMPTION: '^A(?P<number>[0-9]+)$'

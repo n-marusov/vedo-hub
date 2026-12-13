@@ -301,7 +301,7 @@ scaffold installs that file (Task 5) and is switched on in Task 27.
 |---|---|
 | `use-cases/README.md` declares 48 UCs, the directory holds 55 | target README lists all 55; no ID renumbering |
 | `user-stories/_matrix.md` links to a non-existent `use-cases.md` (269 broken links in the baseline) | matrix content moves to `traceability.yaml`; links are not carried forward |
-| `ADR-DES.PROCESS.merge-request-strategy.md` references the missing `requirements/branching-model.md` | replaced by `BR-PROCESS.*` (Task 7a) |
+| `ADR-DES.PROCESS.merge-request-strategy.md` references the missing `requirements/branching-model.md` | replaced by [BR-action.merge-request-workflow](../../specs/business-rules/BR-action.merge-request-workflow.yaml) (Task 7a) |
 | `specs/ui/` is outside the SDD corpus | moved to `design/` (Task 7a) |
 | `REQ-*` prose contains code paths and symbols | stripped in Phase 5 unless the requirement is API-scoped |
 | Grouped requirement files hide 20 and 9 logical IDs | split in Phase 5 |

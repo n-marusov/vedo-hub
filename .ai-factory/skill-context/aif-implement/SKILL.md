@@ -104,7 +104,7 @@ the change.
 | `specs/use-cases/UC-*` | `vdo:UseCase` | use case file changed |
 | `specs/adr/ADR-*` | `vdo:ArchitectureDecisionRecord` | ADR file added/removed/renamed |
 | `specs/c4/*` | `vdo:DesignArtifact` | C4 diagram spec added or modified |
-| `specs/ui/*` | `vdo:DesignArtifact` | UI specification file changed |
+| `design/*` | `vdo:DesignArtifact` | UI specification file changed |
 | `specs/vision.md`, `specs/context.md`, `specs/stack.md`, `specs/glossary.md` | `vdo:Specification` | top-level spec document changed |
 | `src/services/<name>/` (whole directory) | `vdo:Service` | service directory added or removed |
 | `src/services/<name>/**/*.{go,rs,py,ts,vue}` | `vdo:CodeArtifact` | individual source file added/removed (skip if `vdo:filePath` already covers the directory) |
