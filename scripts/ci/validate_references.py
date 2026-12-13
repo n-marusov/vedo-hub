@@ -13,7 +13,7 @@ import re
 import sys
 from pathlib import Path
 
-from _common import Report, cli_root, fix_log, rel
+from _common import Report, cli_root, fix_log, migration_map_ids, rel
 from spec_model import external_adr_ids, find_ids, known_ids
 
 SCAN_PATTERNS = (
@@ -71,25 +71,6 @@ def scan_file(path: Path, root: Path, report: Report, universe: set[str], extern
             if not is_allowed(value, line, path_rel, universe, external):
                 report.error(path_rel, f"строка {number}: ссылка на неизвестный идентификатор {value!r}")
     report.checked += 1
-
-
-def migration_map_ids(root: Path) -> set[str]:
-    """ID-мост миграции SDD: легаси- и целевые ID из реестра миграции.
-
-    Пока корпус переезжает по фазам (ADR → US/UC → REQ), ADR ссылаются на
-    идентификаторы, которые появятся в следующих фазах. Реестр миграции —
-    единственный разрешённый источник таких «будущих» ID. После завершения
-    миграции (Task 31) мост отключается вместе с реестром.
-    """
-    path = root / "tools/sdd-migration/migration-map.yaml"
-    if not path.exists():
-        return set()
-    text = path.read_text(encoding="utf-8")
-    ids: set[str] = set()
-    for key in ("legacy_ids", "target_ids"):
-        for block in re.findall(rf"{key}:\s*\n((?:\s*-\s*[^\n]+\n)+)", text):
-            ids.update(re.findall(r"-\s*([A-Za-z0-9][A-Za-z0-9._-]*)", block))
-    return ids
 
 
 def main() -> int:

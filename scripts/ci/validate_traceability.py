@@ -13,7 +13,7 @@ import re
 import sys
 from pathlib import Path
 
-from _common import Report, cli_root, is_placeholder, is_text, iter_files, rel
+from _common import Report, cli_root, is_placeholder, is_text, iter_files, migration_map_ids, rel
 from _yamlio import load_yaml
 
 VISION_IDS = re.compile(r"(?<![A-Za-z0-9])(?:G\d+|P\d+|D\d+|A\d+|VF\d+(?:\.\d+)?)(?![A-Za-z0-9])")
@@ -116,6 +116,10 @@ def main() -> int:
     root = cli_root()
     report = Report("трассируемость")
     universe: set[str] = set()
+    bridge = migration_map_ids(root)
+    if bridge:
+        universe |= bridge
+        debug("ID-мост миграции подключён", ids=len(bridge))
     owners: dict[str, str] = {}
     references: list[tuple[str, list[str]]] = []
 

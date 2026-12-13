@@ -216,3 +216,21 @@ def require_text(value, path: str, report: Report, label: str):
 def require_enum(value, allowed: set[str], path: str, report: Report, label: str):
     if value not in allowed:
         report.error(path, f"{label}: {value!r} не из {sorted(allowed)}")
+
+
+def migration_map_ids(root: Path) -> set[str]:
+    """ID-мост миграции SDD: легаси- и целевые ID из реестра миграции.
+
+    Пока корпус переезжает по фазам (ADR → US/UC → REQ), артефакты ссылаются на
+    идентификаторы будущих фаз. Реестр миграции — единственный разрешённый
+    источник таких ID; после Task 31 мост отключается вместе с реестром.
+    """
+    path = root / "tools/sdd-migration/migration-map.yaml"
+    if not path.exists():
+        return set()
+    text = path.read_text(encoding="utf-8")
+    ids: set[str] = set()
+    for key in ("legacy_ids", "target_ids"):
+        for block in re.findall(rf"{key}:\s*\n((?:\s*-\s*[^\n]+\n)+)", text):
+            ids.update(re.findall(r"-\s*([A-Za-z0-9][A-Za-z0-9._-]*)", block))
+    return ids

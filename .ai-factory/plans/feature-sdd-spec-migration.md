@@ -351,7 +351,7 @@ Commits 1–2 and 10 touch the root repository and the `specs` submodule; commit
 
 ### Phase 4: User stories and use cases
 
-- [ ] **Task 14: Build the user-story converter and its tests**
+- [x] **Task 14: Build the user-story converter and its tests**
   - Add `tools/sdd-migration/convert_us.py`:
     - Extract the fenced `gherkin` block from each legacy `.md`.
     - Translate keywords to Russian (`Feature` → `Функция`, `Background` → `Предыстория`, `Scenario` → `Сценарий`, `Given/When/Then` → `Дано/Когда/Тогда`), preserving English identifiers and quoted messages.
@@ -363,14 +363,14 @@ Commits 1–2 and 10 touch the root repository and the `specs` submodule; commit
   - Acceptance: fixture output parses with `gherkin-official`; IDs/tags valid; no scenario text loss; all eight metadata comment keys are present.
   - Depends on: Task 10.
 
-- [ ] **Task 15: Apply the user-story conversion and review 92 stories**
+- [x] **Task 15: Apply the user-story conversion and review 92 stories**
   - Write `specs/user-stories/US-*.feature`; delete the old `.md` only after the new file passes `validate_gherkin.py`.
   - Resolve missing `VF*`/`UC-*` links; add `as is`/`to be`; update the legacy `_matrix.md` content into `traceability.yaml`.
   - Logging: INFO per story; WARN unresolved links; ERROR validator failure.
   - Acceptance: `validate_gherkin.py` passes; every US derives from a `VF*` and links to at least one UC; 0 duplicate tags/scenarios; old links updated.
   - Depends on: Task 14.
 
-- [ ] **Task 16: Build the use-case converter and its tests**
+- [x] **Task 16: Build the use-case converter and its tests**
   - Add `tools/sdd-migration/convert_uc.py`:
     - Parse metadata (`Актор`, `Приоритет`, `Ключевая функция`, `Канал`, `Класс`, `Источник`, `Постусловия`).
     - Parse `Основной поток` numbered steps and alternative flows.
@@ -380,7 +380,7 @@ Commits 1–2 and 10 touch the root repository and the `specs` submodule; commit
   - Acceptance: fixture `.puml` parses; messages match main-flow steps 1:1; metadata complete.
   - Depends on: Task 10.
 
-- [ ] **Task 17: Apply the use-case conversion and review 55 use cases**
+- [x] **Task 17: Apply the use-case conversion and review 55 use cases**
   - Write `specs/use-cases/UC-*.puml`; delete old `.md` after validation.
   - Add the full template header: `Актор`, `Приоритет`, `Домен`, `Поддомен`, `Ключевая функция`, `Канал`, `Класс`, `Источник` (US + VF + BR), `Постусловия`, `Краткий сценарий`, `Ключевые факты`; update US backlinks.
   - Logging: INFO per UC; WARN missing US source; ERROR PlantUML check failure.
