@@ -799,6 +799,12 @@ test-e2e-gui-full: ## E2E GUI tests — full run (no max-failures)
 		printf "$(C_GREEN)[PASS]$(C_RESET) E2E GUI tests passed\n" || \
 		{ printf "$(C_RED)[FAIL]$(C_RESET) E2E GUI tests failed\n"; exit 1; }
 
+# Legacy specs bridge (Tasks 4a–27 of the SDD migration): read specs artifacts
+# from a read-only worktree while the SDD corpus is being populated.
+# Set TRACEABILITY_ROOT (or SPECS_LEGACY) to enable; never hardcode a path.
+TRACEABILITY_LEGACY_ROOT ?= $(or $(TRACEABILITY_ROOT),$(SPECS_LEGACY))
+TRACEABILITY_LEGACY_ARGS := $(if $(TRACEABILITY_LEGACY_ROOT),--legacy-root "$(TRACEABILITY_LEGACY_ROOT)")
+
 .PHONY: test-gates-fast test-gates-full test-gates-security-fast test-gates-security-full
 test-gates-fast: ## Gate tests — fail-fast (unit + static, no infra needed)
 		@printf "$(C_CYAN)[Gates]$(C_RESET) fail-fast mode\n"
@@ -813,7 +819,7 @@ test-gates-fast: ## Gate tests — fail-fast (unit + static, no infra needed)
 		@printf "$(C_CYAN)[Gates]$(C_RESET) static test quality (anti-patterns + TQS)...\n"
 		@bash $(ROOT)/tools/scripts/test-quality-gate.sh --score $(ROOT)/apps/services || { printf "$(C_RED)[FAIL]$(C_RESET) test-quality gate failed\n"; exit 1; }
 		@printf "$(C_CYAN)[Gates]$(C_RESET) traceability (TTL → RCS)...\n"
-		@bash $(ROOT)/tools/scripts/traceability-validator.sh || { printf "$(C_RED)[FAIL]$(C_RESET) traceability gate failed\n"; exit 1; }
+		@bash $(ROOT)/tools/scripts/traceability-validator.sh $(TRACEABILITY_LEGACY_ARGS) || { printf "$(C_RED)[FAIL]$(C_RESET) traceability gate failed\n"; exit 1; }
 		@printf "$(C_GREEN)[PASS]$(C_RESET) all gates + quality checks passed\n"
 
 test-gates-full: ## Gate tests — full statistics (unit + static, collect all failures)
@@ -830,7 +836,7 @@ test-gates-full: ## Gate tests — full statistics (unit + static, collect all f
 		printf "$(C_CYAN)[Gates]$(C_RESET) static test quality...\n"; \
 		bash $(ROOT)/tools/scripts/test-quality-gate.sh --score $(ROOT)/apps/services 2>&1 || gate_failures="$${gate_failures} test-quality"; \
 		printf "$(C_CYAN)[Gates]$(C_RESET) traceability...\n"; \
-		bash $(ROOT)/tools/scripts/traceability-validator.sh 2>&1 || gate_failures="$${gate_failures} traceability"; \
+		bash $(ROOT)/tools/scripts/traceability-validator.sh $(TRACEABILITY_LEGACY_ARGS) 2>&1 || gate_failures="$${gate_failures} traceability"; \
 		if [ -n "$$gate_failures" ]; then \
 			printf "$(C_RED)[FAIL]$(C_RESET) Gates FAILED:$$gate_failures\n"; \
 			exit 1; \

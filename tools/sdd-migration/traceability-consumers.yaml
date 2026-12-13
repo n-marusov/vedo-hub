@@ -1,0 +1,54 @@
+# Consumers of .ai-factory/traceability/traceability.ttl and their migration
+# disposition (Task 4a). check_traceability_consumers.py verifies that every
+# active consumer on disk is listed here and that the disposition still holds.
+#
+# Dispositions:
+#   rewrite         switch the consumer to specs/traceability.yaml (owner: this migration)
+#   keep-projection keep reading a generated TTL projection written from the YAML,
+#                   until the tool/skill supports YAML natively
+#   keep-doc        documentation that mentions the path without reading it
+schema_version: 1
+
+consumers:
+  - path: .ai-factory/scripts/sync-verifiedby.sh
+    disposition: keep-projection
+    notes: "Writes vdo:verifiedBy triples; must generate the TTL projection from specs/traceability.yaml from Task 27 on."
+  - path: .ai-factory/RULES.md
+    disposition: rewrite
+    notes: "Project axioms; point at specs/traceability.yaml as the source of truth."
+  - path: .ai-factory/rules/base.md
+    disposition: rewrite
+    notes: "Verification rules and artifact taxonomy; TTL path replaced by YAML."
+  - path: .ai-factory/rules/test-quality.md
+    disposition: rewrite
+    notes: "Traceability checks in test quality; read YAML relations."
+  - path: .ai-factory/skill-context/aif-implement/SKILL.md
+    disposition: rewrite
+    notes: "Project override; regenerate from YAML-based instructions."
+  - path: .ai-factory/skill-context/aif-plan/SKILL.md
+    disposition: rewrite
+    notes: "Project override; regenerate from YAML-based instructions."
+  - path: .ai-factory/skill-context/aif-verify/SKILL.md
+    disposition: rewrite
+    notes: "Project override; regenerate from YAML-based instructions."
+  - path: .agents/skills/aif-test-quality/SKILL.md
+    disposition: keep-projection
+    notes: "Upstream AI Factory skill; does not understand YAML yet, so the TTL projection stays."
+  - path: .agents/skills/aif-test-quality/references/TRACEABILITY-VERIFICATION.md
+    disposition: keep-projection
+    notes: "Upstream reference describing TTL queries; projection keeps it valid."
+  - path: .agents/skills/aif-test-quality/templates/QUALITY-REPORT.md
+    disposition: keep-projection
+    notes: "Report template cites the TTL path; update when the skill supports YAML."
+  - path: specs/adr/ADR-DES.API.rest-gitlab-alignment.md
+    disposition: rewrite
+    notes: "Corpus artifact; replace the TTL path with specs/traceability.yaml during ADR normalization."
+  - path: specs/requirements/REQ-NFR.SECURITY.jwt-key-mismatch.md
+    disposition: rewrite
+    notes: "Corpus artifact; requirement prose must not cite internal agent paths."
+  - path: tools/scripts/traceability-validator.sh
+    disposition: rewrite
+    notes: "Task 27 delegates to scripts/ci/validate_traceability.py; TTL parser stays behind --legacy for one release."
+  - path: tools/sdd-migration/README.md
+    disposition: keep-doc
+    notes: "Migration documentation that names the legacy path."

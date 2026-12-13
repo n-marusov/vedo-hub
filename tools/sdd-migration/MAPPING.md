@@ -272,7 +272,30 @@ must be a file path plus symbol, recorded in the YAML `keyFacts[].source` or in
 
 ---
 
-## 9. Known legacy defects to resolve during conversion
+## 9. `traceability.ttl` consumers
+
+The legacy graph is consumed by rules, skill-context files, the upstream
+`aif-test-quality` skill, and `.ai-factory/scripts/sync-verifiedby.sh`. Every active
+consumer is registered in `tools/sdd-migration/traceability-consumers.yaml` and checked
+by `check_traceability_consumers.py`:
+
+| Disposition | Meaning |
+|---|---|
+| `rewrite` | Points at `specs/traceability.yaml` after Task 27. |
+| `keep-projection` | Keeps reading a generated TTL projection written from the YAML, because the tool or upstream skill does not parse YAML yet. |
+| `keep-doc` | Mentions the legacy path in documentation without reading it. |
+
+Historical artifacts (`plans/`, `patches/`, `evolution(s)/`, `archive/`, `qa/`,
+`RESEARCH.md`, the QA reports) are excluded: they describe past work and are not part
+of the cutover.
+
+Until Task 27 the legacy gate reads the frozen corpus through
+`traceability-validator.sh --legacy-root "$SPECS_LEGACY"` (or `TRACEABILITY_ROOT`);
+the Makefile forwards `TRACEABILITY_ROOT`/`SPECS_LEGACY` and never hardcodes a path.
+The `--legacy` mode of `scripts/ci/validate_traceability.py` is added once the
+scaffold installs that file (Task 5) and is switched on in Task 27.
+
+## 10. Known legacy defects to resolve during conversion
 
 | Defect | Resolution |
 |---|---|

@@ -3,10 +3,13 @@
 # Parses traceability.ttl, inventories filesystem artifacts, cross-validates,
 # computes RCS (Requirements Coverage Score), and detects P0 orphans.
 #
-# Usage: ./traceability-validator.sh [--json] [--strict] [project-root]
-#   project-root  Project root directory (default: auto-detect)
-#   --json        Output JSON report
-#   --strict      Treat WARN as BLOCK (exit 1 for all issues)
+# Usage: ./traceability-validator.sh [--json] [--strict] [--legacy-root PATH] [project-root]
+#   project-root      Project root directory (default: auto-detect)
+#   --json            Output JSON report
+#   --strict          Treat WARN as BLOCK (exit 1 for all issues)
+#   --legacy-root PATH  Read specs/requirements|user-stories|use-cases from a
+#                       legacy checkout (also: TRACEABILITY_ROOT env). Used
+#                       until the SDD cutover removes the legacy layout.
 
 set -euo pipefail
 
@@ -18,15 +21,23 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 JSON_MODE=0
 STRICT=0
 CUSTOM_ROOT=""
+LEGACY_ROOT="${TRACEABILITY_ROOT:-}"
 
-for arg in "$@"; do
-  case $arg in
-    --json) JSON_MODE=1 ;;
-    --strict) STRICT=1 ;;
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --json) JSON_MODE=1; shift ;;
+    --strict) STRICT=1; shift ;;
+    --legacy-root)
+      LEGACY_ROOT="${2:-}"
+      shift 2 || shift
+      ;;
+    --legacy-root=*) LEGACY_ROOT="${1#*=}"; shift ;;
+    --legacy) LEGACY_ROOT="${2:-}"; shift 2 || shift ;;
     *)
-      if [ -z "$CUSTOM_ROOT" ] && [ -d "$arg" ]; then
-        CUSTOM_ROOT="$arg"
+      if [ -z "$CUSTOM_ROOT" ] && [ -d "$1" ]; then
+        CUSTOM_ROOT="$1"
       fi
+      shift
       ;;
   esac
 done
@@ -36,9 +47,17 @@ if [ -n "$CUSTOM_ROOT" ]; then
 fi
 
 TTL_FILE="$PROJECT_ROOT/.ai-factory/traceability/traceability.ttl"
-REQ_DIR="$PROJECT_ROOT/specs/requirements"
-US_DIR="$PROJECT_ROOT/specs/user-stories"
-UC_DIR="$PROJECT_ROOT/specs/use-cases"
+if [ -n "$LEGACY_ROOT" ]; then
+  SPEC_ROOT="$LEGACY_ROOT"
+  REQ_DIR="$SPEC_ROOT/requirements"
+  US_DIR="$SPEC_ROOT/user-stories"
+  UC_DIR="$SPEC_ROOT/use-cases"
+else
+  SPEC_ROOT="$PROJECT_ROOT/specs"
+  REQ_DIR="$SPEC_ROOT/requirements"
+  US_DIR="$SPEC_ROOT/user-stories"
+  UC_DIR="$SPEC_ROOT/use-cases"
+fi
 
 EXIT_CODE=0
 RCS_SCORE=""
@@ -81,6 +100,9 @@ if [ ! -f "$TTL_FILE" ]; then
 fi
 
 info "TTL file found: $TTL_FILE"
+if [ -n "$LEGACY_ROOT" ]; then
+  info "Legacy spec root: $LEGACY_ROOT (bridge until the SDD cutover)"
+fi
 
 # Extract entities
 REQ_TTL=$(grep 'a vdo:Requirement' "$TTL_FILE" 2>/dev/null | sed 's/^[[:space:]]*//;s/[[:space:]]*a.*//' | sort -u || true)

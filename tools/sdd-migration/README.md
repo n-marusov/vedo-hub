@@ -54,6 +54,37 @@ tooling live in the root repository.
    validators; `main` history and `$SPECS_LEGACY` remain the rollback source until the
    migration branch is merged.
 
+## Bootstrap and update
+
+The scaffold is installed from a local `sdd-template` checkout while the registry is
+not reachable from the developer shell; the npm package is the update path once a
+`GITLAB_TOKEN` is available.
+
+```bash
+# Local checkout (no registry access needed)
+SDD_TEMPLATE_SRC="$SDD_TEMPLATE_SRC" tools/scripts/specs-bootstrap.sh
+
+# Strict dry-run: fails on kept_unknown files
+SDD_TEMPLATE_SRC="$SDD_TEMPLATE_SRC" tools/scripts/specs-bootstrap.sh --dry-run
+
+# Registry path (after `npm ci` with GITLAB_TOKEN set)
+npx sdd-template-init --dry-run --strict
+```
+
+The wrapper writes `INFO`/`WARN`/`ERROR` lines, warns when `GITLAB_TOKEN` is unset,
+and forwards the installer exit code. It never writes `SDD_TEMPLATE_SRC` into a
+tracked file.
+
+Node scripts:
+
+| Command | Purpose |
+|---|---|
+| `npm run specs:init` | Install/update the scaffold (`sdd-template-init`). |
+| `npm run specs:check` | Strict dry-run drift check. |
+| `npm run specs:manifest` | Regenerate `specs/manifest.json`. |
+| `npm run specs:index` | Regenerate `specs/index/`. |
+| `npm run specs:validate` | Run `tools/scripts/specs-validate.sh`. |
+
 ## Tools
 
 | Tool | Purpose |

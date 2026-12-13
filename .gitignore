@@ -63,3 +63,7 @@ tests/e2e/specs/jwt-tokens.ts
 *.log
 npm-debug.log*
 tools/sdd-migration/logs/
+
+# ── SDD tooling ────────────────────────────────────────────────────────────────
+node_modules/
+.worktrees/

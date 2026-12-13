@@ -1,0 +1,18 @@
+{
+  "name": "vedo-core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "VEDO Core — SDD specification tooling (template install, manifest, index, validation)",
+  "license": "UNLICENSED",
+  "scripts": {
+    "specs:init": "sdd-template-init",
+    "specs:check": "sdd-template-init --dry-run --strict",
+    "specs:manifest": "python3 scripts/ci/build_manifest.py",
+    "specs:index": "python3 scripts/ci/build_index.py",
+    "specs:validate": "bash tools/scripts/specs-validate.sh"
+  },
+  "devDependencies": {
+    "@ai-dev-workflow/sdd-template": "^0.0.0-development",
+    "@ai-dev-workflow/sdd-mcp": "^0.0.0-development"
+  }
+}

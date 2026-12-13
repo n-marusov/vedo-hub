@@ -1,0 +1,23 @@
+# Skeleton for specs/traceability.yaml (Task 27 copies and fills it).
+# Relations are typed; `from`/`to` are declared IDs from the SDD corpus.
+schema_version: 1
+source:
+  legacy: .ai-factory/traceability/traceability.ttl
+  legacy_sha256: null
+  converted_by: tools/sdd-migration/convert_ttl.py
+  relation_counts:
+    parsed_triples: 0
+    emitted_relations: 0
+    reduction_documented: false
+relation_types:
+  - derives           # VF/P/G → US/UC
+  - refines           # US → UC, UC → FR/NFR
+  - constrained-by    # requirement → BR
+  - decided-by        # requirement/US/UC → ADR
+  - implemented-by    # requirement/UC → service/artifact
+  - verified-by       # requirement → test suite
+relations: []
+unresolved:
+  # Legacy subjects that could not be mapped; each needs a TBD-* or a note.
+  - id: null
+    reason: null
