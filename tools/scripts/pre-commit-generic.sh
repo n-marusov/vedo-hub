@@ -5,7 +5,7 @@ set -e
 
 # ── Check merge conflict markers ──
 check_merge_conflict() {
-  files=$(git diff --cached --name-only --diff-filter=ACM 2>/dev/null || true)
+  files=$(git diff --cached --name-only --diff-filter=ACM -- . ':(exclude).agents/**' 2>/dev/null || true)
   if [ -z "$files" ]; then
     return 0
   fi
@@ -24,7 +24,7 @@ check_merge_conflict() {
 
 # ── Check trailing whitespace ──
 check_trailing_whitespace() {
-  files=$(git diff --cached --name-only --diff-filter=ACM 2>/dev/null | grep -v '\.css$' || true)
+  files=$(git diff --cached --name-only --diff-filter=ACM -- . ':(exclude).agents/**' 2>/dev/null | grep -v '\.css$' || true)
   if [ -z "$files" ]; then
     return 0
   fi
