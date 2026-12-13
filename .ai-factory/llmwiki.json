@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "topic": "vedo-core",
+  "topics": ["vedo-core"],
+  "referenceTopics": [],
+  "mount": "../llm-wiki",
+  "remote": null,
+  "bucketPath": "",
+  "source": "../llm-wiki",
+  "notesDir": "raw/notes",
+  "vfsCacheMode": "writes",
+  "vfsWriteBack": "5s",
+  "rcAddr": null,
+  "listTimeoutMs": 15000,
+  "mountTimeoutMs": 20000,
+  "agentId": "omp-vedo",
+  "logLevel": "info"
+}
