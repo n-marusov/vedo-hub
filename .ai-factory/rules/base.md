@@ -127,7 +127,7 @@ Cross-reference against the service lists and add any missing entries.
 ### Traceability Integrity
 
 When artifacts are created, modified, or deleted during implementation, the
-traceability matrix at `.ai-factory/traceability/traceability.ttl` must reflect
+traceability matrix at `specs/traceability.yaml` must reflect
 the change.
 
 **Artifact taxonomy (directory → vdo class):**
@@ -167,7 +167,7 @@ the change.
 - **Source file added/removed:** add/remove `vdo:CodeArtifact` or related instance unless already covered by a directory-level `vdo:filePath`.
 - **Renamed/relocated artifact:** update `vdo:filePath`.
 - **Reference updated:** verify `vdo:implements`, `vdo:validates`, `vdo:tests`, `vdo:documents` IRIs all resolve to existing instances.
-- **Check command:** `grep` for the artifact path in `traceability.ttl` — if not found and the change is structural, a new instance is needed.
+- **Check command:** `grep` for the artifact path in `traceability.yaml` — if not found and the change is structural, a new instance is needed.
 
 This rule applies to `$aif-verify`, `$aif-implement`, and `$aif-plan`.
 

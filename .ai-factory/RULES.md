@@ -39,15 +39,15 @@
 - `.ai-factory/ARCHITECTURE.md` — Architecture guidelines
 - `.ai-factory/rules/base.md` — Codebase conventions
 - `.ai-factory/references/lefthook.md` — Lefthook Git hooks manager reference (install, configuration, commands, scripts, best practices)
-- `.ai-factory/traceability/traceability.ttl` — Artifact traceability graph (RDF Turtle)
+- `specs/traceability.yaml` — Artifact traceability graph (RDF Turtle)
 - `AGENTS.md` — Project structure map for AI agents
 
 ## Traceability
 
-1. **Keep traceability.ttl up to date** — every new or modified artifact (service, command, test suite, security boundary, error code, deployment config) must be reflected in `.ai-factory/traceability/traceability.ttl`.
-2. **Always run change impact analysis via traceability.ttl** — before modifying any artifact, query the traceability graph to identify all dependent artifacts that may be affected.
-3. **Use the VEDO ontology vocabulary** — all traceability relationships (implements, validates, satisfies, constrains, deploys, monitors, affectedBy) must use the vdo: prefix defined in traceability.ttl.
-4. **Internal AI Factory artifacts are excluded from mandatory traceability** — the following artifacts are internal agent workflow metadata and do not require entries in `.ai-factory/traceability/traceability.ttl` unless they directly define product behavior (e.g., a skill-context rule that mandates a production-visible configuration change):
+1. **Keep traceability.yaml up to date** — every new or modified artifact (service, command, test suite, security boundary, error code, deployment config) must be reflected in `specs/traceability.yaml`.
+2. **Always run change impact analysis via traceability.yaml** — before modifying any artifact, query the traceability graph to identify all dependent artifacts that may be affected.
+3. **Use the VEDO ontology vocabulary** — all traceability relationships (implements, validates, satisfies, constrains, deploys, monitors, affectedBy) must use the vdo: prefix defined in traceability.yaml.
+4. **Internal AI Factory artifacts are excluded from mandatory traceability** — the following artifacts are internal agent workflow metadata and do not require entries in `specs/traceability.yaml` unless they directly define product behavior (e.g., a skill-context rule that mandates a production-visible configuration change):
    - `.ai-factory/evolutions/*` — agent self-improvement evolution logs
    - `.ai-factory/skill-context/*` — project-specific skill rules accumulated by `$aif-evolve`
    - Agent plan/review/fix metadata (plan files, review reports, fix patches)
@@ -61,10 +61,10 @@
 3. **Major-feature plans start with E2E tests** — a plan for a major feature must begin by implementing the E2E tests for that feature.
 4. **Plan integration tests for external interfaces** — if a feature touches external interfaces, the plan must include integration tests.
 5. **Describe subtask sequence per task** — every task in the plan must describe its ordered sequence of subtasks. When unit tests are needed for the task, the first subtask must be writing those unit tests; subsequent implementation subtasks must use the unit tests as the behavior reference.
-6. **Update traceability for tests** — when tests are written or modified, reflect them in the artifact traceability ontology (`.ai-factory/traceability/traceability.ttl`).
+6. **Update traceability for tests** — when tests are written or modified, reflect them in the artifact traceability ontology (`specs/traceability.yaml`).
 
 ## Documentation
 
 1. **User-facing documentation must use Antora** — all user, developer, administrator, and operator documentation must be authored in AsciiDoc format under `src/docs/antora/` and organized as Antora component modules. This documentation is intended for publication via Antora site generation.
 2. **System specification is maintained in the `specs/` submodule** — the `specs/` git submodule contains requirements, ADRs, use cases, user stories, and architectural specifications. This is the authoritative source for system design and must be consulted during development. Changes to specifications require updating the submodule separately.
-3. **Requirements and ADRs must follow naming conventions** — when generating REQ-* requirement files, follow `specs/requirements/README.md`: format `REQ-<LEVEL>.<AREA>.<semantic-tag>.md` with LEVEL ∈ {BIZ, USR, FUN, NFR, CON} and AREA ∈ {API, DATA, INFRA, SECURITY, UI, PROCESS, INTEGRATION, STACK, OPS, DOC, SUP}. When generating ADR-* files, follow `specs/adr/README.md`: format `ADR-<LEVEL>.<AREA>.<semantic-tag>.md` with LEVEL ∈ {BIZ, DES, IMPL} and the same AREA set. Never invent new LEVEL or AREA values.
+3. **Requirements, rules, and ADRs must follow the SDD contracts** — functional requirements are `specs/fun-req/REQ-FR-<domain>.<qualifier>.<action>.yaml`; non-functional requirements are `specs/nonfun-req/REQ-NFR-<area>.<qualifier>.<attribute>.yaml`; business rules are `specs/business-rules/BR-<type>.<tag>.yaml|.dmn`; ADRs are `specs/adr/ADR-<LEVEL>.<AREA>.<semantic-tag>.md` with LEVEL ∈ {BIZ, DES, IMPL} and AREA ∈ {API, DATA, INFRA, SECURITY, UI, PROCESS, INTEGRATION, STACK, OPS, DOC, SUP}. Read the directory `README.md`, `_contract.yaml`, and `_template.*` before creating an artifact; never invent new LEVEL or AREA values.

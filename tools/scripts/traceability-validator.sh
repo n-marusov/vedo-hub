@@ -59,6 +59,27 @@ else
   UC_DIR="$SPEC_ROOT/use-cases"
 fi
 
+# ── Non-legacy mode: SDD validator over specs/traceability.yaml ─────────────
+if [ -z "$LEGACY_ROOT" ]; then
+  PYTHON=""
+  for candidate in "${SPECS_PYTHON:-}" python3 tools/sdd-migration/.venv/Scripts/python.exe tools/sdd-migration/.venv/bin/python python; do
+    [ -z "$candidate" ] && continue
+    command -v "$candidate" >/dev/null 2>&1 || continue
+    if "$candidate" -c "import yaml" >/dev/null 2>&1; then PYTHON="$candidate"; break; fi
+  done
+  if [ -z "$PYTHON" ]; then
+    echo "[ERROR] no Python with PyYAML for validate_traceability.py" >&2
+    exit 2
+  fi
+  echo "── SDD traceability (specs/traceability.yaml) ──"
+  if [ "$JSON_MODE" -eq 1 ]; then
+    "$PYTHON" "$PROJECT_ROOT/scripts/ci/validate_traceability.py" --root "$PROJECT_ROOT"
+  else
+    "$PYTHON" "$PROJECT_ROOT/scripts/ci/validate_traceability.py" --root "$PROJECT_ROOT"
+  fi
+  exit $?
+fi
+
 EXIT_CODE=0
 RCS_SCORE=""
 RCS_GRADE=""

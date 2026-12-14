@@ -41,7 +41,11 @@ vedo-core/
 │   ├── keycloak/                # Realm configuration
 │   └── observability/           # OTEL, Grafana, Prometheus, Loki, Tempo
 ├── tests/                        # Cross-service test suites
-└── specs/                        # Specifications (submodule)
+└── specs/                        # SDD specification corpus (submodule)
+    ├── adr/ fun-req/ nonfun-req/ business-rules/
+    ├── user-stories/ use-cases/ domain/ c4/ contracts/ qa/
+    ├── traceability.yaml         # typed relations
+    └── index/ manifest.json      # generated and committed
 ----
 
 == Service Inventory
@@ -169,7 +173,7 @@ Prometheus metrics are available at `/metrics`.
 
 == Write-Path Invariant
 
-*Architectural constraint* per `ADR-DES.API.write-path-invariant` (specs/adr/): *no path to mutate ontology state exists outside the versioning pipeline.*
+*Architectural constraint* per `ADR-DES.API.write-path-invariant` (specs/adr/) and `BR-integrity.write-path-invariant` (specs/business-rules/): *no path to mutate ontology state exists outside the versioning pipeline.*
 
 * **No direct writes to Neo4j** — neither humans, nor AI agents, nor administrators write to ontology storage directly. The prohibition covers both ABox and TBox.
 * **Every mutation** follows the pipeline `branch → commit → MR → review → merge` and is a logged commit with an audit trail (who, what, when, branch).
@@ -177,7 +181,7 @@ Prometheus metrics are available at `/metrics`.
 * **Enforcement** is deferred to M10 (MR workflow becomes the enforcement backbone).
 * **Current code** carries deprecation warnings on the legacy direct-write surface and is annotated for migration.
 
-Source requirement: `REQ-CON.SECURITY.write-path-invariant` (specs/requirements/).
+Source rule: `BR-integrity.write-path-invariant` (specs/business-rules/).
 
 == REST API Structure
 
@@ -197,7 +201,7 @@ The REST API follows GitLab-aligned conventions per `ADR-DES.API.rest-gitlab-ali
 * Planned endpoints (`/releases`, `/merge_requests`, `/protected_branches`) return `501 Not Implemented` with the `x-vedo-status: planned` header — a contract stub for consumers and test authors.
 * Global endpoints are read-aggregations only.
 
-Source requirement: `REQ-FUN.API.rest-gitlab-alignment` (specs/requirements/).
+Source requirement: `REQ-FR-api.contract.rest-gitlab-alignment` (specs/fun-req/).
 
 == Publishing Model
 
@@ -208,7 +212,7 @@ The publishing model extends the original ontology-publishing decision per `ADR-
 * **Maintainer gate** — the publish action requires role weight ≥ 2 (Maintainer+); there is no separate publisher role.
 * **Releases naming** — published snapshots are exposed as `/projects/{pid}/releases`.
 
-Source requirement: `REQ-CON.STACK.publishing-extension` (specs/requirements/).
+Source requirement: `REQ-NFR-stack.functional-suitability.publishing-extension` (specs/nonfun-req/).
 
 NOTE: Code migration to the target architecture is deferred to M10 (MR workflow) and M11 (publishing pipeline). Current code includes deprecation warnings and planned stubs per the ADRs above.
 

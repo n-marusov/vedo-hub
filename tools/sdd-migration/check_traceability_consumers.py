@@ -67,6 +67,9 @@ EXCLUDED_PATHS = {
     "tools/sdd-migration/check_traceability_consumers.py",
     "tools/sdd-migration/traceability-consumers.yaml",
     "tools/sdd-migration/traceability.skeleton.yaml",
+    "tools/sdd-migration/build_traceability.py",
+    "tools/sdd-migration/convert_ttl.py",
+    "specs/traceability.yaml",
 }
 TEXT_SUFFIXES = {
     ".md",

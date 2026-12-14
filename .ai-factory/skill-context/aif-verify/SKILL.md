@@ -141,7 +141,7 @@ warnings: IDE-visible warnings from the selected ecosystem must be represented i
 ## Traceability Integrity Gate
 
 When any artifact is created, modified, moved, or deleted, verify that
-`.ai-factory/traceability/traceability.ttl` is either already up-to-date or
+`specs/traceability.yaml` is either already up-to-date or
 explicitly updated to reflect the change.
 
 ### Artifact Taxonomy (directory → vdo class)

@@ -58,7 +58,15 @@ vedo-core/
 │   ├── security/
 │   ├── integration/
 │   └── gates/
-└── specs/                         # Specifications (submodule)
+└── specs/                         # SDD specification corpus (submodule)
+    ├── vision.md / glossary.md / open-questions.md / known-issues.md
+    ├── adr/                       # ADR-<LEVEL>.<AREA>.<tag>.md
+    ├── fun-req/ nonfun-req/       # REQ-FR / REQ-NFR YAML
+    ├── business-rules/            # BR-<type>.<tag>.yaml|.dmn
+    ├── user-stories/ use-cases/   # *.feature / *.puml
+    ├── domain/ c4/ contracts/ qa/ # model, Structurizr, contracts, gates
+    ├── traceability.yaml          # typed relations (source of truth)
+    └── index/ manifest.json       # generated, committed
 ```
 
 ## Dependency Rules

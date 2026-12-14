@@ -21,13 +21,13 @@
 
 **Why:** Without explicit acceptance criteria, tests can be written with anti-patterns and still pass verification. The TQS gate makes quality measurable.
 
-### traceability.ttl Update in Implementation Steps
+### traceability.yaml Update in Implementation Steps
 
 **Source**: `.ai-factory/RULES.md` Traceability §1, `$aif-test-quality` skill
 **Rule**: When a plan creates or modifies test files, the plan MUST include an explicit step:
 
 ```markdown
-### Step N: Update traceability.ttl
+### Step N: Update traceability.yaml
 - Add `vdo:TestSuite` entry for each new test file
 - Add `vdo:validates` triples for each `// Validates: REQ-...` annotation
 - Remove stale triples for deleted/renamed test files
@@ -35,7 +35,7 @@
 
 Place this step AFTER the test implementation step(s) but BEFORE the final commit.
 
-**Why:** RULES.md mandates traceability.ttl stays in sync. Without an explicit plan step, it gets forgotten.
+**Why:** RULES.md mandates traceability.yaml stays in sync. Without an explicit plan step, it gets forgotten.
 
 ### BDD Naming Convention Reference
 

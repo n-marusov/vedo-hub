@@ -261,7 +261,7 @@ Commits 1–2 and 10 touch the root repository and the `specs` submodule; commit
   - Acceptance: `specs/index/meta.json` exists; `.sdd-template.lock.json` lists the scaffold; `node "$SDD_TEMPLATE_SRC/scripts/install.cjs" --dry-run --strict --root . --from "$SDD_TEMPLATE_SRC/template"` (or `npx sdd-template-init --dry-run --strict` when the package is installed) exits 0 with no `kept_unknown`; root `AGENTS.md` contains both the project map and the SDD protocol; no root `.pre-commit-config.yaml`.
   - Depends on: Tasks 3, 4, 4a.
 
-- [ ] **Task 6: Establish validator, CI, and hook wiring**
+- [x] **Task 6: Establish validator, CI, and hook wiring**
   - Add `tools/scripts/specs-validate.sh` with two modes:
     - `--fast`: `validate_yaml.py`, `validate_contracts.py`, `validate_traceability.py`, `validate_markdown.py`, `validate_status.py`, `validate_references.py`, `validate_contract_links.py`, `build_manifest.py --check`, `build_index.py --check`, `validate_gherkin.py`.
     - `--full`: adds `validate_dmn.py`, `validate_dbml.py`, `validate_json.py`, `validate_impact.py --warn-only`, plus external checks when tools exist: `openapi-spec-validator`/`rdflib` (Python), `structurizr-cli validate`, `plantuml -checkonly`, `buf lint`/`buf breaking`, `asyncapi validate`.
@@ -389,7 +389,7 @@ Commits 1–2 and 10 touch the root repository and the `specs` submodule; commit
 
 ### Phase 5: Requirements and business rules
 
-- [ ] **Task 18: Build the requirement converter/splitter and its tests**
+- [x] **Task 18: Build the requirement converter/splitter and its tests**
   - Add `tools/sdd-migration/convert_req.py`:
     - Parse the legacy metadata table (`ID`, `Уровень`, `Атрибут качества`, `Приоритет`, `Статус`, `Источник`, `Критерии приёмки`) and the prose sections.
     - Split grouped files: `REQ-NFR.SECURITY.parser-query-fuzz-gates.md` (20 IDs) and `REQ-USR.UI.public-landing.md` (9 IDs); preserve each section's scope and acceptance criteria.
@@ -400,28 +400,28 @@ Commits 1–2 and 10 touch the root repository and the `specs` submodule; commit
   - Acceptance: 322 legacy IDs are accounted for; no acceptance criteria lost; output validates against the catalog schemas.
   - Depends on: Task 10.
 
-- [ ] **Task 19: Convert functional requirements to `specs/fun-req/REQ-FR-*.yaml`**
+- [x] **Task 19: Convert functional requirements to `specs/fun-req/REQ-FR-*.yaml`**
   - Fill the complete `fun-req/_template.yaml` contract: `id`, `title`, `status`, `class`, `priority`, `function`, `channel`, `summary`, `topics`, `keyFacts` (with `source` per fact), `source` (`useCase`, `userStory`, `problems`, `businessRules`), `events`, `related`, `description`, `acceptanceCriteria`, `tbd`.
   - Ensure criteria are observable and measurable; remove code paths/symbols; keep API paths only where the requirement is explicitly about the API surface.
   - Logging: INFO per FR; WARN missing source or measurable AC; ERROR schema validation.
   - Acceptance: `validate_yaml.py` and `validate_status.py` pass; every FR has a source and at least one measurable AC; no source-file paths or code symbols in requirement prose (API endpoint paths are allowed only in explicitly API-scoped requirements).
   - Depends on: Task 18.
 
-- [ ] **Task 20: Convert NFR/constraints to `specs/nonfun-req/REQ-NFR-*.yaml`**
+- [x] **Task 20: Convert NFR/constraints to `specs/nonfun-req/REQ-NFR-*.yaml`**
   - Map quality attributes to ISO/IEC 25010: Functionality → functional-suitability, Usability → usability, Supportability → maintainability, Reliability → reliability, Security → security, Performance → performance-efficiency, Interface → compatibility, Implementation → maintainability, Physical → portability.
   - Fill the complete `nonfun-req/_template.yaml` contract: `id`, `title`, `status`, `class`, `priority`, `area`, `function`, `domain`, `summary`, `topics`, `normativeValues`, `quality.characteristic`, `quality.subcharacteristic`, `quality.metric`, `quality.target`, `quality.measurement`, `quality.conditions`, `source`, `related`, `description`, `acceptanceCriteria[].verification`, `tbd`; convert `—` to `TBD-*`.
   - Logging: INFO per NFR; WARN missing target/metric; ERROR invalid enum.
   - Acceptance: every P0/P1 NFR has metric + target + verification; no unmapped quality attribute; `validate_yaml.py` and `gates.yaml` NFR gate can pass.
   - Depends on: Task 18.
 
-- [ ] **Task 20a: Resolve ADR requirement sources to final FR/NFR IDs**
+- [x] **Task 20a: Resolve ADR requirement sources to final FR/NFR IDs**
   - Run `check_adr_refs.py --resolve` over all ADRs; replace legacy `REQ-*` references with the `REQ-FR-*`/`REQ-NFR-*` target IDs from `migration-map.yaml`.
   - Add `decided-by` relations to `specs/traceability.yaml`; keep every unresolved source as `TBD-*` with a link to `open-questions.md`.
   - Logging: INFO resolved/dangling counts; WARN ADR with TBD; ERROR duplicate relation.
   - Acceptance: 0 dangling ADR→requirement links; every ADR has a final source or `TBD-*`; `validate_traceability.py` passes.
   - Depends on: Tasks 13, 20.
 
-- [ ] **Task 21: Extract business rules to `specs/business-rules/BR-*.yaml`**
+- [x] **Task 21: Extract business rules to `specs/business-rules/BR-*.yaml`**
   - Extract policies/invariants from ADRs and requirements: write-path invariant, RBAC/role ladder, publish visibility/API key/maintainer gate, HITL/capability scopes, branch protection, retention/compliance, negative-test mandate.
   - Use `BR-<type>.<tag>` with `type` in `fact|action|integrity|auth|derivation`; link affected `VF*`, `US-*`, `UC-*`, `REQ-*`.
   - Remove duplicated rule prose from FR/NFR; replace with references.
@@ -429,7 +429,7 @@ Commits 1–2 and 10 touch the root repository and the `specs` submodule; commit
   - Acceptance: `validate_yaml.py` passes; every BR has source and domain; no duplicated rule text in FR/NFR.
   - Depends on: Tasks 20, 20a.
 
-- [ ] **Task 22: Rebuild traceability and add forward test anchors in two batches**
+- [x] **Task 22: Rebuild traceability and add forward test anchors in two batches**
   - Generate `specs/traceability.yaml` relations for `VF → US → UC → FR/NFR → ADR → TC`.
   - Batch 22a (Go/Rust, P0): add `// Validates: REQ-...` annotations to existing tests where a requirement is covered; update `specs/traceability.yaml` after the batch.
   - Batch 22b (Python/TypeScript, P0): same annotation rule; do not infer a requirement from a test name without reading the handler/service source. Update `specs/traceability.yaml` after the batch.
@@ -440,7 +440,7 @@ Commits 1–2 and 10 touch the root repository and the `specs` submodule; commit
 
 ### Phase 6: Domain, C4, contracts, QA
 
-- [ ] **Task 23: Create the DDD artifacts**
+- [x] **Task 23: Create the DDD artifacts**
   - Create `specs/domain/domain-model.puml`, `behavior.puml`, `schema.dbml`, `ontology.ttl`, `domain-events.yaml`.
   - Source: `vision.md` §2.4 (events), `$SPECS_LEGACY/context.md`/`$SPECS_LEGACY/stack.md` (contexts and storage), Neo4j/PostgreSQL schemas, and the new glossary.
   - Keep IDs consistent across `.puml`, `.dbml`, `.ttl`, `.yaml`; events PascalCase; webhook names dotted kebab-case.
@@ -448,14 +448,14 @@ Commits 1–2 and 10 touch the root repository and the `specs` submodule; commit
   - Acceptance: `validate_dbml.py` passes; PlantUML/Turtle checks pass; every context traces to at least one `VF*` and one UC; events match `vision.md` and AsyncAPI.
   - Depends on: Task 10.
 
-- [ ] **Task 24: Build `specs/c4/workspace.dsl`**
+- [x] **Task 24: Build `specs/c4/workspace.dsl`**
   - Convert the 14 Markdown C4 files into one Structurizr DSL workspace: system context, containers, components, deployment.
   - Tag external systems `External`; label relationships with technology/protocol; mark planned capabilities `planned`/`target`.
   - Logging: INFO elements/views; WARN legacy diagram without a DSL equivalent; ERROR `structurizr-cli validate`.
   - Acceptance: `structurizr-cli validate` passes; every legacy container/component is mapped; no internal details of external systems.
   - Depends on: Task 23.
 
-- [ ] **Task 25: Register contracts in `specs/contracts/`**
+- [x] **Task 25: Register contracts in `specs/contracts/`**
   - Create `specs/contracts/INDEX.yaml` with `id`, `name`, `type`, `format`, `version`, `from`, `to`, `status`, `spec_path`, `source_paths`, `requirements`, `traceability`.
   - gRPC: register the authoritative protos under `apps/shared/proto` (`spec_path` from repo root); do not duplicate `.proto` files.
   - REST: generate `specs/contracts/rest/vedo-api.openapi.yaml` from `apps/services/api-gateway/docs/openapi.json`; add `tools/scripts/check-openapi-drift.sh` comparing normalized operations/schemas.
@@ -465,14 +465,14 @@ Commits 1–2 and 10 touch the root repository and the `specs` submodule; commit
   - Acceptance: `validate_contracts.py` passes; `openapi-spec-validator`/`buf lint`/`asyncapi validate` pass; every implemented contract has an existing `spec_path`; no duplicate IDs.
   - Depends on: Tasks 12, 23.
 
-- [ ] **Task 25a: Decide and register the GraphQL contract**
+- [x] **Task 25a: Decide and register the GraphQL contract**
   - The project has `apps/services/ontology-service/schema.graphql` and `apps/services/frontend/codegen.ts` (`codegen:check`), but the template contract enum has no GraphQL format. Choose one: add `specs/contracts/graphql/graphql-sdl.yaml` as a `custom-yaml` manifest referencing the authoritative SDL, or document GraphQL as an explicit exception in `specs/contracts/README.md`.
   - Preserve the existing `codegen:check` drift gate and the schema-boundary E2E; add both to CI next to `validate_contracts.py`.
   - Logging: INFO decision and `spec_path`; WARN unsupported format; ERROR missing SDL or drift.
   - Acceptance: GraphQL either has an `INDEX.yaml` entry with an existing `spec_path`, or a documented exception plus green `codegen:check`; GraphQL is not silently omitted.
   - Depends on: Tasks 12, 25.
 
-- [ ] **Task 26: Create QA artifacts**
+- [x] **Task 26: Create QA artifacts**
   - `specs/qa/gates.yaml`: map `tests/gates`, CI thresholds, test-quality TQS, BOLA/BFLA, contract, E2E, NFR gates to measurable thresholds.
   - `specs/qa/TC-*.feature`: convert `E2E-*.md` and the P0 E2E specs into acceptance scenarios anchored to US/FR IDs.
   - `specs/qa/security/*.threat-model.yaml`: STRIDE models for BOLA/BFLA, prompt injection, LLM excessive agency, write-path invariant.
@@ -482,7 +482,7 @@ Commits 1–2 and 10 touch the root repository and the `specs` submodule; commit
 
 ### Phase 7: Traceability migration, cutover, and docs
 
-- [ ] **Task 27: Migrate `traceability.ttl` to `specs/traceability.yaml` and update validators**
+- [x] **Task 27: Migrate `traceability.ttl` to `specs/traceability.yaml` and update validators**
   - Add `tools/sdd-migration/convert_ttl.py`: parse `base:` subjects, `vdo:filePath`, `vdo:references`, `vdo:validates`, `vdo:belongsTo`, and logical ADR entries; emit typed relations.
   - Copy the original TTL to `specs/archive/traceability.ttl` read-only for one release; do not delete it until parity is verified. Seed `specs/traceability.yaml` from `tools/sdd-migration/traceability.skeleton.yaml` before generating relations.
   - Update `tests/specs/traceability_integrity_test.go` to validate `specs/traceability.yaml` (or skip the legacy TTL test with an explicit reason and a link to the new validator).
@@ -491,14 +491,14 @@ Commits 1–2 and 10 touch the root repository and the `specs` submodule; commit
   - Acceptance: relation count matches the converter's parsed TTL triple count, and any reduction is documented; no dangling IDs; `validate_traceability.py` passes; `cd tests/specs && go test ./...` green; every Task 4a consumer is rewritten or backed by a generated TTL projection.
   - Depends on: Tasks 4a, 22.
 
-- [ ] **Task 28: Regenerate the manifest/index and run the quality-matrix audit**
+- [x] **Task 28: Regenerate the manifest/index and run the quality-matrix audit**
   - Run `python scripts/ci/build_manifest.py`, `python scripts/ci/build_index.py`, then all validators.
   - Run the `quality-matrix` skill over `specs/vision.md`, `specs/fun-req/`, `specs/nonfun-req/`; register every gap in `open-questions.md` and fix or explicitly TBD the finding.
   - Logging: INFO corpus counts and coverage; WARN quality-matrix findings; ERROR validator/index drift.
   - Acceptance: `build_manifest.py --check` and `build_index.py --check` exit 0; all validators green; quality-matrix verdict is pass or warn with every finding registered; index is fresh.
   - Depends on: Task 27.
 
-- [ ] **Task 29: Remove the legacy layout and update all links**
+- [x] **Task 29: Remove the legacy layout and update all links**
   - Delete the legacy directories/files from `specs/` (`requirements/`, `ui/`, old `use-cases/*.md`, old `user-stories/*.md`, old `c4/*.md`, `context.md`, `stack.md`, `teo-saas.md`, old catalog READMEs) after their replacements are validator-clean. Git history and `$SPECS_LEGACY` remain the rollback source.
   - Update links in `specs/README.md`, `specs/AGENTS.md`, ADRs, US/UC/FR, `AGENTS.md`, `README.md`, and Antora pages.
   - Add archive exclusions if any legacy file must remain temporarily.
@@ -506,7 +506,7 @@ Commits 1–2 and 10 touch the root repository and the `specs` submodule; commit
   - Acceptance: `grep` for `specs/requirements/`, `specs/ui/`, `specs/context.md`, `specs/stack.md`, old `specs/c4/*.md` returns only history/archive/legacy worktree or historical `.ai-factory/plans`, `patches`, `evolution`, and `RESEARCH.md` records; `specs/` matches the target layout.
   - Depends on: Tasks 7a, 28.
 
-- [ ] **Task 30: Update documentation and onboarding**
+- [x] **Task 30: Update documentation and onboarding**
   - Update root `AGENTS.md` (SDD protocol, `/sdd`, `quality-matrix`, MCP, validator commands, two-repository workflow).
   - Update `README.md`, `.ai-factory/DESCRIPTION.md`, `.ai-factory/ARCHITECTURE.md`, and Antora pages: `developer-guide/.../architecture.adoc`, `testing.adoc`, `configuration.adoc`, `development.adoc`.
   - Document: install/update (`npx sdd-template-init`), local bootstrap fallback, `GITLAB_TOKEN`, `specs/manifest.json`/`index/` regeneration, `impact-acks.yaml`, and the rule that `specs/` changes need a submodule commit plus a root pointer bump.
@@ -514,7 +514,7 @@ Commits 1–2 and 10 touch the root repository and the `specs` submodule; commit
   - Acceptance: Antora build (or the repo's docs target) passes; no stale legacy paths; onboarding steps are executable as written.
   - Depends on: Task 29.
 
-- [ ] **Task 31: Final end-to-end verification and cutover**
+- [x] **Task 31: Final end-to-end verification and cutover**
   - Fresh `npm ci` when `package-lock.json` is committed; otherwise bootstrap with `node "$SDD_TEMPLATE_SRC/scripts/install.cjs" --dry-run --strict --root . --from "$SDD_TEMPLATE_SRC/template"`; run `npx sdd-template-init --dry-run --strict` when the package is installed; `git submodule update --init --recursive specs`; `bash tools/scripts/specs-validate.sh --full`; `make test-gates-fast`; `cd tests/specs && go test ./...`; `deploy/ci/gitlab-ci.yml` pipeline on the branch.
   - Commit and push the `specs` submodule branch first, then bump the submodule pointer in the root repository. Do not start the root pipeline until the `specs` commit is reachable by CI.
   - Remove the `$SPECS_LEGACY` worktree after a successful merge; keep the branch until the release.

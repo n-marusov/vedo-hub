@@ -1,6 +1,21 @@
 = Testing
 :description: Test suites, how to run them, infrastructure requirements, and CI pipeline.
 
+== SDD specification validators
+
+The corpus in `specs/` is validated separately from service tests:
+
+[source,bash]
+----
+bash tools/scripts/specs-validate.sh --fast   # structure, contracts, traceability, index drift
+bash tools/scripts/specs-validate.sh --full   # adds DMN/DBML/OpenAPI/Structurizr/PlantUML when installed
+bash tools/scripts/check-openapi-drift.sh     # REST contract vs api-gateway OpenAPI
+python3 tools/sdd-migration/check_traceability.py
+----
+
+CI runs the `specs-validate` job (lint stage) with `GIT_SUBMODULE_STRATEGY: recursive`.
+Lefthook runs `specs-fast` on changed corpus files; `make test-gates-fast` includes the same gate.
+
 == Quick Reference
 
 Every test target has two explicit modes: **fail-fast** (stops at first failure) and **full statistics** (collects all failures).

@@ -202,7 +202,9 @@ def resolve(
     return rows
 
 
-def rewrite_adr(path: Path, legacy_map: dict[str, str]) -> tuple[int, int]:
+def rewrite_adr(
+    path: Path, legacy_map: dict[str, str], target_ids: set[str]
+) -> tuple[int, int]:
     """Replace legacy IDs with target IDs (unresolved requirements -> TBD-api7)."""
     text = path.read_text(encoding="utf-8")
     replaced = 0
@@ -211,10 +213,13 @@ def rewrite_adr(path: Path, legacy_map: dict[str, str]) -> tuple[int, int]:
     def swap(match: re.Match[str]) -> str:
         nonlocal replaced, unresolved
         token = match.group(1)
+        suffix = ".md" if token.endswith(".md") else ""
         core = token.removesuffix(".md").rstrip(".,;:")
+        if core in target_ids:
+            return token
         if core in legacy_map:
             replaced += 1
-            return legacy_map[core]
+            return legacy_map[core] + suffix
         if core.startswith("REQ-"):
             unresolved += 1
             return "TBD-api7"
@@ -252,7 +257,7 @@ def main(argv: list[str] | None = None) -> int:
         adr_dir = Path(args.adr_dir)
         for path in sorted(adr_dir.glob("ADR-*.md")):
             if args.resolve:
-                replaced, unresolved = rewrite_adr(path, legacy_map)
+                replaced, unresolved = rewrite_adr(path, legacy_map, target_ids)
                 logger.info(
                     "adr_refs.rewritten",
                     adr=path.name,

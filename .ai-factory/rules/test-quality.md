@@ -91,12 +91,12 @@ func TestCreateClass_ValidInput_ReturnsClassID(t *testing.T) {
 }
 ```
 
-## traceability.ttl Requirements
+## traceability.yaml Requirements
 
-1. **Every test file** must have a corresponding `vdo:TestSuite` entry in `.ai-factory/traceability/traceability.ttl`
+1. **Every test file** must have a corresponding `vdo:TestSuite` entry in `specs/traceability.yaml`
 2. **Every `// Validates:` annotation** must have a matching `vdo:validates` triple in the TTL
 3. **P0 requirements** MUST have at least one test covering them (orphan P0 = WARN in quality report)
-4. **When creating/modifying tests** → update `traceability.ttl` immediately (per RULES.md Traceability §1)
+4. **When creating/modifying tests** → update `traceability.yaml` immediately (per RULES.md Traceability §1)
 
 ## Service-Level Expectations
 
@@ -114,7 +114,7 @@ func TestCreateClass_ValidInput_ReturnsClassID(t *testing.T) {
 
 When planning features with tests:
 - Add TQS gate to **acceptance criteria** (if test files are in the plan)
-- Add "Update `traceability.ttl`" to implementation **steps**
+- Add "Update `traceability.yaml`" to implementation **steps**
 - Reference this rules file: `.ai-factory/rules/test-quality.md`
 
 ### $aif-implement
@@ -124,7 +124,7 @@ When implementing tests:
 - Add `// Validates: REQ-<id>` annotations
 - Include given/when/then comments
 - Avoid all B1–B7 anti-patterns
-- Update `traceability.ttl` after test creation
+- Update `traceability.yaml` after test creation
 
 ### $aif-verify
 

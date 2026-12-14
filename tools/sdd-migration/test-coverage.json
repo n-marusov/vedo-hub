@@ -1,0 +1,449 @@
+{
+  "schema_version": 1,
+  "coverage": {
+    "REQ-FR-api.contract.llm-policy": [
+      "apps/services/ai-orchestration-service/internal/handler/handler_test.go",
+      "apps/services/ai-orchestration-service/internal/middleware/middleware_test.go",
+      "apps/services/ai-orchestration-service/service_test.go",
+      "apps/services/api-gateway/handlers/ai_completion_handler_test.go",
+      "apps/services/api-gateway/middleware/llm_policy_router_test.go"
+    ],
+    "REQ-NFR-security.security.prompt-structure-detection": [
+      "apps/services/ai-orchestration-service/internal/handler/handler_test.go",
+      "apps/services/api-gateway/handlers/prompt_injection_test.go"
+    ],
+    "REQ-NFR-security.security.system-prompt-hardening": [
+      "apps/services/ai-orchestration-service/internal/handler/handler_test.go",
+      "apps/services/api-gateway/handlers/prompt_injection_test.go"
+    ],
+    "REQ-FR-data.model.ontology-visibility-levels": [
+      "apps/services/ai-orchestration-service/internal/middleware/middleware_test.go"
+    ],
+    "REQ-FR-api.contract.suggestion-confidence-threshold": [
+      "apps/services/ai-orchestration-service/suggestion_p0_test.go"
+    ],
+    "REQ-FR-api.contract.suggestion-recalculation": [
+      "apps/services/ai-orchestration-service/suggestion_p0_test.go"
+    ],
+    "REQ-NFR-security.functional-suitability.bola-bfla-negative-tests": [
+      "apps/services/api-gateway/auth/auth_test.go",
+      "apps/services/api-gateway/auth_integration_test.go",
+      "apps/services/api-gateway/main_test.go",
+      "apps/services/api-gateway/proxy/proxy_test.go",
+      "apps/services/api-gateway/proxy_integration_test.go",
+      "apps/services/api-gateway/query_integration_test.go",
+      "apps/services/api-gateway/rate_limit_integration_test.go",
+      "apps/services/ontology-service/tests/query_integration_test.rs",
+      "tests/e2e/specs/api/rest/api-gateway-full.spec.ts",
+      "tests/security/authorization/fork_bola_test.go"
+    ],
+    "REQ-NFR-stack.functional-suitability.publishing-extension": [
+      "apps/services/api-gateway/auth/role_weight_publish_test.go"
+    ],
+    "REQ-FR-api.contract.rest-gitlab-alignment": [
+      "apps/services/api-gateway/auth_integration_test.go",
+      "apps/services/api-gateway/deprecation_headers_test.go",
+      "apps/services/api-gateway/planned_stubs_test.go",
+      "apps/services/api-gateway/rest_entity_crud_integration_test.go",
+      "apps/services/api-gateway/versioning_routes_test.go",
+      "apps/services/versioning-service/tests/project_scoped_routes_test.rs",
+      "tests/e2e/specs/api/rest/api-gateway-full.spec.ts",
+      "tests/e2e/specs/api/rest/api-gateway-full.spec.ts",
+      "tests/e2e/specs/api/rest/api-gateway-full.spec.ts",
+      "tests/e2e/specs/api/rest/org-api.spec.ts"
+    ],
+    "REQ-FR-api.contract.class-hierarchy-accuracy": [
+      "apps/services/api-gateway/handlers/nl_to_owl_handler_test.go",
+      "apps/services/ontology-service/tests/class_integration_test.rs",
+      "apps/services/ontology-service/tests/class_integration_test.rs",
+      "apps/services/ontology-service/tests/class_integration_test.rs",
+      "apps/services/ontology-service/tests/graph_query_integration_test.rs"
+    ],
+    "REQ-FR-api.contract.properties-accuracy": [
+      "apps/services/api-gateway/handlers/nl_to_owl_handler_test.go"
+    ],
+    "REQ-FR-ui.experience.tbox-editor": [
+      "apps/services/api-gateway/handlers/ontology_handler_test.go",
+      "apps/services/ontology-service/tests/class_integration_test.rs",
+      "apps/services/ontology-service/tests/class_integration_test.rs"
+    ],
+    "REQ-FR-org.organization.project-creation": [
+      "apps/services/api-gateway/handlers/org_handler_test.go",
+      "apps/services/auth-service/org/org_project_creation_test.go",
+      "apps/services/frontend/src/__tests__/CreateProjectPage.spec.ts"
+    ],
+    "REQ-FR-api.contract.iterative-refinement-context": [
+      "apps/services/api-gateway/handlers/refinement_handler_test.go",
+      "apps/services/api-gateway/handlers/rollback_p0_test.go",
+      "tests/e2e/specs/gui/flows/iterative-refinement.spec.ts"
+    ],
+    "REQ-FR-api.contract.gradual-rollback": [
+      "apps/services/api-gateway/handlers/rollback_p0_test.go"
+    ],
+    "REQ-FR-api.contract.sunset-header": [
+      "apps/services/api-gateway/middleware/deprecation_test.go"
+    ],
+    "REQ-FR-api.contract.write-idempotency": [
+      "apps/services/api-gateway/middleware/idempotency_test.go"
+    ],
+    "REQ-NFR-security.security.llm-tool-least-privilege": [
+      "apps/services/api-gateway/middleware/llm_policy_router_test.go"
+    ],
+    "REQ-NFR-security.functional-suitability.organization-access-model": [
+      "apps/services/api-gateway/org_endpoints_integration_test.go",
+      "apps/services/auth-service/auth_service_test.go",
+      "apps/services/auth-service/keycloak/realm_test.go",
+      "apps/services/auth-service/keycloak_introspect_test.go",
+      "apps/services/auth-service/membership/membership_test.go",
+      "apps/services/auth-service/membership/resolver_test.go",
+      "apps/services/auth-service/membership/seed_test.go",
+      "apps/services/auth-service/org/org_grpc_test.go",
+      "apps/services/auth-service/org/org_hierarchy_test.go",
+      "apps/services/auth-service/org/org_hierarchy_test.go",
+      "apps/services/auth-service/org/org_proto_validation_test.go",
+      "apps/services/auth-service/org/org_remove_member_test.go",
+      "apps/services/auth-service/org/org_roles_test.go",
+      "apps/services/auth-service/org/org_roles_test.go",
+      "apps/services/auth-service/org/org_test.go",
+      "apps/services/auth-service/org/org_visibility_test.go",
+      "apps/services/auth-service/org_proto_generate_test.go",
+      "apps/services/ontology-service/tests/org_resolvers_test.rs",
+      "tests/e2e/specs/api/rest/org-api.spec.ts",
+      "tests/e2e/specs/gui/flows/org-lifecycle.spec.ts",
+      "tests/e2e/specs/gui/smoke/groups-page-wired.spec.ts",
+      "tests/e2e/specs/gui/smoke/members-page-wired.spec.ts",
+      "tests/e2e/specs/gui/smoke/projects-page-wired.spec.ts",
+      "tests/integration/auth-service-org/postgres_schema_test.go",
+      "tests/integration/org-api/org_api_integration_test.go",
+      "tests/security/org_access_control_test.go"
+    ],
+    "REQ-FR-api.contract.graphql-sparql": [
+      "apps/services/api-gateway/rest_entity_crud_integration_test.go",
+      "apps/services/api-gateway/services/query_service_test.go",
+      "apps/services/ontology-service/tests/query_integration_test.rs",
+      "tests/e2e/specs/api/graphql/schema-boundary.spec.ts"
+    ],
+    "REQ-FR-integration.boundary.collaboration": [
+      "apps/services/commenting-service/comment_integration_test.go",
+      "apps/services/commenting-service/handlers_test.go"
+    ],
+    "REQ-FR-api.contract.doc-extract-flow": [
+      "apps/services/document-extractor/api/routes_test.py"
+    ],
+    "REQ-NFR-api.functional-suitability.doc-extract-performance": [
+      "apps/services/document-extractor/api/routes_test.py"
+    ],
+    "REQ-NFR-security.security.doc-extract-security": [
+      "apps/services/document-extractor/security_p0_test.py"
+    ],
+    "REQ-NFR-security.security.excel-import-security": [
+      "apps/services/document-extractor/security_p0_test.py"
+    ],
+    "REQ-FR-api.contract.doc-extract-sequence-schema": [
+      "apps/services/document-extractor/sequence/validator_test.py"
+    ],
+    "REQ-FR-cross.cross-cutting.sequences": [
+      "apps/services/document-extractor/sequence/validator_test.py"
+    ],
+    "REQ-FR-ui.experience.gui-implementation": [
+      "apps/services/frontend/src/__tests__/AnnotationDialog.spec.ts",
+      "apps/services/frontend/src/__tests__/CommentsPage.spec.ts",
+      "apps/services/frontend/src/__tests__/CreateClassDialog.spec.ts",
+      "apps/services/frontend/src/__tests__/CreateIndividualDialog.spec.ts",
+      "apps/services/frontend/src/__tests__/CreatePropertyDialog.spec.ts",
+      "apps/services/frontend/src/__tests__/DashboardPage.spec.ts",
+      "apps/services/frontend/src/__tests__/DeploymentsPage.spec.ts",
+      "apps/services/frontend/src/__tests__/ForkDemoDialog.spec.ts",
+      "apps/services/frontend/src/__tests__/GroupsPage.spec.ts",
+      "apps/services/frontend/src/__tests__/MembersPage.spec.ts",
+      "apps/services/frontend/src/__tests__/MergeRequestsPage.spec.ts",
+      "apps/services/frontend/src/__tests__/MetricsPage.spec.ts",
+      "apps/services/frontend/src/__tests__/MfaChallengeDialog.spec.ts",
+      "apps/services/frontend/src/__tests__/Navigation.spec.ts",
+      "apps/services/frontend/src/__tests__/OntologyWorkspaceSave.spec.ts",
+      "apps/services/frontend/src/__tests__/OntologyWorkspaceViews.spec.ts",
+      "apps/services/frontend/src/__tests__/ProjectsPage.spec.ts",
+      "apps/services/frontend/src/__tests__/PublishSnapshotDialog.spec.ts",
+      "apps/services/frontend/src/__tests__/useI18n.spec.ts",
+      "apps/services/frontend/src/__tests__/ValidationPage.spec.ts",
+      "apps/services/frontend/src/__tests__/VersioningPage.spec.ts",
+      "apps/services/frontend/src/components/ontology/ApplySequenceButton.spec.ts",
+      "apps/services/frontend/src/components/ontology/DocumentUploader.spec.ts",
+      "apps/services/frontend/src/components/ontology/SequencePreview.spec.ts",
+      "apps/services/frontend/src/composables/useBatchUpload.spec.ts",
+      "apps/services/publish-browse-ui/src/__tests__/LandingPage.spec.ts",
+      "apps/services/publish-browse-ui/src/__tests__/setup.spec.ts",
+      "tests/e2e/specs/gui/smoke/dashboard-navigation.spec.ts",
+      "tests/e2e/specs/gui/smoke/dashboard-wiring.spec.ts",
+      "tests/e2e/specs/gui/smoke/deployments-page.spec.ts",
+      "tests/e2e/specs/gui/smoke/groups-page.spec.ts",
+      "tests/e2e/specs/gui/smoke/members-page.spec.ts",
+      "tests/e2e/specs/gui/smoke/merge-requests-page.spec.ts",
+      "tests/e2e/specs/gui/smoke/metrics-page.spec.ts",
+      "tests/e2e/specs/gui/smoke/projects-page.spec.ts",
+      "tests/e2e/specs/gui/smoke/sparql-gui.spec.ts",
+      "tests/e2e/specs/gui/smoke/validation-page.spec.ts",
+      "tests/e2e/specs/gui/smoke/versioning-tabs.spec.ts"
+    ],
+    "REQ-FR-org.organization.group-crud": [
+      "apps/services/frontend/src/__tests__/CreateGroupPage.spec.ts",
+      "apps/services/frontend/src/__tests__/GroupDetailPage.spec.ts",
+      "apps/services/frontend/src/__tests__/GroupsPage.spec.ts",
+      "apps/services/frontend/src/__tests__/slug.spec.ts",
+      "tests/e2e/specs/gui/smoke/groups-page-wired.spec.ts",
+      "tests/e2e/specs/gui/smoke/groups-page.spec.ts"
+    ],
+    "REQ-FR-ui.experience.graph-navigation": [
+      "apps/services/frontend/src/__tests__/p0_ui_graph_search.spec.ts"
+    ],
+    "REQ-FR-ui.experience.sparql-gui-search": [
+      "apps/services/frontend/src/__tests__/p0_ui_graph_search.spec.ts"
+    ],
+    "REQ-FR-ui.experience.ontology-mental-model": [
+      "apps/services/frontend/src/__tests__/p0_ui_graph_search.spec.ts"
+    ],
+    "REQ-FR-ui.experience.import-export": [
+      "apps/services/frontend/src/__tests__/p0_ui_import_export.spec.ts"
+    ],
+    "REQ-FR-ui.experience.doc-extract-upload": [
+      "apps/services/frontend/src/__tests__/p0_ui_import_export.spec.ts"
+    ],
+    "REQ-FR-ui.experience.excel-error-report": [
+      "apps/services/frontend/src/__tests__/p0_ui_import_export.spec.ts"
+    ],
+    "REQ-FR-ui.experience.excel-progress": [
+      "apps/services/frontend/src/__tests__/p0_ui_import_export.spec.ts"
+    ],
+    "REQ-FR-ui.experience.excel-templates": [
+      "apps/services/frontend/src/__tests__/p0_ui_import_export.spec.ts"
+    ],
+    "REQ-FR-ui.experience.excel-preview": [
+      "apps/services/frontend/src/__tests__/p0_ui_import_export.spec.ts"
+    ],
+    "REQ-FR-ui.experience.query-export-availability": [
+      "apps/services/frontend/src/__tests__/p0_ui_import_export.spec.ts"
+    ],
+    "REQ-FR-ui.experience.query-export-localization": [
+      "apps/services/frontend/src/__tests__/p0_ui_import_export.spec.ts"
+    ],
+    "REQ-FR-ui.experience.query-export-notifications": [
+      "apps/services/frontend/src/__tests__/p0_ui_import_export.spec.ts"
+    ],
+    "REQ-FR-ui.experience.confidence-indicator": [
+      "apps/services/frontend/src/__tests__/p0_ui_suggestions.spec.ts"
+    ],
+    "REQ-FR-ui.experience.suggestion-confirmation": [
+      "apps/services/frontend/src/__tests__/p0_ui_suggestions.spec.ts"
+    ],
+    "REQ-FR-ui.experience.suggestion-interaction": [
+      "apps/services/frontend/src/__tests__/p0_ui_suggestions.spec.ts"
+    ],
+    "REQ-FR-ui.experience.suggestion-ranking": [
+      "apps/services/frontend/src/__tests__/p0_ui_suggestions.spec.ts"
+    ],
+    "REQ-FR-ui.experience.max-suggestions": [
+      "apps/services/frontend/src/__tests__/p0_ui_suggestions.spec.ts"
+    ],
+    "REQ-FR-ui.experience.llm-selector": [
+      "apps/services/frontend/src/__tests__/p0_ui_suggestions.spec.ts"
+    ],
+    "REQ-FR-ui.experience.nl-language-support": [
+      "apps/services/frontend/src/__tests__/p0_ui_suggestions.spec.ts"
+    ],
+    "REQ-FR-ui.experience.generation-progress": [
+      "apps/services/frontend/src/__tests__/p0_ui_suggestions.spec.ts"
+    ],
+    "REQ-FR-ui.experience.model-cost-awareness": [
+      "apps/services/frontend/src/__tests__/p0_ui_suggestions.spec.ts"
+    ],
+    "REQ-FR-ui.experience.external-llm-consent": [
+      "apps/services/frontend/src/__tests__/p0_ui_suggestions.spec.ts"
+    ],
+    "REQ-FR-ui.experience.customization": [
+      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
+    ],
+    "REQ-FR-ui.experience.graceful-degradation": [
+      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
+    ],
+    "REQ-FR-ui.experience.critical-errors": [
+      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
+    ],
+    "REQ-FR-ui.experience.validation-feedback": [
+      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
+    ],
+    "REQ-FR-ui.experience.validation-fix": [
+      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
+    ],
+    "REQ-FR-ui.experience.degraded-mode-ux": [
+      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
+    ],
+    "REQ-FR-ui.experience.dangerous-actions-recovery": [
+      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
+    ],
+    "REQ-FR-ui.experience.audit-access": [
+      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
+    ],
+    "REQ-FR-ui.experience.circuit-breaker-feedback": [
+      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
+    ],
+    "REQ-FR-ui.experience.consent-withdrawal": [
+      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
+    ],
+    "REQ-FR-ui.experience.prompt-block-feedback": [
+      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
+    ],
+    "REQ-FR-ui.experience.provider-change-notification": [
+      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
+    ],
+    "REQ-FR-ui.experience.provider-status-indicator": [
+      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
+    ],
+    "REQ-FR-ui.experience.usability-metrics": [
+      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
+    ],
+    "REQ-FR-ui.experience.quality-report": [
+      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
+    ],
+    "REQ-FR-ui.experience.visibility-indicator": [
+      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
+    ],
+    "REQ-FR-ui.experience.decommission-usability": [
+      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
+    ],
+    "REQ-FR-ui.experience.delight-features": [
+      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
+    ],
+    "REQ-FR-ui.experience.credits-notifications": [
+      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
+    ],
+    "REQ-FR-ui.experience.cost-transparency": [
+      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
+    ],
+    "REQ-FR-ui.experience.credits-dashboard": [
+      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
+    ],
+    "REQ-FR-ui.experience.status-page-deprecation": [
+      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
+    ],
+    "REQ-FR-ui.experience.ux-review-process": [
+      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
+    ],
+    "REQ-NFR-stack.maintainability.frontend-stack": [
+      "apps/services/frontend/src/__tests__/setup.test.ts"
+    ],
+    "REQ-FR-api.contract.no-cyclic-hierarchy": [
+      "apps/services/ontology-service/tests/class_integration_test.rs"
+    ],
+    "REQ-FR-api.contract.owl-no-cycles": [
+      "apps/services/ontology-service/tests/class_integration_test.rs"
+    ],
+    "REQ-FR-ui.experience.abox-editor": [
+      "apps/services/ontology-service/tests/individual_integration_test.rs"
+    ],
+    "REQ-FR-api.contract.pre-save-validation": [
+      "apps/services/ontology-service/tests/validation_integration_test.rs",
+      "apps/services/ontology-service/tests/validation_integration_test.rs",
+      "apps/services/ontology-service/tests/validation_integration_test.rs",
+      "apps/services/ontology-service/tests/validation_integration_test.rs"
+    ],
+    "REQ-FR-api.contract.owl-syntax-validity": [
+      "apps/services/ontology-service/tests/validation_integration_test.rs"
+    ],
+    "REQ-FR-api.contract.owl-unique-iri": [
+      "apps/services/ontology-service/tests/validation_integration_test.rs"
+    ],
+    "REQ-FR-api.contract.owl-syntax-validation": [
+      "apps/services/ontology-service/tests/validation_integration_test.rs"
+    ],
+    "REQ-FR-api.contract.validation-import": [
+      "apps/services/ontology-service/tests/validation_p0_test.rs"
+    ],
+    "REQ-FR-api.contract.validation-pr": [
+      "apps/services/ontology-service/tests/validation_p0_test.rs"
+    ],
+    "REQ-FR-integration.boundary.ticket-management": [
+      "apps/services/support-service/infra_ctrl_test.go",
+      "apps/services/support-service/schema_test.go",
+      "apps/services/support-service/worm_test.go",
+      "apps/services/ticket-api/ticketapi/handlers_test.go",
+      "apps/services/ticket-api/ticketapi/store_test.go",
+      "apps/services/ticket-notifier/handler_test.go",
+      "apps/services/ticket-sync/handler_test.go",
+      "apps/services/ticket-telemetry-listener/handler_test.go"
+    ],
+    "REQ-FR-data.model.versioning": [
+      "apps/services/versioning-service/tests/checkout_integration_test.rs",
+      "apps/services/versioning-service/tests/commit_integration_test.rs",
+      "apps/services/versioning-service/tests/delta_integration_test.rs",
+      "apps/services/versioning-service/tests/transactional_integration_test.rs"
+    ],
+    "REQ-NFR-security.security.audit-access-audit": [
+      "apps/vedo-cli/internal/audit/audit_log_test.go"
+    ],
+    "REQ-FR-integration.boundary.audit-integration": [
+      "apps/vedo-cli/internal/audit/audit_log_test.go"
+    ],
+    "REQ-FR-integration.boundary.audit-log-content": [
+      "apps/vedo-cli/internal/audit/audit_log_test.go"
+    ],
+    "REQ-FR-process.workflow.e2e-testing": [
+      "tests/e2e/specs/api/rest/api-gateway-full.spec.ts",
+      "tests/e2e/specs/api/rest/jwt-auth.spec.ts",
+      "tests/e2e/specs/gui/smoke/dashboard-navigation.spec.ts",
+      "tests/e2e/specs/gui/smoke/dashboard-wiring.spec.ts",
+      "tests/e2e/specs/gui/smoke/deployments-page.spec.ts",
+      "tests/e2e/specs/gui/smoke/groups-page.spec.ts",
+      "tests/e2e/specs/gui/smoke/members-page.spec.ts",
+      "tests/e2e/specs/gui/smoke/merge-requests-page.spec.ts",
+      "tests/e2e/specs/gui/smoke/metrics-page.spec.ts",
+      "tests/e2e/specs/gui/smoke/projects-page.spec.ts",
+      "tests/e2e/specs/gui/smoke/sparql-gui.spec.ts",
+      "tests/e2e/specs/gui/smoke/validation-page.spec.ts",
+      "tests/e2e/specs/gui/smoke/versioning-tabs.spec.ts"
+    ],
+    "REQ-FR-api.contract.integration": [
+      "tests/e2e/specs/api/rest/api-gateway-full.spec.ts"
+    ],
+    "REQ-NFR-security.functional-suitability.jwt-key-mismatch": [
+      "tests/e2e/specs/api/rest/jwt-auth.spec.ts"
+    ],
+    "REQ-NFR-security.functional-suitability.security-requirements": [
+      "tests/e2e/specs/gui/flows/keycloak-login.spec.ts"
+    ],
+    "REQ-NFR-security.security.llm-write-human-approval": [
+      "tests/security/authorization/p0_llm_security_placeholder_test.go"
+    ],
+    "REQ-NFR-security.security.prompt-audit": [
+      "tests/security/authorization/p0_llm_security_placeholder_test.go"
+    ],
+    "REQ-NFR-security.security.prompt-filter-blacklist": [
+      "tests/security/authorization/p0_llm_security_placeholder_test.go"
+    ],
+    "REQ-NFR-security.security.suggestion-privacy": [
+      "tests/security/authorization/p0_llm_security_placeholder_test.go"
+    ],
+    "REQ-NFR-security.functional-suitability.parser-query-fuzz-gates": [
+      "tests/security/authorization/p0_llm_security_placeholder_test.go"
+    ],
+    "REQ-NFR-security.security.audit-encryption": [
+      "tests/security/authorization/p0_security_placeholder_test.go"
+    ],
+    "REQ-NFR-security.security.audit-masking": [
+      "tests/security/authorization/p0_security_placeholder_test.go"
+    ],
+    "REQ-NFR-security.security.enforced-in-code": [
+      "tests/security/authorization/p0_security_placeholder_test.go"
+    ],
+    "REQ-NFR-security.security.security-integration": [
+      "tests/security/authorization/p0_security_placeholder_test.go"
+    ],
+    "REQ-NFR-security.functional-suitability.authorization-regression-gates": [
+      "tests/security/org_access_control_test.go",
+      "tests/security/org_access_control_test.go",
+      "tests/security/org_access_control_test.go",
+      "tests/security/org_access_control_test.go",
+      "tests/security/org_access_control_test.go",
+      "tests/security/org_access_control_test.go"
+    ]
+  }
+}

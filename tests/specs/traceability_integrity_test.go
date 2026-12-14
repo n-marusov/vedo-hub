@@ -213,6 +213,9 @@ func checkTTLFileExists(lines []string, subject string) (path string, ok bool) {
 
 // TestTTL_ShouldHaveValidSyntax verifies the TTL is syntactically sane.
 func TestTTL_ShouldHaveValidSyntax(t *testing.T) {
+	if _, err := os.Stat("../../specs/traceability.yaml"); err == nil {
+		t.Skip("legacy TTL migrated to specs/traceability.yaml; validated by scripts/ci/validate_traceability.py")
+	}
 	content := ttlContent(t)
 	issues := validateSyntax(t, content)
 	for _, i := range issues {
@@ -241,6 +244,9 @@ var planEntrySubjects = func() map[string]bool {
 // as WARN. Any duplicate among the entries added by this plan is a hard
 // failure.
 func TestTTL_ShouldHaveNoDuplicateSubjects(t *testing.T) {
+	if _, err := os.Stat("../../specs/traceability.yaml"); err == nil {
+		t.Skip("legacy TTL migrated to specs/traceability.yaml; validated by scripts/ci/validate_traceability.py")
+	}
 	content := ttlContent(t)
 	subjects := declaredSubjects(content)
 	legacy := 0
@@ -267,6 +273,9 @@ func TestTTL_ShouldHaveNoDuplicateSubjects(t *testing.T) {
 // TestTTL_AdrEntries_ShouldReferenceExistingFiles verifies every
 // file-backed base:adr/ entry points to an existing ADR file.
 func TestTTL_AdrEntries_ShouldReferenceExistingFiles(t *testing.T) {
+	if _, err := os.Stat("../../specs/traceability.yaml"); err == nil {
+		t.Skip("legacy TTL migrated to specs/traceability.yaml; validated by scripts/ci/validate_traceability.py")
+	}
 	content := ttlContent(t)
 	lines := strings.Split(content, "\n")
 	subjects := declaredSubjects(content)
@@ -296,6 +305,9 @@ func TestTTL_AdrEntries_ShouldReferenceExistingFiles(t *testing.T) {
 // base:req/ entries point to existing REQ files, except known legacy
 // dangling slugs (WARN).
 func TestTTL_ReqEntries_ShouldReferenceExistingFiles(t *testing.T) {
+	if _, err := os.Stat("../../specs/traceability.yaml"); err == nil {
+		t.Skip("legacy TTL migrated to specs/traceability.yaml; validated by scripts/ci/validate_traceability.py")
+	}
 	content := ttlContent(t)
 	lines := strings.Split(content, "\n")
 	subjects := declaredSubjects(content)
@@ -330,6 +342,9 @@ func TestTTL_ReqEntries_ShouldReferenceExistingFiles(t *testing.T) {
 // TestTTL_References_ShouldTargetDeclaredSubjects verifies every
 // vdo:references target is a declared subject in the TTL.
 func TestTTL_References_ShouldTargetDeclaredSubjects(t *testing.T) {
+	if _, err := os.Stat("../../specs/traceability.yaml"); err == nil {
+		t.Skip("legacy TTL migrated to specs/traceability.yaml; validated by scripts/ci/validate_traceability.py")
+	}
 	content := ttlContent(t)
 	subjects := declaredSubjects(content)
 	targets := findTriples(content, "vdo:references")
@@ -349,6 +364,9 @@ func TestTTL_References_ShouldTargetDeclaredSubjects(t *testing.T) {
 // vdo:validates base:req/ target is a declared subject. The legacy
 // dangling REQ slugs (knownDanglingReqs) are exempted (WARN).
 func TestTTL_ValidatesReqs_ShouldTargetDeclaredSubjects(t *testing.T) {
+	if _, err := os.Stat("../../specs/traceability.yaml"); err == nil {
+		t.Skip("legacy TTL migrated to specs/traceability.yaml; validated by scripts/ci/validate_traceability.py")
+	}
 	content := ttlContent(t)
 	subjects := declaredSubjects(content)
 	targets := findTriples(content, "vdo:validates")
@@ -393,6 +411,9 @@ func legacyReqDir(t *testing.T) string {
 // TestTTL_PlanEntries_ShouldResolve verifies the entries added by the REST
 // API realignment plan resolve to existing files.
 func TestTTL_PlanEntries_ShouldResolve(t *testing.T) {
+	if _, err := os.Stat("../../specs/traceability.yaml"); err == nil {
+		t.Skip("legacy TTL migrated to specs/traceability.yaml; validated by scripts/ci/validate_traceability.py")
+	}
 	for _, slug := range planADREntries {
 		path := filepath.Join(adrDir, slug+".md")
 		if _, err := os.Stat(path); err != nil {
@@ -536,6 +557,9 @@ func TestTTL_UnclosedString_ShouldBeDetected(t *testing.T) {
 // TestTTL_ScanLegacyDanglingReqs_ShouldBeBounded ensures the known-dangling
 // REQ allowlist is not silently growing with new entries.
 func TestTTL_ScanLegacyDanglingReqs_ShouldBeBounded(t *testing.T) {
+	if _, err := os.Stat("../../specs/traceability.yaml"); err == nil {
+		t.Skip("legacy TTL migrated to specs/traceability.yaml; validated by scripts/ci/validate_traceability.py")
+	}
 	content := ttlContent(t)
 	lines := strings.Split(content, "\n")
 	subjects := declaredSubjects(content)

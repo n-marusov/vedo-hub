@@ -26,6 +26,7 @@ VEDO Core replaces the desktop Protégé with a cloud-based ontology editor that
 - **Observability:** OpenTelemetry, Grafana (Tempo, Prometheus, Loki)
 - **Infrastructure:** Docker Compose, Helm charts, GitLab CI
 - **Documentation:** Antora (AsciiDoc documentation sites)
+- **Specifications:** SDD corpus in the `specs/` submodule (`@ai-dev-workflow/sdd-template`): vision, ADR, FR/NFR YAML, BR, Gherkin, PlantUML, Structurizr, contracts, QA gates, typed traceability
 
 ## Architecture Notes
 

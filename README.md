@@ -272,6 +272,7 @@ cd docs/antora && npx antora antora-playbook.yml
 | [Configuration](docs/antora/developer-guide/modules/ROOT/pages/configuration.adoc) | Environment variables, ports, LLM, multi-env |
 | [Architecture](docs/antora/developer-guide/modules/ROOT/pages/architecture.adoc) | Project structure, microservices |
 | [Testing](docs/antora/developer-guide/modules/ROOT/pages/testing.adoc) | Unit, integration, E2E, CI pipeline |
+| [Specifications (SDD)](specs/README.md) | Vision, ADRs, requirements, use cases, contracts, QA gates |
 
 ## Key Features
 

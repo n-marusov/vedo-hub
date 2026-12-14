@@ -88,7 +88,7 @@ errors remain in the affected ecosystem.
 ## Traceability Integrity Checkpoint
 
 When artifacts are created, modified, moved, or deleted during implementation, the
-traceability matrix at `.ai-factory/traceability/traceability.ttl` must reflect
+traceability matrix at `specs/traceability.yaml` must reflect
 the change.
 
 ### Artifact Taxonomy (directory → vdo class)

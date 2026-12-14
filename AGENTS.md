@@ -134,13 +134,20 @@ See `.ai-factory/DESCRIPTION.md` for detailed project specification.
 │   └── ui-kit.lib.pen    #   UI component library
 ├── docs/                 # Documentation
 │   └── antora/           #   Antora documentation source
-├── specs/                # Project specifications (git submodule)
-│   ├── adr/              #   Architecture Decision Records
-│   ├── c4/               #   C4 model diagrams
-│   ├── requirements/     #   Functional and non-functional requirements
-│   ├── ui/               #   UI specifications
-│   ├── use-cases/        #   Use case specifications
-│   └── user-stories/     #   User stories
+├── specs/                # SDD specification corpus (git submodule, @ai-dev-workflow/sdd-template)
+│   ├── adr/              #   ADR-<LEVEL>.<AREA>.<tag>.md
+│   ├── fun-req/          #   REQ-FR-<domain>.<qualifier>.<action>.yaml
+│   ├── nonfun-req/       #   REQ-NFR-<area>.<qualifier>.<attribute>.yaml
+│   ├── business-rules/   #   BR-<type>.<tag>.yaml|.dmn
+│   ├── user-stories/     #   US-<l1>.<l2>.<action>.feature (Russian Gherkin)
+│   ├── use-cases/        #   UC-<l1>.<l2>.<action>.puml (PlantUML sequence)
+│   ├── domain/           #   domain-model.puml, behavior.puml, schema.dbml, ontology.ttl, domain-events.yaml
+│   ├── c4/               #   workspace.dsl (Structurizr)
+│   ├── contracts/        #   INDEX.yaml + rest/grpc/events/schemas/graphql
+│   ├── qa/               #   gates.yaml, TC-*.feature, security/*.threat-model.yaml
+│   ├── index/            #   Generated machine index (build_index.py)
+│   ├── traceability.yaml #   Typed relations (source of truth after TTL cutover)
+│   └── manifest.json     #   Generated corpus manifest
 ├── tests/                # Test suites
 │   ├── gates/            #   CI quality gates
 │   ├── suites/           #   Integration test suites
@@ -150,7 +157,13 @@ See `.ai-factory/DESCRIPTION.md` for detailed project specification.
 ├── tools/                # Build and development tools
 │   ├── build/            #   Makefile build includes (docker.mk, go.mk, rust.mk, etc.)
 │   ├── dockerfiles/      #   Multi-stage Dockerfile templates by language
-│   └── scaffolds/        #   Service scaffolds by language
+│   ├── scaffolds/        #   Service scaffolds by language
+│   └── sdd-migration/    #   Legacy→SDD converters, validators, migration register
+├── scripts/ci/           # SDD validators, manifest/index generators (from sdd-template)
+├── package.json          # Root Node package: specs:* scripts, SDD template deps
+├── lefthook.yml          # Git hooks (incl. specs-fast task)
+├── .sdd-template.lock.json # SDD scaffold provenance hashes
+├── .mcp.json             # sdd-specs MCP servers (read-only / write)
 ├── .ai-factory.json      # Codex agent configuration (installed skills, MCP)
 ├── .dockerignore         # Docker build context exclusions
 ├── .gitignore            # Git ignore rules
