@@ -1,99 +1,141 @@
-# Implementation Plan: Fix Versioning-Service Test Automation
+# Implementation Plan: Review Suggestions — Validation-Surface Hardening
 
-Branch: feature/project-creation-in-group
-Created: 2026-07-29
+Branch: sdd-spec-migration (current; fast plan, no branch creation)
+Created: 2026-12-14
+Source: `$aif-review` of the SDD spec migration (suggestions S1–S12)
 
 ## Settings
-- Testing: no (existing tests are being restructured, not new tests written)
-- Logging: standard
-- Docs: no
+- Testing: yes — every task that changes behaviour ships a test or a command-level proof
+- Logging: verbose — structured events (`logger.info/warning/error("event.name", key=value)`) for Python, `INFO|WARN|ERROR` prefixes for shell
+- Docs: no (warn-only) — update `docs/antora/.../testing.adoc` only where a documented command changes (Task 5)
 
-## Summary
+## Scope Boundary
 
-versioning-service integration tests silently pass when `PG_TEST_DATABASE_URL` is
-not set (`skip_if_no_pg() → return`). Analysis showed 12 of 18 tests are HTTP-smoke
-tests that check «route doesn't crash with 500» — these should use mocked repositories,
-not real PostgreSQL. 6 tests in `transactional_integration_test.rs` and
-`delta_integration_test.rs` genuinely need PG for data-consistency checks.
+Five suggestions are already being delivered by the in-flight `$aif-fix` on the review
+blockers and MUST NOT be re-planned here:
 
-This plan:
-- Extracts repository traits to enable mocking
-- Moves smoke tests from `tests/` to handler-level `#[cfg(test)]` blocks with mock repos
-- Replaces silent skip with hard failure in remaining PG-dependent tests
-- Adds a `make test-versioning` target that auto-starts PostgreSQL
+| Suggestion | Delivered by |
+|---|---|
+| S6 `description` truncated at 2000 chars without a marker | `$aif-fix` → `convert_req` (truncation marker + `req.description_truncated`) |
+| S7 heading markers leak into `summary` (`#### R3: …`) | `$aif-fix` → `convert_req.clean_prose` |
+| S8 hardcoded `topics: [billing, policy]` and `status: approved` on BRs | `$aif-fix` → `convert_req.build_br` |
+| S10 `sanitize_ids` order-dependence + Russian substitution | `$aif-fix` → `convert_req.sanitize_ids` |
+| S9 part 1 `normalize_adr` `.group("area")` on `None` | `$aif-fix` → `normalize_adr` |
 
-## Commitment
-- [x] `cargo test` passes all unit + mocked tests without PostgreSQL (75 tests pass)
-- [x] `make test-versioning` auto-starts PG, runs unit and integration tests, cleans up
-- [x] `cargo test` FAILS (panics with clear message) when PG-dependent tests can't connect
-
-## Commit Plan
-- **Commit 1** (after tasks 1-3): "refactor(versioning): extract repository traits, add mock support"
-- **Commit 2** (after tasks 4-5): "test(versioning): move smoke tests to handler-level with mocks, fail hard on missing PG"
-- **Commit 3** (after task 6): "build: add test-versioning Makefile target with auto PG"
+Remaining scope: **S1, S2, S3, S4, S5, S9 part 2, S11, S12** → 9 tasks below.
 
 ## Tasks
 
-### Phase 1: Repository Traits & Mock Foundation
+### Phase 1 — Validation surfaces that are dead or duplicated
 
-- [x] Task 1: Define `BranchRepositoryTrait` and `CommitRepositoryTrait` in `src/repositories/`
-  - Extracted traits from existing struct impls
-  - Added `async-trait` dependency for dyn-compatible async traits
-  - Files: `src/repositories/branch_repo.rs`, `src/repositories/commit_repo.rs`, `src/repositories/mod.rs`
+- [ ] **Task 1: Give the OpenAPI drift check an execution path** — S1
+  - Files: `Makefile`, `lefthook.yml`, `tools/scripts/check-openapi-drift.sh`
+  - Add `api-drift` make target; add a lefthook pre-commit job gated on
+    `specs`, `specs/**`, `apps/services/api-gateway/docs/openapi.json`; call the target from `test-gates-fast`.
+  - Logging: script already prints its operation/schema counts — keep; add `INFO [drift] scope: <files>` before the comparison.
 
-- [x] Task 2: Add manual mock implementations for repository traits
-  - Added `MockBranchRepository` and `MockCommitRepository` with configurable `Mutex<Option<Result<...>>>` fields
-  - Each method returns a pre-configured result via `take_or_error()` helper
-  - Default fallback returns `PgNotConfigured` error (same as handler unit tests expect)
-  - No external mocking library needed — manual mocks are simpler and dependency-free for this use case
-  - Files: `src/repositories/branch_repo.rs`, `src/repositories/commit_repo.rs`
-  - Note: deviated from plan (used manual mocks instead of `mockall`) — manual mocks are simpler, avoid extra deps, and are sufficient for handler-level tests
+- [ ] **Task 2: Delete the unreachable pre-commit configuration** — S2
+  - Files: `tools/dockerfiles/.pre-commit-config.yaml`
+  - The root `.pre-commit-config.yaml` is gone and lefthook is the only hook manager;
+    the 14 hook definitions there also glob `specs/…`, which a gitlink cannot match.
+    Remove the block (or move it under `tools/dockerfiles/scaffolds/` if it is still a scaffold asset) — no project path may silently keep hook definitions that never run.
+  - Verification: `rg -n "pre-commit" tools/dockerfiles/` returns only intentional scaffold references.
 
-- [x] Task 3: Add repository constructor to `AppState` for testability
-  - Added `branch_repo: Option<Arc<dyn BranchRepositoryTrait + Send + Sync>>` and `commit_repo: Option<Arc<dyn CommitRepositoryTrait + Send + Sync>>` fields to `AppState`
-  - When set, handlers use the injected repo; when `None`, fall back to creating real repo from `pg` pool
-  - Updated all AppState construction sites: `main.rs`, `lib.rs`, both handlers, `routes.rs`, `tests/common/mod.rs`, `tests/route_registration_test.rs`
-  - Files: `src/lib.rs` (AppState), `src/handlers/branch_handler.rs`, `src/handlers/commit_handler.rs`
+- [ ] **Task 3: Narrow the ruff exclusion from a directory to the templated files** — S3
+  - Files: `lefthook.yml`
+  - Replace `exclude: "{.agents,scripts/ci}/**"` with `.agents/**` plus the explicit list of
+    template-shipped validators in `scripts/ci/`, so any new in-repo file under `scripts/ci/` is linted.
+  - Then fix whatever the newly covered files report (currently 67 findings) or list them individually with a comment naming the template as the source.
 
-### Phase 2: Move Smoke Tests to Handler-Level
+- [ ] **Task 4: Run traceability once, with one environment contract** — S4
+  - Files: `Makefile`, `tools/scripts/specs-validate.sh`
+  - `test-gates-fast` runs the TTL gate twice (via `specs-validate.sh` and directly) and the two
+    paths disagree: `Makefile:805` accepts `SPECS_LEGACY` as an alias, `specs-validate.sh:93` reads only `TRACEABILITY_ROOT`.
+  - Keep a single run; define one variable contract (`TRACEABILITY_ROOT` primary, `SPECS_LEGACY` alias resolved in one place) and pass it explicitly.
+  - Logging: `INFO [traceability] legacy root: <path|none>` exactly once.
 
-- [x] Task 4: Move smoke tests from `tests/` to handler `#[cfg(test)]` blocks
-  - Added 7 mock-based tests to `src/handlers/branch_handler.rs`:
-    test_create_branch_mock_returns_created, test_get_branch_mock_returns_ok,
-    test_list_branches_mock_returns_ok, test_delete_branch_mock_returns_no_content,
-    test_switch_branch_mock_returns_ok, test_merge_branches_mock_returns_ok_or_error,
-    test_get_branch_mock_returns_not_found
-  - Added 4 mock-based tests to `src/handlers/commit_handler.rs`:
-    test_get_commit_mock_returns_ok, test_list_commits_mock_returns_ok,
-    test_get_delta_nonexistent_mock_returns_404, test_get_semantic_diff_nonexistent_mock_returns_404
-  - Removed relocated smoke tests from `tests/branch_integration_test.rs`,
-    `tests/commit_integration_test.rs`, `tests/checkout_integration_test.rs`,
-    `tests/merge_integration_test.rs`, `tests/delta_integration_test.rs`
-  - 75 unit tests pass (all mock-based tests + existing handler unit tests)
+- [ ] **Task 5: Make `traceability-validator.sh` honest about its flags** — S5
+  - Files: `tools/scripts/traceability-validator.sh`, `docs/antora/developer-guide/modules/ROOT/pages/testing.adoc`
+  - Collapse the two byte-identical `if/else` branches; forward `--json` and `--strict` to the Python checker, or reject them with a non-zero exit and a message. Docs at `testing.adoc:217` promise `--json` — either implement it or remove the claim.
+  - Acceptance: `bash tools/scripts/traceability-validator.sh --json` exits 0 and emits JSON, or exits non-zero with an explicit "unsupported" message; the doc matches.
 
-- [x] Task 5: Replace `skip_if_no_pg() → return` with `panic!` in remaining integration tests
-  - Renamed `skip_if_no_pg()` to `require_pg()` in `tests/common/mod.rs` — panics with clear message
-  - Updated all remaining integration tests to use `require_pg()`:
-    `tests/transactional_integration_test.rs` (5 tests),
-    `tests/delta_integration_test.rs` (test_commit_delta_endpoint),
-    `tests/commit_integration_test.rs` (test_create_commit_via_api),
-    `tests/checkout_integration_test.rs` (test_checkout_commit_endpoint)
-  - Verified: `cargo test` integration tests now FAIL loudly when PG is unavailable
+### Phase 2 — Tooling robustness
 
-### Phase 3: Build Automation
+- [ ] **Task 6: Count the leftover buckets in the inventory** — S11
+  - Files: `tools/sdd-migration/inventory.py`
+  - `verify_counts` omits `adr_other` / `requirement_other`, so a renamed artifact passes the
+    inventory check and only fails later in `validate_map`. Add both buckets with expected `0`.
+  - Test: feed a synthetic inventory containing one `adr_other` artifact; assert non-zero exit and a named event.
 
-- [x] Task 6: Add `test-versioning` Makefile target with auto-PostgreSQL
-  - Added `make test-versioning` target to root `Makefile`
-  - Auto-detects running PostgreSQL via `pg_isready`; if unavailable, starts via
-    `docker compose up -d postgres` and waits up to 30s for healthy state
-  - If PostgreSQL was auto-started, stops it after tests complete (cleanup)
-  - Sets both `PG_TEST_DATABASE_URL` and `DATABASE_URL`
-  - Runs `cargo test --test '*'` for versioning-service integration tests
+- [ ] **Task 7: Guard the remaining latent crashes** — S9 part 2
+  - Files: `tools/sdd-migration/convert_us.py`, `tools/sdd-migration/convert_uc.py`, `tools/sdd-migration/validate_map.py`
+  - `l1, l2 = legacy_id.split(".")` raises on a single-segment id; `validate_map` raises `AttributeError` on an empty YAML document.
+    Return after a `WARN` (or skip the row) instead of raising; count skipped rows in the run summary.
+  - Test: one-segment id and empty-YAML fixtures assert `WARN` + no exception.
+
+### Phase 3 — Regression guards
+
+- [ ] **Task 8: Cover the converter primitives the current suite skips** — S12
+  - Files: `tools/sdd-migration/tests/test_convert_req.py` (+ fixtures)
+  - Table-driven cases for `chunk_map` (grouped file, unknown id), `meta` (section override),
+    `section`, `fact_ids` (spacing + cap), `sanitize_ids` (determinism across `PYTHONHASHSEED`), `nfr_values` (metric/threshold precedence).
+  - BDD naming: `[Condition]_[Action]_[ExpectedResult]`
+  - Anti-patterns: see `.ai-factory/rules/test-quality.md`
+
+- [ ] **Task 9: Pin the gate wiring so it cannot regress silently** — S1/S2/S3/S4 guard
+  - Files: `tests/gates/test_specs_wiring.sh` (new), `Makefile` (call it from `test-gates-fast`)
+  - Assert: `lefthook dump` registers `specs-fast` and `specs-full`; every `specs-validate*` job in
+    `deploy/ci/gitlab-ci.yml` lists the bare `specs` gitlink in `changes` and has no `git submodule` in `before_script`;
+    `test-gates-full` invokes `--full`; `ruff` exclusion does not name the whole `scripts/ci/` directory.
+  - This is the regression test for the four blockers that only a command could catch.
+
+## Files to Modify
+
+- `lefthook.yml` — api-drift job, ruff exclusion scope
+- `Makefile` — `api-drift`, single traceability run, wiring test
+- `deploy/ci/gitlab-ci.yml` — (guard only; asserted by Task 9)
+- `tools/scripts/check-openapi-drift.sh` — scope log line
+- `tools/scripts/traceability-validator.sh` — flag handling, branch collapse
+- `tools/scripts/specs-validate.sh` — single env contract
+- `tools/dockerfiles/.pre-commit-config.yaml` — remove dead hook block
+- `tools/sdd-migration/inventory.py` — leftover buckets
+- `tools/sdd-migration/convert_us.py`, `convert_uc.py`, `validate_map.py` — latent guards
+- `tools/sdd-migration/tests/test_convert_req.py` + fixtures — primitive coverage
+- `tests/gates/test_specs_wiring.sh` — new gate
+- `docs/antora/developer-guide/modules/ROOT/pages/testing.adoc` — `--json` claim
+
+## Risks & Considerations
+
+- **Corpus is mid-fix.** `specs/` is being regenerated by the running `$aif-fix`; start this plan only
+  after that fix lands and the corpus is committed, otherwise hook/gate assertions test a moving tree.
+- **Task 3 surfaces 67 pre-existing findings.** Budget for either fixing them or listing them with a
+  comment; do not silently reintroduce a directory-wide exclusion.
+- **Task 4 touches a documented env var.** `SPECS_LEGACY` may be set in someone's shell; keep it working
+  as an alias and log the resolved value.
+- **Task 9 asserts on config text.** Keep assertions structural (parse YAML with python, `lefthook dump`),
+  not grep-on-substring, so reformatting does not break the gate.
+
+## Test Coverage
+
+- Python: `pytest tools/sdd-migration/tests` — primitives (Task 8), inventory buckets (Task 6), latent guards (Task 7).
+- Shell: `tests/gates/test_specs_wiring.sh` (Task 9); `bash -n` on every touched script.
+- Command-level proof for Tasks 1–5: run the wired target and show exit 0 plus the new log line.
+- Traceability: these tests cover tooling, not requirements — `specs/traceability.yaml` stays untouched by
+  this plan (no `vdo:TestSuite` entries for `tools/**`); state this explicitly in the commit message.
 
 ## Acceptance Criteria
-- [ ] All tests pass: `cargo test --lib` (unit + mocked) without PostgreSQL
-- [ ] `cargo test` (full) FAILS with clear message when PG is not available
-- [ ] `make test-versioning` runs all tests including PG-dependent ones
-- [ ] No silent test skipping — every test either passes or fails
-- [ ] Test Quality Score (TQS) ≥ bronze (6.0)
-- [ ] No B1–B7 anti-patterns (see .ai-factory/rules/test-quality.md)
+
+- [ ] `bash tools/scripts/specs-validate.sh --fast` and `--full` exit 0
+- [ ] `pytest tools/sdd-migration/tests` green; `ruff check tools/sdd-migration scripts/ci` clean for in-repo files
+- [ ] Test Quality Score (TQS) ≥ bronze (6.0); no B1–B7 anti-patterns
+- [ ] `lefthook run specs-fast` and `make api-drift` exit 0; `tests/gates/test_specs_wiring.sh` exit 0
+- [ ] No hook/CI target remains that nothing invokes
+- [ ] `docs/antora/.../testing.adoc` matches the actual flag surface
+
+## Commit Plan
+
+| # | Tasks | Message |
+|---|---|---|
+| 1 | 1–3 | `chore(hooks): give every validation surface an execution path` |
+| 2 | 4–7 | `refactor(gates): single traceability run, honest flags, latent-crash guards` |
+| 3 | 8–9 | `test(sdd): cover converter primitives and pin the gate wiring` |
