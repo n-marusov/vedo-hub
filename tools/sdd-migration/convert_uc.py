@@ -16,7 +16,7 @@ import json
 import os
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -26,10 +26,10 @@ HERE = Path(__file__).resolve().parent
 DEFAULT_VOCABULARY = HERE / "vocabulary.yaml"
 DEFAULT_LOG_DIR = HERE / "logs"
 
-HEADING = re.compile(r"^#{1,3}\s+(?P<id>UC-[^:]+):\s*(?P<title>.+?)\s*$", re.M)
+HEADING = re.compile(r"^#{1,3}\s+(?P<id>UC-[^:]+):\s*(?P<title>.+?)\s*$", re.MULTILINE)
 FIELD = re.compile(
     r"^\*\*(?P<name>Актор(?:ы)?|Приоритет|Ключевая функция|Канал|Класс|Источник требований|Постусловия|Описание|Зависимости):\*\*\s*(?P<value>.+?)\s*$",
-    re.M,
+    re.MULTILINE,
 )
 STEP = re.compile(r"^\s*(?P<number>\d+)\.\s+(?P<text>.+?)\s*$")
 ALT = re.compile(r"^\s*[-*]\s*(?P<label>А\d+[^:]*):\s*(?P<text>.+?)\s*$")
@@ -58,7 +58,7 @@ class Logger:
         if level == "ERROR":
             self.errors += 1
         record = {
-            "ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+            "ts": datetime.now(UTC).isoformat(timespec="milliseconds"),
             "level": level,
             "event": event,
             **fields,
@@ -98,7 +98,7 @@ def normalize_id(stem: str, vocabulary: dict[str, Any], logger: Logger) -> str:
         l2 = (vocabulary.get("two_segment_normalization") or {}).get(l1)
         if l2:
             normalized = f"UC-{l1}.{l2}.{action}"
-            logger.warn("uc.two_segment", legacy=stem, normalized=normalized)
+            logger.warning("uc.two_segment", legacy=stem, normalized=normalized)
             return normalized
     return stem
 
@@ -107,7 +107,7 @@ def fields(text: str) -> dict[str, str]:
     data = {match.group("name"): match.group("value") for match in FIELD.finditer(text)}
     table = re.compile(
         r"^\|\s*\*\*(?P<name>Актор(?:ы)?|Уровень|Приоритет|Ключевая функция|Канал|Класс|Источник|Постусловия|Описание)\*\*\s*\|\s*(?P<value>[^|]+?)\s*\|",
-        re.M,
+        re.MULTILINE,
     )
     for match in table.finditer(text):
         key = match.group("name")
@@ -209,7 +209,7 @@ def build_puml(
     priority_match = PRIORITY.search(data.get("Приоритет", ""))
     priority = priority_match.group(0) if priority_match else "P2"
     if not priority_match:
-        logger.warn("uc.missing_priority", uc=uc_id, value=data.get("Приоритет", ""))
+        logger.warning("uc.missing_priority", uc=uc_id, value=data.get("Приоритет", ""))
     maturity = "to be" if "планир" in data.get("Приоритет", "").lower() else "as is"
     if data.get("Класс"):
         maturity = data["Класс"].strip()
@@ -225,7 +225,7 @@ def build_puml(
             else "не определён"
         )
     if source == "не определён":
-        logger.warn("uc.missing_us", uc=uc_id)
+        logger.warning("uc.missing_us", uc=uc_id)
     description = data.get("Описание", "")
     short = steps[:3]
     facts = " ".join(part for part in (description, postconditions) if part).strip()
@@ -330,7 +330,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR [config] no use-cases directory: {source_dir}", file=sys.stderr)
         return 2
 
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     logger = Logger(
         Path(args.log_dir) / f"convert-uc-{timestamp}.jsonl", args.log_level
     )

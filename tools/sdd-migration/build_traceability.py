@@ -18,7 +18,7 @@ import argparse
 import json
 import os
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -32,7 +32,7 @@ DEFAULT_LOG_DIR = HERE / "logs"
 
 TEST_SUFFIXES = ("_test.go", "_test.rs", "_test.py", ".spec.ts", ".test.ts")
 VALIDATES = re.compile(r"Validates:\s*(?P<id>[A-Za-z0-9_.\-]+)")
-FIELD = re.compile(r"^(?:#|')\s*(?P<name>[^:]+):\s*(?P<value>.+)$", re.M)
+FIELD = re.compile(r"^(?:#|')\s*(?P<name>[^:]+):\s*(?P<value>.+)$", re.MULTILINE)
 LEVELS = {"DEBUG": 10, "INFO": 20, "WARN": 30, "ERROR": 40}
 
 
@@ -49,7 +49,7 @@ class Logger:
         if level == "ERROR":
             self.errors += 1
         record = {
-            "ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+            "ts": datetime.now(UTC).isoformat(timespec="milliseconds"),
             "level": level,
             "event": event,
             **fields,
@@ -205,7 +205,9 @@ def build(
         text = path.read_text(encoding="utf-8")
         paths[path.stem] = path.relative_to(root).as_posix()
         block = re.search(
-            r"\*\*Требования-источники:\*\*\s*\n+```text\n(?P<body>.*?)```", text, re.S
+            r"\*\*Требования-источники:\*\*\s*\n+```text\n(?P<body>.*?)```",
+            text,
+            re.DOTALL,
         )
         if not block:
             continue
@@ -269,7 +271,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     root = Path(args.root).resolve()
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     logger = Logger(
         Path(args.log_dir) / f"build-traceability-{timestamp}.jsonl", args.log_level
     )
