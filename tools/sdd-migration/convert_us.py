@@ -25,6 +25,33 @@ import yaml
 HERE = Path(__file__).resolve().parent
 DEFAULT_VOCABULARY = HERE / "vocabulary.yaml"
 DEFAULT_LOG_DIR = HERE / "logs"
+DEFAULT_REGISTER = HERE / "migration-map.yaml"
+
+_REGISTER_CACHE: dict[str, dict[str, str]] = {}
+
+
+def load_legacy_map(path: Path) -> dict[str, str]:
+    """Map every legacy id in the migration register to its emitted target id.
+
+    A user story may reference a use case by its legacy id (``UC-projects.fork``)
+    while the artifact is emitted under the normalized id; without this bridge the
+    reference survives into the corpus as a dangling link.
+    """
+    key = str(path)
+    cached = _REGISTER_CACHE.get(key)
+    if cached is not None:
+        return cached
+    document = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    mapping: dict[str, str] = {}
+    for entry in document.get("entries", []):
+        targets = entry.get("target_ids") or []
+        if not targets:
+            continue
+        for legacy in entry.get("legacy_ids") or []:
+            mapping.setdefault(legacy, targets[0])
+    _REGISTER_CACHE[key] = mapping
+    return mapping
+
 
 GHERKIN_BLOCK = re.compile(r"```gherkin\n(?P<body>.*?)```", re.DOTALL)
 HEADING = re.compile(r"^#\s+(?P<id>US-[^:]+):\s*(?P<title>.+)$", re.MULTILINE)
@@ -198,6 +225,7 @@ def build_output(
     body: str,
     vocabulary: dict[str, Any],
     logger: Logger,
+    legacy_map: dict[str, str] | None = None,
 ) -> str:
     tags, _feature_line, rest = split_feature(body)
     rest = translate_gherkin("\n".join(rest)).splitlines()
@@ -206,7 +234,13 @@ def build_output(
     if not tag_value(tags, "@P"):
         logger.warning("us.missing_priority", us=us_id)
     uc = tag_value(tags, "@UC-")
-    uc = UC_REWRITES.get(uc, uc) if uc else uc
+    if uc:
+        mapped = (legacy_map or {}).get(uc)
+        if mapped and mapped != uc:
+            logger.debug("us.uc_mapped", us=us_id, legacy=uc, uc=mapped)
+            uc = mapped
+        else:
+            uc = UC_REWRITES.get(uc, uc)
     if not uc:
         uc = UC_FALLBACK.get(f"{l1}.{l2}") or UC_FALLBACK.get(l1)
         if uc:
@@ -252,7 +286,12 @@ def build_output(
 
 
 def convert_file(
-    path: Path, out_dir: Path, vocabulary: dict[str, Any], dry_run: bool, logger: Logger
+    path: Path,
+    out_dir: Path,
+    vocabulary: dict[str, Any],
+    dry_run: bool,
+    logger: Logger,
+    legacy_map: dict[str, str] | None = None,
 ) -> str | None:
     text = path.read_text(encoding="utf-8")
     block = GHERKIN_BLOCK.search(text)
@@ -264,7 +303,7 @@ def convert_file(
     us_id = normalize_id(stem, vocabulary, logger)
     title = heading.group("title") if heading else stem
     body = block.group("body")
-    output = build_output(us_id, title, body, vocabulary, logger)
+    output = build_output(us_id, title, body, vocabulary, logger, legacy_map)
     logger.debug("us.converted", file=path.name, us=us_id, bytes=len(output))
     if not dry_run:
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -279,6 +318,11 @@ def main(argv: list[str] | None = None) -> int:
         "--out", default=str(HERE.parents[1] / "specs" / "user-stories")
     )
     parser.add_argument("--vocabulary", default=str(DEFAULT_VOCABULARY))
+    parser.add_argument(
+        "--register",
+        default=str(DEFAULT_REGISTER),
+        help="migration register used to rewrite legacy ids",
+    )
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--report", default=None)
     parser.add_argument("--log-dir", default=str(DEFAULT_LOG_DIR))
@@ -304,11 +348,15 @@ def main(argv: list[str] | None = None) -> int:
         Path(args.log_dir) / f"convert-us-{timestamp}.jsonl", args.log_level
     )
     vocabulary = yaml.safe_load(Path(args.vocabulary).read_text(encoding="utf-8"))
+    legacy_map = load_legacy_map(Path(args.register))
+    logger.info("us.register_loaded", ids=len(legacy_map))
     converted: list[str] = []
     skipped: list[str] = []
     try:
         for path in sorted(source_dir.glob("US-*.md")):
-            us_id = convert_file(path, Path(args.out), vocabulary, args.dry_run, logger)
+            us_id = convert_file(
+                path, Path(args.out), vocabulary, args.dry_run, logger, legacy_map
+            )
             if us_id:
                 converted.append(us_id)
             else:

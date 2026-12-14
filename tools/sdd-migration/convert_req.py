@@ -29,6 +29,9 @@ DEFAULT_LOG_DIR = HERE / "logs"
 
 META_ROW = re.compile(r"\|\s*\*\*(?P<key>[^*]+)\*\*\s*\|\s*(?P<value>[^|]*?)\s*\|")
 HEADING = re.compile(r"^(?P<level>#{1,4})\s+(?P<title>.+)$", re.MULTILINE)
+HEADING_LINE = re.compile(r"^(?P<marks>#{1,6})\s+(?P<title>.+?)\s*$")
+SECTION_BREAK = re.compile(r"^#{1,2}\s", re.MULTILINE)
+ID_CELL = re.compile(r"^\|\s*\*\*ID\*\*\s*\|")
 STATUS_MAP = {
     "ЧЕРНОВИК": "proposed",
     "ПРЕДЛОЖЕНО": "proposed",
@@ -95,6 +98,8 @@ THRESHOLD = re.compile(
 ID_TOKEN = re.compile(
     r"(?<![A-Za-z0-9_])((?:US|UC|TC|BR|ADR|REQ-FR|REQ-NFR|REQ-(?:BIZ|USR|FUN|NFR|CON))[-.][A-Za-z0-9_.\-]+)"
 )
+BR_REF = re.compile(r"(?<![A-Za-z0-9_.\-])(BR-[a-z0-9][a-z0-9.\-]*)")
+DESCRIPTION_LIMIT = 2000
 CHANNEL_BY_DOMAIN = {
     "api": "API",
     "admin": "CLI",
@@ -191,17 +196,27 @@ def known_ids(register: dict[str, Any], vocabulary: dict[str, Any]) -> set[str]:
     return known
 
 
-def sanitize_ids(text: str, known: set[str]) -> str:
+def sanitize_ids(text: str, known: set[str], logger: Logger) -> str:
+    unknown: list[str] = []
+
     def replace(match: re.Match[str]) -> str:
         token = match.group(1).rstrip(".,;:")
         if token in known:
             return match.group(0)
-        candidates = [item for item in known if item.startswith(token)]
+        candidates = sorted(item for item in known if item.startswith(token))
         if candidates:
-            return max(candidates, key=len)
-        return "соответствующее требование"
+            return candidates[0]
+        if token not in unknown:
+            unknown.append(token)
+        # A dangling legacy id would fail referential integrity and cannot be
+        # repaired here; a registered waiver keeps the link visibly open while
+        # the provenance stays in the JSONL log (`req.unknown_id`).
+        return "TBD-req1"
 
-    return ID_TOKEN.sub(replace, text)
+    result = ID_TOKEN.sub(replace, text)
+    for token in unknown:
+        logger.warning("req.unknown_id", id=token)
+    return result
 
 
 def clean_prose(text: str) -> str:
@@ -209,7 +224,7 @@ def clean_prose(text: str) -> str:
         text = text.replace(old, new)
     text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
     text = re.sub(r"`([^`]*)`", r"\1", text)
-    text = re.sub(r"^[\s>*\-]+", "", text, flags=re.MULTILINE)
+    text = re.sub(r"^[\s>*\-#\ufeff]+", "", text, flags=re.MULTILINE)
     return " ".join(text.split())
 
 
@@ -229,21 +244,97 @@ def bullets(text: str) -> list[str]:
     ]
 
 
+def line_offsets(lines: list[str]) -> list[int]:
+    offsets: list[int] = []
+    position = 0
+    for line in lines:
+        offsets.append(position)
+        position += len(line)
+    return offsets
+
+
+def section_start(
+    lines: list[str],
+    offsets: list[int],
+    headings: list[int],
+    logical_id: str,
+) -> int | None:
+    """Offset where the ID's own section begins, or None when it has none."""
+    pattern = re.compile(
+        r"(?<![A-Za-z0-9_.\-])" + re.escape(logical_id) + r"(?![A-Za-z0-9_.\-])"
+    )
+    for index, line in enumerate(lines):
+        if not pattern.search(line):
+            continue
+        stripped = line.strip()
+        if HEADING_LINE.match(stripped):
+            return offsets[index]
+        if ID_CELL.match(stripped):
+            enclosing = [head for head in headings if head <= index]
+            return offsets[enclosing[-1]] if enclosing else offsets[index]
+    return None
+
+
+HEADING_AT = re.compile(r"^(?P<marks>#{1,6})\s", re.MULTILINE)
+
+TABLE_ROW = re.compile(r"^\|\s*(?P<id>[A-Za-z0-9_.\-]+)\s*\|(?P<rest>.*)\|\s*$")
+
+
+def next_section_end(text: str, start: int) -> int:
+    """Offset of the next heading at or above the level of `start`, or EOF.
+
+    A profile (`#### R3`) owns only its own block: the shared summary and
+    threshold tables that follow it belong to the parent section, so a fixed
+    level-1/2 break would re-attach them to the last profile and leak foreign
+    numbers into its normative values.
+    """
+    line_end = text.find("\n", start)
+    head = text[start : line_end if line_end >= 0 else len(text)].strip()
+    level = len(match.group("marks")) if (match := HEADING_AT.match(head)) else 1
+    for match in HEADING_AT.finditer(text, start + 1):
+        if len(match.group("marks")) <= level:
+            return match.start()
+    return len(text)
+
+
+def table_row_for_id(text: str, legacy_id: str) -> list[str] | None:
+    """Cells of the first table row whose first column is the legacy id."""
+    for line in text.splitlines():
+        stripped = line.strip()
+        match = TABLE_ROW.match(stripped)
+        if match and match.group("id") == legacy_id:
+            return [cell.strip() for cell in stripped.strip("|").split("|")]
+    return None
+
+
 def chunk_map(text: str, ids: list[str]) -> dict[str, str]:
-    """Slice the file into a chunk per logical ID (grouped files)."""
+    """Slice the file into a chunk per logical ID (grouped files).
+
+    Only a heading or an `| **ID** |` row opens a section. IDs that never
+    appear that way are absent from the result, so the caller can skip them
+    instead of handing the whole file to one requirement.
+    """
     if len(ids) == 1:
         return {ids[0]: text}
-    positions: list[tuple[int, str]] = []
+    lines = text.splitlines(keepends=True)
+    offsets = line_offsets(lines)
+    headings = [
+        index for index, line in enumerate(lines) if HEADING_LINE.match(line.strip())
+    ]
+    starts: dict[str, int] = {}
     for logical in ids:
-        index = text.find(logical)
-        if index >= 0:
-            positions.append((index, logical))
-    positions.sort()
+        start = section_start(lines, offsets, headings, logical)
+        if start is not None:
+            starts[logical] = start
+    ordered = sorted(starts.items(), key=lambda item: item[1])
     chunks: dict[str, str] = {}
-    for order, (index, logical) in enumerate(positions):
-        start = text.rfind("\n#", 0, index)
-        start = start + 1 if start >= 0 else 0
-        end = positions[order + 1][0] if order + 1 < len(positions) else len(text)
+    for order, (logical, start) in enumerate(ordered):
+        end = next(
+            (value for _other, value in ordered[order + 1 :] if value > start),
+            None,
+        )
+        if end is None:
+            end = next_section_end(text, start)
         chunks[logical] = text[start:end]
     return chunks
 
@@ -293,6 +384,62 @@ def acceptance_items(text: str) -> list[str]:
     return items
 
 
+def heading_title(text: str, logical_id: str) -> str:
+    """Title carried by the heading that names the ID, e.g. `## R1: <id> — Title`."""
+    pattern = re.compile(
+        r"^#{1,6}\s+[^\n]*?"
+        + re.escape(logical_id)
+        + r"(?![A-Za-z0-9_.\-])(?P<rest>[^\n]*)$",
+        re.MULTILINE,
+    )
+    for match in pattern.finditer(text):
+        rest = re.sub(r"^[—–:\-|]+\s*", "", match.group("rest").strip())
+        if rest:
+            return clean_prose(rest)[:160]
+    return ""
+
+
+def first_prose_line(text: str) -> str:
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith(("|", "```", "<!--", "---")):
+            continue
+        if HEADING_LINE.match(stripped):
+            continue
+        return clean_prose(stripped)[:160]
+    return ""
+
+
+def first_heading_text(text: str) -> str:
+    for line in text.splitlines():
+        match = HEADING_LINE.match(line.strip())
+        if match:
+            return clean_prose(match.group("title"))[:160]
+    return ""
+
+
+def derive_title(chunk: str, logical_id: str, target_id: str, logger: Logger) -> str:
+    title = heading_title(chunk, logical_id)
+    if title:
+        return title
+    title = first_paragraph(section(chunk, "Назначение"), 160)
+    if title:
+        return title
+    title = first_prose_line(chunk) or first_heading_text(chunk)
+    if title:
+        return title
+    logger.warning("req.title_fallback", id=target_id)
+    return target_id
+
+
+def names_id(text: str, identifier: str) -> bool:
+    """True when the text names the corpus artefact, with or without its suffix."""
+    if identifier in text:
+        return True
+    stem = re.sub(r"\.(?:feature|puml)$", "", identifier)
+    return stem != identifier and stem in text
+
+
 def fact_ids(prose: str) -> list[tuple[str, str]]:
     facts: list[tuple[str, str]] = []
     for line in prose.splitlines():
@@ -300,7 +447,7 @@ def fact_ids(prose: str) -> list[tuple[str, str]]:
         if not cleaned:
             continue
         if LIMIT.search(cleaned):
-            facts.append(("".join(cleaned.split())[:180], cleaned[:220]))
+            facts.append((cleaned[:180], cleaned[:220]))
         if len(facts) >= 4:
             break
     if not facts:
@@ -336,7 +483,7 @@ def build_fr(
     for index, (fact, source) in enumerate(fact_ids(requirement), start=1):
         facts.append({"id": f"F{index}", "fact": fact, "source": legacy_id})
     summary = sanitize_ids(
-        first_paragraph(prose) or first_paragraph(chunk) or target_id, known
+        first_paragraph(prose) or first_paragraph(chunk) or target_id, known, logger
     )
     status = map_status(meta_all.get("Статус", ""))
     tbd = []
@@ -344,19 +491,30 @@ def build_fr(
         tbd.append("TBD-process3")
     if "—" in acceptance_text:
         tbd.append("TBD-process3")
-    mapped_l1 = DOMAIN_L1.get(domain, "platform")
-    mapped = corpus.get(mapped_l1, {})
+    mapped = corpus.get(DOMAIN_L1.get(domain, "platform"), {})
+    use_case = mapped.get("useCase") or ""
+    user_story = mapped.get("userStory") or ""
+    use_cases = [use_case] if use_case and names_id(chunk, use_case) else []
+    user_stories = [user_story] if user_story and names_id(chunk, user_story) else []
+    if (use_case or user_story) and not (use_cases or user_stories):
+        tbd.append("TBD-trace")
+    rules = sorted({token.rstrip(".-") for token in BR_REF.findall(chunk)})
     source = {
-        "useCase": [mapped["useCase"]] if mapped.get("useCase") else [],
-        "userStory": [mapped["userStory"]] if mapped.get("userStory") else [],
+        "useCase": use_cases,
+        "userStory": user_stories,
         "problems": [],
-        "businessRules": ["BR-action.merge-request-workflow"]
-        if domain in {"process", "security"}
-        else [],
+        "businessRules": rules,
     }
+    description = clean_prose(requirement)
+    if len(description) > DESCRIPTION_LIMIT:
+        logger.warning(
+            "req.description_truncated", id=target_id, chars=len(description)
+        )
+        tbd.append("TBD-process3")
+    description = sanitize_ids(description[:DESCRIPTION_LIMIT], known, logger)
     return {
         "id": target_id,
-        "title": first_paragraph(section(chunk, "Назначение"), 160) or target_id,
+        "title": derive_title(chunk, legacy_id, target_id, logger),
         "status": status,
         "class": "to be" if status == "proposed" else "as is",
         "priority": map_priority(meta_all.get("Приоритет", ""), logger, target_id),
@@ -369,7 +527,7 @@ def build_fr(
         "source": source,
         "events": [DOMAIN_EVENT[domain]] if domain in DOMAIN_EVENT else [],
         "related": sorted(set(source["businessRules"])),
-        "description": sanitize_ids(clean_prose(requirement)[:2000], known) or summary,
+        "description": description or summary,
         "acceptanceCriteria": [
             {
                 "id": f"AC-{index}",
@@ -425,6 +583,7 @@ def build_nfr(
     known: set[str],
     corpus: dict[str, dict[str, str]],
     logger: Logger,
+    full_text: str = "",
 ) -> dict[str, Any]:
     parts = target_id[len("REQ-NFR-") :].split(".")
     area = parts[0]
@@ -437,8 +596,19 @@ def build_nfr(
     metric = values.get("Метрика", "")
     target = values.get("Пороговое значение", "")
     verification = values.get("Метод верификации", "")
+    if full_text:
+        row = table_row_for_id(full_text, legacy_id)
+        if row and len(row) >= 3:
+            # The id's own summary row is the normative statement; profile prose
+            # often carries unrelated numbers (timeouts, sizes) that match the
+            # threshold pattern by accident.
+            metric = row[1] or metric
+            target = row[2] or target
+            logger.debug("nfr.table_row", id=legacy_id, cells=len(row))
     summary = sanitize_ids(
-        first_paragraph(section(chunk, "Назначение") or requirement) or target_id, known
+        first_paragraph(section(chunk, "Назначение") or requirement) or target_id,
+        known,
+        logger,
     )
     normative = []
     if metric or target:
@@ -458,9 +628,16 @@ def build_nfr(
         metric = metric or "TBD-process3"
         verification = verification or "TBD-process3"
         tbd.append("TBD-process3")
+    description = clean_prose(requirement)
+    if len(description) > DESCRIPTION_LIMIT:
+        logger.warning(
+            "req.description_truncated", id=target_id, chars=len(description)
+        )
+        tbd.append("TBD-process3")
+    description = sanitize_ids(description[:DESCRIPTION_LIMIT], known, logger)
     return {
         "id": target_id,
-        "title": first_paragraph(section(chunk, "Назначение"), 160) or target_id,
+        "title": derive_title(chunk, legacy_id, target_id, logger),
         "status": map_status(meta_all.get("Статус", "")),
         "class": "to be"
         if map_status(meta_all.get("Статус", "")) == "proposed"
@@ -491,7 +668,7 @@ def build_nfr(
             "businessRules": [],
         },
         "related": [],
-        "description": sanitize_ids(clean_prose(requirement)[:2000], known) or summary,
+        "description": description or summary,
         "acceptanceCriteria": [
             {
                 "id": "AC-1",
@@ -513,24 +690,28 @@ def build_br(
     logger: Logger,
 ) -> dict[str, Any]:
     statement = sanitize_ids(
-        first_paragraph(section(chunk, "Требование") or chunk, 800), known
+        first_paragraph(section(chunk, "Требование") or chunk, 800), known, logger
     )
     if not statement:
         logger.warning("req.br_empty", id=target_id)
+    domain = (
+        "org"
+        if ".ORG." in legacy_id
+        else ("api" if ".API." in legacy_id else "support")
+    )
+    segments = [part.lower() for part in legacy_id.removeprefix("REQ-").split(".")[:2]]
     return {
         "id": target_id,
         "type": target_id.split("-", 1)[1].split(".")[0],
-        "domain": "org"
-        if ".ORG." in legacy_id
-        else ("api" if ".API." in legacy_id else "support"),
+        "domain": domain,
         "priority": BR_PRIORITY.get(
             map_priority(meta_all.get("Приоритет", ""), logger, target_id), "Medium"
         ),
         "summary": sanitize_ids(
-            first_paragraph(section(chunk, "Назначение") or chunk, 300), known
+            first_paragraph(section(chunk, "Назначение") or chunk, 300), known, logger
         )
         or statement[:300],
-        "topics": ["billing", "policy"],
+        "topics": sorted({segment for segment in segments if segment}) or [domain],
         "parameters": [],
         "tbd": [],
         "statement": statement,
@@ -538,7 +719,7 @@ def build_br(
         "goals": [],
         "boundaries": "Действует для всех клиентов соответствующего тарифа.",
         "source": f"legacy:{legacy_id}",
-        "status": "approved",
+        "status": map_status(meta_all.get("Статус", "")),
         "related": [],
     }
 
@@ -613,13 +794,20 @@ def main(argv: list[str] | None = None) -> int:
                 skipped.append(legacy_path)
                 continue
             text = source.read_text(encoding="utf-8")
-            meta_all = meta(text)
+            file_meta = meta(text)
             logical_ids = [lid for row in rows for lid in (row.get("legacy_ids") or [])]
             chunks = chunk_map(text, logical_ids)
             for row in rows:
                 target_id = row["target_ids"][0]
                 legacy_id = (row.get("legacy_ids") or [Path(legacy_path).stem])[0]
-                chunk = chunks.get(legacy_id, text)
+                chunk = chunks.get(legacy_id)
+                if chunk is None:
+                    logger.warning(
+                        "req.chunk_not_found", id=legacy_id, path=legacy_path
+                    )
+                    skipped.append(legacy_path)
+                    continue
+                meta_all = {**file_meta, **meta(chunk)}
                 if target_id.startswith("REQ-FR-"):
                     document = build_fr(
                         target_id,
@@ -642,6 +830,7 @@ def main(argv: list[str] | None = None) -> int:
                         known,
                         corpus,
                         logger,
+                        full_text=text,
                     )
                     counts["NFR"] += 1
                 elif target_id.startswith("BR-"):

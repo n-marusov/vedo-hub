@@ -135,6 +135,74 @@ def test_missing_sources_are_reported(tmp_path: Path) -> None:
     assert any(entry[1]["event"] == "adr.no_sources" for entry in logger.events)
 
 
+def test_amendment_metadata_survives_normalization(tmp_path: Path) -> None:
+    logger = SilentLogger()
+    amendment_lines = [
+        "**Supersedes:** ADR-DES.UI.wcag-old",
+        "**Обновлено:** 2026-06-10 — уточнены критерии",
+        "**Revision of:** ADR-DES.UI.wcag-v1",
+        "**Примечание:** согласовано с дизайн-ревью",
+    ]
+    source = tmp_path / "ADR-DES.UI.legacy-amendments.md"
+    source.write_text(
+        "# ADR-DES.UI.legacy-amendments\n\n**Дата:** 2026-05-01\n"
+        "**Статус:** Принято\n" + "\n".join(amendment_lines) + "\n\n"
+        "## Требование-источник\n\nREQ-FUN.API.rest-gitlab-alignment\n\n"
+        "## Решение\n\nРешение.\n",
+        encoding="utf-8",
+    )
+    ok, _name = normalize_adr.normalize_file(
+        source, LEGACY_MAP, tmp_path / "out", False, logger
+    )
+    assert ok
+    text = (tmp_path / "out" / source.name).read_text(encoding="utf-8")
+    positions = [text.index(line) for line in amendment_lines]
+    assert positions == sorted(positions)
+    kept = [
+        entry[1] for entry in logger.events if entry[1]["event"] == "adr.header_kept"
+    ]
+    assert kept
+    assert kept[0]["labels"] == ["Supersedes", "Обновлено", "Revision of", "Примечание"]
+
+
+def test_nonconforming_filename_warns_without_crashing(tmp_path: Path) -> None:
+    logger = SilentLogger()
+    source = tmp_path / "legacy-notes.md"
+    source.write_text(
+        "# legacy-notes\n\n**Дата:** 2026-05-01\n**Статус:** Принято\n\n"
+        "## Требование-источник\n\nREQ-FUN.API.rest-gitlab-alignment\n\n"
+        "## Решение\n\nРешение.\n",
+        encoding="utf-8",
+    )
+    ok, name = normalize_adr.normalize_file(
+        source, LEGACY_MAP, tmp_path / "out", False, logger
+    )
+    assert ok
+    assert name == "legacy-notes.md"
+    assert any(entry[1]["event"] == "adr.nonconforming_name" for entry in logger.events)
+    text = (tmp_path / "out" / name).read_text(encoding="utf-8")
+    assert "**Область (AREA):**" in text
+
+
+def test_unresolved_sources_get_distinct_placeholders(tmp_path: Path) -> None:
+    logger = SilentLogger()
+    source = tmp_path / "ADR-DES.API.missing-sources.md"
+    source.write_text(
+        "# ADR-DES.API.missing-sources\n\n**Дата:** 2026-08-01\n"
+        "**Статус:** Принято\n\n## Требование-источник\n\n"
+        "REQ-FUN.API.templates-catalog\nREQ-FUN.API.templates-import\n\n"
+        "## Решение\n\nРешение.\n",
+        encoding="utf-8",
+    )
+    normalize_adr.normalize_file(source, LEGACY_MAP, tmp_path / "out", False, logger)
+    text = (tmp_path / "out" / source.name).read_text(encoding="utf-8")
+    block = text.split("```text", 1)[1].split("```", 1)[0].split()
+    assert len(block) == 2
+    assert len(set(block)) == 2
+    assert all(token.startswith("TBD-") for token in block)
+    assert "TBD-api7" not in text
+
+
 def test_unknown_status_falls_back_to_proposed(tmp_path: Path) -> None:
     logger = SilentLogger()
     source = tmp_path / "ADR-DES.API.odd-status.md"

@@ -1,0 +1,9 @@
+@prefix vdo: <http://vedo.dev/ontology/traceability#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix base: <file:///vedo-hub/> .
+
+# The validated requirement is not declared by any SDD artifact.
+base:ts/omega a vdo:TestSuite ;
+    rdfs:label "OMEGA"@en ;
+    vdo:filePath "tests/test_omega.py" ;
+    vdo:validates base:req/REQ-FUN.API.omega .

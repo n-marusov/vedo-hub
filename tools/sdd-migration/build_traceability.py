@@ -26,6 +26,10 @@ import yaml
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+
+# `TBD-*` tokens are waivers recorded in open-questions.md, not artifacts: they
+# must never become an edge endpoint (or a drop warning) in the graph.
+PLACEHOLDER = re.compile(r"^TBD-")
 DEFAULT_MAP = HERE / "migration-map.yaml"
 DEFAULT_OUT = ROOT / "specs" / "traceability.yaml"
 DEFAULT_LOG_DIR = HERE / "logs"
@@ -124,19 +128,19 @@ def build(
     relations: list[dict[str, Any]] = []
     seen: set[tuple[str, str, str]] = set()
     paths: dict[str, str] = {}
+    candidates: list[tuple[str, str, str, str, str]] = []
 
     def add(kind: str, from_id: str, from_path: str, to_id: str, to_path: str) -> None:
         if not from_id or not to_id:
+            logger.warning(
+                "trace.dropped_edge",
+                kind=kind,
+                **{"from": from_id},
+                to=to_id,
+                reason="empty_endpoint",
+            )
             return
-        from_path = from_path or paths.get(from_id)
-        to_path = to_path or paths.get(to_id)
-        if not from_path or not to_path:
-            return
-        key = (kind, from_id, to_id)
-        if key in seen:
-            return
-        seen.add(key)
-        relations.append(rel(from_id, from_path, to_id, to_path, kind))
+        candidates.append((kind, from_id, from_path, to_id, to_path))
 
     us_rows: dict[str, dict[str, str]] = {}
     for path in sorted((specs / "user-stories").glob("US-*.feature")):
@@ -192,7 +196,7 @@ def build(
         document = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
         paths[document["id"]] = path.relative_to(root).as_posix()
         for related in document.get("related") or []:
-            if isinstance(related, str):
+            if isinstance(related, str) and not PLACEHOLDER.match(related):
                 add(
                     "constrained-by",
                     related,
@@ -220,6 +224,24 @@ def build(
                     path.stem,
                     path.relative_to(root).as_posix(),
                 )
+
+    for kind, from_id, from_path, to_id, to_path in candidates:
+        resolved_from = from_path or paths.get(from_id)
+        resolved_to = to_path or paths.get(to_id)
+        if not resolved_from or not resolved_to:
+            logger.warning(
+                "trace.dropped_edge",
+                kind=kind,
+                **{"from": from_id},
+                to=to_id,
+                reason="unregistered_endpoint",
+            )
+            continue
+        key = (kind, from_id, to_id)
+        if key in seen:
+            continue
+        seen.add(key)
+        relations.append(rel(from_id, resolved_from, to_id, resolved_to, kind))
 
     annotations = 0
     coverage: dict[str, list[str]] = {}

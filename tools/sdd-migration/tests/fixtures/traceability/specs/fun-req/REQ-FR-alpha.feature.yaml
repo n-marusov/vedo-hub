@@ -1,0 +1,9 @@
+id: REQ-FR-alpha.feature
+title: Требование со ссылкой на бизнес-правило, объявленное ниже по обходу.
+source:
+  useCase:
+    - UC-alpha.feature.act
+  userStory: []
+  problems: []
+  businessRules:
+    - BR-zeta.policy

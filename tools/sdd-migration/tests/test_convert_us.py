@@ -156,3 +156,33 @@ def test_missing_gherkin_block_is_an_error(tmp_path: Path) -> None:
         is None
     )
     assert any(entry[1]["event"] == "us.no_gherkin" for entry in logger.events)
+
+
+def test_legacy_uc_id_is_rewritten_through_the_migration_register(
+    tmp_path: Path,
+) -> None:
+    """A @UC tag naming a legacy id must resolve to the emitted target id."""
+    body = (
+        "@US-projects.lifecycle.fork @UC-projects.fork @P1 @projects\n"
+        "Функция: Форк проекта\n\n"
+        "Сценарий: Форк\n"
+        "  Дано проект\n"
+        "  Когда пользователь форкает проект\n"
+        "  Тогда проект скопирован\n"
+    )
+    text = convert_us.build_output(
+        "US-projects.lifecycle.fork",
+        "Форк проекта",
+        body,
+        VOCABULARY,
+        SilentLogger(),
+        legacy_map={"UC-projects.fork": "UC-projects.lifecycle.fork"},
+    )
+    assert "@UC-projects.lifecycle.fork" in text
+    assert "@UC-projects.fork\n" not in text
+
+
+def test_register_maps_the_dangling_projects_fork_reference() -> None:
+    """The shipped register resolves the id the user story actually references."""
+    register = convert_us.load_legacy_map(convert_us.DEFAULT_REGISTER)
+    assert register["UC-projects.fork"] == "UC-projects.lifecycle.fork"

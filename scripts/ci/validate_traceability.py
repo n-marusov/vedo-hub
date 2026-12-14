@@ -45,6 +45,8 @@ RELATION_TYPES = {
     "implemented-by",
     "verified-by",
 }
+LEGACY_TTL = ".ai-factory/traceability/traceability.ttl"
+LEGACY_SUBDIRS = ("requirements", "user-stories", "use-cases")
 
 
 def debug(message: str, **context) -> None:
@@ -67,53 +69,56 @@ def collect_strings(node, key=None):
         yield node
 
 
-def legacy_main(argv: list[str]) -> int:
-    """Режим совместимости до Task 27 (миграция SDD).
+def legacy_root_arg(argv: list[str]) -> str | None:
+    """Путь легаси-корпуса из явного флага; None — легаси-режим не запрошен.
+
+    `--legacy` — алиас «взять TRACEABILITY_ROOT». Сам env var без флага
+    легаси-режим не включает: иначе унаследованная переменная окружения (shell,
+    CI) молча подменяла бы проверку specs/traceability.yaml заглушкой.
+    """
+    explicit: str | None = None
+    use_env = False
+    for index, arg in enumerate(argv):
+        if arg == "--legacy-root" and index + 1 < len(argv):
+            explicit = argv[index + 1]
+        elif arg.startswith("--legacy-root="):
+            explicit = arg.split("=", 1)[1]
+        elif arg == "--legacy":
+            use_env = True
+    if explicit is not None:
+        return explicit
+    if use_env:
+        return os.environ.get("TRACEABILITY_ROOT", "")
+    return None
+
+
+def legacy_report(root: Path, legacy_root: str) -> int:
+    """Проверка легаси-корпуса до Task 27 (миграция SDD): TTL и три каталога.
 
     Легаси-корпус ещё не переведён в YAML: достоверный источник — TTL-граф,
-    который проверяет `tools/scripts/traceability-validator.sh`. Этот режим
-    лишь подтверждает, что TTL и легаси-каталоги на месте, и не читает YAML.
-    Включается флагами `--legacy [PATH]` / `--legacy-root PATH` или
-    переменной `TRACEABILITY_ROOT`.
+    который проверяет `tools/scripts/traceability-validator.sh`. Здесь
+    подтверждается только наличие TTL-моста и легаси-каталогов; отчёт и код
+    возврата собственные, SDD-проверка от него не зависит.
     """
-    root = cli_root(argv)
-    legacy_root = os.environ.get("TRACEABILITY_ROOT")
-    for index, arg in enumerate(argv):
-        if arg in ("--legacy", "--legacy-root") and index + 1 < len(argv):
-            legacy_root = argv[index + 1]
-        elif arg.startswith("--legacy-root="):
-            legacy_root = arg.split("=", 1)[1]
-
-    ttl = root / ".ai-factory/traceability/traceability.ttl"
     print("[INFO] legacy mode: TTL bridge active (real check: tools/scripts/traceability-validator.sh)")
+    ttl = root / LEGACY_TTL
     if not ttl.exists():
         print(f"[ERROR] legacy TTL not found: {rel(ttl, root)}", file=sys.stderr)
         return 1
     print(f"[INFO] legacy TTL: {rel(ttl, root)}")
-    if not legacy_root:
-        print("[WARN] legacy root not provided; pass --legacy-root or set TRACEABILITY_ROOT")
+    if not legacy_root.strip():
+        print("[WARN] legacy root not provided; pass --legacy-root or set TRACEABILITY_ROOT", file=sys.stderr)
         return 0
-    missing = [
-        name
-        for name in ("requirements", "user-stories", "use-cases")
-        if not (Path(legacy_root) / name).is_dir()
-    ]
+    missing = [name for name in LEGACY_SUBDIRS if not (Path(legacy_root) / name).is_dir()]
     if missing:
         print(f"[ERROR] legacy root is missing: {', '.join(missing)}", file=sys.stderr)
         return 1
-    print("[INFO] legacy corpus: requirements, user-stories, use-cases")
+    print(f"[INFO] legacy corpus: {', '.join(LEGACY_SUBDIRS)}")
     return 0
 
 
-def main() -> int:
-    if any(
-        arg == "--legacy"
-        or arg == "--legacy-root"
-        or arg.startswith("--legacy-root=")
-        for arg in sys.argv[1:]
-    ) or os.environ.get("TRACEABILITY_ROOT"):
-        return legacy_main(sys.argv[1:])
-    root = cli_root()
+def specs_report(root: Path) -> int:
+    """Отчёт по SDD-реестру: объявления, ссылки и связи specs/traceability.yaml."""
     report = Report("трассируемость")
     universe: set[str] = set()
     bridge = migration_map_ids(root)
@@ -135,10 +140,24 @@ def main() -> int:
             universe.add(value)
 
     debug("проверка запущена", root=root)
+    collect_declarations(root, report, declare, references)
+    debug("объявления собраны", universe=len(universe), references=len(references))
+    check_references(report, references, universe)
+    debug("ссылки проверены", universe=len(universe), errors=len(report.errors))
+    trace_path = root / "specs/traceability.yaml"
+    if not trace_path.exists():
+        report.error(rel(trace_path, root), "реестр не найден")
+        return report.finish()
+    check_registry(root, report, trace_path, universe)
+    return report.finish()
 
-    # Проход 1: объявления. Все идентификаторы собираются до проверки ссылок:
-    # иначе ссылка на артефакт из более позднего каталога (nonfun-req -> BR,
-    # BR-action.* -> BR-integrity.*) выглядит висячей.
+
+def collect_declarations(root: Path, report: Report, declare, references) -> None:
+    """Проход 1: объявления; все ID собираются до проверки ссылок.
+
+    Иначе ссылка на артефакт из более позднего каталога (nonfun-req -> BR,
+    BR-action.* -> BR-integrity.*) выглядит висячей.
+    """
     vision = root / "specs/vision.md"
     if vision.exists():
         declare(rel(vision, root), VISION_IDS.findall(vision.read_text(encoding="utf-8")))
@@ -198,25 +217,23 @@ def main() -> int:
                     entry.get("id") for entry in doc if isinstance(entry, dict)
                 ])
 
-    # Проход 2: ссылки в машинно-читаемых артефактах и тегах Gherkin.
-    debug("объявления собраны", universe=len(universe), references=len(references))
+
+def check_references(report: Report, references, universe: set[str]) -> None:
+    """Проход 2: ссылки в машинно-читаемых артефактах и тегах Gherkin."""
     for file_rel, values in references:
         for value in values:
             if not is_text(value) or is_placeholder(value):
                 continue
             if ARTIFACT_ID.match(value) and value not in universe:
                 report.error(file_rel, f"ссылка на неизвестный идентификатор {value!r}")
-    debug("ссылки проверены", universe=len(universe), errors=len(report.errors))
 
-    trace_path = root / "specs/traceability.yaml"
-    if not trace_path.exists():
-        report.error(rel(trace_path, root), "реестр не найден")
-        return report.finish()
 
+def check_registry(root: Path, report: Report, trace_path: Path, universe: set[str]) -> None:
+    """Связи реестра: тип, объявленность концов и наличие файлов-путей."""
     trace_rel = rel(trace_path, root)
     docs = load_yaml(trace_path, root, report)
     if not docs or not isinstance(docs[0], dict):
-        return report.finish()
+        return
 
     seen: set[tuple[str, str, str]] = set()
     relations = docs[0].get("relations") or []
@@ -252,7 +269,22 @@ def main() -> int:
                     report.error(trace_rel, f"{label}: повторяющаяся связь {key}")
                 seen.add(key)
 
-    return report.finish()
+
+def main() -> int:
+    """SDD-реестр проверяется всегда; легаси-корпус — дополнительно, не вместо."""
+    argv = sys.argv[1:]
+    legacy_root = legacy_root_arg(argv)
+    if legacy_root is None and os.environ.get("TRACEABILITY_ROOT"):
+        print(
+            "[WARN] TRACEABILITY_ROOT is ignored without --legacy/--legacy-root: "
+            "the SDD traceability check always runs",
+            file=sys.stderr,
+        )
+    root = cli_root(argv)
+    exit_code = specs_report(root)
+    if legacy_root is None:
+        return exit_code
+    return max(exit_code, legacy_report(root, legacy_root))
 
 
 if __name__ == "__main__":

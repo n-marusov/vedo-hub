@@ -17,6 +17,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -43,6 +44,9 @@ LEGACY_PATH_REF = re.compile(r"`specs/requirements/(?P<id>REQ-[A-Za-z0-9_.-]+)\.
 SOURCE_BLOCK = re.compile(
     r"\*\*Требования-источники:\*\*\s*\n+```text\n(?P<body>.*?)```", re.DOTALL
 )
+# File extensions an ADR reference may carry around the id it points at.
+REF_SUFFIXES = (".md", ".yaml", ".feature", ".puml")
+PLACEHOLDER_LEN = 8
 LEVELS = {"DEBUG": 10, "INFO": 20, "WARN": 30, "ERROR": 40}
 
 
@@ -135,6 +139,37 @@ def source_block_ids(text: str) -> list[str]:
     return ids
 
 
+def unresolved_placeholder(legacy_id: str) -> str:
+    """Return the stable placeholder that stands in for an unresolved legacy id.
+
+    The placeholder is derived only from the legacy id, so distinct ids stay
+    distinct and every run of the tooling produces the same value.
+    """
+    digest = hashlib.sha1(legacy_id.encode("utf-8")).hexdigest()
+    return f"TBD-{digest[:PLACEHOLDER_LEN]}"
+
+
+def canonical_id(raw: str) -> str:
+    """Strip trailing punctuation and a known file extension off a reference."""
+    value = raw.strip().rstrip(".,;:")
+    lowered = value.lower()
+    for suffix in REF_SUFFIXES:
+        if lowered.endswith(suffix):
+            return value[: -len(suffix)]
+    return value
+
+
+def make_row(
+    adr_name: str, source: str, target: str, disposition: str
+) -> dict[str, str]:
+    return {
+        "adr": adr_name,
+        "source_id": source,
+        "target_id": target,
+        "disposition": disposition,
+    }
+
+
 def resolve(
     adr_name: str,
     ids: list[str],
@@ -142,76 +177,62 @@ def resolve(
     target_ids: set[str],
     known: set[str],
     logger: Logger,
+    unresolved_originals: dict[str, str] | None = None,
 ) -> list[dict[str, str]]:
+    """Resolve ADR references into registry rows, one row per (source, target)."""
+    originals = unresolved_originals or {}
     rows: list[dict[str, str]] = []
     for raw_source in ids:
-        source = raw_source.removesuffix(".md").rstrip(".,;:")
+        source = canonical_id(raw_source)
+        if not source:
+            continue
         if source in target_ids:
-            rows.append(
-                {
-                    "adr": adr_name,
-                    "source_id": source,
-                    "target_id": source,
-                    "disposition": "resolved",
-                }
-            )
+            rows.append(make_row(adr_name, source, source, "resolved"))
             continue
         if source in legacy_map:
-            rows.append(
-                {
-                    "adr": adr_name,
-                    "source_id": source,
-                    "target_id": legacy_map[source],
-                    "disposition": "resolved",
-                }
-            )
+            rows.append(make_row(adr_name, source, legacy_map[source], "resolved"))
             continue
-        if source.startswith("TBD-") and source in known:
-            rows.append(
-                {
-                    "adr": adr_name,
-                    "source_id": source,
-                    "target_id": source,
-                    "disposition": "tbd",
-                }
-            )
+        if source.startswith("TBD-"):
+            if source not in known:
+                logger.warning("adr_ref.tbd_unregistered", adr=adr_name, source=source)
+            row = make_row(adr_name, source, source, "tbd")
+            original = originals.get(source)
+            if original:
+                row["unresolved_original"] = original
+            rows.append(row)
             continue
         if source in known:
-            rows.append(
-                {
-                    "adr": adr_name,
-                    "source_id": source,
-                    "target_id": source,
-                    "disposition": "resolved",
-                }
-            )
+            rows.append(make_row(adr_name, source, source, "resolved"))
             continue
         if source.startswith("REQ-"):
+            placeholder = unresolved_placeholder(source)
             logger.warning(
                 "adr_ref.unresolved_requirement",
                 adr=adr_name,
                 source=source,
-                target="TBD-api7",
+                target=placeholder,
             )
-            rows.append(
-                {
-                    "adr": adr_name,
-                    "source_id": source,
-                    "target_id": "TBD-api7",
-                    "disposition": "tbd",
-                }
-            )
+            row = make_row(adr_name, placeholder, placeholder, "tbd")
+            row["unresolved_original"] = originals.get(placeholder, source)
+            rows.append(row)
             continue
         logger.error("adr_ref.dangling", adr=adr_name, source=source)
-        rows.append(
-            {
-                "adr": adr_name,
-                "source_id": source,
-                "target_id": "",
-                "disposition": "dangling",
-            }
-        )
-    return rows
+        rows.append(make_row(adr_name, source, "", "dangling"))
+    return dedupe_rows(rows)
+
+
+def dedupe_rows(rows: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Collapse rows repeating a (source, target) pair, keeping any provenance."""
+    kept: dict[tuple[str, str], dict[str, str]] = {}
+    for row in rows:
+        key = (row["source_id"], row["target_id"])
+        existing = kept.get(key)
+        if existing is None:
+            kept[key] = row
+            continue
+        if "unresolved_original" not in existing and row.get("unresolved_original"):
+            existing["unresolved_original"] = row["unresolved_original"]
+    return list(kept.values())
 
 
 def rewrite_adr(
@@ -219,29 +240,34 @@ def rewrite_adr(
     legacy_map: dict[str, str],
     target_ids: set[str],
     path_by_legacy: dict[str, str],
-) -> tuple[int, int]:
-    """Replace legacy IDs with target IDs (unresolved requirements -> TBD-api7).
+) -> tuple[int, int, dict[str, str]]:
+    """Replace legacy IDs with target IDs, giving each unresolved id its own TBD.
 
     Legacy `specs/requirements/<ID>.md` references are rewritten to a markdown
     link onto the registered target file so the corpus has no stale paths.
+    Returns ``(replaced, unresolved, originals)`` where ``originals`` maps every
+    derived placeholder back to the legacy requirement id it stands for.
     """
     text = path.read_text(encoding="utf-8")
     replaced = 0
     unresolved = 0
+    originals: dict[str, str] = {}
 
     def swap(match: re.Match[str]) -> str:
         nonlocal replaced, unresolved
         token = match.group(1)
-        suffix = ".md" if token.endswith(".md") else ""
-        core = token.removesuffix(".md").rstrip(".,;:")
-        if core in target_ids or core.removesuffix(".yaml") in target_ids:
+        core = canonical_id(token)
+        suffix = token[len(core) :] if token.startswith(core) else ""
+        if core in target_ids:
             return token
         if core in legacy_map:
             replaced += 1
             return legacy_map[core] + suffix
         if core.startswith("REQ-"):
             unresolved += 1
-            return "TBD-api7"
+            placeholder = unresolved_placeholder(core)
+            originals.setdefault(placeholder, core)
+            return placeholder + suffix
         return token
 
     def swap_path(match: re.Match[str]) -> str:
@@ -266,7 +292,31 @@ def rewrite_adr(
     ).replace("Antora docs и traceability.ttl", "Antora docs и specs/traceability.yaml")
     if updated != text:
         path.write_text(updated, encoding="utf-8")
-    return replaced, unresolved
+    return replaced, unresolved, originals
+
+
+def load_previous_provenance(path: Path, logger: Logger) -> dict[str, str]:
+    """Reuse placeholder -> legacy id pairs from the registry about to be rewritten."""
+    if not path.exists():
+        return {}
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        logger.warning(
+            "adr_refs.provenance_unreadable", out=str(path), error=str(error)
+        )
+        return {}
+    if not isinstance(document, dict):
+        return {}
+    pairs: dict[str, str] = {}
+    for row in document.get("links") or []:
+        if not isinstance(row, dict):
+            continue
+        original = row.get("unresolved_original")
+        source = row.get("source_id")
+        if original and source:
+            pairs.setdefault(source, original)
+    return pairs
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -291,13 +341,15 @@ def main(argv: list[str] | None = None) -> int:
     try:
         legacy_map, target_ids, path_by_legacy = load_map(Path(args.map))
         known = known_registries(ROOT)
+        originals = load_previous_provenance(Path(args.out), logger)
         rows: list[dict[str, str]] = []
         adr_dir = Path(args.adr_dir)
         for path in sorted(adr_dir.glob("ADR-*.md")):
             if args.resolve:
-                replaced, unresolved = rewrite_adr(
+                replaced, unresolved, rewritten = rewrite_adr(
                     path, legacy_map, target_ids, path_by_legacy
                 )
+                originals.update(rewritten)
                 logger.info(
                     "adr_refs.rewritten",
                     adr=path.name,
@@ -309,7 +361,13 @@ def main(argv: list[str] | None = None) -> int:
             prose = [value for value in ID_RE.findall(text) if value not in declared]
             rows.extend(
                 resolve(
-                    path.name, declared + prose, legacy_map, target_ids, known, logger
+                    path.name,
+                    declared + prose,
+                    legacy_map,
+                    target_ids,
+                    known,
+                    logger,
+                    originals,
                 )
             )
         Path(args.out).write_text(

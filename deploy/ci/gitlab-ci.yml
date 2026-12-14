@@ -40,14 +40,45 @@ specs-validate:
     key: specs-validate-pip
     paths:
       - .pip/
+  # GIT_SUBMODULE_STRATEGY runs on the runner host; the job image has no git,
+  # so any `git submodule` call here fails with exit 127 before the script runs.
   before_script:
-    - git submodule update --init --recursive specs
     - pip install --quiet --cache-dir .pip -r scripts/ci/requirements.txt
   script:
     - bash tools/scripts/specs-validate.sh --fast
   allow_failure: false
   rules:
     - changes:
+        # `specs` is a gitlink: a corpus change reports the bare submodule path,
+        # so `specs/**/*` alone never matches.
+        - specs
+        - specs/**/*
+        - scripts/ci/**/*
+        - tools/sdd-migration/**/*
+        - tools/scripts/specs-validate.sh
+        - AGENTS.md
+        - README.md
+
+# Same corpus, full validator set. `--fast` alone left contract/Turtle/DMN/DBML
+# validation with no automated caller.
+specs-validate-full:
+  stage: lint
+  image: python:3.12-slim
+  variables:
+    GIT_SUBMODULE_STRATEGY: recursive
+    PIP_CACHE_DIR: ${CI_PROJECT_DIR}/.pip
+  cache:
+    key: specs-validate-pip
+    paths:
+      - .pip/
+  before_script:
+    - pip install --quiet --cache-dir .pip -r scripts/ci/requirements.txt
+  script:
+    - bash tools/scripts/specs-validate.sh --full
+  allow_failure: false
+  rules:
+    - changes:
+        - specs
         - specs/**/*
         - scripts/ci/**/*
         - tools/sdd-migration/**/*

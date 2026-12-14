@@ -1,0 +1,9 @@
+@prefix vdo: <http://vedo.dev/ontology/traceability#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix base: <file:///vedo-hub/> .
+
+# Strict Turtle parsing rejects this file: the last triple has no dot.
+base:ts/alpha a vdo:TestSuite ;
+    rdfs:label "ALPHA"@en ;
+    vdo:filePath "tests/test_alpha.py" ;
+    vdo:validates base:req/REQ-FUN.API.alpha

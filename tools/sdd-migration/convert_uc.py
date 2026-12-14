@@ -16,9 +16,10 @@ import json
 import os
 import re
 import sys
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 import yaml
 
@@ -117,6 +118,44 @@ def fields(text: str) -> dict[str, str]:
 
 FLOW_HEAD = re.compile(r"^(?:#{2,6}\s+|\*\*)Основной поток(?P<suffix>[^\n]*)")
 ALT_HEAD = re.compile(r"^(?:#{2,6}\s+|\*\*)[Аа]льтернативн\w* поток(?P<suffix>[^\n]*)")
+BOLD_LABEL = re.compile(r"^\*\*(?P<label>[^*]+?)\*\*\s*(?P<rest>.*)$")
+PARENTHETICAL = re.compile(r"\s*\([^()]*\)")
+
+# Bold labels that switch the current section; every other bold label inside a
+# flow is a sub-flow label and stays in the sequence.
+SECTION_KINDS = {
+    "основной поток": "flow",
+    "main flow": "flow",
+    "альтернативный поток": "alt",
+    "альтернативные потоки": "alt",
+    "alternative flow": "alt",
+    "alternative flows": "alt",
+    "alternate flow": "alt",
+    "alternate flows": "alt",
+    "постусловия": "closed",
+    "postconditions": "closed",
+    "прерывания": "closed",
+    "расширения": "closed",
+    "extensions": "closed",
+    "исключения": "closed",
+    "exceptions": "closed",
+    "требование-источник": "closed",
+    "доступные api": "closed",
+}
+
+
+class FlowEntry(NamedTuple):
+    """One diagram line: a numbered ``step`` or a sub-flow ``note`` label."""
+
+    kind: str
+    text: str
+
+
+@dataclass(frozen=True)
+class ParsedFlows:
+    sections: tuple[tuple[str, tuple[FlowEntry, ...]], ...]
+    alternatives: tuple[tuple[str, str], ...]
+    unmapped_steps: int
 
 
 def _label(suffix: str, default: str) -> str:
@@ -124,56 +163,68 @@ def _label(suffix: str, default: str) -> str:
     return match.group(1).strip() if match else default
 
 
-def flows(text: str) -> list[tuple[str, list[str]]]:
-    result: list[tuple[str, list[str]]] = []
-    current: tuple[str, list[str]] | None = None
+def section_kind(label: str) -> str | None:
+    text = PARENTHETICAL.sub("", label).strip().rstrip(":").strip().lower()
+    return SECTION_KINDS.get(text)
+
+
+def parse_flows(text: str) -> ParsedFlows:
+    sections: list[tuple[str, list[FlowEntry]]] = []
+    alternatives: list[tuple[str, str]] = []
+    unmapped = 0
+    state: str | None = None
+    flow_seen = False
     for line in text.splitlines():
-        match = FLOW_HEAD.match(line.strip())
-        if match:
-            current = (_label(match.group("suffix"), "Основной поток"), [])
-            result.append(current)
-            continue
-        if ALT_HEAD.match(line.strip()):
-            current = None
-            continue
-        if current is None:
-            continue
         stripped = line.strip()
-        if stripped.startswith(("#", "**")) and not STEP.match(line):
-            current = None
+        head = FLOW_HEAD.match(stripped)
+        if head:
+            sections.append((_label(head.group("suffix"), "Основной поток"), []))
+            state, flow_seen = "flow", True
+            continue
+        if ALT_HEAD.match(stripped):
+            state, flow_seen = "alt", True
+            continue
+        if stripped.startswith("#"):
+            state = None
+            continue
+        bold = BOLD_LABEL.match(stripped)
+        if bold:
+            kind = section_kind(bold.group("label"))
+            if kind == "flow":
+                label = bold.group("label").strip().rstrip(":").strip()
+                sections.append((label, []))
+                state, flow_seen = "flow", True
+            elif kind == "alt":
+                state, flow_seen = "alt", True
+            elif kind == "closed":
+                state = None
+            elif state == "flow":
+                label = bold.group("label").strip().rstrip(":").strip()
+                rest = bold.group("rest").strip()
+                note = f"{label}: {rest}" if rest else label
+                sections[-1][1].append(FlowEntry("note", note))
             continue
         step = STEP.match(line)
+        if step and state == "flow":
+            sections[-1][1].append(FlowEntry("step", step.group("text")))
+            continue
+        if step and state == "alt":
+            alternatives.append((f"А{len(alternatives) + 1}", step.group("text")))
+            continue
         if step:
-            current[1].append(step.group("text"))
-    return result
-
-
-def section_alternatives(text: str) -> list[tuple[str, str]]:
-    alternatives: list[tuple[str, str]] = []
-    collecting = False
-    for line in text.splitlines():
-        stripped = line.strip()
-        if ALT_HEAD.match(stripped):
-            collecting = True
+            if flow_seen:
+                unmapped += 1
             continue
-        if (
-            collecting
-            and stripped.startswith(("#", "**"))
-            and not (ALT.match(line) or STEP.match(line))
-        ):
-            collecting = False
-            continue
-        if collecting:
-            match = ALT.match(line)
-            if match:
-                alternatives.append((match.group("label").strip(), match.group("text")))
-            else:
-                step = STEP.match(line)
-                if step:
-                    alternatives.append(
-                        (f"А{len(alternatives) + 1}", step.group("text"))
-                    )
-    return alternatives
+        alternative = ALT.match(line)
+        if alternative and state == "alt":
+            alternatives.append(
+                (alternative.group("label").strip(), alternative.group("text"))
+            )
+    return ParsedFlows(
+        sections=tuple((label, tuple(entries)) for label, entries in sections),
+        alternatives=tuple(alternatives),
+        unmapped_steps=unmapped,
+    )
 
 
 def us_backlinks(
@@ -196,11 +247,17 @@ def build_puml(
     vocabulary: dict[str, Any],
     backlinks: dict[str, str],
     logger: Logger,
-) -> tuple[str, int]:
+) -> tuple[str, int, int]:
     data = fields(text)
-    flow_sections = flows(text)
-    steps = [step for _label, section in flow_sections for step in section]
-    alternatives = section_alternatives(text)
+    parsed = parse_flows(text)
+    flow_sections = parsed.sections
+    steps = [
+        entry.text
+        for _label, section in flow_sections
+        for entry in section
+        if entry.kind == "step"
+    ]
+    alternatives = parsed.alternatives
     l1, l2 = uc_id.split("-", 1)[1].split(".")[:2]
     vision = (vocabulary.get("domains", {}).get(l1) or {}).get("vision", "VF1")
     declared_vision = VISION.search(data.get("Ключевая функция", ""))
@@ -259,8 +316,11 @@ def build_puml(
     ]
     for label, section in flow_sections:
         lines.append(f"== {label} ==")
-        for step in section:
-            lines.append(f"A -> S: {step}")
+        for entry in section:
+            if entry.kind == "note":
+                lines.append(f"note over S: {entry.text}")
+            else:
+                lines.append(f"A -> S: {entry.text}")
         lines.append("")
     if alternatives:
         lines += ["", "== Альтернативные потоки ==", "alt Альтернатива"]
@@ -277,7 +337,7 @@ def build_puml(
         "",
         "@enduml",
     ]
-    return "\n".join(lines) + "\n", len(steps)
+    return "\n".join(lines) + "\n", len(steps), parsed.unmapped_steps
 
 
 def convert_file(
@@ -295,10 +355,14 @@ def convert_file(
         return None
     uc_id = normalize_id(heading.group("id").strip(), vocabulary, logger)
     title = heading.group("title")
-    puml, steps = build_puml(uc_id, title, text, vocabulary, backlinks, logger)
+    puml, steps, unmapped = build_puml(
+        uc_id, title, text, vocabulary, backlinks, logger
+    )
     if steps == 0:
         logger.error("uc.no_main_flow", file=path.name)
         return None
+    if unmapped:
+        logger.warning("uc.steps_unmapped", file=path.name, count=unmapped)
     logger.debug("uc.converted", file=path.name, uc=uc_id, steps=steps)
     if not dry_run:
         out_dir.mkdir(parents=True, exist_ok=True)

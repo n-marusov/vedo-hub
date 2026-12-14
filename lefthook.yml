@@ -33,6 +33,18 @@ pre-commit:
     - name: generic-checks
       run: sh tools/scripts/pre-commit-generic.sh
 
+    # ── SDD corpus: the validators must run on the commit that changes them ──
+    # `specs` is a submodule gitlink, so its staged path is the bare `specs`
+    # entry and never `specs/<file>`; both forms are listed on purpose.
+    - name: specs-validate-fast
+      glob:
+        - "specs"
+        - "specs/**"
+        - "scripts/ci/**"
+        - "tools/sdd-migration/**"
+        - "tools/scripts/specs-validate.sh"
+      run: bash tools/scripts/specs-validate.sh --fast
+
     # ── Python: ruff lint + format ──
     # Vendored third-party skills under .agents/skills/ keep upstream formatting.
     - name: ruff
@@ -99,9 +111,17 @@ pre-push:
 # =============================================================================
 # Custom tasks — run on demand via `lefthook run <task-name>`
 # =============================================================================
+# A custom task needs a `jobs:` list to be registered at all; a bare
+# `run:`/`glob:` pair is accepted by the parser but `lefthook run` cannot find it.
 specs-fast:
-  glob: ["specs/**", "scripts/ci/**", "tools/scripts/specs-validate.sh"]
-  run: bash tools/scripts/specs-validate.sh --fast
+  jobs:
+    - name: specs-validate-fast
+      run: bash tools/scripts/specs-validate.sh --fast
+
+specs-full:
+  jobs:
+    - name: specs-validate-full
+      run: bash tools/scripts/specs-validate.sh --full
 
 format:
   jobs:

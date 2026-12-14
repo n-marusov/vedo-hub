@@ -32,18 +32,6 @@
       "disposition": "resolved"
     },
     {
-      "adr": "ADR-BIZ.INFRA.saas-deployment-strategy.md",
-      "source_id": "P2",
-      "target_id": "P2",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-BIZ.INFRA.saas-deployment-strategy.md",
-      "source_id": "P3",
-      "target_id": "P3",
-      "disposition": "resolved"
-    },
-    {
       "adr": "ADR-BIZ.PROCESS.decommission-notification-mandate.md",
       "source_id": "REQ-NFR-data.functional-suitability.decommission-notification-policy",
       "target_id": "REQ-NFR-data.functional-suitability.decommission-notification-policy",
@@ -357,24 +345,6 @@
     },
     {
       "adr": "ADR-DES.API.deprecation-policy-strategy.md",
-      "source_id": "ADR-DES.API.backward-compatibility-strategy",
-      "target_id": "ADR-DES.API.backward-compatibility-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.deprecation-policy-strategy.md",
-      "source_id": "ADR-BIZ.PROCESS.vendor-retirement-notice-mandate",
-      "target_id": "ADR-BIZ.PROCESS.vendor-retirement-notice-mandate",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.deprecation-policy-strategy.md",
-      "source_id": "ADR-BIZ.PROCESS.decommission-notification-mandate",
-      "target_id": "ADR-BIZ.PROCESS.decommission-notification-mandate",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.deprecation-policy-strategy.md",
       "source_id": "ADR-DES.API.unified-root-endpoint-adoption",
       "target_id": "ADR-DES.API.unified-root-endpoint-adoption",
       "disposition": "resolved"
@@ -399,12 +369,6 @@
     },
     {
       "adr": "ADR-DES.API.graphql-sparql-split-strategy.md",
-      "source_id": "ADR-DES.API.organization-rest-endpoints",
-      "target_id": "ADR-DES.API.organization-rest-endpoints",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.graphql-sparql-split-strategy.md",
       "source_id": "ADR-DES.API.sparql-dos-protection",
       "target_id": "ADR-DES.API.sparql-dos-protection",
       "disposition": "resolved"
@@ -413,12 +377,6 @@
       "adr": "ADR-DES.API.graphql-sparql-split-strategy.md",
       "source_id": "REQ-FR-api.contract.write-idempotency",
       "target_id": "REQ-FR-api.contract.write-idempotency",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.graphql-sparql-split-strategy.md",
-      "source_id": "ADR-DES.API.rest-graphql-mutation-boundary",
-      "target_id": "ADR-DES.API.rest-graphql-mutation-boundary",
       "disposition": "resolved"
     },
     {
@@ -513,20 +471,8 @@
     },
     {
       "adr": "ADR-DES.API.llm-policy-router-strategy.md",
-      "source_id": "ADR-DES.INFRA.ai-orchestration-service-strategy",
-      "target_id": "ADR-DES.INFRA.ai-orchestration-service-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.llm-policy-router-strategy.md",
       "source_id": "REQ-NFR-infra.reliability.router-resilience",
       "target_id": "REQ-NFR-infra.reliability.router-resilience",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.llm-policy-router-strategy.md",
-      "source_id": "ADR-DES.INFRA.ai-orchestration-service-strategy",
-      "target_id": "ADR-DES.INFRA.ai-orchestration-service-strategy",
       "disposition": "resolved"
     },
     {
@@ -575,60 +521,6 @@
       "adr": "ADR-DES.API.organization-rest-endpoints.md",
       "source_id": "ADR-DES.API.graphql-sparql-split-strategy",
       "target_id": "ADR-DES.API.graphql-sparql-split-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.organization-rest-endpoints.md",
-      "source_id": "ADR-DES.API.rest-graphql-mutation-boundary",
-      "target_id": "ADR-DES.API.rest-graphql-mutation-boundary",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.organization-rest-endpoints.md",
-      "source_id": "ADR-DES.SECURITY.gitlab-like-organization-model",
-      "target_id": "ADR-DES.SECURITY.gitlab-like-organization-model",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.organization-rest-endpoints.md",
-      "source_id": "REQ-NFR-security.functional-suitability.organization-access-model",
-      "target_id": "REQ-NFR-security.functional-suitability.organization-access-model",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.organization-rest-endpoints.md",
-      "source_id": "REQ-FR-data.model.ontology-visibility-levels",
-      "target_id": "REQ-FR-data.model.ontology-visibility-levels",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.organization-rest-endpoints.md",
-      "source_id": "ADR-DES.SECURITY.gitlab-like-organization-model",
-      "target_id": "ADR-DES.SECURITY.gitlab-like-organization-model",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.organization-rest-endpoints.md",
-      "source_id": "ADR-DES.SECURITY.gitlab-like-organization-model",
-      "target_id": "ADR-DES.SECURITY.gitlab-like-organization-model",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.organization-rest-endpoints.md",
-      "source_id": "ADR-DES.API.write-idempotency-strategy",
-      "target_id": "ADR-DES.API.write-idempotency-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.organization-rest-endpoints.md",
-      "source_id": "ADR-DES.API.write-idempotency-strategy",
-      "target_id": "ADR-DES.API.write-idempotency-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.organization-rest-endpoints.md",
-      "source_id": "ADR-DES.API.rest-graphql-mutation-boundary",
-      "target_id": "ADR-DES.API.rest-graphql-mutation-boundary",
       "disposition": "resolved"
     },
     {
@@ -638,78 +530,6 @@
       "disposition": "resolved"
     },
     {
-      "adr": "ADR-DES.API.organization-rest-endpoints.md",
-      "source_id": "ADR-DES.SECURITY.gitlab-like-organization-model",
-      "target_id": "ADR-DES.SECURITY.gitlab-like-organization-model",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.organization-rest-endpoints.md",
-      "source_id": "ADR-DES.API.rest-graphql-mutation-boundary",
-      "target_id": "ADR-DES.API.rest-graphql-mutation-boundary",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.organization-rest-endpoints.md",
-      "source_id": "ADR-DES.SECURITY.gitlab-like-organization-model",
-      "target_id": "ADR-DES.SECURITY.gitlab-like-organization-model",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.organization-rest-endpoints.md",
-      "source_id": "ADR-DES.SECURITY.gitlab-like-organization-model",
-      "target_id": "ADR-DES.SECURITY.gitlab-like-organization-model",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.organization-rest-endpoints.md",
-      "source_id": "ADR-DES.API.protocol-stack-strategy",
-      "target_id": "ADR-DES.API.protocol-stack-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.organization-rest-endpoints.md",
-      "source_id": "ADR-DES.API.protocol-stack-strategy",
-      "target_id": "ADR-DES.API.protocol-stack-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.organization-rest-endpoints.md",
-      "source_id": "ADR-DES.API.graphql-sparql-split-strategy",
-      "target_id": "ADR-DES.API.graphql-sparql-split-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.organization-rest-endpoints.md",
-      "source_id": "ADR-DES.API.graphql-sparql-split-strategy",
-      "target_id": "ADR-DES.API.graphql-sparql-split-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.organization-rest-endpoints.md",
-      "source_id": "ADR-DES.API.rest-graphql-mutation-boundary",
-      "target_id": "ADR-DES.API.rest-graphql-mutation-boundary",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.organization-rest-endpoints.md",
-      "source_id": "ADR-DES.API.rest-graphql-mutation-boundary",
-      "target_id": "ADR-DES.API.rest-graphql-mutation-boundary",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.organization-rest-endpoints.md",
-      "source_id": "ADR-DES.API.write-idempotency-strategy",
-      "target_id": "ADR-DES.API.write-idempotency-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.organization-rest-endpoints.md",
-      "source_id": "ADR-DES.API.write-idempotency-strategy",
-      "target_id": "ADR-DES.API.write-idempotency-strategy",
-      "disposition": "resolved"
-    },
-    {
       "adr": "ADR-DES.API.protocol-stack-strategy.md",
       "source_id": "REQ-FR-api.contract.protocol-stack",
       "target_id": "REQ-FR-api.contract.protocol-stack",
@@ -723,20 +543,8 @@
     },
     {
       "adr": "ADR-DES.API.protocol-stack-strategy.md",
-      "source_id": "REQ-FR-api.contract.protocol-stack",
-      "target_id": "REQ-FR-api.contract.protocol-stack",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.protocol-stack-strategy.md",
       "source_id": "ADR-DES.API.graphql-sparql-split-strategy",
       "target_id": "ADR-DES.API.graphql-sparql-split-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.protocol-stack-strategy.md",
-      "source_id": "ADR-DES.API.organization-rest-endpoints",
-      "target_id": "ADR-DES.API.organization-rest-endpoints",
       "disposition": "resolved"
     },
     {
@@ -789,80 +597,8 @@
     },
     {
       "adr": "ADR-DES.API.rest-gitlab-alignment.md",
-      "source_id": "REQ-FR-api.contract.rest-gitlab-alignment",
-      "target_id": "REQ-FR-api.contract.rest-gitlab-alignment",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-gitlab-alignment.md",
-      "source_id": "ADR-DES.API.organization-rest-endpoints",
-      "target_id": "ADR-DES.API.organization-rest-endpoints",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-gitlab-alignment.md",
-      "source_id": "ADR-DES.API.organization-rest-endpoints",
-      "target_id": "ADR-DES.API.organization-rest-endpoints",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-gitlab-alignment.md",
-      "source_id": "ADR-DES.API.rest-graphql-mutation-boundary",
-      "target_id": "ADR-DES.API.rest-graphql-mutation-boundary",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-gitlab-alignment.md",
-      "source_id": "ADR-DES.API.rest-graphql-mutation-boundary",
-      "target_id": "ADR-DES.API.rest-graphql-mutation-boundary",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-gitlab-alignment.md",
-      "source_id": "ADR-DES.API.organization-rest-endpoints",
-      "target_id": "ADR-DES.API.organization-rest-endpoints",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-gitlab-alignment.md",
-      "source_id": "ADR-DES.API.organization-rest-endpoints",
-      "target_id": "ADR-DES.API.organization-rest-endpoints",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-gitlab-alignment.md",
-      "source_id": "ADR-DES.API.rest-graphql-mutation-boundary",
-      "target_id": "ADR-DES.API.rest-graphql-mutation-boundary",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-gitlab-alignment.md",
-      "source_id": "ADR-DES.API.rest-graphql-mutation-boundary",
-      "target_id": "ADR-DES.API.rest-graphql-mutation-boundary",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-gitlab-alignment.md",
       "source_id": "ADR-DES.API.write-path-invariant",
       "target_id": "ADR-DES.API.write-path-invariant",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-gitlab-alignment.md",
-      "source_id": "ADR-DES.API.write-path-invariant",
-      "target_id": "ADR-DES.API.write-path-invariant",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-gitlab-alignment.md",
-      "source_id": "ADR-DES.SECURITY.gitlab-like-organization-model",
-      "target_id": "ADR-DES.SECURITY.gitlab-like-organization-model",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-gitlab-alignment.md",
-      "source_id": "ADR-DES.SECURITY.gitlab-like-organization-model",
-      "target_id": "ADR-DES.SECURITY.gitlab-like-organization-model",
       "disposition": "resolved"
     },
     {
@@ -893,132 +629,12 @@
       "adr": "ADR-DES.API.rest-graphql-mutation-boundary.md",
       "source_id": "ADR-DES.API.rest-graphql-mutation-boundary",
       "target_id": "ADR-DES.API.rest-graphql-mutation-boundary",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-graphql-mutation-boundary.md",
-      "source_id": "ADR-DES.API.graphql-sparql-split-strategy",
-      "target_id": "ADR-DES.API.graphql-sparql-split-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-graphql-mutation-boundary.md",
-      "source_id": "ADR-DES.API.protocol-stack-strategy",
-      "target_id": "ADR-DES.API.protocol-stack-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-graphql-mutation-boundary.md",
-      "source_id": "ADR-DES.API.sparql-dos-protection",
-      "target_id": "ADR-DES.API.sparql-dos-protection",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-graphql-mutation-boundary.md",
-      "source_id": "REQ-FR-api.contract.graphql-sparql",
-      "target_id": "REQ-FR-api.contract.graphql-sparql",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-graphql-mutation-boundary.md",
-      "source_id": "ADR-DES.API.graphql-sparql-split-strategy",
-      "target_id": "ADR-DES.API.graphql-sparql-split-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-graphql-mutation-boundary.md",
-      "source_id": "ADR-DES.API.graphql-sparql-split-strategy",
-      "target_id": "ADR-DES.API.graphql-sparql-split-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-graphql-mutation-boundary.md",
-      "source_id": "ADR-DES.API.protocol-stack-strategy",
-      "target_id": "ADR-DES.API.protocol-stack-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-graphql-mutation-boundary.md",
-      "source_id": "ADR-DES.API.protocol-stack-strategy",
-      "target_id": "ADR-DES.API.protocol-stack-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-graphql-mutation-boundary.md",
-      "source_id": "ADR-DES.API.sparql-dos-protection",
-      "target_id": "ADR-DES.API.sparql-dos-protection",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-graphql-mutation-boundary.md",
-      "source_id": "ADR-DES.API.sparql-dos-protection",
-      "target_id": "ADR-DES.API.sparql-dos-protection",
       "disposition": "resolved"
     },
     {
       "adr": "ADR-DES.API.rest-graphql-mutation-boundary.md",
       "source_id": "REQ-FR-api.contract.write-idempotency",
       "target_id": "REQ-FR-api.contract.write-idempotency",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-graphql-mutation-boundary.md",
-      "source_id": "ADR-DES.API.sparql-dos-protection",
-      "target_id": "ADR-DES.API.sparql-dos-protection",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-graphql-mutation-boundary.md",
-      "source_id": "ADR-DES.API.organization-rest-endpoints",
-      "target_id": "ADR-DES.API.organization-rest-endpoints",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-graphql-mutation-boundary.md",
-      "source_id": "ADR-DES.API.organization-rest-endpoints",
-      "target_id": "ADR-DES.API.organization-rest-endpoints",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-graphql-mutation-boundary.md",
-      "source_id": "ADR-DES.API.sparql-dos-protection",
-      "target_id": "ADR-DES.API.sparql-dos-protection",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-graphql-mutation-boundary.md",
-      "source_id": "ADR-DES.API.graphql-sparql-split-strategy",
-      "target_id": "ADR-DES.API.graphql-sparql-split-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-graphql-mutation-boundary.md",
-      "source_id": "ADR-DES.API.graphql-sparql-split-strategy",
-      "target_id": "ADR-DES.API.graphql-sparql-split-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-graphql-mutation-boundary.md",
-      "source_id": "ADR-DES.API.protocol-stack-strategy",
-      "target_id": "ADR-DES.API.protocol-stack-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-graphql-mutation-boundary.md",
-      "source_id": "ADR-DES.API.protocol-stack-strategy",
-      "target_id": "ADR-DES.API.protocol-stack-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-graphql-mutation-boundary.md",
-      "source_id": "ADR-DES.API.sparql-dos-protection",
-      "target_id": "ADR-DES.API.sparql-dos-protection",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.rest-graphql-mutation-boundary.md",
-      "source_id": "ADR-DES.API.sparql-dos-protection",
-      "target_id": "ADR-DES.API.sparql-dos-protection",
       "disposition": "resolved"
     },
     {
@@ -1101,36 +717,6 @@
     },
     {
       "adr": "ADR-DES.API.sparql-dos-protection.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.sparql-dos-protection.md",
-      "source_id": "P2",
-      "target_id": "P2",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.sparql-dos-protection.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.sparql-dos-protection.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.sparql-dos-protection.md",
-      "source_id": "P2",
-      "target_id": "P2",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.sparql-dos-protection.md",
       "source_id": "P2",
       "target_id": "P2",
       "disposition": "resolved"
@@ -1163,18 +749,6 @@
       "adr": "ADR-DES.API.sparql-dos-protection.md",
       "source_id": "ADR-DES.INFRA.critical-alerts-strategy",
       "target_id": "ADR-DES.INFRA.critical-alerts-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.sparql-dos-protection.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.sparql-dos-protection.md",
-      "source_id": "P2",
-      "target_id": "P2",
       "disposition": "resolved"
     },
     {
@@ -1263,86 +837,8 @@
     },
     {
       "adr": "ADR-DES.API.write-path-invariant.md",
-      "source_id": "BR-integrity.write-path-invariant",
-      "target_id": "BR-integrity.write-path-invariant",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.write-path-invariant.md",
-      "source_id": "ADR-DES.DATA.storage-stack-strategy",
-      "target_id": "ADR-DES.DATA.storage-stack-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.write-path-invariant.md",
-      "source_id": "ADR-DES.DATA.storage-stack-strategy",
-      "target_id": "ADR-DES.DATA.storage-stack-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.write-path-invariant.md",
-      "source_id": "ADR-DES.PROCESS.merge-request-strategy",
-      "target_id": "ADR-DES.PROCESS.merge-request-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.write-path-invariant.md",
-      "source_id": "ADR-DES.PROCESS.merge-request-strategy",
-      "target_id": "ADR-DES.PROCESS.merge-request-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.write-path-invariant.md",
-      "source_id": "REQ-FR-integration.boundary.collaboration",
-      "target_id": "REQ-FR-integration.boundary.collaboration",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.write-path-invariant.md",
-      "source_id": "ADR-DES.API.write-path-invariant",
-      "target_id": "ADR-DES.API.write-path-invariant",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.write-path-invariant.md",
-      "source_id": "ADR-DES.DATA.storage-stack-strategy",
-      "target_id": "ADR-DES.DATA.storage-stack-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.write-path-invariant.md",
-      "source_id": "ADR-DES.DATA.storage-stack-strategy",
-      "target_id": "ADR-DES.DATA.storage-stack-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.write-path-invariant.md",
-      "source_id": "ADR-DES.PROCESS.merge-request-strategy",
-      "target_id": "ADR-DES.PROCESS.merge-request-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.write-path-invariant.md",
-      "source_id": "ADR-DES.PROCESS.merge-request-strategy",
-      "target_id": "ADR-DES.PROCESS.merge-request-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.write-path-invariant.md",
       "source_id": "ADR-DES.API.rest-gitlab-alignment",
       "target_id": "ADR-DES.API.rest-gitlab-alignment",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.write-path-invariant.md",
-      "source_id": "ADR-DES.API.rest-gitlab-alignment",
-      "target_id": "ADR-DES.API.rest-gitlab-alignment",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.API.write-path-invariant.md",
-      "source_id": "BR-integrity.write-path-invariant",
-      "target_id": "BR-integrity.write-path-invariant",
       "disposition": "resolved"
     },
     {
@@ -1383,12 +879,6 @@
     },
     {
       "adr": "ADR-DES.DATA.config-overrides-retention-strategy.md",
-      "source_id": "REQ-NFR-infra.reliability.support-metadata-isolation",
-      "target_id": "REQ-NFR-infra.reliability.support-metadata-isolation",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.DATA.config-overrides-retention-strategy.md",
       "source_id": "ADR-DES.INFRA.backup-policy-strategy",
       "target_id": "ADR-DES.INFRA.backup-policy-strategy",
       "disposition": "resolved"
@@ -1397,12 +887,6 @@
       "adr": "ADR-DES.DATA.config-overrides-retention-strategy.md",
       "source_id": "ADR-IMPL.STACK.vedo-cli-framework-strategy",
       "target_id": "ADR-IMPL.STACK.vedo-cli-framework-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.DATA.config-overrides-retention-strategy.md",
-      "source_id": "REQ-NFR-infra.reliability.support-metadata-isolation",
-      "target_id": "REQ-NFR-infra.reliability.support-metadata-isolation",
       "disposition": "resolved"
     },
     {
@@ -1523,18 +1007,6 @@
       "adr": "ADR-DES.DATA.mcp-audit-strategy.md",
       "source_id": "P2",
       "target_id": "P2",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.DATA.mcp-audit-strategy.md",
-      "source_id": "P2",
-      "target_id": "P2",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.DATA.mcp-audit-strategy.md",
-      "source_id": "ADR-DES.INTEGRATION.mcp-server-query-adoption",
-      "target_id": "ADR-DES.INTEGRATION.mcp-server-query-adoption",
       "disposition": "resolved"
     },
     {
@@ -1845,48 +1317,6 @@
     },
     {
       "adr": "ADR-DES.DATA.uuid-identifiers-for-groups-projects-mandate.md",
-      "source_id": "ADR-DES.API.organization-rest-endpoints",
-      "target_id": "ADR-DES.API.organization-rest-endpoints",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.DATA.uuid-identifiers-for-groups-projects-mandate.md",
-      "source_id": "ADR-DES.INFRA.ontology-publishing",
-      "target_id": "ADR-DES.INFRA.ontology-publishing",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.DATA.uuid-identifiers-for-groups-projects-mandate.md",
-      "source_id": "ADR-DES.API.organization-rest-endpoints",
-      "target_id": "ADR-DES.API.organization-rest-endpoints",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.DATA.uuid-identifiers-for-groups-projects-mandate.md",
-      "source_id": "ADR-DES.API.organization-rest-endpoints",
-      "target_id": "ADR-DES.API.organization-rest-endpoints",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.DATA.uuid-identifiers-for-groups-projects-mandate.md",
-      "source_id": "ADR-DES.INFRA.ontology-publishing",
-      "target_id": "ADR-DES.INFRA.ontology-publishing",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.DATA.uuid-identifiers-for-groups-projects-mandate.md",
-      "source_id": "ADR-DES.INFRA.ontology-publishing",
-      "target_id": "ADR-DES.INFRA.ontology-publishing",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.DATA.uuid-identifiers-for-groups-projects-mandate.md",
-      "source_id": "ADR-DES.SECURITY.gitlab-like-organization-model",
-      "target_id": "ADR-DES.SECURITY.gitlab-like-organization-model",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.DATA.uuid-identifiers-for-groups-projects-mandate.md",
       "source_id": "ADR-DES.SECURITY.gitlab-like-organization-model",
       "target_id": "ADR-DES.SECURITY.gitlab-like-organization-model",
       "disposition": "resolved"
@@ -2019,9 +1449,31 @@
     },
     {
       "adr": "ADR-DES.INFRA.ai-orchestration-service-strategy.md",
-      "source_id": "TBD-api7",
-      "target_id": "TBD-api7",
-      "disposition": "tbd"
+      "source_id": "TBD-cb252b54",
+      "target_id": "TBD-cb252b54",
+      "disposition": "tbd",
+      "unresolved_original": "REQ-FUN.API.templates-catalog"
+    },
+    {
+      "adr": "ADR-DES.INFRA.ai-orchestration-service-strategy.md",
+      "source_id": "TBD-316973b9",
+      "target_id": "TBD-316973b9",
+      "disposition": "tbd",
+      "unresolved_original": "REQ-FUN.API.templates-definition"
+    },
+    {
+      "adr": "ADR-DES.INFRA.ai-orchestration-service-strategy.md",
+      "source_id": "TBD-acd028d8",
+      "target_id": "TBD-acd028d8",
+      "disposition": "tbd",
+      "unresolved_original": "REQ-FUN.API.templates-import"
+    },
+    {
+      "adr": "ADR-DES.INFRA.ai-orchestration-service-strategy.md",
+      "source_id": "TBD-8a55cd23",
+      "target_id": "TBD-8a55cd23",
+      "disposition": "tbd",
+      "unresolved_original": "REQ-FUN.API.templates-versioning"
     },
     {
       "adr": "ADR-DES.INFRA.ai-orchestration-service-strategy.md",
@@ -2045,18 +1497,6 @@
       "adr": "ADR-DES.INFRA.ai-orchestration-service-strategy.md",
       "source_id": "ADR-DES.INFRA.ai-orchestration-service-strategy",
       "target_id": "ADR-DES.INFRA.ai-orchestration-service-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.ai-orchestration-service-strategy.md",
-      "source_id": "REQ-FR-api.contract.llm-policy",
-      "target_id": "REQ-FR-api.contract.llm-policy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.ai-orchestration-service-strategy.md",
-      "source_id": "REQ-NFR-infra.reliability.router-resilience",
-      "target_id": "REQ-NFR-infra.reliability.router-resilience",
       "disposition": "resolved"
     },
     {
@@ -2087,24 +1527,6 @@
       "adr": "ADR-DES.INFRA.ai-orchestration-service-strategy.md",
       "source_id": "ADR-DES.INFRA.airgap-offline-deployment-strategy",
       "target_id": "ADR-DES.INFRA.airgap-offline-deployment-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.ai-orchestration-service-strategy.md",
-      "source_id": "ADR-DES.INTEGRATION.mcp-server-query-adoption",
-      "target_id": "ADR-DES.INTEGRATION.mcp-server-query-adoption",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.ai-orchestration-service-strategy.md",
-      "source_id": "REQ-FR-api.contract.llm-policy",
-      "target_id": "REQ-FR-api.contract.llm-policy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.ai-orchestration-service-strategy.md",
-      "source_id": "REQ-NFR-infra.reliability.router-resilience",
-      "target_id": "REQ-NFR-infra.reliability.router-resilience",
       "disposition": "resolved"
     },
     {
@@ -2201,150 +1623,6 @@
       "adr": "ADR-DES.INFRA.critical-alerts-strategy.md",
       "source_id": "P3",
       "target_id": "P3",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.critical-alerts-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.critical-alerts-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.critical-alerts-strategy.md",
-      "source_id": "P2",
-      "target_id": "P2",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.critical-alerts-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.critical-alerts-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.critical-alerts-strategy.md",
-      "source_id": "P2",
-      "target_id": "P2",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.critical-alerts-strategy.md",
-      "source_id": "P3",
-      "target_id": "P3",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.critical-alerts-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.critical-alerts-strategy.md",
-      "source_id": "P3",
-      "target_id": "P3",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.critical-alerts-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.critical-alerts-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.critical-alerts-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.critical-alerts-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.critical-alerts-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.critical-alerts-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.critical-alerts-strategy.md",
-      "source_id": "P2",
-      "target_id": "P2",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.critical-alerts-strategy.md",
-      "source_id": "P2",
-      "target_id": "P2",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.critical-alerts-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.critical-alerts-strategy.md",
-      "source_id": "P2",
-      "target_id": "P2",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.critical-alerts-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.critical-alerts-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.critical-alerts-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.critical-alerts-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.critical-alerts-strategy.md",
-      "source_id": "P2",
-      "target_id": "P2",
       "disposition": "resolved"
     },
     {
@@ -2487,18 +1765,6 @@
     },
     {
       "adr": "ADR-DES.INFRA.edge-region-failover-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.edge-region-failover-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.edge-region-failover-strategy.md",
       "source_id": "ADR-DES.INFRA.airgap-offline-deployment-strategy",
       "target_id": "ADR-DES.INFRA.airgap-offline-deployment-strategy",
       "disposition": "resolved"
@@ -2625,48 +1891,6 @@
     },
     {
       "adr": "ADR-DES.INFRA.publishing-extension.md",
-      "source_id": "REQ-NFR-stack.functional-suitability.publishing-extension",
-      "target_id": "REQ-NFR-stack.functional-suitability.publishing-extension",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.publishing-extension.md",
-      "source_id": "REQ-NFR-stack.functional-suitability.ontology-publishing",
-      "target_id": "REQ-NFR-stack.functional-suitability.ontology-publishing",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.publishing-extension.md",
-      "source_id": "ADR-DES.INFRA.ontology-publishing",
-      "target_id": "ADR-DES.INFRA.ontology-publishing",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.publishing-extension.md",
-      "source_id": "ADR-DES.INFRA.ontology-publishing",
-      "target_id": "ADR-DES.INFRA.ontology-publishing",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.publishing-extension.md",
-      "source_id": "ADR-DES.INFRA.ontology-publishing",
-      "target_id": "ADR-DES.INFRA.ontology-publishing",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.publishing-extension.md",
-      "source_id": "ADR-DES.INFRA.ontology-publishing",
-      "target_id": "ADR-DES.INFRA.ontology-publishing",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.publishing-extension.md",
-      "source_id": "ADR-DES.API.rest-gitlab-alignment",
-      "target_id": "ADR-DES.API.rest-gitlab-alignment",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.publishing-extension.md",
       "source_id": "ADR-DES.API.rest-gitlab-alignment",
       "target_id": "ADR-DES.API.rest-gitlab-alignment",
       "disposition": "resolved"
@@ -2675,18 +1899,6 @@
       "adr": "ADR-DES.INFRA.publishing-extension.md",
       "source_id": "ADR-DES.SECURITY.public-ontology-access",
       "target_id": "ADR-DES.SECURITY.public-ontology-access",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.publishing-extension.md",
-      "source_id": "ADR-DES.SECURITY.public-ontology-access",
-      "target_id": "ADR-DES.SECURITY.public-ontology-access",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INFRA.publishing-extension.md",
-      "source_id": "REQ-NFR-stack.functional-suitability.publishing-extension",
-      "target_id": "REQ-NFR-stack.functional-suitability.publishing-extension",
       "disposition": "resolved"
     },
     {
@@ -2858,12 +2070,6 @@
       "disposition": "resolved"
     },
     {
-      "adr": "ADR-DES.INFRA.vedo-cli-diagnostics-entrypoint.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
       "adr": "ADR-DES.INTEGRATION.mcp-server-query-adoption.md",
       "source_id": "TBD-adr1",
       "target_id": "TBD-adr1",
@@ -2912,18 +2118,6 @@
       "disposition": "resolved"
     },
     {
-      "adr": "ADR-DES.INTEGRATION.saga-pattern-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.INTEGRATION.saga-pattern-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
       "adr": "ADR-DES.OPS.support-sla-and-escalation-strategy.md",
       "source_id": "REQ-NFR-sup.maintainability.support-sla",
       "target_id": "REQ-NFR-sup.maintainability.support-sla",
@@ -2945,120 +2139,6 @@
       "adr": "ADR-DES.OPS.support-sla-and-escalation-strategy.md",
       "source_id": "ADR-DES.OPS.support-sla-and-escalation-strategy",
       "target_id": "ADR-DES.OPS.support-sla-and-escalation-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.OPS.support-sla-and-escalation-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.OPS.support-sla-and-escalation-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.OPS.support-sla-and-escalation-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.OPS.support-sla-and-escalation-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.OPS.support-sla-and-escalation-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.OPS.support-sla-and-escalation-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.OPS.support-sla-and-escalation-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.OPS.support-sla-and-escalation-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.OPS.support-sla-and-escalation-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.OPS.support-sla-and-escalation-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.OPS.support-sla-and-escalation-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.OPS.support-sla-and-escalation-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.OPS.support-sla-and-escalation-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.OPS.support-sla-and-escalation-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.OPS.support-sla-and-escalation-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.OPS.support-sla-and-escalation-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.OPS.support-sla-and-escalation-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.OPS.support-sla-and-escalation-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.OPS.support-sla-and-escalation-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
       "disposition": "resolved"
     },
     {
@@ -3101,18 +2181,6 @@
       "adr": "ADR-DES.PROCESS.decommission-drill-strategy.md",
       "source_id": "ADR-DES.PROCESS.decommission-drill-strategy",
       "target_id": "ADR-DES.PROCESS.decommission-drill-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.PROCESS.decommission-drill-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.PROCESS.decommission-drill-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
       "disposition": "resolved"
     },
     {
@@ -3197,18 +2265,6 @@
       "adr": "ADR-DES.PROCESS.incident-response-slo-strategy.md",
       "source_id": "ADR-DES.PROCESS.incident-response-slo-strategy",
       "target_id": "ADR-DES.PROCESS.incident-response-slo-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.PROCESS.incident-response-slo-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.PROCESS.incident-response-slo-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
       "disposition": "resolved"
     },
     {
@@ -3429,26 +2485,8 @@
     },
     {
       "adr": "ADR-DES.PROCESS.templates-via-forks.md",
-      "source_id": "ADR-DES.SECURITY.gitlab-like-organization-model",
-      "target_id": "ADR-DES.SECURITY.gitlab-like-organization-model",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.PROCESS.templates-via-forks.md",
       "source_id": "ADR-DES.API.organization-rest-endpoints",
       "target_id": "ADR-DES.API.organization-rest-endpoints",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.PROCESS.templates-via-forks.md",
-      "source_id": "ADR-DES.API.organization-rest-endpoints",
-      "target_id": "ADR-DES.API.organization-rest-endpoints",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.PROCESS.templates-via-forks.md",
-      "source_id": "ADR-DES.API.rest-graphql-mutation-boundary",
-      "target_id": "ADR-DES.API.rest-graphql-mutation-boundary",
       "disposition": "resolved"
     },
     {
@@ -3555,18 +2593,6 @@
     },
     {
       "adr": "ADR-DES.SECURITY.cli-mfa-strategy.md",
-      "source_id": "REQ-FR-infra.platform.vedo-cli-specification",
-      "target_id": "REQ-FR-infra.platform.vedo-cli-specification",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.SECURITY.cli-mfa-strategy.md",
-      "source_id": "ADR-IMPL.STACK.auth-service-go-strategy",
-      "target_id": "ADR-IMPL.STACK.auth-service-go-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.SECURITY.cli-mfa-strategy.md",
       "source_id": "ADR-IMPL.STACK.vedo-cli-language-strategy",
       "target_id": "ADR-IMPL.STACK.vedo-cli-language-strategy",
       "disposition": "resolved"
@@ -3663,12 +2689,6 @@
     },
     {
       "adr": "ADR-DES.SECURITY.destructive-command-guardrails.md",
-      "source_id": "G1",
-      "target_id": "G1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.SECURITY.destructive-command-guardrails.md",
       "source_id": "G2",
       "target_id": "G2",
       "disposition": "resolved"
@@ -3677,96 +2697,12 @@
       "adr": "ADR-DES.SECURITY.destructive-command-guardrails.md",
       "source_id": "G3",
       "target_id": "G3",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.SECURITY.destructive-command-guardrails.md",
-      "source_id": "G4",
-      "target_id": "G4",
       "disposition": "resolved"
     },
     {
       "adr": "ADR-DES.SECURITY.destructive-command-guardrails.md",
       "source_id": "P0",
       "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.SECURITY.destructive-command-guardrails.md",
-      "source_id": "G1",
-      "target_id": "G1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.SECURITY.destructive-command-guardrails.md",
-      "source_id": "G4",
-      "target_id": "G4",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.SECURITY.destructive-command-guardrails.md",
-      "source_id": "G1",
-      "target_id": "G1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.SECURITY.destructive-command-guardrails.md",
-      "source_id": "G2",
-      "target_id": "G2",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.SECURITY.destructive-command-guardrails.md",
-      "source_id": "G3",
-      "target_id": "G3",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.SECURITY.destructive-command-guardrails.md",
-      "source_id": "G4",
-      "target_id": "G4",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.SECURITY.destructive-command-guardrails.md",
-      "source_id": "G2",
-      "target_id": "G2",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.SECURITY.destructive-command-guardrails.md",
-      "source_id": "G1",
-      "target_id": "G1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.SECURITY.destructive-command-guardrails.md",
-      "source_id": "G2",
-      "target_id": "G2",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.SECURITY.destructive-command-guardrails.md",
-      "source_id": "G3",
-      "target_id": "G3",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.SECURITY.destructive-command-guardrails.md",
-      "source_id": "G4",
-      "target_id": "G4",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.SECURITY.destructive-command-guardrails.md",
-      "source_id": "G1",
-      "target_id": "G1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.SECURITY.destructive-command-guardrails.md",
-      "source_id": "G4",
-      "target_id": "G4",
       "disposition": "resolved"
     },
     {
@@ -3797,12 +2733,6 @@
       "adr": "ADR-DES.SECURITY.gitlab-like-organization-model.md",
       "source_id": "ADR-DES.SECURITY.gitlab-like-organization-model",
       "target_id": "ADR-DES.SECURITY.gitlab-like-organization-model",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.SECURITY.gitlab-like-organization-model.md",
-      "source_id": "ADR-DES.API.organization-rest-endpoints",
-      "target_id": "ADR-DES.API.organization-rest-endpoints",
       "disposition": "resolved"
     },
     {
@@ -3845,6 +2775,18 @@
       "adr": "ADR-DES.SECURITY.mfa-critical-ops-mandate.md",
       "source_id": "ADR-DES.SECURITY.mfa-critical-ops-mandate",
       "target_id": "ADR-DES.SECURITY.mfa-critical-ops-mandate",
+      "disposition": "resolved"
+    },
+    {
+      "adr": "ADR-DES.SECURITY.mfa-critical-ops-mandate.md",
+      "source_id": "REQ-FR-infra.platform.vedo-cli-specification",
+      "target_id": "REQ-FR-infra.platform.vedo-cli-specification",
+      "disposition": "resolved"
+    },
+    {
+      "adr": "ADR-DES.SECURITY.mfa-critical-ops-mandate.md",
+      "source_id": "REQ-NFR-security.functional-suitability.privileged-access-control",
+      "target_id": "REQ-NFR-security.functional-suitability.privileged-access-control",
       "disposition": "resolved"
     },
     {
@@ -4004,12 +2946,6 @@
       "disposition": "resolved"
     },
     {
-      "adr": "ADR-DES.SECURITY.prompt-injection-defense.md",
-      "source_id": "ADR-DES.INFRA.ai-orchestration-service-strategy",
-      "target_id": "ADR-DES.INFRA.ai-orchestration-service-strategy",
-      "disposition": "resolved"
-    },
-    {
       "adr": "ADR-DES.SECURITY.public-ontology-access.md",
       "source_id": "REQ-NFR-security.functional-suitability.organization-access-model",
       "target_id": "REQ-NFR-security.functional-suitability.organization-access-model",
@@ -4079,12 +3015,6 @@
       "adr": "ADR-DES.UI.accessibility-manual-testing-strategy.md",
       "source_id": "US-browse.public.view-accessible",
       "target_id": "US-browse.public.view-accessible",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.accessibility-manual-testing-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
       "disposition": "resolved"
     },
     {
@@ -4247,18 +3177,6 @@
       "adr": "ADR-DES.UI.design-system-customization-strategy.md",
       "source_id": "ADR-DES.UI.design-system-customization-strategy",
       "target_id": "ADR-DES.UI.design-system-customization-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.design-system-customization-strategy.md",
-      "source_id": "P2",
-      "target_id": "P2",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.design-system-customization-strategy.md",
-      "source_id": "P3",
-      "target_id": "P3",
       "disposition": "resolved"
     },
     {
@@ -4442,18 +3360,6 @@
       "disposition": "resolved"
     },
     {
-      "adr": "ADR-DES.UI.incident-communication-sla-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.incident-communication-sla-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
       "adr": "ADR-DES.UI.navigation-state-strategy.md",
       "source_id": "REQ-FR-ui.experience.graph-navigation",
       "target_id": "REQ-FR-ui.experience.graph-navigation",
@@ -4488,18 +3394,6 @@
       "source_id": "ADR-DES.UI.public-landing-architecture",
       "target_id": "ADR-DES.UI.public-landing-architecture",
       "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.public-landing-architecture.md",
-      "source_id": "REQ-FR-ui.experience.public-landing.yaml",
-      "target_id": "TBD-api7",
-      "disposition": "tbd"
-    },
-    {
-      "adr": "ADR-DES.UI.public-landing-architecture.md",
-      "source_id": "REQ-FR-ui.experience.public-landing.yaml",
-      "target_id": "TBD-api7",
-      "disposition": "tbd"
     },
     {
       "adr": "ADR-DES.UI.public-landing-architecture.md",
@@ -4545,24 +3439,6 @@
     },
     {
       "adr": "ADR-DES.UI.public-landing-architecture.md",
-      "source_id": "ADR-IMPL.PROCESS.ui-design-pencil-adoption",
-      "target_id": "ADR-IMPL.PROCESS.ui-design-pencil-adoption",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.public-landing-architecture.md",
-      "source_id": "ADR-IMPL.PROCESS.ui-design-pencil-adoption",
-      "target_id": "ADR-IMPL.PROCESS.ui-design-pencil-adoption",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.public-landing-architecture.md",
-      "source_id": "ADR-IMPL.STACK.frontend-vue-strategy",
-      "target_id": "ADR-IMPL.STACK.frontend-vue-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.public-landing-architecture.md",
       "source_id": "ADR-IMPL.STACK.frontend-vue-strategy",
       "target_id": "ADR-IMPL.STACK.frontend-vue-strategy",
       "disposition": "resolved"
@@ -4575,26 +3451,8 @@
     },
     {
       "adr": "ADR-DES.UI.public-landing-architecture.md",
-      "source_id": "ADR-DES.API.protocol-stack-strategy",
-      "target_id": "ADR-DES.API.protocol-stack-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.public-landing-architecture.md",
       "source_id": "ADR-DES.INFRA.monolith-vs-microservices",
       "target_id": "ADR-DES.INFRA.monolith-vs-microservices",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.public-landing-architecture.md",
-      "source_id": "ADR-DES.INFRA.monolith-vs-microservices",
-      "target_id": "ADR-DES.INFRA.monolith-vs-microservices",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.public-landing-architecture.md",
-      "source_id": "ADR-DES.PROCESS.templates-via-forks",
-      "target_id": "ADR-DES.PROCESS.templates-via-forks",
       "disposition": "resolved"
     },
     {
@@ -4625,48 +3483,6 @@
       "adr": "ADR-DES.UI.usability-release-gates-strategy.md",
       "source_id": "ADR-DES.UI.usability-release-gates-strategy",
       "target_id": "ADR-DES.UI.usability-release-gates-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.usability-release-gates-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.usability-release-gates-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.usability-release-gates-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.usability-release-gates-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.usability-release-gates-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.usability-release-gates-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.usability-release-gates-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
       "disposition": "resolved"
     },
     {
@@ -4730,90 +3546,6 @@
       "disposition": "resolved"
     },
     {
-      "adr": "ADR-DES.UI.ux-delight-implementation-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.ux-delight-implementation-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.ux-delight-implementation-strategy.md",
-      "source_id": "P2",
-      "target_id": "P2",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.ux-delight-implementation-strategy.md",
-      "source_id": "REQ-FR-ui.experience.delight-features",
-      "target_id": "REQ-FR-ui.experience.delight-features",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.ux-delight-implementation-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.ux-delight-implementation-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.ux-delight-implementation-strategy.md",
-      "source_id": "P2",
-      "target_id": "P2",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.ux-delight-implementation-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.ux-delight-implementation-strategy.md",
-      "source_id": "P2",
-      "target_id": "P2",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.ux-delight-implementation-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.ux-delight-implementation-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.ux-delight-implementation-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.ux-delight-implementation-strategy.md",
-      "source_id": "P2",
-      "target_id": "P2",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-DES.UI.ux-delight-implementation-strategy.md",
-      "source_id": "P2",
-      "target_id": "P2",
-      "disposition": "resolved"
-    },
-    {
       "adr": "ADR-DES.UI.version-context-visibility-strategy.md",
       "source_id": "REQ-FR-data.model.versioning",
       "target_id": "REQ-FR-data.model.versioning",
@@ -4859,18 +3591,6 @@
       "adr": "ADR-IMPL.DATA.support-db-sync-strategy.md",
       "source_id": "ADR-IMPL.DATA.support-db-sync-strategy",
       "target_id": "ADR-IMPL.DATA.support-db-sync-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.DATA.support-db-sync-strategy.md",
-      "source_id": "REQ-NFR-infra.reliability.support-metadata-isolation",
-      "target_id": "REQ-NFR-infra.reliability.support-metadata-isolation",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.DATA.support-db-sync-strategy.md",
-      "source_id": "REQ-NFR-infra.reliability.support-metadata-isolation",
-      "target_id": "REQ-NFR-infra.reliability.support-metadata-isolation",
       "disposition": "resolved"
     },
     {
@@ -4935,24 +3655,6 @@
     },
     {
       "adr": "ADR-IMPL.OPS.ticket-management-system-architecture.md",
-      "source_id": "REQ-FR-integration.boundary.ticket-management",
-      "target_id": "REQ-FR-integration.boundary.ticket-management",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.OPS.ticket-management-system-architecture.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.OPS.ticket-management-system-architecture.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.OPS.ticket-management-system-architecture.md",
       "source_id": "P0",
       "target_id": "P0",
       "disposition": "resolved"
@@ -4979,18 +3681,6 @@
       "adr": "ADR-IMPL.OPS.ticket-management-system-architecture.md",
       "source_id": "ADR-DES.OPS.support-sla-and-escalation-strategy",
       "target_id": "ADR-DES.OPS.support-sla-and-escalation-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.OPS.ticket-management-system-architecture.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.OPS.ticket-management-system-architecture.md",
-      "source_id": "P1",
-      "target_id": "P1",
       "disposition": "resolved"
     },
     {
@@ -5066,12 +3756,6 @@
       "disposition": "resolved"
     },
     {
-      "adr": "ADR-IMPL.PROCESS.deployment-checklist-mandate.md",
-      "source_id": "ADR-DES.PROCESS.rollback-data-strategy",
-      "target_id": "ADR-DES.PROCESS.rollback-data-strategy",
-      "disposition": "resolved"
-    },
-    {
       "adr": "ADR-IMPL.PROCESS.repository-layout-strategy.md",
       "source_id": "TBD-adr4",
       "target_id": "TBD-adr4",
@@ -5100,12 +3784,6 @@
       "source_id": "TBD-adr9",
       "target_id": "TBD-adr9",
       "disposition": "tbd"
-    },
-    {
-      "adr": "ADR-IMPL.PROCESS.repository-layout-strategy.md",
-      "source_id": "ADR-IMPL.PROCESS.repository-layout-strategy",
-      "target_id": "ADR-IMPL.PROCESS.repository-layout-strategy",
-      "disposition": "resolved"
     },
     {
       "adr": "ADR-IMPL.PROCESS.ui-design-pencil-adoption.md",
@@ -5151,108 +3829,6 @@
     },
     {
       "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
       "source_id": "P1",
       "target_id": "P1",
       "disposition": "resolved"
@@ -5261,66 +3837,6 @@
       "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
       "source_id": "P2",
       "target_id": "P2",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P2",
-      "target_id": "P2",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md",
-      "source_id": "P0",
-      "target_id": "P0",
       "disposition": "resolved"
     },
     {
@@ -5397,104 +3913,8 @@
     },
     {
       "adr": "ADR-IMPL.SECURITY.parser-query-fuzz-gates-mandate.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.parser-query-fuzz-gates-mandate.md",
-      "source_id": "P2",
-      "target_id": "P2",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.parser-query-fuzz-gates-mandate.md",
-      "source_id": "P3",
-      "target_id": "P3",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.parser-query-fuzz-gates-mandate.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.parser-query-fuzz-gates-mandate.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.parser-query-fuzz-gates-mandate.md",
-      "source_id": "P2",
-      "target_id": "P2",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.parser-query-fuzz-gates-mandate.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.parser-query-fuzz-gates-mandate.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.parser-query-fuzz-gates-mandate.md",
-      "source_id": "P2",
-      "target_id": "P2",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.parser-query-fuzz-gates-mandate.md",
-      "source_id": "P3",
-      "target_id": "P3",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.parser-query-fuzz-gates-mandate.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.parser-query-fuzz-gates-mandate.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.parser-query-fuzz-gates-mandate.md",
       "source_id": "P5",
       "target_id": "P5",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.parser-query-fuzz-gates-mandate.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.parser-query-fuzz-gates-mandate.md",
-      "source_id": "P3",
-      "target_id": "P3",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.parser-query-fuzz-gates-mandate.md",
-      "source_id": "G1",
-      "target_id": "G1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.parser-query-fuzz-gates-mandate.md",
-      "source_id": "G4",
-      "target_id": "G4",
       "disposition": "resolved"
     },
     {
@@ -5513,12 +3933,6 @@
       "adr": "ADR-IMPL.SECURITY.vedo-cli-credentials-strategy.md",
       "source_id": "ADR-IMPL.SECURITY.vedo-cli-credentials-strategy",
       "target_id": "ADR-IMPL.SECURITY.vedo-cli-credentials-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SECURITY.vedo-cli-credentials-strategy.md",
-      "source_id": "REQ-FR-infra.platform.vedo-cli-specification",
-      "target_id": "REQ-FR-infra.platform.vedo-cli-specification",
       "disposition": "resolved"
     },
     {
@@ -5660,114 +4074,6 @@
       "disposition": "resolved"
     },
     {
-      "adr": "ADR-IMPL.STACK.microservice-language-stack-strategy.md",
-      "source_id": "ADR-IMPL.STACK.ontology-rust-strategy",
-      "target_id": "ADR-IMPL.STACK.ontology-rust-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.microservice-language-stack-strategy.md",
-      "source_id": "ADR-IMPL.STACK.version-control-rust-strategy",
-      "target_id": "ADR-IMPL.STACK.version-control-rust-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.microservice-language-stack-strategy.md",
-      "source_id": "ADR-IMPL.STACK.auth-service-go-strategy",
-      "target_id": "ADR-IMPL.STACK.auth-service-go-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.microservice-language-stack-strategy.md",
-      "source_id": "ADR-IMPL.STACK.metrics-python-strategy",
-      "target_id": "ADR-IMPL.STACK.metrics-python-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.microservice-language-stack-strategy.md",
-      "source_id": "ADR-IMPL.STACK.api-gateway-go-strategy",
-      "target_id": "ADR-IMPL.STACK.api-gateway-go-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.microservice-language-stack-strategy.md",
-      "source_id": "ADR-IMPL.STACK.ticket-service-go-strategy",
-      "target_id": "ADR-IMPL.STACK.ticket-service-go-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.microservice-language-stack-strategy.md",
-      "source_id": "ADR-IMPL.STACK.publisher-rust-strategy",
-      "target_id": "ADR-IMPL.STACK.publisher-rust-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.microservice-language-stack-strategy.md",
-      "source_id": "ADR-IMPL.STACK.public-browse-api-rust-strategy",
-      "target_id": "ADR-IMPL.STACK.public-browse-api-rust-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.microservice-language-stack-strategy.md",
-      "source_id": "ADR-IMPL.STACK.frontend-vue-strategy",
-      "target_id": "ADR-IMPL.STACK.frontend-vue-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.microservice-language-stack-strategy.md",
-      "source_id": "ADR-IMPL.STACK.ontology-rust-strategy",
-      "target_id": "ADR-IMPL.STACK.ontology-rust-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.microservice-language-stack-strategy.md",
-      "source_id": "ADR-IMPL.STACK.version-control-rust-strategy",
-      "target_id": "ADR-IMPL.STACK.version-control-rust-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.microservice-language-stack-strategy.md",
-      "source_id": "ADR-IMPL.STACK.auth-service-go-strategy",
-      "target_id": "ADR-IMPL.STACK.auth-service-go-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.microservice-language-stack-strategy.md",
-      "source_id": "ADR-IMPL.STACK.metrics-python-strategy",
-      "target_id": "ADR-IMPL.STACK.metrics-python-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.microservice-language-stack-strategy.md",
-      "source_id": "ADR-IMPL.STACK.frontend-vue-strategy",
-      "target_id": "ADR-IMPL.STACK.frontend-vue-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.microservice-language-stack-strategy.md",
-      "source_id": "ADR-IMPL.STACK.api-gateway-go-strategy",
-      "target_id": "ADR-IMPL.STACK.api-gateway-go-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.microservice-language-stack-strategy.md",
-      "source_id": "ADR-IMPL.STACK.ticket-service-go-strategy",
-      "target_id": "ADR-IMPL.STACK.ticket-service-go-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.microservice-language-stack-strategy.md",
-      "source_id": "ADR-IMPL.STACK.publisher-rust-strategy",
-      "target_id": "ADR-IMPL.STACK.publisher-rust-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.microservice-language-stack-strategy.md",
-      "source_id": "ADR-IMPL.STACK.public-browse-api-rust-strategy",
-      "target_id": "ADR-IMPL.STACK.public-browse-api-rust-strategy",
-      "disposition": "resolved"
-    },
-    {
       "adr": "ADR-IMPL.STACK.ontology-rust-strategy.md",
       "source_id": "REQ-NFR-stack.maintainability.backend-service-stack",
       "target_id": "REQ-NFR-stack.maintainability.backend-service-stack",
@@ -5823,48 +4129,6 @@
     },
     {
       "adr": "ADR-IMPL.STACK.port-mapping-strategy.md",
-      "source_id": "ADR-DES.API.protocol-stack-strategy",
-      "target_id": "ADR-DES.API.protocol-stack-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.port-mapping-strategy.md",
-      "source_id": "ADR-DES.API.protocol-stack-strategy",
-      "target_id": "ADR-DES.API.protocol-stack-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.port-mapping-strategy.md",
-      "source_id": "ADR-IMPL.INTEGRATION.commenting-service-architecture",
-      "target_id": "ADR-IMPL.INTEGRATION.commenting-service-architecture",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.port-mapping-strategy.md",
-      "source_id": "ADR-DES.API.protocol-stack-strategy",
-      "target_id": "ADR-DES.API.protocol-stack-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.port-mapping-strategy.md",
-      "source_id": "ADR-DES.API.protocol-stack-strategy",
-      "target_id": "ADR-DES.API.protocol-stack-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.port-mapping-strategy.md",
-      "source_id": "ADR-DES.API.protocol-stack-strategy",
-      "target_id": "ADR-DES.API.protocol-stack-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.port-mapping-strategy.md",
-      "source_id": "ADR-DES.API.protocol-stack-strategy",
-      "target_id": "ADR-DES.API.protocol-stack-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.port-mapping-strategy.md",
       "source_id": "ADR-IMPL.STACK.microservice-language-stack-strategy",
       "target_id": "ADR-IMPL.STACK.microservice-language-stack-strategy",
       "disposition": "resolved"
@@ -5879,42 +4143,6 @@
       "adr": "ADR-IMPL.STACK.port-mapping-strategy.md",
       "source_id": "ADR-IMPL.STACK.metrics-python-strategy",
       "target_id": "ADR-IMPL.STACK.metrics-python-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.port-mapping-strategy.md",
-      "source_id": "ADR-DES.API.protocol-stack-strategy",
-      "target_id": "ADR-DES.API.protocol-stack-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.port-mapping-strategy.md",
-      "source_id": "ADR-DES.INFRA.monolith-vs-microservices",
-      "target_id": "ADR-DES.INFRA.monolith-vs-microservices",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.port-mapping-strategy.md",
-      "source_id": "ADR-DES.API.protocol-stack-strategy",
-      "target_id": "ADR-DES.API.protocol-stack-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.port-mapping-strategy.md",
-      "source_id": "ADR-IMPL.STACK.microservice-language-stack-strategy",
-      "target_id": "ADR-IMPL.STACK.microservice-language-stack-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.port-mapping-strategy.md",
-      "source_id": "ADR-IMPL.INTEGRATION.commenting-service-architecture",
-      "target_id": "ADR-IMPL.INTEGRATION.commenting-service-architecture",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.port-mapping-strategy.md",
-      "source_id": "ADR-IMPL.OPS.ticket-management-system-architecture",
-      "target_id": "ADR-IMPL.OPS.ticket-management-system-architecture",
       "disposition": "resolved"
     },
     {
@@ -6069,18 +4297,6 @@
     },
     {
       "adr": "ADR-IMPL.STACK.ticketing-language-strategy.md",
-      "source_id": "P0",
-      "target_id": "P0",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.ticketing-language-strategy.md",
-      "source_id": "P1",
-      "target_id": "P1",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.ticketing-language-strategy.md",
       "source_id": "ADR-IMPL.STACK.auth-service-go-strategy",
       "target_id": "ADR-IMPL.STACK.auth-service-go-strategy",
       "disposition": "resolved"
@@ -6123,12 +4339,6 @@
     },
     {
       "adr": "ADR-IMPL.STACK.vedo-cli-framework-strategy.md",
-      "source_id": "REQ-FR-infra.platform.vedo-cli-specification",
-      "target_id": "REQ-FR-infra.platform.vedo-cli-specification",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.vedo-cli-framework-strategy.md",
       "source_id": "ADR-DES.INFRA.vedo-cli-admin-boundary",
       "target_id": "ADR-DES.INFRA.vedo-cli-admin-boundary",
       "disposition": "resolved"
@@ -6161,12 +4371,6 @@
       "adr": "ADR-IMPL.STACK.vedo-cli-language-strategy.md",
       "source_id": "ADR-IMPL.STACK.vedo-cli-language-strategy",
       "target_id": "ADR-IMPL.STACK.vedo-cli-language-strategy",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.STACK.vedo-cli-language-strategy.md",
-      "source_id": "REQ-FR-infra.platform.vedo-cli-specification",
-      "target_id": "REQ-FR-infra.platform.vedo-cli-specification",
       "disposition": "resolved"
     },
     {
@@ -6209,18 +4413,6 @@
       "adr": "ADR-IMPL.SUP.ticket-operations-channels.md",
       "source_id": "ADR-IMPL.SUP.ticket-operations-channels",
       "target_id": "ADR-IMPL.SUP.ticket-operations-channels",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SUP.ticket-operations-channels.md",
-      "source_id": "REQ-FR-integration.boundary.ticket-management",
-      "target_id": "REQ-FR-integration.boundary.ticket-management",
-      "disposition": "resolved"
-    },
-    {
-      "adr": "ADR-IMPL.SUP.ticket-operations-channels.md",
-      "source_id": "REQ-FR-infra.platform.vedo-cli-specification",
-      "target_id": "REQ-FR-infra.platform.vedo-cli-specification",
       "disposition": "resolved"
     },
     {

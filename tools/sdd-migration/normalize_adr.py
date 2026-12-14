@@ -23,6 +23,8 @@ from typing import Any
 
 import yaml
 
+from check_adr_refs import unresolved_placeholder
+
 HERE = Path(__file__).resolve().parent
 DEFAULT_MAP = HERE / "migration-map.yaml"
 DEFAULT_LOG_DIR = HERE / "logs"
@@ -34,6 +36,13 @@ DATE_LINE = re.compile(r"^\*\*Дата:\*\*\s*(?P<value>.*)$")
 STATUS_LINE = re.compile(r"^\*\*Статус:\*\*\s*(?P<value>.*)$")
 SECTION = re.compile(r"^##\s+(?P<title>.+?)\s*$")
 MD_LINK = re.compile(r"\[(?P<label>[^\]]+)\]\((?P<target>[^)\s]+)\)")
+# Header fields the normalizer regenerates; everything else in the legacy
+# header is amendment metadata that must survive verbatim.
+CONTRACT_LINE = re.compile(
+    r"^\*\*(?:Домен|Поддомен|Область \(AREA\)|Требования-источники|"
+    r"Решение \(кратко\)|Ключевые ограничения):\*\*"
+)
+HEADER_LABEL = re.compile(r"^\s*(?:\*\*(?P<bold>[^*:]+):\*\*|(?P<plain>[^:]{1,60}):)")
 
 STATUS_MAP = {
     "принято": "ПРИНЯТО",
@@ -67,8 +76,6 @@ NO_SOURCE_TBD = {
     "ADR-IMPL.STACK.microservice-language-stack-strategy.md": "TBD-adr5",
     "ADR-IMPL.STACK.port-mapping-strategy.md": "TBD-adr6",
 }
-# Requirements referenced by ADRs but absent from the legacy corpus.
-UNRESOLVED_SOURCE_TBD = "TBD-api7"
 
 # Legacy tokens that collide with corpus ID grammars or point at absent ADRs.
 LEGACY_TEXT_FIXES = {
@@ -90,6 +97,7 @@ LEGACY_TEXT_FIXES = {
 
 DEFAULT_DOMAIN = "platform"
 DEFAULT_SUBDOMAIN = "architecture"
+FALLBACK_AREA = "UNKNOWN"
 DEAD_PREFIXES = (
     "../requirements/",
     "../user-stories/",
@@ -179,6 +187,58 @@ def split_header_body(text: str) -> tuple[str, str, str]:
     return title, "\n".join(header).strip(), "\n".join(lines[body_start:]).strip()
 
 
+def harvest_header(
+    header: str, logger: Logger, name: str
+) -> tuple[str, str, list[str], list[str]]:
+    """Return (date, status, kept lines, kept labels) from the legacy header.
+
+    Only the fields the contract regenerates are consumed; every other line is
+    kept verbatim and in its original order.
+    """
+    raw_date = ""
+    raw_status = ""
+    kept: list[str] = []
+    labels: list[str] = []
+    fenced = False
+    dropped = 0
+    for line in header.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("```"):
+            fenced = not fenced
+            dropped += 1
+            continue
+        if fenced:
+            dropped += 1
+            continue
+        if not stripped:
+            continue
+        date_match = DATE_LINE.match(stripped)
+        if date_match:
+            raw_date = date_match.group("value").strip()
+            continue
+        status_match = STATUS_LINE.match(stripped)
+        if status_match:
+            raw_status = status_match.group("value").strip()
+            continue
+        if CONTRACT_LINE.match(stripped):
+            continue
+        kept.append(line)
+        label = HEADER_LABEL.match(stripped)
+        if label:
+            labels.append((label.group("bold") or label.group("plain")).strip())
+    if dropped:
+        logger.debug("adr.header_block_dropped", adr=name, lines=dropped)
+    return raw_date, raw_status, kept, labels
+
+
+def area_from_name(name: str) -> str:
+    """Derive AREA from a filename that does not match the ADR naming contract."""
+    segments = Path(name).stem.split(".")
+    if len(segments) > 1 and re.fullmatch(r"[A-Z][A-Z0-9]*", segments[1]):
+        return segments[1]
+    return FALLBACK_AREA
+
+
 def extract_section(body: str, title: str) -> str:
     lines = body.splitlines()
     collecting = False
@@ -265,8 +325,9 @@ def collect_sources(
         if not target:
             if legacy_id.startswith(("REQ-", "UC-", "US-", "BR-")):
                 logger.warning("adr.source_unresolved", adr=name, source=legacy_id)
-                if UNRESOLVED_SOURCE_TBD not in resolved:
-                    resolved.append(UNRESOLVED_SOURCE_TBD)
+                placeholder = unresolved_placeholder(legacy_id)
+                if placeholder not in resolved:
+                    resolved.append(placeholder)
             continue
         if target not in resolved:
             resolved.append(target)
@@ -319,8 +380,12 @@ def normalize_file(
     logger: Logger,
 ) -> tuple[bool, str]:
     name = path.name
-    if not ADR_NAME.match(name):
+    name_match = ADR_NAME.match(name)
+    if name_match:
+        area = name_match.group("area")
+    else:
         logger.warning("adr.nonconforming_name", adr=name)
+        area = area_from_name(name)
     text = path.read_text(encoding="utf-8")
     # Local list labels A1–A3 / D1–D10 must not look like vision IDs.
     text = re.sub(r"\bA(\d+)([–-])A(\d+)\b", r"a\1\2a\3", text)
@@ -333,15 +398,11 @@ def normalize_file(
         return False, name
     title = f"# {name[:-3]}"
 
-    raw_date = ""
-    raw_status = ""
-    for line in header.splitlines():
-        date_match = DATE_LINE.match(line)
-        if date_match:
-            raw_date = date_match.group("value").strip()
-        status_match = STATUS_LINE.match(line)
-        if status_match:
-            raw_status = status_match.group("value").strip()
+    raw_date, raw_status, kept_header, kept_labels = harvest_header(
+        header, logger, name
+    )
+    if kept_header:
+        logger.info("adr.header_kept", adr=name, labels=kept_labels)
 
     date_match = re.match(r"(?P<date>\d{4}-\d{2}-\d{2})(?P<tail>.*)$", raw_date)
     date_value = date_match.group("date") if date_match else ""
@@ -356,7 +417,6 @@ def normalize_file(
         logger.warning("adr.unknown_status", adr=name, value=raw_status)
         status = "ПРЕДЛОЖЕНО"
 
-    area = ADR_NAME.match(name).group("area")
     sources = collect_sources(header, body, legacy_map, logger, name)
     if not sources:
         logger.warning("adr.no_sources", adr=name)
@@ -378,6 +438,8 @@ def normalize_file(
     ]
     header_lines += sources or ["<не указаны — см. open-questions.md>"]
     header_lines += ["```", ""]
+    if kept_header:
+        header_lines += [*kept_header, ""]
     if amended:
         header_lines += [AMENDMENT_NOTE.format(original=raw_status), ""]
     if date_note:

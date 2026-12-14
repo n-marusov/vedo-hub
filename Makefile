@@ -805,7 +805,10 @@ test-e2e-gui-full: ## E2E GUI tests — full run (no max-failures)
 TRACEABILITY_LEGACY_ROOT ?= $(or $(TRACEABILITY_ROOT),$(SPECS_LEGACY))
 TRACEABILITY_LEGACY_ARGS := $(if $(TRACEABILITY_LEGACY_ROOT),--legacy-root "$(TRACEABILITY_LEGACY_ROOT)")
 
-.PHONY: test-gates-fast test-gates-full test-gates-security-fast test-gates-security-full
+.PHONY: test-gates-fast test-gates-full test-gates-security-fast test-gates-security-full specs-validate-full
+specs-validate-full: ## SDD corpus — full validator set (external tools warn when absent)
+		@bash $(ROOT)/tools/scripts/specs-validate.sh --full
+
 test-gates-fast: ## Gate tests — fail-fast (unit + static, no infra needed)
 		@printf "$(C_CYAN)[Gates]$(C_RESET) fail-fast mode\n"
 		@printf "$(C_CYAN)[Gates]$(C_RESET) shell script syntax (bash -n)...\n"
@@ -838,7 +841,7 @@ test-gates-full: ## Gate tests — full statistics (unit + static, collect all f
 		printf "$(C_CYAN)[Gates]$(C_RESET) static test quality...\n"; \
 		bash $(ROOT)/tools/scripts/test-quality-gate.sh --score $(ROOT)/apps/services 2>&1 || gate_failures="$${gate_failures} test-quality"; \
 		printf "$(C_CYAN)[Gates]$(C_RESET) SDD specs validators...\n"; \
-		bash $(ROOT)/tools/scripts/specs-validate.sh --fast 2>&1 || gate_failures="$${gate_failures} specs-validate"; \
+		bash $(ROOT)/tools/scripts/specs-validate.sh --full 2>&1 || gate_failures="$${gate_failures} specs-validate-full"; \
 		printf "$(C_CYAN)[Gates]$(C_RESET) traceability...\n"; \
 		bash $(ROOT)/tools/scripts/traceability-validator.sh $(TRACEABILITY_LEGACY_ARGS) 2>&1 || gate_failures="$${gate_failures} traceability"; \
 		if [ -n "$$gate_failures" ]; then \

@@ -1,0 +1,8 @@
+id: REQ-FR-alpha.missing-rule
+title: Требование со ссылкой на бизнес-правило, которого нет в корпусе.
+source:
+  useCase: []
+  userStory: []
+  problems: []
+  businessRules:
+    - BR-omega.absent

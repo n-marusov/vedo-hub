@@ -124,6 +124,68 @@ if [[ "$MODE" == "full" ]]; then
     return 1
   }
 
+  # Verdict for an optional interpreter module. Absence (find_spec → None) is a
+  # WARN + skip, but an install whose import raises (half-installed venv, missing
+  # transitive dependency) must fail the gate instead of silently disabling it.
+  python_module_verdict() {
+    local label="$1" purpose="$2" module="${3:-${1//-/_}}" state
+    state="$("$PYTHON" - "$module" <<'PY'
+import importlib.util
+import sys
+
+name = sys.argv[1]
+try:
+    spec = importlib.util.find_spec(name)
+except Exception as exc:  # an unhealthy install can break discovery too
+    print(f"BROKEN {type(exc).__name__}: {exc}")
+    raise SystemExit(0)
+if spec is None:
+    print("MISSING")
+    raise SystemExit(0)
+try:
+    __import__(name)
+except Exception as exc:  # not only ModuleNotFoundError: transitive deps raise ImportError
+    print(f"BROKEN {type(exc).__name__}: {exc}")
+else:
+    print("OK")
+PY
+)"
+    state="${state//$'\r'/}"
+    case "$state" in
+      OK) return 0 ;;
+      MISSING)
+        log WARN "$label not installed — skipping $purpose"
+        return 1
+        ;;
+    esac
+    log ERROR "$label is installed but broken (${state#BROKEN }): $purpose cannot run"
+    FAILED+=("$label")
+    return 1
+  }
+
+  # Validate every matching spec with "$@"; an empty search must warn, not pass.
+  validate_spec_files() {
+    local failure_key="$1" command_label="$2" specs_dir="$3" pattern="$4"
+    shift 4
+    local files=() spec
+    while IFS= read -r spec; do
+      [[ -n "$spec" ]] && files+=("$spec")
+    done < <(find "$specs_dir" -name "$pattern" -type f 2>/dev/null | sort)
+    if [[ ${#files[@]} -eq 0 ]]; then
+      log WARN "no $pattern specs found under $specs_dir/ — skipping $command_label check"
+      return 0
+    fi
+    for spec in "${files[@]}"; do
+      if "$@" "$spec" >"$LOG_FILE" 2>&1; then
+        log INFO "PASS $command_label $spec"
+      else
+        log ERROR "FAIL $command_label $spec"
+        tail -n 20 "$LOG_FILE" | while IFS= read -r line; do log ERROR "  $line"; done
+        FAILED+=("$failure_key:$spec")
+      fi
+    done
+  }
+
   if check_tool structurizr-cli; then
     if [[ -f specs/c4/workspace.dsl ]]; then
       structurizr-cli validate -workspace specs/c4/workspace.dsl >"$LOG_FILE" 2>&1
@@ -166,34 +228,16 @@ if [[ "$MODE" == "full" ]]; then
   fi
 
   if check_tool asyncapi; then
-    while IFS= read -r spec; do
-      [[ -z "$spec" ]] && continue
-      if asyncapi validate "$spec" >"$LOG_FILE" 2>&1; then
-        log INFO "PASS asyncapi validate $spec"
-      else
-        log ERROR "FAIL asyncapi validate $spec"
-        tail -n 20 "$LOG_FILE" | while IFS= read -r line; do log ERROR "  $line"; done
-        FAILED+=("asyncapi:$spec")
-      fi
-    done < <(find specs/contracts/events -name '*.asyncapi.yaml' -type f 2>/dev/null)
+    validate_spec_files asyncapi "asyncapi validate" specs/contracts/events '*.asyncapi.yaml' \
+      asyncapi validate
   fi
 
-  if "$PYTHON" -c "import openapi_spec_validator" >/dev/null 2>&1; then
-    while IFS= read -r spec; do
-      [[ -z "$spec" ]] && continue
-      if "$PYTHON" -m openapi_spec_validator "$spec" >"$LOG_FILE" 2>&1; then
-        log INFO "PASS openapi-spec-validator $spec"
-      else
-        log ERROR "FAIL openapi-spec-validator $spec"
-        tail -n 20 "$LOG_FILE" | while IFS= read -r line; do log ERROR "  $line"; done
-        FAILED+=("openapi:$spec")
-      fi
-    done < <(find specs/contracts/rest -name '*.openapi.yaml' -type f 2>/dev/null)
-  else
-    log WARN "openapi-spec-validator not installed — skipping REST contract validation"
+  if python_module_verdict openapi-spec-validator "REST contract validation"; then
+    validate_spec_files openapi "openapi-spec-validator" specs/contracts/rest '*.openapi.yaml' \
+      "$PYTHON" -m openapi_spec_validator
   fi
 
-  if "$PYTHON" -c "import rdflib" >/dev/null 2>&1; then
+  if python_module_verdict rdflib "Turtle validation"; then
     if [[ -f specs/domain/ontology.ttl ]]; then
       if "$PYTHON" - "$ROOT" >"$LOG_FILE" 2>&1 <<'PY'
 import sys
@@ -214,8 +258,6 @@ PY
     else
       log WARN "specs/domain/ontology.ttl not found — skipping Turtle validation"
     fi
-  else
-    log WARN "rdflib not installed — skipping Turtle validation"
   fi
 fi
 

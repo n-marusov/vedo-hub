@@ -94,6 +94,16 @@ def local(value: URIRef | None, prefix: str) -> str | None:
     return text[len(prefix) :] if text.startswith(prefix) else None
 
 
+def local_name(value: URIRef | str | None) -> str | None:
+    """Return the local name of an RDF term, whatever namespace declares it."""
+    if value is None:
+        return None
+    text = str(value).strip().rstrip(".;,")
+    for separator in ("#", "/", ":"):
+        text = text.rsplit(separator, 1)[-1]
+    return text or None
+
+
 def load_map(path: Path) -> dict[str, str]:
     document = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     mapping: dict[str, str] = {}
@@ -159,7 +169,7 @@ def main(argv: list[str] | None = None) -> int:
             validates = URIRef(f"{VDO}validates")
             file_path = URIRef(f"{VDO}filePath")
             for subject, _predicate, target in graph.triples((None, validates, None)):
-                requirement = local(target, VDO)
+                requirement = local_name(target)
                 mapped = legacy_map.get(requirement, requirement)
                 if not mapped or mapped not in requirements:
                     unresolved += 1
@@ -183,7 +193,7 @@ def main(argv: list[str] | None = None) -> int:
                 path_match = re.search(r'vdo:filePath\s+"([^"]+)"', block)
                 if not validates_match or not path_match:
                     continue
-                requirement = validates_match.group(1).split(":")[-1]
+                requirement = local_name(validates_match.group(1))
                 mapped = legacy_map.get(requirement, requirement)
                 if not mapped or mapped not in requirements:
                     unresolved += 1
@@ -192,6 +202,12 @@ def main(argv: list[str] | None = None) -> int:
                     {"requirement": mapped, "test_path": path_match.group(1)}
                 )
         logger.info("ttl.parsed", triples=triples)
+        if not verified and unresolved:
+            logger.error(
+                "ttl.validates_all_unresolved",
+                ttl=str(ttl_path),
+                unresolved=unresolved,
+            )
 
         verified.sort(key=lambda item: (item["requirement"], item["test_path"]))
 
