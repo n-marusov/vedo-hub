@@ -16,7 +16,7 @@ import json
 import os
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -28,7 +28,7 @@ DEFAULT_VOCABULARY = HERE / "vocabulary.yaml"
 DEFAULT_LOG_DIR = HERE / "logs"
 
 META_ROW = re.compile(r"\|\s*\*\*(?P<key>[^*]+)\*\*\s*\|\s*(?P<value>[^|]*?)\s*\|")
-HEADING = re.compile(r"^(?P<level>#{1,4})\s+(?P<title>.+)$", re.M)
+HEADING = re.compile(r"^(?P<level>#{1,4})\s+(?P<title>.+)$", re.MULTILINE)
 STATUS_MAP = {
     "ЧЕРНОВИК": "proposed",
     "ПРЕДЛОЖЕНО": "proposed",
@@ -39,6 +39,7 @@ STATUS_MAP = {
     "УСТАРЕЛО": "deleted",
 }
 PRIORITY = re.compile(r"P[0-3]")
+WAIVER_PREFIX = "TBD-cov"
 METRIC = re.compile(
     r"\*\*(?P<name>Метрика|Пороговое значение|Метод верификации):\*\*\s*(?P<value>.+)"
 )
@@ -89,7 +90,7 @@ DOMAIN_EVENT = {
 THRESHOLD = re.compile(
     r"(?P<value>(?:≥|≤|>=|<=|>|<|=|не более|не менее|не выше|не ниже)\s*)?"
     r"(?P<number>[0-9][0-9\s.,]*)\s*(?P<unit>%|мс|сек|мин|час|ч|дн(?:ей|я)?|ГБ|МБ|ТБ|RPS|req/s|польз\w*|триплет\w*|класс\w*|уровн\w*|байт\w*|минут\w*)",
-    re.I,
+    re.IGNORECASE,
 )
 ID_TOKEN = re.compile(
     r"(?<![A-Za-z0-9_])((?:US|UC|TC|BR|ADR|REQ-FR|REQ-NFR|REQ-(?:BIZ|USR|FUN|NFR|CON))[-.][A-Za-z0-9_.\-]+)"
@@ -115,7 +116,7 @@ class Logger:
         if level == "ERROR":
             self.errors += 1
         record = {
-            "ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+            "ts": datetime.now(UTC).isoformat(timespec="milliseconds"),
             "level": level,
             "event": event,
             **fields,
@@ -131,6 +132,10 @@ class Logger:
 
     def info(self, event: str, **fields: Any) -> None:
         self._emit("INFO", event, **fields)
+
+    def warning(self, event: str, **fields: Any) -> None:
+
+        self.warn(event, **fields)
 
     def warn(self, event: str, **fields: Any) -> None:
         self._emit("WARN", event, **fields)
@@ -204,7 +209,7 @@ def clean_prose(text: str) -> str:
         text = text.replace(old, new)
     text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
     text = re.sub(r"`([^`]*)`", r"\1", text)
-    text = re.sub(r"^[\s>*\-]+", "", text, flags=re.M)
+    text = re.sub(r"^[\s>*\-]+", "", text, flags=re.MULTILINE)
     return " ".join(text.split())
 
 
@@ -250,7 +255,7 @@ def map_status(value: str) -> str:
 def map_priority(value: str, logger: Logger, rid: str) -> str:
     match = PRIORITY.search(value or "")
     if not match:
-        logger.warn("req.missing_priority", id=rid, value=value)
+        logger.warning("req.missing_priority", id=rid, value=value)
         return "P2"
     priority = match.group(0)
     return "P2" if priority == "P3" else priority
@@ -264,9 +269,9 @@ def iso_quality(
     if declared in mapping:
         return mapping[declared]
     if declared in {"—", "-", ""}:
-        logger.warn("req.missing_quality", id=rid)
+        logger.warning("req.missing_quality", id=rid)
         return "functional-suitability"
-    logger.warn("req.unknown_quality", id=rid, value=declared)
+    logger.warning("req.unknown_quality", id=rid, value=declared)
     return "functional-suitability"
 
 
@@ -393,7 +398,7 @@ def nfr_values(chunk: str) -> dict[str, str]:
         marker = re.search(
             r"(p95|p99|SLA|RTO|RPO|доступност\w*|задержк\w*|пропускн\w*|покрыти\w*)",
             prose,
-            re.I,
+            re.IGNORECASE,
         )
         if marker:
             values["Метрика"] = marker.group(1)
@@ -511,7 +516,7 @@ def build_br(
         first_paragraph(section(chunk, "Требование") or chunk, 800), known
     )
     if not statement:
-        logger.warn("req.br_empty", id=target_id)
+        logger.warning("req.br_empty", id=target_id)
     return {
         "id": target_id,
         "type": target_id.split("-", 1)[1].split(".")[0],
@@ -539,6 +544,20 @@ def build_br(
 
 
 def emit(document: dict[str, Any], path: Path, dry_run: bool, logger: Logger) -> None:
+    if path.exists():
+        previous = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        kept = [
+            str(value)
+            for value in previous.get("tbd") or []
+            if str(value).startswith(WAIVER_PREFIX)
+        ]
+        if kept:
+            merged = list(document.get("tbd") or [])
+            for waiver in kept:
+                if waiver not in merged:
+                    merged.append(waiver)
+            document["tbd"] = merged
+            logger.debug("req.waivers_kept", path=str(path), count=len(kept))
     text = yaml.safe_dump(document, allow_unicode=True, sort_keys=False, width=1000)
     if dry_run:
         logger.debug("req.dry_run", path=str(path), bytes=len(text))
@@ -569,7 +588,7 @@ def main(argv: list[str] | None = None) -> int:
     register = yaml.safe_load(Path(args.map).read_text(encoding="utf-8")) or {}
     vocabulary = yaml.safe_load(Path(args.vocabulary).read_text(encoding="utf-8"))
 
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     logger = Logger(
         Path(args.log_dir) / f"convert-req-{timestamp}.jsonl", args.log_level
     )
@@ -590,7 +609,7 @@ def main(argv: list[str] | None = None) -> int:
         for legacy_path, rows in sorted(grouped.items()):
             source = legacy_root / legacy_path
             if not source.exists():
-                logger.warn("req.missing_source", path=legacy_path)
+                logger.warning("req.missing_source", path=legacy_path)
                 skipped.append(legacy_path)
                 continue
             text = source.read_text(encoding="utf-8")
@@ -631,7 +650,7 @@ def main(argv: list[str] | None = None) -> int:
                     )
                     counts["BR"] += 1
                 else:
-                    logger.warn("req.unknown_target", id=target_id)
+                    logger.warning("req.unknown_target", id=target_id)
                     skipped.append(legacy_path)
                     continue
                 out_path = HERE.parents[1] / row["target_path"]

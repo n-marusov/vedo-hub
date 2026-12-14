@@ -17,7 +17,7 @@ import json
 import os
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -56,7 +56,7 @@ class Logger:
         if level == "ERROR":
             self.errors += 1
         record = {
-            "ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+            "ts": datetime.now(UTC).isoformat(timespec="milliseconds"),
             "level": level,
             "event": event,
             **fields,
@@ -72,6 +72,10 @@ class Logger:
 
     def info(self, event: str, **fields: Any) -> None:
         self._emit("INFO", event, **fields)
+
+    def warning(self, event: str, **fields: Any) -> None:
+
+        self.warn(event, **fields)
 
     def warn(self, event: str, **fields: Any) -> None:
         self._emit("WARN", event, **fields)
@@ -227,11 +231,12 @@ def validate_coverage(
 
     for entry in entries:
         disposition = entry.get("disposition")
-        if disposition in {"converted", "split", "merged"}:
-            if not entry.get("target_path"):
-                logger.error(
-                    "coverage.missing_target_path", legacy_path=entry["legacy_path"]
-                )
+        if disposition in {"converted", "split", "merged"} and not entry.get(
+            "target_path"
+        ):
+            logger.error(
+                "coverage.missing_target_path", legacy_path=entry["legacy_path"]
+            )
         if disposition == "split" and not entry.get("target_ids"):
             logger.error(
                 "coverage.missing_target_ids", legacy_path=entry["legacy_path"]
@@ -288,7 +293,7 @@ def run(args: argparse.Namespace, logger: Logger) -> int:
 
     for index, entry in enumerate(entries):
         if entry.get("disposition") not in {"converted", "split", "merged", "archived"}:
-            logger.warn(
+            logger.warning(
                 "disposition.unknown",
                 index=index,
                 value=str(entry.get("disposition")),
@@ -357,7 +362,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     mode_name = (
         "schema" if args.schema_only else ("files" if args.check_files else "check")
     )

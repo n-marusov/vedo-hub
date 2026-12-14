@@ -18,7 +18,7 @@ import argparse
 import json
 import os
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -46,7 +46,7 @@ class Logger:
         if level == "ERROR":
             self.errors += 1
         record = {
-            "ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+            "ts": datetime.now(UTC).isoformat(timespec="milliseconds"),
             "level": level,
             "event": event,
             **fields,
@@ -62,6 +62,10 @@ class Logger:
 
     def info(self, event: str, **fields: Any) -> None:
         self._emit("INFO", event, **fields)
+
+    def warning(self, event: str, **fields: Any) -> None:
+
+        self.warn(event, **fields)
 
     def warn(self, event: str, **fields: Any) -> None:
         self._emit("WARN", event, **fields)
@@ -176,7 +180,7 @@ def main(argv: list[str] | None = None) -> int:
 
     root = Path(args.root).resolve()
     glossary = root / "glossary.md"
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     logger = Logger(
         Path(args.log_dir) / f"check-glossary-{timestamp}.jsonl", args.log_level
     )
@@ -192,7 +196,7 @@ def main(argv: list[str] | None = None) -> int:
         alias_covered = sum(1 for _h, _l, aliases in terms if aliases)
         logger.info("glossary.aliases", covered=alias_covered, total=len(terms))
         if alias_covered != len(terms):
-            logger.warn("glossary.alias_gap", gap=len(terms) - alias_covered)
+            logger.warning("glossary.alias_gap", gap=len(terms) - alias_covered)
 
         index = term_index(terms)
         reference_problems = check_references(root, index, logger)

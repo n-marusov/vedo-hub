@@ -24,7 +24,7 @@ import os
 import re
 import shutil
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -56,7 +56,7 @@ class Logger:
         if level == "ERROR":
             self.errors += 1
         record = {
-            "ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+            "ts": datetime.now(UTC).isoformat(timespec="milliseconds"),
             "level": level,
             "event": event,
             **fields,
@@ -72,6 +72,10 @@ class Logger:
 
     def info(self, event: str, **fields: Any) -> None:
         self._emit("INFO", event, **fields)
+
+    def warning(self, event: str, **fields: Any) -> None:
+
+        self.warn(event, **fields)
 
     def warn(self, event: str, **fields: Any) -> None:
         self._emit("WARN", event, **fields)
@@ -131,7 +135,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR [config] TTL not found: {ttl_path}", file=sys.stderr)
         return 2
 
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     logger = Logger(
         Path(args.log_dir) / f"convert-ttl-{timestamp}.jsonl", args.log_level
     )
@@ -167,7 +171,7 @@ def main(argv: list[str] | None = None) -> int:
                     continue
                 verified.append({"requirement": mapped, "test_path": path})
         except Exception as exc:  # noqa: BLE001 - legacy TTL has syntax errors
-            logger.warn("ttl.rdflib_failed", error=str(exc).splitlines()[0])
+            logger.warning("ttl.rdflib_failed", error=str(exc).splitlines()[0])
             triples = len(re.findall(r"vdo:[A-Za-z]+", text))
             from collections import Counter
 

@@ -34,6 +34,10 @@ class SilentLogger:
     def info(self, event: str, **fields) -> None:
         self._record("INFO", event, **fields)
 
+    def warning(self, event: str, **fields) -> None:
+
+        self.warn(event, **fields)
+
     def warn(self, event: str, **fields) -> None:
         self._record("WARN", event, **fields)
 
@@ -147,6 +151,6 @@ def test_plantuml_syntax_when_tool_is_available(tmp_path: Path) -> None:
     path = tmp_path / "diagram.puml"
     path.write_text(text, encoding="utf-8")
     result = subprocess.run(
-        [plantuml, "-checkonly", str(path)], capture_output=True, text=True
+        [plantuml, "-checkonly", str(path)], capture_output=True, text=True, check=False
     )
     assert result.returncode == 0, result.stderr

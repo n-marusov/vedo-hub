@@ -16,7 +16,7 @@ import json
 import os
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -26,8 +26,8 @@ HERE = Path(__file__).resolve().parent
 DEFAULT_VOCABULARY = HERE / "vocabulary.yaml"
 DEFAULT_LOG_DIR = HERE / "logs"
 
-GHERKIN_BLOCK = re.compile(r"```gherkin\n(?P<body>.*?)```", re.S)
-HEADING = re.compile(r"^#\s+(?P<id>US-[^:]+):\s*(?P<title>.+)$", re.M)
+GHERKIN_BLOCK = re.compile(r"```gherkin\n(?P<body>.*?)```", re.DOTALL)
+HEADING = re.compile(r"^#\s+(?P<id>US-[^:]+):\s*(?P<title>.+)$", re.MULTILINE)
 TAG_LINE = re.compile(r"^\s*@.*$")
 FEATURE_LINE = re.compile(r"^\s*Feature:\s*(?P<title>.*)$")
 KEYWORDS = [
@@ -44,7 +44,7 @@ KEYWORDS = [
     ("Или ", "И "),
     ("But ", "Но "),
 ]
-ROLE_RE = re.compile(r"аутентифицирован(?:а)? как|authenticated as", re.I)
+ROLE_RE = re.compile(r"аутентифицирован(?:а)? как|authenticated as", re.IGNORECASE)
 
 # ADR/UC coverage gaps: accessibility stories have no explicit @UC tag.
 UC_FALLBACK = {
@@ -98,7 +98,7 @@ class Logger:
         if level == "ERROR":
             self.errors += 1
         record = {
-            "ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+            "ts": datetime.now(UTC).isoformat(timespec="milliseconds"),
             "level": level,
             "event": event,
             **fields,
@@ -114,6 +114,10 @@ class Logger:
 
     def info(self, event: str, **fields: Any) -> None:
         self._emit("INFO", event, **fields)
+
+    def warning(self, event: str, **fields: Any) -> None:
+
+        self.warn(event, **fields)
 
     def warn(self, event: str, **fields: Any) -> None:
         self._emit("WARN", event, **fields)
@@ -134,7 +138,7 @@ def normalize_id(stem: str, vocabulary: dict[str, Any], logger: Logger) -> str:
         l2 = (vocabulary.get("two_segment_normalization") or {}).get(l1)
         if l2:
             normalized = f"US-{l1}.{l2}.{action}"
-            logger.warn("us.two_segment", legacy=stem, normalized=normalized)
+            logger.warning("us.two_segment", legacy=stem, normalized=normalized)
             return normalized
     return stem
 
@@ -195,20 +199,20 @@ def build_output(
     vocabulary: dict[str, Any],
     logger: Logger,
 ) -> str:
-    tags, feature_line, rest = split_feature(body)
+    tags, _feature_line, rest = split_feature(body)
     rest = translate_gherkin("\n".join(rest)).splitlines()
     l1, l2 = us_id.split("-", 1)[1].split(".")[:2]
     priority = tag_value(tags, "@P") or "P2"
     if not tag_value(tags, "@P"):
-        logger.warn("us.missing_priority", us=us_id)
+        logger.warning("us.missing_priority", us=us_id)
     uc = tag_value(tags, "@UC-")
     uc = UC_REWRITES.get(uc, uc) if uc else uc
     if not uc:
         uc = UC_FALLBACK.get(f"{l1}.{l2}") or UC_FALLBACK.get(l1)
         if uc:
-            logger.warn("us.uc_fallback", us=us_id, uc=uc)
+            logger.warning("us.uc_fallback", us=us_id, uc=uc)
         else:
-            logger.warn("us.uc_missing", us=us_id)
+            logger.warning("us.uc_missing", us=us_id)
             uc = "не определён"
     vision = (vocabulary.get("domains", {}).get(l1) or {}).get("vision", "VF1")
     events = EVENTS.get(f"{l1}.{l2}", "не заданы")
@@ -295,7 +299,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
 
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     logger = Logger(
         Path(args.log_dir) / f"convert-us-{timestamp}.jsonl", args.log_level
     )

@@ -66,6 +66,10 @@ class Logger:
     def info(self, event: str, **fields: Any) -> None:
         self._emit("INFO", event, **fields)
 
+    def warning(self, event: str, **fields: Any) -> None:
+
+        self.warn(event, **fields)
+
     def warn(self, event: str, **fields: Any) -> None:
         self._emit("WARN", event, **fields)
 
@@ -289,6 +293,12 @@ def main(argv: list[str] | None = None) -> int:
             "relations": relations,
             "unresolved": [],
         }
+        existing = Path(args.out)
+        if existing.exists():
+            previous = yaml.safe_load(existing.read_text(encoding="utf-8")) or {}
+            if previous.get("legacy"):
+                document["legacy"] = previous["legacy"]
+                logger.info("traceability.legacy_kept", keys=list(previous["legacy"]))
         Path(args.out).write_text(
             yaml.safe_dump(document, allow_unicode=True, sort_keys=False, width=1000),
             encoding="utf-8",

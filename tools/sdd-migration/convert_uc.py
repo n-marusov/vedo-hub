@@ -75,6 +75,10 @@ class Logger:
     def info(self, event: str, **fields: Any) -> None:
         self._emit("INFO", event, **fields)
 
+    def warning(self, event: str, **fields: Any) -> None:
+
+        self.warn(event, **fields)
+
     def warn(self, event: str, **fields: Any) -> None:
         self._emit("WARN", event, **fields)
 
@@ -135,10 +139,9 @@ def flows(text: str) -> list[tuple[str, list[str]]]:
         if current is None:
             continue
         stripped = line.strip()
-        if stripped.startswith("#") or stripped.startswith("**"):
-            if not STEP.match(line):
-                current = None
-                continue
+        if stripped.startswith(("#", "**")) and not STEP.match(line):
+            current = None
+            continue
         step = STEP.match(line)
         if step:
             current[1].append(step.group("text"))
@@ -153,10 +156,13 @@ def section_alternatives(text: str) -> list[tuple[str, str]]:
         if ALT_HEAD.match(stripped):
             collecting = True
             continue
-        if collecting and (stripped.startswith("#") or stripped.startswith("**")):
-            if not (ALT.match(line) or STEP.match(line)):
-                collecting = False
-                continue
+        if (
+            collecting
+            and stripped.startswith(("#", "**"))
+            and not (ALT.match(line) or STEP.match(line))
+        ):
+            collecting = False
+            continue
         if collecting:
             match = ALT.match(line)
             if match:
@@ -201,11 +207,7 @@ def build_puml(
     if declared_vision:
         vision = f"VF{declared_vision.group('number')}"
     priority_match = PRIORITY.search(data.get("Приоритет", ""))
-    priority = (
-        priority_match.group(0)
-        if priority_match
-        else ("P2" if not data.get("Приоритет") else "P2")
-    )
+    priority = priority_match.group(0) if priority_match else "P2"
     if not priority_match:
         logger.warn("uc.missing_priority", uc=uc_id, value=data.get("Приоритет", ""))
     maturity = "to be" if "планир" in data.get("Приоритет", "").lower() else "as is"

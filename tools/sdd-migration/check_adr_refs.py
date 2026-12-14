@@ -20,7 +20,7 @@ import argparse
 import json
 import os
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -39,8 +39,9 @@ ID_RE = re.compile(
     r"|(?:REQ-(?:BIZ|USR|FUN|NFR|CON))[.\-][A-Za-z0-9_.-]+"
     r"|VF\d+(?:\.\d+)?|G\d+|P\d+|D\d+|A\d+|KI-\d{3}|TBD-[A-Za-z0-9]+)"
 )
+LEGACY_PATH_REF = re.compile(r"`specs/requirements/(?P<id>REQ-[A-Za-z0-9_.-]+)\.md`")
 SOURCE_BLOCK = re.compile(
-    r"\*\*Требования-источники:\*\*\s*\n+```text\n(?P<body>.*?)```", re.S
+    r"\*\*Требования-источники:\*\*\s*\n+```text\n(?P<body>.*?)```", re.DOTALL
 )
 LEVELS = {"DEBUG": 10, "INFO": 20, "WARN": 30, "ERROR": 40}
 
@@ -58,7 +59,7 @@ class Logger:
         if level == "ERROR":
             self.errors += 1
         record = {
-            "ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+            "ts": datetime.now(UTC).isoformat(timespec="milliseconds"),
             "level": level,
             "event": event,
             **fields,
@@ -75,6 +76,10 @@ class Logger:
     def info(self, event: str, **fields: Any) -> None:
         self._emit("INFO", event, **fields)
 
+    def warning(self, event: str, **fields: Any) -> None:
+
+        self.warn(event, **fields)
+
     def warn(self, event: str, **fields: Any) -> None:
         self._emit("WARN", event, **fields)
 
@@ -85,17 +90,24 @@ class Logger:
         self._fh.close()
 
 
-def load_map(path: Path) -> tuple[dict[str, str], set[str]]:
+def load_map(path: Path) -> tuple[dict[str, str], set[str], dict[str, str]]:
     document = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     legacy_to_target: dict[str, str] = {}
     target_ids: set[str] = set()
+    path_by_legacy: dict[str, str] = {}
     for entry in document.get("entries", []):
         targets = entry.get("target_ids") or []
         target_ids.update(targets)
+        target_path = entry.get("target_path") or ""
         for legacy in entry.get("legacy_ids") or []:
             if targets:
                 legacy_to_target.setdefault(legacy, targets[0])
-    return legacy_to_target, target_ids
+            if target_path.startswith("specs/"):
+                path_by_legacy.setdefault(legacy, target_path)
+        if target_path.startswith("specs/"):
+            for target in targets:
+                path_by_legacy.setdefault(target, target_path)
+    return legacy_to_target, target_ids, path_by_legacy
 
 
 def known_registries(root: Path) -> set[str]:
@@ -175,7 +187,7 @@ def resolve(
             )
             continue
         if source.startswith("REQ-"):
-            logger.warn(
+            logger.warning(
                 "adr_ref.unresolved_requirement",
                 adr=adr_name,
                 source=source,
@@ -203,9 +215,16 @@ def resolve(
 
 
 def rewrite_adr(
-    path: Path, legacy_map: dict[str, str], target_ids: set[str]
+    path: Path,
+    legacy_map: dict[str, str],
+    target_ids: set[str],
+    path_by_legacy: dict[str, str],
 ) -> tuple[int, int]:
-    """Replace legacy IDs with target IDs (unresolved requirements -> TBD-api7)."""
+    """Replace legacy IDs with target IDs (unresolved requirements -> TBD-api7).
+
+    Legacy `specs/requirements/<ID>.md` references are rewritten to a markdown
+    link onto the registered target file so the corpus has no stale paths.
+    """
     text = path.read_text(encoding="utf-8")
     replaced = 0
     unresolved = 0
@@ -215,7 +234,7 @@ def rewrite_adr(
         token = match.group(1)
         suffix = ".md" if token.endswith(".md") else ""
         core = token.removesuffix(".md").rstrip(".,;:")
-        if core in target_ids:
+        if core in target_ids or core.removesuffix(".yaml") in target_ids:
             return token
         if core in legacy_map:
             replaced += 1
@@ -225,7 +244,26 @@ def rewrite_adr(
             return "TBD-api7"
         return token
 
-    updated = ID_RE.sub(swap, text)
+    def swap_path(match: re.Match[str]) -> str:
+        nonlocal replaced
+        target_path = path_by_legacy.get(match.group("id"))
+        if not target_path:
+            return match.group(0)
+        replaced += 1
+        relative = "../" + target_path.removeprefix("specs/")
+        return f"[{Path(target_path).name}]({relative})"
+
+    parts: list[str] = []
+    last = 0
+    for match in LEGACY_PATH_REF.finditer(text):
+        parts.append(ID_RE.sub(swap, text[last : match.start()]))
+        parts.append(swap_path(match))
+        last = match.end()
+    parts.append(ID_RE.sub(swap, text[last:]))
+    updated = "".join(parts)
+    updated = updated.replace(
+        ".ai-factory/traceability/traceability.ttl", "specs/traceability.yaml"
+    ).replace("Antora docs и traceability.ttl", "Antora docs и specs/traceability.yaml")
     if updated != text:
         path.write_text(updated, encoding="utf-8")
     return replaced, unresolved
@@ -246,18 +284,20 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     logger = Logger(
         Path(args.log_dir) / f"check-adr-refs-{timestamp}.jsonl", args.log_level
     )
     try:
-        legacy_map, target_ids = load_map(Path(args.map))
+        legacy_map, target_ids, path_by_legacy = load_map(Path(args.map))
         known = known_registries(ROOT)
         rows: list[dict[str, str]] = []
         adr_dir = Path(args.adr_dir)
         for path in sorted(adr_dir.glob("ADR-*.md")):
             if args.resolve:
-                replaced, unresolved = rewrite_adr(path, legacy_map, target_ids)
+                replaced, unresolved = rewrite_adr(
+                    path, legacy_map, target_ids, path_by_legacy
+                )
                 logger.info(
                     "adr_refs.rewritten",
                     adr=path.name,

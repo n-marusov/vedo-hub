@@ -44,6 +44,10 @@ class SilentLogger:
     def info(self, event: str, **fields) -> None:
         self._record("INFO", event, **fields)
 
+    def warning(self, event: str, **fields) -> None:
+
+        self.warn(event, **fields)
+
     def warn(self, event: str, **fields) -> None:
         self._record("WARN", event, **fields)
 

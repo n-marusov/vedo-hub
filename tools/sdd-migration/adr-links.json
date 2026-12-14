@@ -4491,9 +4491,15 @@
     },
     {
       "adr": "ADR-DES.UI.public-landing-architecture.md",
-      "source_id": "REQ-FR-ui.experience.public-landing",
-      "target_id": "REQ-FR-ui.experience.public-landing",
-      "disposition": "resolved"
+      "source_id": "REQ-FR-ui.experience.public-landing.yaml",
+      "target_id": "TBD-api7",
+      "disposition": "tbd"
+    },
+    {
+      "adr": "ADR-DES.UI.public-landing-architecture.md",
+      "source_id": "REQ-FR-ui.experience.public-landing.yaml",
+      "target_id": "TBD-api7",
+      "disposition": "tbd"
     },
     {
       "adr": "ADR-DES.UI.public-landing-architecture.md",

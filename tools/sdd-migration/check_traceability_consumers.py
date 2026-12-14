@@ -19,7 +19,7 @@ import argparse
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -101,7 +101,7 @@ class Logger:
         if level == "ERROR":
             self.errors += 1
         record = {
-            "ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+            "ts": datetime.now(UTC).isoformat(timespec="milliseconds"),
             "level": level,
             "event": event,
             **fields,
@@ -117,6 +117,10 @@ class Logger:
 
     def info(self, event: str, **fields: Any) -> None:
         self._emit("INFO", event, **fields)
+
+    def warning(self, event: str, **fields: Any) -> None:
+
+        self.warn(event, **fields)
 
     def warn(self, event: str, **fields: Any) -> None:
         self._emit("WARN", event, **fields)
@@ -213,7 +217,7 @@ def check(root: Path, dispositions: dict[str, dict[str, Any]], logger: Logger) -
             )
             continue
         if path not in consumers:
-            logger.warn("consumer.not_found", path=path, disposition=disposition)
+            logger.warning("consumer.not_found", path=path, disposition=disposition)
         if disposition == "keep-doc":
             continue
         if not (root / path).exists():
@@ -278,7 +282,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR [config] not a repository root: {root}", file=sys.stderr)
         return 2
 
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     logger = Logger(
         Path(args.log_dir) / f"traceability-consumers-{timestamp}.jsonl", args.log_level
     )

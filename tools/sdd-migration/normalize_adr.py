@@ -17,7 +17,7 @@ import json
 import os
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -122,7 +122,7 @@ class Logger:
         if level == "ERROR":
             self.errors += 1
         record = {
-            "ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+            "ts": datetime.now(UTC).isoformat(timespec="milliseconds"),
             "level": level,
             "event": event,
             **fields,
@@ -138,6 +138,10 @@ class Logger:
 
     def info(self, event: str, **fields: Any) -> None:
         self._emit("INFO", event, **fields)
+
+    def warning(self, event: str, **fields: Any) -> None:
+
+        self.warn(event, **fields)
 
     def warn(self, event: str, **fields: Any) -> None:
         self._emit("WARN", event, **fields)
@@ -260,7 +264,7 @@ def collect_sources(
             target = legacy_map.get(legacy_id)
         if not target:
             if legacy_id.startswith(("REQ-", "UC-", "US-", "BR-")):
-                logger.warn("adr.source_unresolved", adr=name, source=legacy_id)
+                logger.warning("adr.source_unresolved", adr=name, source=legacy_id)
                 if UNRESOLVED_SOURCE_TBD not in resolved:
                     resolved.append(UNRESOLVED_SOURCE_TBD)
             continue
@@ -289,7 +293,7 @@ def rewrite_links(text: str, logger: Logger, name: str, out_dir: Path) -> str:
             return match.group(0)
         if target.startswith("#"):
             if target[1:] not in anchors:
-                logger.warn("adr.anchor_removed", adr=name, target=target)
+                logger.warning("adr.anchor_removed", adr=name, target=target)
                 return f"`{match.group('label')}`"
             return match.group(0)
         path_part = target.split("#", 1)[0]
@@ -301,7 +305,7 @@ def rewrite_links(text: str, logger: Logger, name: str, out_dir: Path) -> str:
         ]
         if any(candidate.exists() for candidate in candidates):
             return match.group(0)
-        logger.warn("adr.link_removed", adr=name, target=target)
+        logger.warning("adr.link_removed", adr=name, target=target)
         return f"`{match.group('label')}`"
 
     return MD_LINK.sub(replace, text)
@@ -316,7 +320,7 @@ def normalize_file(
 ) -> tuple[bool, str]:
     name = path.name
     if not ADR_NAME.match(name):
-        logger.warn("adr.nonconforming_name", adr=name)
+        logger.warning("adr.nonconforming_name", adr=name)
     text = path.read_text(encoding="utf-8")
     # Local list labels A1–A3 / D1–D10 must not look like vision IDs.
     text = re.sub(r"\bA(\d+)([–-])A(\d+)\b", r"a\1\2a\3", text)
@@ -343,19 +347,19 @@ def normalize_file(
     date_value = date_match.group("date") if date_match else ""
     date_note = date_match.group("tail").strip(" ,;()") if date_match else ""
     if not date_value:
-        logger.warn("adr.missing_date", adr=name, value=raw_date)
+        logger.warning("adr.missing_date", adr=name, value=raw_date)
     elif date_note:
         logger.debug("adr.date_tail", adr=name, tail=date_note)
 
     status, amended = normalize_status(raw_status)
     if not status:
-        logger.warn("adr.unknown_status", adr=name, value=raw_status)
+        logger.warning("adr.unknown_status", adr=name, value=raw_status)
         status = "ПРЕДЛОЖЕНО"
 
     area = ADR_NAME.match(name).group("area")
     sources = collect_sources(header, body, legacy_map, logger, name)
     if not sources:
-        logger.warn("adr.no_sources", adr=name)
+        logger.warning("adr.no_sources", adr=name)
         sources = [NO_SOURCE_TBD.get(name, "TBD-process3")]
 
     body = rewrite_links(body, logger, name, out_dir)
@@ -419,7 +423,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR [config] no adr directory: {source_dir}", file=sys.stderr)
         return 2
 
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     logger = Logger(
         Path(args.log_dir) / f"normalize-adr-{timestamp}.jsonl", args.log_level
     )

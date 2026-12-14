@@ -53,9 +53,7 @@ def is_allowed(value: str, line: str, path_rel: str, universe: set[str], externa
         return True
     if LEGACY_PLACEHOLDER.match(value):
         return True
-    if value.startswith("ADR-LEVEL") or value.startswith("ADR-<"):
-        return True
-    return False
+    return value.startswith(("ADR-LEVEL", "ADR-<"))
 
 
 def scan_file(path: Path, root: Path, report: Report, universe: set[str], external: set[str]):

@@ -48,7 +48,7 @@ const modernDateThreshold = "2026-06-01"
 // excludedFiles are non-ADR files inside specs/adr/ that must not be
 // validated as architecture decision records.
 var excludedFiles = map[string]bool{
-	"README.md":   true,
+	"README.md":    true,
 	"_template.md": true,
 }
 

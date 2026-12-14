@@ -18,9 +18,10 @@ import json
 import os
 import re
 import sys
-from datetime import datetime, timezone
+from collections.abc import Iterable
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 DEFAULT_LOG_DIR = Path(__file__).resolve().parent / "logs"
 DEFAULT_OUT = Path(__file__).resolve().parent / "baseline.json"
@@ -71,7 +72,7 @@ class Logger:
         if LEVELS[level] < self.threshold:
             return
         record = {
-            "ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+            "ts": datetime.now(UTC).isoformat(timespec="milliseconds"),
             "level": level,
             "event": event,
             **fields,
@@ -87,6 +88,10 @@ class Logger:
 
     def info(self, event: str, **fields: Any) -> None:
         self._emit("INFO", event, **fields)
+
+    def warning(self, event: str, **fields: Any) -> None:
+
+        self.warn(event, **fields)
 
     def warn(self, event: str, **fields: Any) -> None:
         self._emit("WARN", event, **fields)
@@ -277,7 +282,7 @@ def build_entry(
         grouped = extract_requirement_ids(text)
         ids = [Path(rel).stem]
         if len(grouped) > 1:
-            logger.warn(
+            logger.warning(
                 "requirement.grouped",
                 path=rel,
                 ids=len(grouped),
@@ -292,7 +297,7 @@ def build_entry(
         "e2e_scenario",
         "use_case",
     }:
-        logger.warn(
+        logger.warning(
             f"{kind}.incomplete_metadata",
             path=rel,
             missing=",".join(metadata["missing"]),
@@ -301,7 +306,7 @@ def build_entry(
     links = extract_links(text)
     dangling = broken_links(root, rel, links)
     for target in dangling:
-        logger.warn("link.broken", path=rel, target=target)
+        logger.warning("link.broken", path=rel, target=target)
 
     if grouped:
         # Grouped files hold several logical IDs inside one artifact.
@@ -609,7 +614,7 @@ def row_for_entry(
             l2 = vocabulary["two_segment_normalization"].get(l1)
             if l2:
                 stem = f"US-{l1}.{l2}.{action}"
-                logger.warn("map.two_segment_id", legacy=rel, normalized=stem)
+                logger.warning("map.two_segment_id", legacy=rel, normalized=stem)
         return [
             {
                 "legacy_path": rel,
@@ -644,7 +649,7 @@ def row_for_entry(
             l2 = vocabulary["two_segment_normalization"].get(l1)
             if l2:
                 stem = f"UC-{l1}.{l2}.{action}"
-                logger.warn("map.two_segment_id", legacy=rel, normalized=stem)
+                logger.warning("map.two_segment_id", legacy=rel, normalized=stem)
         return [
             {
                 "legacy_path": rel,
@@ -725,7 +730,7 @@ def row_for_entry(
                 "owner": "specs-maintainer",
             }
         ]
-    logger.warn("map.unmapped", legacy=rel, type=kind)
+    logger.warning("map.unmapped", legacy=rel, type=kind)
     return []
 
 
@@ -806,7 +811,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR [config] legacy root does not exist: {root}", file=sys.stderr)
         return 2
 
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     log_path = Path(args.log_dir) / f"inventory-{timestamp}.jsonl"
     logger = Logger(log_path, args.log_level)
 
