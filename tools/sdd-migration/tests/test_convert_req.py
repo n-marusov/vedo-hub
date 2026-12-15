@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -344,6 +345,39 @@ def test_unknown_ids_become_a_registered_waiver() -> None:
     assert "REQ-FR-ghost.trace" not in document["summary"]
     assert "TBD-req1" in document["summary"]
     assert logger.named("req.unknown_id")
+
+
+def test_prefix_resolution_does_not_depend_on_the_hash_seed() -> None:
+    """Same-length candidates must resolve the same way under any PYTHONHASHSEED."""
+    import subprocess
+    import sys
+
+    script = (
+        "import sys\n"
+        "sys.path.insert(0, sys.argv[1])\n"
+        "import convert_req\n"
+        "class L:\n"
+        "    def warning(self, *a, **k):\n"
+        "        pass\n"
+        "known = {'REQ-FR-x.aa', 'REQ-FR-x.bb', 'REQ-FR-x.cc'}\n"
+        "print(convert_req.sanitize_ids('См. REQ-FR-x и REQ-FR-y.', known, L()))\n"
+    )
+    tools_dir = str(Path(convert_req.__file__).resolve().parent)
+    outputs = []
+    for seed in ("0", "1", "12345"):
+        env = {**os.environ, "PYTHONHASHSEED": seed}
+        result = subprocess.run(
+            [sys.executable, "-c", script, tools_dir],
+            capture_output=True,
+            text=True,
+            check=True,
+            env=env,
+        )
+        outputs.append(result.stdout)
+
+    assert len(set(outputs)) == 1
+    assert "REQ-FR-x.aa" in outputs[0]
+    assert "TBD-req1" in outputs[0]
 
 
 def test_prefix_resolution_is_deterministic() -> None:

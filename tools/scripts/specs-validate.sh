@@ -92,8 +92,9 @@ run_script() {
 TRACE_ARGS=()
 if [[ -n "${TRACEABILITY_ROOT:-}" ]]; then
   TRACE_ARGS=(--legacy-root "$TRACEABILITY_ROOT")
-  log INFO "traceability legacy root: $TRACEABILITY_ROOT"
 fi
+# Exactly one line per run, so the resolved bridge root is always visible.
+log INFO "traceability legacy root: ${TRACEABILITY_ROOT:-none}"
 
 # ── Fast validators ─────────────────────────────────────────────────────────
 run_script validate_yaml

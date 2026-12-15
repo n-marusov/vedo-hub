@@ -281,13 +281,18 @@ def run(args: argparse.Namespace, logger: Logger) -> int:
         logger.error("config.missing_map", path=str(map_path))
         return 2
     schema = load_json(Path(args.schema))
-    vocabulary = load_yaml(Path(args.vocabulary))
-    entries: list[dict[str, Any]] = load_yaml(map_path).get("entries", [])
+    raw_vocabulary = load_yaml(Path(args.vocabulary))
+    if raw_vocabulary is None:
+        logger.warning("vocabulary.empty_document", path=str(args.vocabulary))
+    vocabulary = raw_vocabulary or {}
+    document = load_yaml(map_path)
+    if document is None:
+        logger.warning("map.empty_document", path=str(map_path))
+    document = document or {}
+    entries: list[dict[str, Any]] = document.get("entries", [])
 
     validator = jsonschema.Draft202012Validator(schema)
-    for error in sorted(
-        validator.iter_errors(load_yaml(map_path)), key=lambda e: list(e.path)
-    ):
+    for error in sorted(validator.iter_errors(document), key=lambda e: list(e.path)):
         path = "/".join(str(part) for part in error.path) or "<root>"
         logger.error("schema.violation", path=path, message=error.message)
 

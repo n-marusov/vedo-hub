@@ -802,17 +802,25 @@ test-e2e-gui-full: ## E2E GUI tests — full run (no max-failures)
 # Legacy specs bridge (Tasks 4a–27 of the SDD migration): read specs artifacts
 # from a read-only worktree while the SDD corpus is being populated.
 # Set TRACEABILITY_ROOT (or SPECS_LEGACY) to enable; never hardcode a path.
+# Resolved once here and exported: specs-validate.sh is the single traceability
+# runner in both gate targets, so the two paths cannot disagree any more.
+SPECS_LEGACY ?=
 TRACEABILITY_LEGACY_ROOT ?= $(or $(TRACEABILITY_ROOT),$(SPECS_LEGACY))
-TRACEABILITY_LEGACY_ARGS := $(if $(TRACEABILITY_LEGACY_ROOT),--legacy-root "$(TRACEABILITY_LEGACY_ROOT)")
+export TRACEABILITY_ROOT := $(TRACEABILITY_LEGACY_ROOT)
 
-.PHONY: test-gates-fast test-gates-full test-gates-security-fast test-gates-security-full specs-validate-full
+.PHONY: test-gates-fast test-gates-full test-gates-security-fast test-gates-security-full specs-validate-full api-drift
 specs-validate-full: ## SDD corpus — full validator set (external tools warn when absent)
 		@bash $(ROOT)/tools/scripts/specs-validate.sh --full
+
+api-drift: ## REST contract — OpenAPI drift check (specs/contracts/rest vs api-gateway)
+		@bash $(ROOT)/tools/scripts/check-openapi-drift.sh || { printf "$(C_RED)[FAIL]$(C_RESET) OpenAPI drift gate failed\n"; exit 1; }
 
 test-gates-fast: ## Gate tests — fail-fast (unit + static, no infra needed)
 		@printf "$(C_CYAN)[Gates]$(C_RESET) fail-fast mode\n"
 		@printf "$(C_CYAN)[Gates]$(C_RESET) shell script syntax (bash -n)...\n"
 		@bash $(ROOT)/tests/gates/test_shell_syntax.sh || { printf "$(C_RED)[FAIL]$(C_RESET) shell-syntax gate failed\n"; exit 1; }
+		@printf "$(C_CYAN)[Gates]$(C_RESET) SDD wiring (declared gates have an invocation path)...\n"
+		@bash $(ROOT)/tests/gates/test_specs_wiring.sh || { printf "$(C_RED)[FAIL]$(C_RESET) specs-wiring gate failed\n"; exit 1; }
 		@printf "$(C_CYAN)[Gates]$(C_RESET) contract tests (Go unit + build checks)...\n"
 		@bash $(ROOT)/tests/gates/test_contract_gate.sh || { printf "$(C_RED)[FAIL]$(C_RESET) contract gate failed\n"; exit 1; }
 		@printf "$(C_CYAN)[Gates]$(C_RESET) BOLA/BFLA unit tests (auth middleware)...\n"
@@ -823,8 +831,8 @@ test-gates-fast: ## Gate tests — fail-fast (unit + static, no infra needed)
 		@bash $(ROOT)/tools/scripts/test-quality-gate.sh --score $(ROOT)/apps/services || { printf "$(C_RED)[FAIL]$(C_RESET) test-quality gate failed\n"; exit 1; }
 		@printf "$(C_CYAN)[Gates]$(C_RESET) SDD specs validators...\n"
 		@bash $(ROOT)/tools/scripts/specs-validate.sh --fast || { printf "$(C_RED)[FAIL]$(C_RESET) specs validation gate failed\n"; exit 1; }
-		@printf "$(C_CYAN)[Gates]$(C_RESET) traceability (TTL → RCS)...\n"
-		@bash $(ROOT)/tools/scripts/traceability-validator.sh $(TRACEABILITY_LEGACY_ARGS) || { printf "$(C_RED)[FAIL]$(C_RESET) traceability gate failed\n"; exit 1; }
+		@printf "$(C_CYAN)[Gates]$(C_RESET) OpenAPI drift (specs ↔ api-gateway)...\n"
+		@bash $(ROOT)/tools/scripts/check-openapi-drift.sh || { printf "$(C_RED)[FAIL]$(C_RESET) OpenAPI drift gate failed\n"; exit 1; }
 		@printf "$(C_GREEN)[PASS]$(C_RESET) all gates + quality checks passed\n"
 
 test-gates-full: ## Gate tests — full statistics (unit + static, collect all failures)
@@ -832,6 +840,8 @@ test-gates-full: ## Gate tests — full statistics (unit + static, collect all f
 		printf "$(C_CYAN)[Gates]$(C_RESET) full statistics mode\n"; \
 		printf "$(C_CYAN)[Gates]$(C_RESET) shell script syntax...\n"; \
 		bash $(ROOT)/tests/gates/test_shell_syntax.sh 2>&1 || gate_failures="$${gate_failures} shell-syntax"; \
+		printf "$(C_CYAN)[Gates]$(C_RESET) SDD wiring...\n"; \
+		bash $(ROOT)/tests/gates/test_specs_wiring.sh 2>&1 || gate_failures="$${gate_failures} specs-wiring"; \
 		printf "$(C_CYAN)[Gates]$(C_RESET) contract tests...\n"; \
 		bash $(ROOT)/tests/gates/test_contract_gate.sh 2>&1 || gate_failures="$${gate_failures} contract"; \
 		printf "$(C_CYAN)[Gates]$(C_RESET) BOLA/BFLA unit tests...\n"; \
@@ -842,8 +852,8 @@ test-gates-full: ## Gate tests — full statistics (unit + static, collect all f
 		bash $(ROOT)/tools/scripts/test-quality-gate.sh --score $(ROOT)/apps/services 2>&1 || gate_failures="$${gate_failures} test-quality"; \
 		printf "$(C_CYAN)[Gates]$(C_RESET) SDD specs validators...\n"; \
 		bash $(ROOT)/tools/scripts/specs-validate.sh --full 2>&1 || gate_failures="$${gate_failures} specs-validate-full"; \
-		printf "$(C_CYAN)[Gates]$(C_RESET) traceability...\n"; \
-		bash $(ROOT)/tools/scripts/traceability-validator.sh $(TRACEABILITY_LEGACY_ARGS) 2>&1 || gate_failures="$${gate_failures} traceability"; \
+		printf "$(C_CYAN)[Gates]$(C_RESET) OpenAPI drift...\n"; \
+		bash $(ROOT)/tools/scripts/check-openapi-drift.sh 2>&1 || gate_failures="$${gate_failures} api-drift"; \
 		if [ -n "$$gate_failures" ]; then \
 			printf "$(C_RED)[FAIL]$(C_RESET) Gates FAILED:$$gate_failures\n"; \
 			exit 1; \

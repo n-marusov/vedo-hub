@@ -56,6 +56,7 @@ def operations(document):
 def schemas(document):
     return set(((document.get("components") or {}).get("schemas") or {}))
 
+print(f"[INFO] [drift] scope: {source.relative_to(root)} vs {contract.relative_to(root)}")
 src_ops, doc_ops = operations(src), operations(doc)
 if src_ops != doc_ops:
     for item in sorted(src_ops - doc_ops):

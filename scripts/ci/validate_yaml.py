@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import re
 import sys
-from pathlib import Path
 
 from _common import (
     Report,
@@ -75,8 +74,12 @@ def check_traceability(doc, path, root, report):
         if not isinstance(relation, dict):
             report.error(path, f"{label}: ожидается mapping")
             continue
-        require_enum(relation.get("type"), RELATION_TYPES, path, report, f"{label}.type")
-        require_enum(relation.get("status"), RELATION_STATUSES, path, report, f"{label}.status")
+        require_enum(
+            relation.get("type"), RELATION_TYPES, path, report, f"{label}.type"
+        )
+        require_enum(
+            relation.get("status"), RELATION_STATUSES, path, report, f"{label}.status"
+        )
         for side in ("from", "to"):
             node = relation.get(side)
             if not isinstance(node, dict):
@@ -87,7 +90,9 @@ def check_traceability(doc, path, root, report):
             target = node.get("path")
             if is_text(target) and not is_placeholder(target):
                 if not (root / target).exists():
-                    report.error(path, f"{label}.{side}.path: файл не найден — {target}")
+                    report.error(
+                        path, f"{label}.{side}.path: файл не найден — {target}"
+                    )
 
 
 def check_domain_events(doc, path, root, report):
@@ -200,9 +205,15 @@ def check_threat_model(doc, path, report):
                 report.error(path, f"{label}.id: повторяющаяся угроза {threat_id!r}")
             threat_ids.add(threat_id)
         require_enum(threat.get("category"), STRIDE, path, report, f"{label}.category")
-        require_enum(threat.get("likelihood"), IMPACT_LEVELS, path, report, f"{label}.likelihood")
-        require_enum(threat.get("impact"), IMPACT_LEVELS, path, report, f"{label}.impact")
-        require_enum(threat.get("status"), THREAT_STATUSES, path, report, f"{label}.status")
+        require_enum(
+            threat.get("likelihood"), IMPACT_LEVELS, path, report, f"{label}.likelihood"
+        )
+        require_enum(
+            threat.get("impact"), IMPACT_LEVELS, path, report, f"{label}.impact"
+        )
+        require_enum(
+            threat.get("status"), THREAT_STATUSES, path, report, f"{label}.status"
+        )
         require_text(threat.get("description"), path, report, f"{label}.description")
         mitigations = threat.get("mitigations")
         if not isinstance(mitigations, list) or not mitigations:
@@ -216,7 +227,11 @@ def check_threat_model(doc, path, report):
                 report.error(path, f"{label}.{key}: ожидается список")
                 continue
             for value in values:
-                if is_text(value) and not is_placeholder(value) and not value.startswith(prefix):
+                if (
+                    is_text(value)
+                    and not is_placeholder(value)
+                    and not value.startswith(prefix)
+                ):
                     report.error(path, f"{label}.{key}: {value!r} не {prefix}*")
 
 
@@ -283,7 +298,9 @@ def check_business_rule(doc, path, root, report):
     stem = path.stem
     require_text(doc.get("id"), file_rel, report, "id")
     if is_text(doc.get("id")) and doc.get("id") != stem:
-        report.error(file_rel, f"id {doc.get('id')!r} не совпадает с именем файла {stem!r}")
+        report.error(
+            file_rel, f"id {doc.get('id')!r} не совпадает с именем файла {stem!r}"
+        )
     if not BR_NAME.match(stem):
         report.error(file_rel, "имя файла не соответствует BR-<тип>.<тег>")
     require_enum(doc.get("type"), BR_TYPES, file_rel, report, "type")
@@ -322,7 +339,9 @@ def main() -> int:
         docs = load_yaml(acks_path, root, report)
         if docs is not None:
             if len(docs) != 1:
-                report.error(rel(acks_path, root), "ожидается один YAML-документ со списком ack")
+                report.error(
+                    rel(acks_path, root), "ожидается один YAML-документ со списком ack"
+                )
             else:
                 check_impact_acks(docs[0], rel(acks_path, root), report)
 

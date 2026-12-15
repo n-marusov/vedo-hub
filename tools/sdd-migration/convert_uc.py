@@ -258,7 +258,11 @@ def build_puml(
         if entry.kind == "step"
     ]
     alternatives = parsed.alternatives
-    l1, l2 = uc_id.split("-", 1)[1].split(".")[:2]
+    segments = uc_id.split("-", 1)[-1].split(".")
+    if len(segments) < 2:
+        logger.warning("uc.id_single_segment", uc=uc_id)
+    l1 = segments[0]
+    l2 = segments[1] if len(segments) > 1 else ""
     vision = (vocabulary.get("domains", {}).get(l1) or {}).get("vision", "VF1")
     declared_vision = VISION.search(data.get("Ключевая функция", ""))
     if declared_vision:

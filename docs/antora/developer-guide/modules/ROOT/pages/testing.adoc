@@ -210,11 +210,11 @@ bash tools/scripts/test-quality-gate.sh --json --score apps/services/api-gateway
 
 [source,bash]
 ----
-# Default mode: human-readable TTL cross-validation
+# Default mode: SDD traceability over specs/traceability.yaml — any problem exits non-zero
 bash tools/scripts/traceability-validator.sh
 
-# JSON output
-bash tools/scripts/traceability-validator.sh --json
+# JSON output — legacy corpus only (needs a read-only --legacy-root checkout)
+bash tools/scripts/traceability-validator.sh --legacy-root "$SPECS_LEGACY" --json
 ----
 
 == CI Pipeline

@@ -38,6 +38,10 @@ MD_LINK_RE = re.compile(r"\[[^\]]*\]\((?P<target>[^)\s]+)\)")
 EXPECTED_COUNTS = {
     "adr": 126,
     "adr_readme": 1,
+    # Leftover buckets: a renamed artifact lands here, so they are asserted at
+    # zero instead of passing silently and failing later in validate_map.
+    "adr_other": 0,
+    "requirement_other": 0,
     "requirement": 295,
     "requirement_readme": 1,
     "requirement_ids": 322,

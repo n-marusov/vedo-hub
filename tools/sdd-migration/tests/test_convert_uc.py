@@ -200,6 +200,20 @@ def test_unmapped_numbered_flow_lines_are_reported(tmp_path: Path) -> None:
     assert unmapped[0][1]["file"] == source.name
 
 
+def test_single_segment_uc_id_is_kept_instead_of_raising() -> None:
+    """A legacy id without a domain part must warn, not abort the run."""
+    logger = SilentLogger()
+    text = "**Ключевая функция:** Форк\n**Основной поток:**\n1. Проект открыт\n"
+
+    puml, _messages, _steps = convert_uc.build_puml(
+        "UC-projects", "Форк проекта", text, VOCABULARY, {}, logger
+    )
+
+    events = [payload["event"] for _level, payload in logger.events]
+    assert "uc.id_single_segment" in events
+    assert puml.startswith("@startuml")
+
+
 def test_plantuml_syntax_when_tool_is_available(tmp_path: Path) -> None:
     text, _steps, _logger = convert(tmp_path)
     plantuml = shutil.which("plantuml")

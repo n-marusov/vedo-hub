@@ -12,7 +12,6 @@ from __future__ import annotations
 import difflib
 import json
 import sys
-from pathlib import Path
 
 from _common import default_root, fix_log, rel
 from spec_model import build_manifest
@@ -31,11 +30,16 @@ def main(argv: list[str]) -> int:
     text = render(manifest)
     target = root / "specs" / MANIFEST_REL
     manifest_rel = rel(target, root)
-    fix_log("build_manifest: start", check=check, artifacts=manifest["counts"]["artifacts"])
+    fix_log(
+        "build_manifest: start", check=check, artifacts=manifest["counts"]["artifacts"]
+    )
 
     if check:
         if not target.exists():
-            print(f"FAIL манифест: {manifest_rel} не найден (запустите build_manifest.py)", file=sys.stderr)
+            print(
+                f"FAIL манифест: {manifest_rel} не найден (запустите build_manifest.py)",
+                file=sys.stderr,
+            )
             return 1
         current = target.read_text(encoding="utf-8")
         if current == text:
@@ -47,10 +51,17 @@ def main(argv: list[str]) -> int:
             return 0
         diff = list(
             difflib.unified_diff(
-                current.splitlines(), text.splitlines(), fromfile=manifest_rel, tofile="generated", lineterm=""
+                current.splitlines(),
+                text.splitlines(),
+                fromfile=manifest_rel,
+                tofile="generated",
+                lineterm="",
             )
         )
-        print("FAIL манифест: файл устарел — перегенерируйте build_manifest.py", file=sys.stderr)
+        print(
+            "FAIL манифест: файл устарел — перегенерируйте build_manifest.py",
+            file=sys.stderr,
+        )
         for line in diff[:40]:
             print(f"  {line}", file=sys.stderr)
         return 1

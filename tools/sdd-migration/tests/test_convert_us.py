@@ -182,6 +182,27 @@ def test_legacy_uc_id_is_rewritten_through_the_migration_register(
     assert "@UC-projects.fork\n" not in text
 
 
+def test_single_segment_us_id_is_kept_instead_of_raising() -> None:
+    """A legacy id without a domain part must warn, not abort the run."""
+    body = (
+        "@US-projects @P1 @projects\n"
+        "Функция: Форк проекта\n\n"
+        "Сценарий: Форк\n"
+        "  Дано проект\n"
+        "  Когда пользователь форкает проект\n"
+        "  Тогда проект скопирован\n"
+    )
+    logger = SilentLogger()
+
+    text = convert_us.build_output(
+        "US-projects", "Форк проекта", body, VOCABULARY, logger
+    )
+
+    events = [payload["event"] for _level, payload in logger.events]
+    assert "us.id_single_segment" in events
+    assert "Сценарий: Форк" in text
+
+
 def test_register_maps_the_dangling_projects_fork_reference() -> None:
     """The shipped register resolves the id the user story actually references."""
     register = convert_us.load_legacy_map(convert_us.DEFAULT_REGISTER)

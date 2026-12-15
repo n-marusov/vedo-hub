@@ -29,6 +29,35 @@ def write_map(tmp_path: Path, entries: list[dict]) -> Path:
     return path
 
 
+def run_map_file(tmp_path: Path, map_path: Path) -> int:
+    return validate_map.main(
+        [
+            "--schema-only",
+            "--map",
+            str(map_path),
+            "--schema",
+            str(SCHEMA),
+            "--vocabulary",
+            str(VOCABULARY),
+            "--log-dir",
+            str(tmp_path / "logs"),
+        ]
+    )
+
+
+def test_empty_map_document_warns_and_does_not_raise(tmp_path: Path) -> None:
+    """An empty YAML file parses to None; the run must report it, not crash."""
+    map_path = tmp_path / "migration-map.yaml"
+    map_path.write_text("", encoding="utf-8")
+
+    exit_code = run_map_file(tmp_path, map_path)
+
+    assert exit_code in (0, 1)
+    logs = [path for path in (tmp_path / "logs").rglob("*") if path.is_file()]
+    body = "".join(path.read_text(encoding="utf-8", errors="ignore") for path in logs)
+    assert "map.empty_document" in body
+
+
 def run_schema_only(tmp_path: Path, entries: list[dict]) -> int:
     return validate_map.main(
         [

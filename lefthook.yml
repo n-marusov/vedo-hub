@@ -45,17 +45,27 @@ pre-commit:
         - "tools/scripts/specs-validate.sh"
       run: bash tools/scripts/specs-validate.sh --fast
 
+    # ── REST contract: the OpenAPI document must not drift from specs/ ──
+    - name: api-drift
+      glob:
+        - "specs"
+        - "specs/**"
+        - "apps/services/api-gateway/docs/openapi.json"
+      run: bash tools/scripts/check-openapi-drift.sh
+
     # ── Python: ruff lint + format ──
     # Vendored third-party skills under .agents/skills/ keep upstream formatting.
+    # scripts/ci is NOT excluded any more: the template-shipped validators were
+    # cleaned up, so a new in-repo file there is linted like any other.
     - name: ruff
       glob: "**/*.py"
-      exclude: "{.agents,scripts/ci}/**"
+      exclude: ".agents/**"
       run: uv run ruff check --fix {staged_files}
       stage_fixed: true
 
     - name: ruff-format
       glob: "**/*.py"
-      exclude: "{.agents,scripts/ci}/**"
+      exclude: ".agents/**"
       run: uv run ruff format {staged_files}
       stage_fixed: true
 

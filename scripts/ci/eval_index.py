@@ -26,7 +26,7 @@ from pathlib import Path
 
 from _yaml import yaml
 
-from _common import WORD_RE, citation_tokens, default_root, package_template_root, tokenize, tokens_of
+from _common import WORD_RE, citation_tokens, package_template_root, tokenize, tokens_of
 from fragment_model import build_model
 from mcp_client import McpClient
 
@@ -87,7 +87,15 @@ INTENT_NAME_RE = re.compile(r"^[a-z][a-z0-9-]*$")
 DEFAULT_INTENTS = [
     {
         "name": "goal",
-        "terms": ["зачем", "почему", "назначение", "цель", "цели", "миссия", "предназначение"],
+        "terms": [
+            "зачем",
+            "почему",
+            "назначение",
+            "цель",
+            "цели",
+            "миссия",
+            "предназначение",
+        ],
         "artifact_types": ["VISION"],
         "kinds": ["heading"],
         "require_overlap": False,
@@ -105,10 +113,46 @@ DEFAULT_INTENTS = [
 STEM_SUFFIXES = tuple(
     sorted(
         {
-            "ами", "ями", "ого", "его", "ыми", "ими", "ому", "ему", "ых", "их",
-            "ая", "ое", "ые", "ие", "ый", "ий", "ой", "ем", "ом", "ам", "ям",
-            "ах", "ях", "ов", "ев", "ей", "ии", "ия", "ью", "юю", "ую", "а",
-            "я", "ы", "и", "у", "ю", "е", "о", "s",
+            "ами",
+            "ями",
+            "ого",
+            "его",
+            "ыми",
+            "ими",
+            "ому",
+            "ему",
+            "ых",
+            "их",
+            "ая",
+            "ое",
+            "ые",
+            "ие",
+            "ый",
+            "ий",
+            "ой",
+            "ем",
+            "ом",
+            "ам",
+            "ям",
+            "ах",
+            "ях",
+            "ов",
+            "ев",
+            "ей",
+            "ии",
+            "ия",
+            "ью",
+            "юю",
+            "ую",
+            "а",
+            "я",
+            "ы",
+            "и",
+            "у",
+            "ю",
+            "е",
+            "о",
+            "s",
         },
         key=len,
         reverse=True,
@@ -146,7 +190,9 @@ def load_contract(root: Path) -> dict:
 def load_budgets(root: Path, contract: dict | None = None) -> dict[str, int]:
     """Бюджеты eval из `specs/_contract.yaml#eval_budgets`; fallback — константы."""
     budgets = dict(FRAGMENT_BUDGET)
-    configured = (contract if contract is not None else load_contract(root)).get("eval_budgets")
+    configured = (contract if contract is not None else load_contract(root)).get(
+        "eval_budgets"
+    )
     if isinstance(configured, dict):
         for key, value in configured.items():
             if key in budgets and isinstance(value, int) and value > 0:
@@ -156,9 +202,15 @@ def load_budgets(root: Path, contract: dict | None = None) -> dict[str, int]:
 
 def load_stopwords(root: Path, contract: dict | None = None) -> set[str]:
     """Стоп-слова из контракта; fallback — встроенный список."""
-    configured = (contract if contract is not None else load_contract(root)).get("eval_stopwords")
+    configured = (contract if contract is not None else load_contract(root)).get(
+        "eval_stopwords"
+    )
     if isinstance(configured, list):
-        values = {item.strip().lower() for item in configured if isinstance(item, str) and item.strip()}
+        values = {
+            item.strip().lower()
+            for item in configured
+            if isinstance(item, str) and item.strip()
+        }
         if values:
             return values
     return set(DEFAULT_STOPWORDS)
@@ -167,10 +219,16 @@ def load_stopwords(root: Path, contract: dict | None = None) -> set[str]:
 def load_weights(root: Path, contract: dict | None = None) -> dict[str, float]:
     """Веса видов фрагментов из контракта; неизвестные виды игнорируются."""
     weights = dict(DEFAULT_WEIGHTS)
-    configured = (contract if contract is not None else load_contract(root)).get("eval_weights")
+    configured = (contract if contract is not None else load_contract(root)).get(
+        "eval_weights"
+    )
     if isinstance(configured, dict):
         for kind, value in configured.items():
-            if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+            if (
+                isinstance(value, (int, float))
+                and not isinstance(value, bool)
+                and value > 0
+            ):
                 weights[str(kind)] = float(value)
             else:
                 log("WARN", "eval_weights: вес пропущен", kind=kind, value=value)
@@ -183,7 +241,9 @@ def load_intents(root: Path, contract: dict | None = None) -> list[dict]:
     Отсутствие ключа — встроенные правила, пустой список — маршрутизация
     отключена; невалидное правило пропускается с WARN.
     """
-    configured = (contract if contract is not None else load_contract(root)).get("eval_intents")
+    configured = (contract if contract is not None else load_contract(root)).get(
+        "eval_intents"
+    )
     if configured is None:
         return [
             {
@@ -202,11 +262,21 @@ def load_intents(root: Path, contract: dict | None = None) -> list[dict]:
     rules: list[dict] = []
     for index, raw in enumerate(configured):
         if not isinstance(raw, dict):
-            log("WARN", "eval_intents: правило пропущено", index=index, reason="ожидается mapping")
+            log(
+                "WARN",
+                "eval_intents: правило пропущено",
+                index=index,
+                reason="ожидается mapping",
+            )
             continue
         name = raw.get("name")
         if not isinstance(name, str) or not INTENT_NAME_RE.match(name):
-            log("WARN", "eval_intents: правило пропущено", index=index, reason="не kebab-case имя")
+            log(
+                "WARN",
+                "eval_intents: правило пропущено",
+                index=index,
+                reason="не kebab-case имя",
+            )
             continue
         terms = raw.get("terms")
         if (
@@ -220,9 +290,16 @@ def load_intents(root: Path, contract: dict | None = None) -> list[dict]:
         if (
             not isinstance(artifact_types, list)
             or not artifact_types
-            or not all(isinstance(item, str) and item.strip() for item in artifact_types)
+            or not all(
+                isinstance(item, str) and item.strip() for item in artifact_types
+            )
         ):
-            log("WARN", "eval_intents: правило пропущено", name=name, reason="artifact_types")
+            log(
+                "WARN",
+                "eval_intents: правило пропущено",
+                name=name,
+                reason="artifact_types",
+            )
             continue
         kinds = raw.get("kinds")
         if kinds is None:
@@ -234,7 +311,12 @@ def load_intents(root: Path, contract: dict | None = None) -> list[dict]:
             continue
         require_overlap = raw.get("require_overlap", False)
         if not isinstance(require_overlap, bool):
-            log("WARN", "eval_intents: правило пропущено", name=name, reason="require_overlap")
+            log(
+                "WARN",
+                "eval_intents: правило пропущено",
+                name=name,
+                reason="require_overlap",
+            )
             continue
         max_fragments = raw.get("max_fragments", 1)
         if (
@@ -242,7 +324,12 @@ def load_intents(root: Path, contract: dict | None = None) -> list[dict]:
             or isinstance(max_fragments, bool)
             or not 1 <= max_fragments <= 2
         ):
-            log("WARN", "eval_intents: правило пропущено", name=name, reason="max_fragments")
+            log(
+                "WARN",
+                "eval_intents: правило пропущено",
+                name=name,
+                reason="max_fragments",
+            )
             continue
         rules.append(
             {
@@ -261,7 +348,9 @@ def load_intents(root: Path, contract: dict | None = None) -> list[dict]:
 def load_rerank(root: Path, contract: dict | None = None) -> dict:
     """Конфиг rerank из `specs/_contract.yaml#rerank`; по умолчанию выключен."""
     config = dict(DEFAULT_RERANK)
-    configured = (contract if contract is not None else load_contract(root)).get("rerank")
+    configured = (contract if contract is not None else load_contract(root)).get(
+        "rerank"
+    )
     if isinstance(configured, dict):
         if isinstance(configured.get("enabled"), bool):
             config["enabled"] = configured["enabled"]
@@ -323,7 +412,11 @@ def _word_runs(text: str) -> list[str]:
     (`a -- b` ≡ `a b`). Длина не ограничена — однобуквенная часть нужна для
     `a-b`; отбор частей делает словарь IDF.
     """
-    return [run.lower() for run in COMPOUND_RUN_RE.findall(text) if any(ch.isalnum() for ch in run)]
+    return [
+        run.lower()
+        for run in COMPOUND_RUN_RE.findall(text)
+        if any(ch.isalnum() for ch in run)
+    ]
 
 
 def _run_sequence(text: str, stop: set[str], keep_stopwords: bool) -> list[str]:
@@ -429,7 +522,9 @@ def corpus_files(root: Path) -> list[Path]:
     return files
 
 
-def baseline_score(class_name: str, text_query: str, keys: set[str], text: str, name: str = "") -> int:
+def baseline_score(
+    class_name: str, text_query: str, keys: set[str], text: str, name: str = ""
+) -> int:
     """Ранжирование baseline по числу вхождений, а не по факту совпадения.
 
     Бинарный скоринг давал равенство «есть ключ / нет ключа»: при tie-break
@@ -443,7 +538,9 @@ def baseline_score(class_name: str, text_query: str, keys: set[str], text: str, 
         score = lowered.count(text_query.lower())
         if name == text_query:
             score += 1000
-        if re.search(rf"(?m)^\s*(?:-\s*)?(?:#+\s*|id:\s*){re.escape(text_query)}\b", text):
+        if re.search(
+            rf"(?m)^\s*(?:-\s*)?(?:#+\s*|id:\s*){re.escape(text_query)}\b", text
+        ):
             score += 500
         return score
     return sum(lowered.count(key) for key in keys)
@@ -497,7 +594,13 @@ def run_baseline(root: Path, queries: list[dict], budgets: dict | None = None) -
     stopwords = load_stopwords(root, contract)
     files = corpus_files(root)
     model = build_model(root)
-    log("INFO", "baseline corpus", files=len(files), root=root.name, stopwords=len(stopwords))
+    log(
+        "INFO",
+        "baseline corpus",
+        files=len(files),
+        root=root.name,
+        stopwords=len(stopwords),
+    )
     results = []
     for query in queries:
         class_name = query["class"]
@@ -524,7 +627,11 @@ def run_baseline(root: Path, queries: list[dict], budgets: dict | None = None) -
         tokens = sum(tokens_of(entry["text"]) for entry in chosen)
         targets = resolve_expect_targets(model, expects)
         matched = sum(1 for target in targets if baseline_covers(target, chosen))
-        missed = [target["expect"] for target in targets if not baseline_covers(target, chosen)]
+        missed = [
+            target["expect"]
+            for target in targets
+            if not baseline_covers(target, chosen)
+        ]
         result = {
             "id": query["id"],
             "class": class_name,
@@ -552,7 +659,9 @@ def run_baseline(root: Path, queries: list[dict], budgets: dict | None = None) -
 
 def load_jsonl(path: Path) -> list[dict]:
     if not path.exists():
-        log("ERROR", "индекс не найден — запустите build_index.py", path=path.as_posix())
+        log(
+            "ERROR", "индекс не найден — запустите build_index.py", path=path.as_posix()
+        )
         raise SystemExit(1)
     records = []
     for number, line in enumerate(read_text(path).splitlines(), start=1):
@@ -607,7 +716,10 @@ def build_idf(fragments: list[dict]) -> dict[str, float]:
     for record in fragments:
         for term in stem_set(record.get("terms") or []):
             frequency[term] = frequency.get(term, 0) + 1
-    return {term: math.log((total + 1) / (count + 1)) + 1.0 for term, count in frequency.items()}
+    return {
+        term: math.log((total + 1) / (count + 1)) + 1.0
+        for term, count in frequency.items()
+    }
 
 
 def cosine(left, right) -> float:
@@ -618,7 +730,9 @@ def cosine(left, right) -> float:
     return dot / (left_norm * right_norm) if left_norm and right_norm else 0.0
 
 
-def rerank_records(records: list[dict], question: str, config: dict | None = None) -> list[dict]:
+def rerank_records(
+    records: list[dict], question: str, config: dict | None = None
+) -> list[dict]:
     """Опциональный rerank top-N; без провайдера/модели — лексический порядок.
 
     Сетевых вызовов нет: модель обязана быть локальной (`local_files_only`).
@@ -635,31 +749,53 @@ def rerank_records(records: list[dict], question: str, config: dict | None = Non
     candidates = records[:RERANK_LIMIT]
     if provider == "embedding":
         if importlib.util.find_spec("sentence_transformers") is None:
-            log("WARN", "rerank fallback", provider=provider, reason="dependency-missing")
+            log(
+                "WARN",
+                "rerank fallback",
+                provider=provider,
+                reason="dependency-missing",
+            )
             return records
         try:
             from sentence_transformers import SentenceTransformer
 
             encoder = SentenceTransformer(model, local_files_only=True)
-            vectors = encoder.encode([question] + [str(item.get("preview") or "") for item in candidates])
+            vectors = encoder.encode(
+                [question] + [str(item.get("preview") or "") for item in candidates]
+            )
             query, texts = vectors[0], vectors[1:]
-            ranked = sorted(zip(candidates, texts), key=lambda pair: -cosine(query, pair[1]))
+            ranked = sorted(
+                zip(candidates, texts), key=lambda pair: -cosine(query, pair[1])
+            )
         except Exception as exc:  # провайдер обязан иметь fallback
-            log("ERROR", "rerank provider failure", provider=provider, error=str(exc).splitlines()[0])
+            log(
+                "ERROR",
+                "rerank provider failure",
+                provider=provider,
+                error=str(exc).splitlines()[0],
+            )
             log("WARN", "rerank fallback", provider=provider, reason="provider-error")
             return records
     elif provider == "nli":
         if importlib.util.find_spec("transformers") is None:
-            log("WARN", "rerank fallback", provider=provider, reason="dependency-missing")
+            log(
+                "WARN",
+                "rerank fallback",
+                provider=provider,
+                reason="dependency-missing",
+            )
             return records
         try:
             from transformers import pipeline
 
-            classifier = pipeline("text-classification", model=model, local_files_only=True)
+            classifier = pipeline(
+                "text-classification", model=model, local_files_only=True
+            )
             scored = []
             for item in candidates:
                 result = classifier(
-                    {"text": question, "text_pair": str(item.get("preview") or "")}, truncation=True
+                    {"text": question, "text_pair": str(item.get("preview") or "")},
+                    truncation=True,
                 )[0]
                 score = float(result["score"])
                 if not str(result["label"]).lower().startswith("entail"):
@@ -667,20 +803,31 @@ def rerank_records(records: list[dict], question: str, config: dict | None = Non
                 scored.append((item, score))
             ranked = sorted(scored, key=lambda pair: -pair[1])
         except Exception as exc:  # провайдер обязан иметь fallback
-            log("ERROR", "rerank provider failure", provider=provider, error=str(exc).splitlines()[0])
+            log(
+                "ERROR",
+                "rerank provider failure",
+                provider=provider,
+                error=str(exc).splitlines()[0],
+            )
             log("WARN", "rerank fallback", provider=provider, reason="provider-error")
             return records
     else:
         log("ERROR", "rerank: неизвестный провайдер", provider=provider)
         return records
     log("INFO", "rerank", provider=provider, model=model, candidates=len(candidates))
-    return [item for item, _ in ranked] + records[len(candidates):]
+    return [item for item, _ in ranked] + records[len(candidates) :]
 
 
 def fragment_priority(item: dict) -> tuple[int, str]:
     """Порядок выдачи фрагментов артефакта по запросу ID."""
     kind = item.get("kind")
-    rank = 0 if kind == "header" else 1 if kind in {"contract", "file", "statement", "document"} else 2
+    rank = (
+        0
+        if kind == "header"
+        else 1
+        if kind in {"contract", "file", "statement", "document"}
+        else 2
+    )
     return rank, item["key"]
 
 
@@ -748,7 +895,12 @@ def graph_expansion(
         seen.add(neighbor)
         count = counts.get(neighbor, 0)
         if count >= per_artifact:
-            log("DEBUG", "graph-expansion: потолок артефакта", artifact=neighbor, cap=per_artifact)
+            log(
+                "DEBUG",
+                "graph-expansion: потолок артефакта",
+                artifact=neighbor,
+                cap=per_artifact,
+            )
             continue
         for item in sorted(by_artifact.get(neighbor, []), key=fragment_priority):
             if item["key"] in known_keys:
@@ -758,7 +910,9 @@ def graph_expansion(
             counts[neighbor] = count + 1
             break
         else:
-            log("WARN", "graph-expansion: у артефакта нет фрагментов", artifact=neighbor)
+            log(
+                "WARN", "graph-expansion: у артефакта нет фрагментов", artifact=neighbor
+            )
     return added
 
 
@@ -854,7 +1008,12 @@ def intent_expansion(
             start, end = fragment["lines"]
             artifact_ranges = ranges.setdefault(fragment["artifact"], [])
             if any(left <= start and end <= right for left, right in artifact_ranges):
-                log("DEBUG", "intent: вложенный фрагмент", rule=rule["name"], key=fragment["key"])
+                log(
+                    "DEBUG",
+                    "intent: вложенный фрагмент",
+                    rule=rule["name"],
+                    key=fragment["key"],
+                )
                 continue
             counts[fragment["artifact"]] = counts.get(fragment["artifact"], 0) + 1
             taken.add(fragment["key"])
@@ -871,7 +1030,12 @@ def intent_expansion(
                 fragments=",".join(added),
             )
     if intents:
-        log("DEBUG", "intent: совпали правила", stems=len(key_stems), rules=",".join(intents))
+        log(
+            "DEBUG",
+            "intent: совпали правила",
+            stems=len(key_stems),
+            rules=",".join(intents),
+        )
     return chosen, intents, intent_terms
 
 
@@ -881,7 +1045,11 @@ def load_index_bundle(root: Path, budgets: dict | None = None) -> dict:
     index = root / INDEX_DIR
     fragments = load_jsonl(index / "fragments.jsonl")
     catalog = load_jsonl(index / "catalog.jsonl")
-    slices = sorted((index / "slices").glob("*.jsonl")) if (index / "slices").exists() else []
+    slices = (
+        sorted((index / "slices").glob("*.jsonl"))
+        if (index / "slices").exists()
+        else []
+    )
     return {
         "root": root,
         "budgets": budgets or load_budgets(root, contract),
@@ -937,10 +1105,15 @@ def _retrieve_single(
     weights = bundle["weights"]
     idf = bundle["idf"]
     fragments = bundle["fragments"]
-    ranked = sorted(fragments, key=lambda item: (-score_fragment(item, keys, weights, idf), item["key"]))
+    ranked = sorted(
+        fragments,
+        key=lambda item: (-score_fragment(item, keys, weights, idf), item["key"]),
+    )
     scored = [item for item in ranked if score_fragment(item, keys, weights, idf) > 0]
     scored = rerank_records(scored, text_query, bundle.get("rerank"))
-    default = bundle["budgets"].get("answer" if answer_mode == "answer" else "navigate", 5)
+    default = bundle["budgets"].get(
+        "answer" if answer_mode == "answer" else "navigate", 5
+    )
     effective = budget if isinstance(budget, int) and budget > 0 else default
     per_artifact = 2 if answer_mode == "answer" else 1
     direct_budget = min(effective, max(1, (effective + 1) // 2))
@@ -995,7 +1168,9 @@ def topic_profiles(bundle: dict) -> dict[str, set[str]]:
         for topic in record.get("topics") or []:
             if vocabulary and str(topic) not in vocabulary:
                 continue
-            profiles.setdefault(str(topic), set()).update(stem_set(fragment.get("terms") or []))
+            profiles.setdefault(str(topic), set()).update(
+                stem_set(fragment.get("terms") or [])
+            )
     for topic in profiles:
         profiles[topic].update(stem_set(str(topic).split("-")))
     return profiles
@@ -1040,7 +1215,12 @@ def plan_query(bundle: dict, question: str) -> dict:
     topics = prune_topics(scores, profiles)[:3]
     if len(topics) < 2:
         log("INFO", "planner", mode="single", topics=",".join(topics) or "-", slices=0)
-        return {"mode": "single", "topics": topics, "slices": [], "subqueries": [question]}
+        return {
+            "mode": "single",
+            "topics": topics,
+            "slices": [],
+            "subqueries": [question],
+        }
 
     by_id = {item["id"]: item for item in bundle["catalog"]}
     wanted_topics = set(topics)
@@ -1054,7 +1234,9 @@ def plan_query(bundle: dict, question: str) -> dict:
             slices.append(path.stem)
     if not slices:
         log("WARN", "planner: срез по темам не найден", topics=",".join(topics))
-    log("INFO", "planner", mode="synthesis", topics=",".join(topics), slices=len(slices))
+    log(
+        "INFO", "planner", mode="synthesis", topics=",".join(topics), slices=len(slices)
+    )
     return {
         "mode": "synthesis",
         "topics": topics,
@@ -1063,7 +1245,9 @@ def plan_query(bundle: dict, question: str) -> dict:
     }
 
 
-def merge_records(groups: list[list[dict]], per_artifact: int, budget: int) -> list[dict]:
+def merge_records(
+    groups: list[list[dict]], per_artifact: int, budget: int
+) -> list[dict]:
     """Слить группы фрагментов без дублей и с лимитом на артефакт."""
     chosen: list[dict] = []
     seen: set[str] = set()
@@ -1090,17 +1274,25 @@ def retrieve(
     plan: bool = False,
 ) -> tuple[list[dict], dict]:
     """Retrieval с планировщиком: synthesis-вопросы собираются из срезов и тем."""
-    planning = plan_query(bundle, text_query) if plan else {"mode": "single", "topics": [], "slices": [], "subqueries": [text_query]}
+    planning = (
+        plan_query(bundle, text_query)
+        if plan
+        else {"mode": "single", "topics": [], "slices": [], "subqueries": [text_query]}
+    )
     if planning["mode"] != "synthesis":
         return _retrieve_single(bundle, text_query, answer_mode, budget)
-    default = bundle["budgets"].get("answer" if answer_mode == "answer" else "navigate", 5)
+    default = bundle["budgets"].get(
+        "answer" if answer_mode == "answer" else "navigate", 5
+    )
     effective = budget if isinstance(budget, int) and budget > 0 else default
     per_artifact = 2 if answer_mode == "answer" else 1
     by_key = {item["key"]: item for item in bundle["fragments"]}
     groups: list[list[dict]] = []
     for name in planning["slices"]:
         rows = load_jsonl(bundle["root"] / INDEX_DIR / "slices" / f"{name}.jsonl")
-        groups.append([by_key[row["fragment"]] for row in rows if row.get("fragment") in by_key])
+        groups.append(
+            [by_key[row["fragment"]] for row in rows if row.get("fragment") in by_key]
+        )
     for subquery in planning["subqueries"]:
         part, _ = _retrieve_single(bundle, subquery, answer_mode, None)
         groups.append(part)
@@ -1166,17 +1358,30 @@ def run_index(
             )[:budget]
             found = [item["key"] for item in chosen]
         elif class_name == "term":
-            chosen, meta = retrieve(bundle, text_query, answer_mode=answer_mode, plan=planner)
+            chosen, meta = retrieve(
+                bundle, text_query, answer_mode=answer_mode, plan=planner
+            )
             if meta["skipped"]:
-                log("WARN", "duplicate-artifact budget exhausted", query=query["id"], skipped=meta["skipped"])
+                log(
+                    "WARN",
+                    "duplicate-artifact budget exhausted",
+                    query=query["id"],
+                    skipped=meta["skipped"],
+                )
             log(
                 "INFO",
                 f"query={query['id']}",
-                **{"mode": meta["mode"], "budget": meta["budget"], "expanded": meta["expanded"]},
+                **{
+                    "mode": meta["mode"],
+                    "budget": meta["budget"],
+                    "expanded": meta["expanded"],
+                },
             )
             found = []
             for item in chosen:
-                found.extend([item["artifact"], item["key"], *(item.get("terms") or [])])
+                found.extend(
+                    [item["artifact"], item["key"], *(item.get("terms") or [])]
+                )
         elif class_name == "slice":
             matched_slices = [path for path in slices if path.stem == text_query]
             if not matched_slices:
@@ -1195,10 +1400,12 @@ def run_index(
             chosen = [
                 item
                 for item in gaps
-                if item.get("type") == text_query or text_query in str(item.get("id", "")).lower()
+                if item.get("type") == text_query
+                or text_query in str(item.get("id", "")).lower()
             ][:budget]
             found = [item["id"] for item in chosen]
         elif class_name == "codegen":
+
             def codegen_score(item: dict) -> int:
                 operation = str(item.get("operation") or "").lower()
                 route = str(item.get("route") or "").lower()
@@ -1209,7 +1416,9 @@ def run_index(
                     + sum(1 for key in keys if key in contract)
                 )
 
-            ranked = sorted(contracts, key=lambda item: (-codegen_score(item), item.get("key", "")))
+            ranked = sorted(
+                contracts, key=lambda item: (-codegen_score(item), item.get("key", ""))
+            )
             chosen = [item for item in ranked if codegen_score(item) > 0][:budget]
             found = [item["key"] for item in chosen]
         elif class_name == "impact":
@@ -1218,10 +1427,16 @@ def run_index(
             found = sorted(expected)
             chosen = [{"id": record_id, "tokens": 0} for record_id in found]
         else:
-            log("ERROR", "неизвестный класс запроса", query=query["id"], **{"class": class_name})
+            log(
+                "ERROR",
+                "неизвестный класс запроса",
+                query=query["id"],
+                **{"class": class_name},
+            )
             raise SystemExit(1)
         cost_tokens = sum(
-            int(item.get("tokens") or (len(json.dumps(item, ensure_ascii=False)) // 4)) for item in chosen
+            int(item.get("tokens") or (len(json.dumps(item, ensure_ascii=False)) // 4))
+            for item in chosen
         )
         cost_lines = len(chosen)
         lowered = {value.lower() for value in found}
@@ -1229,7 +1444,9 @@ def run_index(
         missed = [expect for expect in expects if expect.lower() not in lowered]
         if class_name == "slice" and query.get("roles"):
             roles = {item.get("role") for item in chosen}
-            missed.extend(f"role:{role}" for role in query["roles"] if role not in roles)
+            missed.extend(
+                f"role:{role}" for role in query["roles"] if role not in roles
+            )
         result = {
             "id": query["id"],
             "class": class_name,
@@ -1245,7 +1462,9 @@ def run_index(
             "INFO",
             f"query={query['id']}",
             mode="index",
-            score=round(score_fragment(chosen[0], keys, weights, idf), 3) if chosen else 0,
+            score=round(score_fragment(chosen[0], keys, weights, idf), 3)
+            if chosen
+            else 0,
             idf_terms=len(idf) if class_name == "term" else 0,
             recall=result["matched"],
             exact=result["matched"],
@@ -1267,7 +1486,6 @@ def run_index_via_mcp(
     """Тот же eval-набор, но через реальный MCP-процесс."""
     bundle = load_index_bundle(root, budgets)
     budgets = bundle["budgets"]
-    titles = {item["id"]: (item.get("title") or "") for item in bundle["catalog"]}
     by_key = {item["key"]: item for item in bundle["fragments"]}
     results = []
     impact_mismatches = 0
@@ -1293,7 +1511,9 @@ def run_index_via_mcp(
                     found.extend([item["artifact"], item["key"]])
                     found.extend((by_key.get(item["key"]) or {}).get("terms") or [])
             elif class_name == "id":
-                structured = client.structured("specs_search", {"query": text_query, "mode": "id"})
+                structured = client.structured(
+                    "specs_search", {"query": text_query, "mode": "id"}
+                )
                 citations = structured["citations"]
                 chosen = citations
                 found = [item["key"] for item in citations]
@@ -1330,19 +1550,38 @@ def run_index_via_mcp(
                 expected = impact_closure(bundle, text_query, depth)
                 for node in sorted(set(expected) - set(found)):
                     impact_mismatches += 1
-                    log("WARN", "via-mcp impact mismatch", query=query["id"], node=node, kind="missing")
+                    log(
+                        "WARN",
+                        "via-mcp impact mismatch",
+                        query=query["id"],
+                        node=node,
+                        kind="missing",
+                    )
                 for node in sorted(set(found) - set(expected)):
                     impact_mismatches += 1
-                    log("WARN", "via-mcp impact mismatch", query=query["id"], node=node, kind="extra")
+                    log(
+                        "WARN",
+                        "via-mcp impact mismatch",
+                        query=query["id"],
+                        node=node,
+                        kind="extra",
+                    )
             else:
-                log("ERROR", "неизвестный класс запроса", query=query["id"], **{"class": class_name})
+                log(
+                    "ERROR",
+                    "неизвестный класс запроса",
+                    query=query["id"],
+                    **{"class": class_name},
+                )
                 raise SystemExit(1)
             tokens = sum(citation_tokens(item) for item in chosen)
             lowered = {value.lower() for value in found}
             matched = sum(1 for expect in expects if expect.lower() in lowered)
             missed = [expect for expect in expects if expect.lower() not in lowered]
             if class_name == "slice" and query.get("roles"):
-                missed.extend(f"role:{role}" for role in query["roles"] if role not in roles)
+                missed.extend(
+                    f"role:{role}" for role in query["roles"] if role not in roles
+                )
             results.append(
                 {
                     "id": query["id"],
@@ -1361,7 +1600,11 @@ def run_index_via_mcp(
         log(
             "INFO",
             "eval.via_mcp",
-            **{"class": "impact", "cases": len(impact_cases), "mismatches": impact_mismatches},
+            **{
+                "class": "impact",
+                "cases": len(impact_cases),
+                "mismatches": impact_mismatches,
+            },
         )
     return aggregate(results)
 
@@ -1387,9 +1630,27 @@ def aggregate(results: list[dict]) -> dict:
         "queries": results,
         "aggregate": {
             "queries": len(results),
-            "id_exact": mean([item["matched"] / len(item["expect"]) for item in id_results if item["expect"]]),
-            "term_recall_at_5": mean([item["matched"] / len(item["expect"]) for item in term_results if item["expect"]]),
-            "impact_parity": mean([item["matched"] / len(item["expect"]) for item in impact_results if item["expect"]]),
+            "id_exact": mean(
+                [
+                    item["matched"] / len(item["expect"])
+                    for item in id_results
+                    if item["expect"]
+                ]
+            ),
+            "term_recall_at_5": mean(
+                [
+                    item["matched"] / len(item["expect"])
+                    for item in term_results
+                    if item["expect"]
+                ]
+            ),
+            "impact_parity": mean(
+                [
+                    item["matched"] / len(item["expect"])
+                    for item in impact_results
+                    if item["expect"]
+                ]
+            ),
             "exact_citation": mean(citation),
             "tool_calls": sum(item["tool_calls"] for item in results),
             "lines": sum(item["lines"] for item in results),
@@ -1409,8 +1670,15 @@ def write_baseline(repo: Path, payload: dict) -> None:
         "aggregate": payload["aggregate"],
         "thresholds": THRESHOLDS,
     }
-    target.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    log("INFO", "baseline записан", path=BASELINE_REL, tokens=record["aggregate"]["tokens"])
+    target.write_text(
+        json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    log(
+        "INFO",
+        "baseline записан",
+        path=BASELINE_REL,
+        tokens=record["aggregate"]["tokens"],
+    )
 
 
 def compare(root: Path, baseline: dict, index: dict) -> int:
@@ -1421,16 +1689,25 @@ def compare(root: Path, baseline: dict, index: dict) -> int:
     if current["id_exact"] < thresholds["id_exact"]:
         failures.append(f"id_exact {current['id_exact']} < {thresholds['id_exact']}")
     if current["term_recall_at_5"] < thresholds["term_recall_at_5"]:
-        failures.append(f"term_recall_at_5 {current['term_recall_at_5']} < {thresholds['term_recall_at_5']}")
+        failures.append(
+            f"term_recall_at_5 {current['term_recall_at_5']} < {thresholds['term_recall_at_5']}"
+        )
     if current["exact_citation"] < thresholds["exact_citation"]:
-        failures.append(f"exact_citation {current['exact_citation']} < {thresholds['exact_citation']}")
+        failures.append(
+            f"exact_citation {current['exact_citation']} < {thresholds['exact_citation']}"
+        )
     token_limit = base["tokens"] * (1 - thresholds["token_reduction"])
     if current["tokens"] > token_limit:
         failures.append(f"tokens {current['tokens']} > {token_limit:.0f}")
     calls_limit = base["tool_calls"] * (1 - thresholds["read_reduction"])
     if current["tool_calls"] > calls_limit:
         failures.append(f"tool_calls {current['tool_calls']} > {calls_limit:.0f}")
-    log("INFO", "aggregate", baseline=json.dumps(base, ensure_ascii=False), index=json.dumps(current, ensure_ascii=False))
+    log(
+        "INFO",
+        "aggregate",
+        baseline=json.dumps(base, ensure_ascii=False),
+        index=json.dumps(current, ensure_ascii=False),
+    )
     if failures:
         for failure in failures:
             log("WARN", "threshold missed", detail=failure)
@@ -1443,14 +1720,30 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Оценка retrieval-слоя specs/index/")
     parser.add_argument("--root", default=str(package_template_root() / FIXTURE_REL))
     parser.add_argument("--repo", default=str(package_template_root()))
-    parser.add_argument("--mode", choices=("baseline", "index", "compare"), default="compare")
-    parser.add_argument("--answer-mode", choices=("navigate", "answer"), default="navigate")
+    parser.add_argument(
+        "--mode", choices=("baseline", "index", "compare"), default="compare"
+    )
+    parser.add_argument(
+        "--answer-mode", choices=("navigate", "answer"), default="navigate"
+    )
     parser.add_argument("--rerank", choices=("none", "embedding", "nli"), default=None)
-    parser.add_argument("--planner", action="store_true", help="включить synthesis-планировщик тем")
+    parser.add_argument(
+        "--planner", action="store_true", help="включить synthesis-планировщик тем"
+    )
     parser.add_argument("--write-baseline", action="store_true")
     parser.add_argument("--json", action="store_true")
-    parser.add_argument("--via-mcp", default=None, metavar="BINARY", help="гонять запросы через MCP-процесс")
-    parser.add_argument("--class", dest="class_name", default=None, help="фильтр класса запросов (impact и др.)")
+    parser.add_argument(
+        "--via-mcp",
+        default=None,
+        metavar="BINARY",
+        help="гонять запросы через MCP-процесс",
+    )
+    parser.add_argument(
+        "--class",
+        dest="class_name",
+        default=None,
+        help="фильтр класса запросов (impact и др.)",
+    )
     args = parser.parse_args(argv)
     root = Path(args.root).resolve()
     repo = Path(args.repo).resolve()
@@ -1470,26 +1763,55 @@ def main(argv: list[str]) -> int:
         return 0
     if args.mode == "index":
         if args.via_mcp:
-            payload = run_index_via_mcp(root, queries, budgets, answer_mode=args.answer_mode, binary=args.via_mcp)
+            payload = run_index_via_mcp(
+                root,
+                queries,
+                budgets,
+                answer_mode=args.answer_mode,
+                binary=args.via_mcp,
+            )
         else:
-            payload = run_index(root, queries, budgets, answer_mode=args.answer_mode, rerank=args.rerank, planner=args.planner)
+            payload = run_index(
+                root,
+                queries,
+                budgets,
+                answer_mode=args.answer_mode,
+                rerank=args.rerank,
+                planner=args.planner,
+            )
         if args.json:
             print(json.dumps(payload, ensure_ascii=False, indent=2))
         return 0
     baseline_path = repo / BASELINE_REL
     if not baseline_path.exists():
-        log("ERROR", "baseline не найден — выполните --mode baseline --write-baseline", path=BASELINE_REL)
+        log(
+            "ERROR",
+            "baseline не найден — выполните --mode baseline --write-baseline",
+            path=BASELINE_REL,
+        )
         return 1
     baseline = json.loads(read_text(baseline_path))
     baseline_payload = run_baseline(root, queries, budgets)
     if args.via_mcp:
-        index_payload = run_index_via_mcp(root, queries, budgets, answer_mode=args.answer_mode, binary=args.via_mcp)
+        index_payload = run_index_via_mcp(
+            root, queries, budgets, answer_mode=args.answer_mode, binary=args.via_mcp
+        )
     else:
-        index_payload = run_index(root, queries, budgets, answer_mode=args.answer_mode, rerank=args.rerank, planner=args.planner)
+        index_payload = run_index(
+            root,
+            queries,
+            budgets,
+            answer_mode=args.answer_mode,
+            rerank=args.rerank,
+            planner=args.planner,
+        )
     if args.json:
         print(
             json.dumps(
-                {"baseline": baseline_payload["aggregate"], "index": index_payload["aggregate"]},
+                {
+                    "baseline": baseline_payload["aggregate"],
+                    "index": index_payload["aggregate"],
+                },
                 ensure_ascii=False,
                 indent=2,
             )

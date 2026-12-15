@@ -71,12 +71,18 @@ if [ -z "$LEGACY_ROOT" ]; then
     echo "[ERROR] no Python with PyYAML for validate_traceability.py" >&2
     exit 2
   fi
-  echo "── SDD traceability (specs/traceability.yaml) ──"
+  # The SDD checker is text-only and always fails on problems, so forwarding
+  # --json here would silently degrade to plain text. Reject it instead.
   if [ "$JSON_MODE" -eq 1 ]; then
-    "$PYTHON" "$PROJECT_ROOT/scripts/ci/validate_traceability.py" --root "$PROJECT_ROOT"
-  else
-    "$PYTHON" "$PROJECT_ROOT/scripts/ci/validate_traceability.py" --root "$PROJECT_ROOT"
+    echo "[ERROR] --json is unsupported in SDD mode (specs/traceability.yaml);" \
+      "it applies to --legacy-root runs only" >&2
+    exit 2
   fi
+  if [ "$STRICT" -eq 1 ]; then
+    echo "[INFO] [traceability] --strict is implicit in SDD mode: any problem exits non-zero"
+  fi
+  echo "── SDD traceability (specs/traceability.yaml) ──"
+  "$PYTHON" "$PROJECT_ROOT/scripts/ci/validate_traceability.py" --root "$PROJECT_ROOT"
   exit $?
 fi
 

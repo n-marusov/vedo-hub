@@ -229,7 +229,11 @@ def build_output(
 ) -> str:
     tags, _feature_line, rest = split_feature(body)
     rest = translate_gherkin("\n".join(rest)).splitlines()
-    l1, l2 = us_id.split("-", 1)[1].split(".")[:2]
+    segments = us_id.split("-", 1)[-1].split(".")
+    if len(segments) < 2:
+        logger.warning("us.id_single_segment", us=us_id)
+    l1 = segments[0]
+    l2 = segments[1] if len(segments) > 1 else ""
     priority = tag_value(tags, "@P") or "P2"
     if not tag_value(tags, "@P"):
         logger.warning("us.missing_priority", us=us_id)

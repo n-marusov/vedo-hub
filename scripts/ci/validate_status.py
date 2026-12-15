@@ -7,7 +7,6 @@
 
 from __future__ import annotations
 
-import re
 import sys
 
 from _yaml import yaml
@@ -46,7 +45,11 @@ def load_contract(root, dirname: str) -> dict:
     try:
         doc = yaml.load(path.read_text(encoding="utf-8"), Loader=UniqueKeyLoader)
     except yaml.YAMLError as exc:
-        fix_log("validate_status: контракт не разобран", path=rel(path, root), error=str(exc).splitlines()[0])
+        fix_log(
+            "validate_status: контракт не разобран",
+            path=rel(path, root),
+            error=str(exc).splitlines()[0],
+        )
         return {}
     return doc if isinstance(doc, dict) else {}
 
@@ -59,7 +62,9 @@ def build_settings(root) -> dict:
         enums = doc.get("enums") or {}
         settings[kind] = {
             "required": tuple(doc.get("required_fields") or REQUIRED.get(kind, ())),
-            "status": set(enums.get("status") or (ADR_STATUSES if kind == "ADR" else LIFECYCLE)),
+            "status": set(
+                enums.get("status") or (ADR_STATUSES if kind == "ADR" else LIFECYCLE)
+            ),
             "class": set(enums.get("class") or MATURITY),
             "priority": set(enums.get("priority") or PRIORITIES.get(kind, ())),
             "types": set(enums.get("type") or BR_TYPES),
@@ -78,19 +83,39 @@ def check_front_matter(item: dict, root, report: Report, settings: dict):
         if key not in doc:
             report.error(item["path"], f"отсутствует обязательное поле {key!r}")
     if doc.get("status") not in rules["status"]:
-        report.error(item["path"], f"status: {doc.get('status')!r} не из {sorted(rules['status'])}")
+        report.error(
+            item["path"],
+            f"status: {doc.get('status')!r} не из {sorted(rules['status'])}",
+        )
     if "class" in doc and doc.get("class") not in rules["class"]:
-        report.error(item["path"], f"class: {doc.get('class')!r} не из {sorted(rules['class'])}")
+        report.error(
+            item["path"], f"class: {doc.get('class')!r} не из {sorted(rules['class'])}"
+        )
     if doc.get("priority") not in rules["priority"]:
-        report.error(item["path"], f"priority: {doc.get('priority')!r} не из {sorted(rules['priority'])}")
+        report.error(
+            item["path"],
+            f"priority: {doc.get('priority')!r} не из {sorted(rules['priority'])}",
+        )
     if item["type"] == "BR" and doc.get("type") not in rules["types"]:
-        report.error(item["path"], f"type: {doc.get('type')!r} не из {sorted(rules['types'])}")
-    if item["type"] in {"FR", "NFR"} and "function" in doc and not isinstance(doc["function"], list):
+        report.error(
+            item["path"], f"type: {doc.get('type')!r} не из {sorted(rules['types'])}"
+        )
+    if (
+        item["type"] in {"FR", "NFR"}
+        and "function" in doc
+        and not isinstance(doc["function"], list)
+    ):
         report.error(item["path"], "function: ожидается список ID")
     if doc.get("class") == "as is" and doc.get("status") == "proposed":
-        report.error(item["path"], "class 'as is' при status 'proposed' — lifecycle не отражает фактическое поведение")
+        report.error(
+            item["path"],
+            "class 'as is' при status 'proposed' — lifecycle не отражает фактическое поведение",
+        )
     if doc.get("class") == "to be" and doc.get("status") in {"implemented", "verified"}:
-        report.error(item["path"], f"class 'to be' при status {doc.get('status')!r} — целевое поведение не может быть реализовано")
+        report.error(
+            item["path"],
+            f"class 'to be' при status {doc.get('status')!r} — целевое поведение не может быть реализовано",
+        )
 
 
 def check_feature(item: dict, report: Report):
@@ -103,7 +128,9 @@ def check_feature(item: dict, report: Report):
 def check_adr(item: dict, report: Report, settings: dict):
     allowed = settings["ADR"]["status"]
     if item.get("status") not in allowed:
-        report.error(item["path"], f"статус {item.get('status')!r} не из {sorted(allowed)}")
+        report.error(
+            item["path"], f"статус {item.get('status')!r} не из {sorted(allowed)}"
+        )
 
 
 def main() -> int:
@@ -117,7 +144,9 @@ def main() -> int:
         report.checked += 1
         owner = seen.get(item["id"])
         if owner and owner != item["path"]:
-            report.error(item["path"], f"идентификатор {item['id']} уже объявлен в {owner}")
+            report.error(
+                item["path"], f"идентификатор {item['id']} уже объявлен в {owner}"
+            )
         seen[item["id"]] = item["path"]
         if item["type"] == "BR" and item["path"].endswith(".dmn"):
             continue
@@ -128,7 +157,11 @@ def main() -> int:
         elif item["type"] == "ADR":
             check_adr(item, report, settings)
     result = report.finish()
-    fix_log("validate_status: done", errors=len(report.errors), warnings=len(report.warnings))
+    fix_log(
+        "validate_status: done",
+        errors=len(report.errors),
+        warnings=len(report.warnings),
+    )
     return result
 
 
