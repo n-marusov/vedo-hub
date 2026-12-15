@@ -805,8 +805,8 @@ test-e2e-gui-full: ## E2E GUI tests — full run (no max-failures)
 # Resolved once here and exported: specs-validate.sh is the single traceability
 # runner in both gate targets, so the two paths cannot disagree any more.
 SPECS_LEGACY ?=
-TRACEABILITY_LEGACY_ROOT ?= $(or $(TRACEABILITY_ROOT),$(SPECS_LEGACY))
-export TRACEABILITY_ROOT := $(TRACEABILITY_LEGACY_ROOT)
+TRACEABILITY_ROOT ?= $(SPECS_LEGACY)
+export TRACEABILITY_ROOT
 
 .PHONY: test-gates-fast test-gates-full test-gates-security-fast test-gates-security-full specs-validate-full api-drift
 specs-validate-full: ## SDD corpus — full validator set (external tools warn when absent)
