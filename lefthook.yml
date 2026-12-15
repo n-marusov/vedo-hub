@@ -57,16 +57,19 @@ pre-commit:
     # Vendored third-party skills under .agents/skills/ keep upstream formatting.
     # scripts/ci is NOT excluded any more: the template-shipped validators were
     # cleaned up, so a new in-repo file there is linted like any other.
+    # ruff is pinned: the repo has no python project, so `uv run ruff` floats to
+    # whatever version a machine last cached, and rule defaults drift between
+    # versions (0.17 flags 100 import-sort findings that 0.15 does not).
     - name: ruff
       glob: "**/*.py"
       exclude: ".agents/**"
-      run: uv run ruff check --fix {staged_files}
+      run: uvx ruff@0.15.21 check --fix {staged_files}
       stage_fixed: true
 
     - name: ruff-format
       glob: "**/*.py"
       exclude: ".agents/**"
-      run: uv run ruff format {staged_files}
+      run: uvx ruff@0.15.21 format {staged_files}
       stage_fixed: true
 
     # ── TypeScript / Vue: biome (frontend) ──
@@ -138,7 +141,7 @@ format:
     - name: fmt-python
       glob: "**/*.py"
       exclude: ".agents/**"
-      run: uv run ruff check --fix {all_files} && uv run ruff format {all_files}
+      run: uvx ruff@0.15.21 check --fix {all_files} && uvx ruff@0.15.21 format {all_files}
 
     - name: fmt-frontend
       root: "apps/services/frontend/"
