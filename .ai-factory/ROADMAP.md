@@ -64,11 +64,11 @@
   - [x] **SPARQL audit logging** — ✅ Implemented (verified 2026-08-02): `audit.rs` module emits structured JSON audit records (trace_id, user, dialect, query, LIMIT, execution_time_ms, status) for EVERY SPARQL/CYPHER query incl. rejected; unit tests 5+2. Per vision 2.5 (F3.878). Prerequisite for M6 MCP audit.
   - [x] **F11.1 Public landing page + demo showcase** — ✅ Implemented (verified 2026-08-02): landing serves HTTP 200 without auth; hero, demo showcase, role cards, trust metrics, footer per ADR-DES.UI.public-landing-architecture; 5 demo ontologies clickable → class graph; `publish-browse-ui` tests 9/9. Part of F11 Publishing — minimal showcase, not full Public Browse 1.0 (M11).
 - [ ] **M6: MCP Server & API Contract for MVP** — Deliver the MVP MCP server per vision 2.5 (MCP-сервер, L850-895).
-  - [ ] **MCP server implementation** — Go service per ADR `ADR-DES.INTEGRATION.mcp-server-query-adoption` (Thin Proxy model). JSON-RPC handler, gRPC clients to ontology-service + ai-orchestration-service.
-  - [ ] **Read tools** — `list_groups`, `list_projects`, `get_project`, `list_classes`, `get_class`, `list_properties`, `get_property`, `search_ontology`, `list_individuals`, `get_individual`, `get_commit_history`, `get_semantic_diff`.
+  - [ ] **MCP server implementation** — Go service per ADR `ADR-DES.INTEGRATION.mcp-server-query-adoption` and `ADR-DES.INTEGRATION.agent-model-access` (read-only model), plus evidence for `REQ-FR-agent.model.retrieve`. JSON-RPC handler, gRPC clients to ontology-service + ai-orchestration-service.
+  - [ ] **Read tools** — `list_groups`, `list_projects`, `get_project`, `list_classes`, `get_class`, `list_properties`, `get_property`, `search_ontology`, `find_class`/`find_property`, `get_neighborhood`, `get_fragment`, `list_individuals`, `get_individual`, `get_commit_history`, `get_semantic_diff`, `introspect_ontology`, `check_proposal`, `validate_rule` (read-only в пределах capability scope `read`, привязка к ветке/Коммиту, аудит выдачи).
   - [ ] **Query tools** — `run_sparql_readonly` (read-only SPARQL, mandatory `LIMIT`, timeout, audit log).
-  - [ ] **Write tools** — `create_class`, `update_class`, `delete_class`, `create_object_property`, `update_object_property`, `create_datatype_property`, `update_datatype_property`, `create_individual`, `update_individual`, `create_commit`.
-  - [ ] **RBAC & audit** — Shared RBAC with REST (Keycloak token validation), MCP audit strategy per `ADR-DES.DATA.mcp-audit-strategy`. Same safety limits as REST/UI.
+  - [ ] **Write/proposal tools** — только создание класса, свойства, индивида, аннотации, parent/domain/range в ветке `branches/{client}/*` и оформление Коммита/Merge Request; прямые записи, удаление/перенос/переименование/ограничения и auto-merge отсутствуют (vision §2.5, ADR `ADR-DES.API.write-path-invariant`).
+  - [ ] **RBAC & audit** — Shared RBAC with REST (Keycloak token validation), capability scopes (`read`, `propose:abox`, `propose:tbox`, `mr:create`), MCP audit strategy per `ADR-DES.DATA.mcp-audit-strategy`. Same safety limits as REST/UI; никогда `write:direct`, `merge:self`, `publish:public`.
   - [ ] **OpenAPI documentation** — Complete API reference covering all MVP endpoints with request/response schemas and auth.
   - [ ] **Planned stubs** — Explicit `501 Not Implemented`/`x-vedo-status: planned` markers for post-MVP APIs per vision 2.5 (API stubs, L995-1010).
 - [ ] **M7: MVP Acceptance, Security & Demo Readiness** — Stabilize the minimal end-to-end demo chain and prepare for showcase.
@@ -94,6 +94,12 @@
 
 - [ ] **M14: Enterprise, Resilience & Compliance** — SaaS/on-premise/air-gapped deployment tiers, data residency, control-plane isolation, HA/failover, RTO/RPO evidence, PITR, restore/decommission drills, secure erase, privileged access with JIT/PAM/MFA, staged rollout with auto-rollback, and release evidence gates.
 - [ ] **M15: Scale, Ecosystem & Marketplace** — Large-graph visualization with WebGL/virtualization, advanced ontology analytics, dedicated enterprise APIs/SLA, GitHub/GitLab sync plugins, custom template marketplace, public profiles, stars/issues, sponsoring, and partner commissions.
+- [ ] **M16: Agent Capabilities, Formal Rules & Autonomous Draft Pilot** — Deliver per vision VF18 and ADR-DES.SECURITY.agent-autonomy-boundary:
+  - [ ] **Agent assistance** — каркас и наполнение через ветку → Коммит → Merge Request в пределах текущего контракта мутаций; удаление/перенос/переименование/ограничения и семантические проверки вне scope.
+  - [ ] **Formal rules** — версионируемые правила Онтологии (Коммит, дифф, откат), детерминированная валидация без reasoner/вывода новых фактов, отчёт с правилом и сущностью; границы выразимости — `TBD-formal-rule-expressiveness`.
+  - [ ] **Deterministic gate** — системный актор `deterministic-gate` с отдельной identity и версией политики: только структурная проверка, запись аудита с базовым Коммитом и результатом; токен агента без merge/publish.
+  - [ ] **Autonomous draft pilot** — песочница агента, создание черновика без человека, принятие черновика человеком; платный пилот Enterprise, первым отключается при сокращении бюджета; метрика и порог — `TBD-agent-pilot-threshold`.
+  - [ ] **Open decisions** — `TBD-agent-sandbox-owner`, `TBD-agent-mcp-surface`, `TBD-formal-rule-expressiveness`, `TBD-agent-embedding-trigger`, `TBD-agent-draft-responsibility`, `TBD-gate-policy-authority`, `TBD-agent-pilot-threshold`.
 
 ## Completed
 
@@ -109,6 +115,7 @@
 ## Roadmap Notes
 
 - **MVP source of truth:** MVP scope is governed by `specs/vision.md` section 2.5. The MVP is intentionally limited to the demonstrable chain: посадочная страница → группа → проект → участники → демо-проект (fork)/документ → генерация онтологии → TBox/ABox редактирование → class/TBox/ABox навигация → commit/history/basic Semantic Diff → REST API/MCP.
+- **Agent capabilities (2026-12-19):** vision VF18 + G10; границы автономии, песочница и `deterministic-gate` — `ADR-DES.SECURITY.agent-autonomy-boundary`; модель для агента — `ADR-DES.INTEGRATION.agent-model-access`; формальные правила — `ADR-DES.DATA.formal-rules-versioning`. MCP не содержит прямых записей и auto-merge; read-only модель для агента привязана к ветке/Коммиту и аудируется.
 - **Continuous numbering:** Milestones use a single continuous `M*` sequence. Former `M2.1` is now `M3`; former `M2.5` is now `M4`. Completed statuses and completed dates were preserved.
 - **Organization model:** The GitLab-like group/project/member model is part of MVP, not a later enterprise feature. It defines ownership, visibility, RBAC inheritance, and audit boundaries for all ontology work.
 - **Document AI priority:** Document-to-ontology generation is a high-priority MVP capability because the target user often starts from real `DOCX`, text `PDF`, `XLSX`, `JSON`, `MD`, or `TXT` artifacts rather than from hand-written OWL/RDF. M2 completed the backend/API and baseline upload→preview→apply path; missing GUI entry points for NL→OWL, refinement, and AI suggestions are tracked as M4/M5 wiring gaps. MVP excludes OCR, encrypted-document password handling, custom prompts, advanced merged-source deduplication, and template-as-document-context.
