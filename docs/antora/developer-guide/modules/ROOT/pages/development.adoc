@@ -80,7 +80,7 @@ Each service reads its config from env vars — see the `environment:` block in 
 
 == Git Hooks
 
-Git hooks management via Lefthook:
+Git hooks management via Lefthook 2.1.x (обоснование — `ADR-IMPL.STACK.lefthook-adoption` в `specs/adr/`). `lefthook.yml` в корне задаёт `pre-commit` и `pre-push` проверки; локальные хуки дополняют, но не заменяют CI-гейты.
 
 [source,bash]
 ----

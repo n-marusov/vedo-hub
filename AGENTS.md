@@ -81,6 +81,7 @@ See `.ai-factory/DESCRIPTION.md` for detailed project specification.
 - **Authentication:** Keycloak (OIDC/OAuth2)
 - **Observability:** OpenTelemetry, Grafana (Tempo, Prometheus, Loki)
 - **Infrastructure:** Docker Compose, Helm, GitLab CI
+- **Git Hooks & Developer Tooling:** Lefthook 2.1.x (`lefthook.yml`, pre-commit/pre-push, `make install-hooks`), uv/uvx, pnpm/Biome
 
 ## Project Structure
 

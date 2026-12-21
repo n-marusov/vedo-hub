@@ -47,7 +47,7 @@ Preparation for native development (no Docker for the code itself):
 | pnpm | 11+ | package manager (`corepack enable` or `npm i -g pnpm@11`) |
 | Python | 3.12 | **via [uv](https://github.com/astral-sh/uv)** — see below |
 | Make | — | build orchestrator |
-| Lefthook | via pnpm | git hooks (`make install-hooks`) |
+| Lefthook | 2.1+ | git hooks via pnpm (`make install-hooks`), config `lefthook.yml` |
 
 ### 1. Install dependencies
 

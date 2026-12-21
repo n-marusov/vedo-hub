@@ -27,6 +27,7 @@ VEDO Core replaces the desktop Protégé with a cloud-based ontology editor that
 - **Infrastructure:** Docker Compose, Helm charts, GitLab CI
 - **Documentation:** Antora (AsciiDoc documentation sites)
 - **Specifications:** SDD corpus in the `specs/` submodule (`@ai-dev-workflow/sdd-template`): vision, ADR, FR/NFR YAML, BR, Gherkin, PlantUML, Structurizr, contracts, QA gates, typed traceability
+- **Git Hooks & Developer Tooling:** Lefthook 2.1.x (`lefthook.yml`) — единый менеджер Git-хуков (pre-commit/pre-push, custom tasks), Make targets, uv/uvx для закреплённого Ruff, pnpm/Biome для frontend
 
 ## Architecture Notes
 
