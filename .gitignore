@@ -80,3 +80,4 @@ mount.log
 mount.out
 mount.err
 outbox/*.md
+.archify/

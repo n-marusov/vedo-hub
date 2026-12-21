@@ -1,0 +1,13 @@
+{
+  "skills": {
+    "archify": {
+      "commit": "694919b8b402137380e97b4f65f0f9ae244cf622",
+      "computedHash": "fd04c61ec2090e0cec23f45547bf7ed00a38e965893a531e55c2dd99a612e866",
+      "installMode": "copy",
+      "skillPath": "archify/SKILL.md",
+      "source": "tt-a1i/archify",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
