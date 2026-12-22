@@ -81,3 +81,6 @@ mount.out
 mount.err
 outbox/*.md
 .archify/
+
+# ── Local prompts ──────────────────────────────────────────────────────────────
+prompts/
