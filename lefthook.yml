@@ -33,10 +33,10 @@ pre-commit:
     - name: generic-checks
       run: sh tools/scripts/pre-commit-generic.sh
 
-    # ── SDD corpus: the validators must run on the commit that changes them ──
+    # ── SDD corpus: sdd-lint must run on the commit that changes specs ──
     # `specs` is a submodule gitlink, so its staged path is the bare `specs`
     # entry and never `specs/<file>`; both forms are listed on purpose.
-    - name: specs-validate-fast
+    - name: sdd-lint
       glob:
         - "specs"
         - "specs/**"
