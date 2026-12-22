@@ -20,6 +20,7 @@ Topic: Publishing model + write-path invariant + GitLab-aligned REST API (explor
 Relevance: not applicable to this plan. This plan's requirements come from the ui-ux-pro-max design direction (dark/light Developer Tool / IDE, Minimalism & Swiss Style, App Shell), the recomputed design contract (2026-12-13), and the repository audit of the Vue frontend. The publishing/write-path decisions remain owned by their existing plans.
 
 ## Decisions and Preconditions
+- ADR: `ADR-DES.UI.design-system-contract` (заменяет `ADR-IMPL.PROCESS.ui-design-pencil-adoption`); gating-план миграции с `.pen` — `.ai-factory/plans/pen-to-design-system-contract-migration.md`.
 - Design authority: ui-ux-pro-max output for the two canonical queries (dark and light), pinned by skill version/catalog date and immutable JSON records under `design/direction/`.
 - Vue 3 stays. No React migration and no Tailwind mandate; the existing CSS-custom-property architecture is kept.
 - `.pen` is retired as a source of truth. It is archived read-only after a parity audit; no new `.pen` files are created.
