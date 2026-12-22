@@ -17,14 +17,14 @@
 
 <script setup lang="ts">
 defineProps<{
-  modelValue?: string
-  tabs: Array<{ value: string; label: string }>
-  label?: string
-}>()
+	modelValue?: string;
+	tabs: Array<{ value: string; label: string }>;
+	label?: string;
+}>();
 
 defineEmits<{
-  'update:modelValue': [value: string]
-}>()
+	"update:modelValue": [value: string];
+}>();
 </script>
 
 <style scoped>
@@ -36,7 +36,7 @@ defineEmits<{
 
 .tab {
     padding: 4px 8px;
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 10px;
     font-weight: 500;
     color: var(--muted-foreground);
@@ -54,8 +54,9 @@ defineEmits<{
 }
 
 .tab--active {
-    background: var(--secondary);
-    color: var(--primary);
+    background: var(--surface-raised);
+    border-color: var(--primary-border);
+    color: var(--primary-text);
     font-weight: 500;
 }
 </style>

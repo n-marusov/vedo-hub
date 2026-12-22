@@ -45,6 +45,7 @@ vi.mock("@/composables/useToast", () => ({
 
 const mockGroup = {
 	id: "group-1",
+	slug: "engineering",
 	name: "Engineering",
 	description: "Engineering department",
 	parentGroupId: null,

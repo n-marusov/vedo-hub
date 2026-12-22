@@ -1,5 +1,5 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
-<!-- @ctx: Deployments page — aligned to design/pages/deployments.pen -->
+<!-- @ctx: Deployments page — aligned to design/gui-tree.yaml DeploymentsPage -->
 <!-- @m4 — Wired to LIST_DEPLOYMENTS_QUERY via Apollo GraphQL -->
 <template>
     <div class="dp-page" role="main" :aria-label="t('deployments.page_label')">
@@ -116,7 +116,7 @@ function handleDelete(deploymentId: string): void {
 }
 
 .dp-crumb {
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 11px;
     font-weight: 500;
     color: var(--muted-foreground);
@@ -129,7 +129,7 @@ function handleDelete(deploymentId: string): void {
 
 .dp-page-title {
     margin: 0;
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 24px;
     font-weight: 600;
     color: var(--foreground);
@@ -164,7 +164,7 @@ function handleDelete(deploymentId: string): void {
 .error-state {
     padding: 32px;
     text-align: center;
-    font-family: 'IBM Plex Mono', monospace;
+    font-family: var(--font-family-mono);
     font-size: 14px;
     color: var(--muted-foreground);
 }
@@ -174,7 +174,7 @@ function handleDelete(deploymentId: string): void {
     border: 1px solid var(--border);
     border-radius: 6px;
     padding: 0 12px;
-    font-family: 'IBM Plex Mono', monospace;
+    font-family: var(--font-family-mono);
     font-size: 12px;
     background: var(--card);
     color: var(--foreground);

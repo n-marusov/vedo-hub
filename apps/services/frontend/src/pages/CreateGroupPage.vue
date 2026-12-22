@@ -286,7 +286,7 @@ onMounted(() => {
 
 .cgp-breadcrumb-text,
 .cgp-breadcrumb-link {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
   color: var(--muted-foreground);
 }
@@ -300,7 +300,7 @@ onMounted(() => {
 }
 
 .cgp-breadcrumb-current {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
   color: var(--foreground);
   font-weight: 600;
@@ -313,7 +313,7 @@ onMounted(() => {
 
 .cgp-title {
   margin: 0 0 8px 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 24px;
   font-weight: 600;
   color: var(--foreground);
@@ -321,7 +321,7 @@ onMounted(() => {
 
 .cgp-desc {
   margin: 0 0 16px 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 13px;
   font-weight: 400;
   color: var(--muted-foreground);
@@ -337,7 +337,7 @@ onMounted(() => {
   border-radius: 6px;
   background: var(--muted);
   border: 1px solid var(--border);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 13px;
   color: var(--foreground);
 }
@@ -365,7 +365,7 @@ onMounted(() => {
 }
 
 .cgp-label {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   font-weight: 500;
   color: var(--foreground);
@@ -378,7 +378,7 @@ onMounted(() => {
   border: 1px solid var(--input, var(--border));
   background: var(--background, var(--card));
   color: var(--foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
   font-weight: 400;
   outline: none;
@@ -400,14 +400,14 @@ onMounted(() => {
 
 .cgp-help-text {
   margin: 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
   color: var(--muted-foreground);
 }
 
 .cgp-error-text {
 	margin: 0;
-	font-family: 'IBM Plex Mono', monospace;
+	font-family: var(--font-family-mono);
 	font-size: 11px;
 	color: var(--destructive);
 }
@@ -420,7 +420,7 @@ onMounted(() => {
   border-radius: 6px;
   background: var(--muted);
   border: 1px solid var(--border);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 13px;
   color: var(--muted-foreground);
 }
@@ -467,14 +467,14 @@ onMounted(() => {
 }
 
 .cgp-vis-name {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 13px;
   font-weight: 500;
   color: var(--foreground);
 }
 
 .cgp-vis-desc {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
   color: var(--muted-foreground);
 }
@@ -501,7 +501,7 @@ onMounted(() => {
   border: 1px solid var(--border);
   background: transparent;
   color: var(--foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
   font-weight: 500;
   text-decoration: none;
@@ -523,8 +523,8 @@ onMounted(() => {
   border-radius: 6px;
   border: none;
   background: var(--primary);
-  color: var(--primary-foreground, #fafafa);
-  font-family: 'IBM Plex Mono', monospace;
+  color: var(--primary-foreground);
+  font-family: var(--font-family-mono);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;

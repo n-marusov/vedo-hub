@@ -170,7 +170,7 @@ async function runValidation(): Promise<void> {
 
 .shacl-title {
   margin: 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 20px;
   font-weight: 600;
 }
@@ -180,7 +180,7 @@ async function runValidation(): Promise<void> {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   color: var(--muted-foreground);
 }
@@ -249,7 +249,7 @@ async function runValidation(): Promise<void> {
 }
 
 .error-message {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
   color: var(--muted-foreground);
   max-width: 400px;
@@ -270,7 +270,7 @@ async function runValidation(): Promise<void> {
 }
 
 .empty-message {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
   color: var(--muted-foreground);
 }

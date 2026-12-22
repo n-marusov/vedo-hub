@@ -207,7 +207,7 @@ function onOverlayClick() {
 .modal {
   width: 480px;
   max-width: 90vw;
-  background: var(--surface-primary, #101010);
+  background: var(--surface-primary);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl, 12px);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
@@ -223,22 +223,22 @@ function onOverlayClick() {
 .modal__title {
   font-size: var(--font-size-lg, 16px);
   font-weight: var(--font-weight-semibold, 600);
-  color: var(--text-primary, #fafafa);
+  color: var(--text-primary);
   margin: 0;
   text-align: center;
 }
 
 .modal__title--success {
-  color: var(--success, #10b981);
+  color: var(--success);
 }
 
 .modal__title--error {
-  color: var(--status-error, #ef4444);
+  color: var(--status-error);
 }
 
 .modal__desc {
   font-size: var(--font-size-sm, 13px);
-  color: var(--text-secondary, #6b7280);
+  color: var(--text-secondary);
   margin: 0;
   text-align: center;
 }
@@ -256,12 +256,12 @@ function onOverlayClick() {
   display: flex;
   justify-content: space-between;
   font-size: var(--font-size-sm, 13px);
-  color: var(--text-secondary, #6b7280);
+  color: var(--text-secondary);
 }
 
 .modal__summary-value {
   font-weight: var(--font-weight-medium, 500);
-  color: var(--text-primary, #fafafa);
+  color: var(--text-primary);
 }
 
 .modal__field {
@@ -273,7 +273,7 @@ function onOverlayClick() {
 .modal__label {
   font-size: var(--font-size-sm, 13px);
   font-weight: var(--font-weight-medium, 500);
-  color: var(--text-secondary, #6b7280);
+  color: var(--text-secondary);
 }
 
 .modal__input {
@@ -281,13 +281,13 @@ function onOverlayClick() {
   font-size: var(--font-size-sm, 13px);
   border: 1px solid var(--border);
   border-radius: var(--radius-md, 8px);
-  background: var(--surface-primary, #101010);
-  color: var(--text-primary, #fafafa);
+  background: var(--surface-primary);
+  color: var(--text-primary);
   outline: none;
 }
 
 .modal__input:focus {
-  border-color: var(--primary, #10b981);
+  border-color: var(--primary);
   box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
 }
 
@@ -301,26 +301,26 @@ function onOverlayClick() {
 .modal__progress-track {
   width: 100%;
   height: 10px;
-  background: var(--surface-tertiary, #1a1a1a);
+  background: var(--surface-tertiary);
   border-radius: var(--radius-full, 999px);
   overflow: hidden;
 }
 
 .modal__progress-fill {
   height: 100%;
-  background: var(--primary, #10b981);
+  background: var(--primary);
   border-radius: var(--radius-full, 999px);
   transition: width 0.3s ease;
 }
 
 .modal__progress-text {
   font-size: var(--font-size-sm, 13px);
-  color: var(--text-muted, #64748b);
+  color: var(--text-muted);
 }
 
 .modal__step-label {
   font-size: var(--font-size-xs, 12px);
-  color: var(--text-muted, #64748b);
+  color: var(--text-muted);
   text-align: center;
   margin: 0;
 }
@@ -329,11 +329,11 @@ function onOverlayClick() {
 .modal__error-icon {
   display: flex;
   justify-content: center;
-  color: var(--success, #10b981);
+  color: var(--success);
 }
 
 .modal__error-icon {
-  color: var(--status-error, #ef4444);
+  color: var(--status-error);
 }
 
 .modal__commit-link {
@@ -348,9 +348,9 @@ function onOverlayClick() {
   padding: var(--spacing-1, 4px) var(--spacing-3, 12px);
   border: 1px solid var(--border);
   border-radius: var(--radius-md, 8px);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: var(--font-size-sm, 13px);
-  color: var(--primary, #10b981);
+  color: var(--primary);
   text-decoration: none;
 }
 
@@ -367,7 +367,7 @@ function onOverlayClick() {
 
 .modal__partial-text {
   font-size: var(--font-size-sm, 13px);
-  color: var(--warning, #f59e0b);
+  color: var(--warning);
   margin: 0;
   text-align: center;
 }
@@ -394,12 +394,12 @@ function onOverlayClick() {
 }
 
 .modal__btn--primary {
-  background: var(--primary, #10b981);
-  color: var(--text-inverse, #0a0a0a);
+  background: var(--primary);
+  color: var(--text-inverse);
 }
 
 .modal__btn--primary:hover:not(:disabled) {
-  background: var(--primary-hover, #34d399);
+  background: var(--primary-hover);
 }
 
 .modal__btn--primary:disabled {
@@ -410,10 +410,10 @@ function onOverlayClick() {
 .modal__btn--secondary {
   background: transparent;
   border: 1px solid var(--border);
-  color: var(--text-secondary, #6b7280);
+  color: var(--text-secondary);
 }
 
 .modal__btn--secondary:hover {
-  background: var(--surface-secondary, #141414);
+  background: var(--surface-secondary);
 }
 </style>

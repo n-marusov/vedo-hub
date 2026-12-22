@@ -93,7 +93,7 @@ const { toastMessage, toastType, toastVisible, dismissToast } = useToast();
 }
 
 .toast-message {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   font-weight: normal;
   line-height: 1.4;

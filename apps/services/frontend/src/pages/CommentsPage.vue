@@ -1,6 +1,6 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
 <!-- @ctx: Comments page — full-page view with real Apollo-backed comment feed -->
-<!-- Matches design/pages/comments.pen frame commentsPage -->
+<!-- Matches design/gui-tree.yaml CommentsPage -->
 <template>
     <div class="comments-page" role="main" :aria-label="t('comments.page_label')">
         <div class="cm-title-col">
@@ -191,7 +191,7 @@ watch(error, (err) => {
 }
 
 .cm-crumb {
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 11px;
     font-weight: 500;
     color: var(--muted-foreground);
@@ -204,7 +204,7 @@ watch(error, (err) => {
 
 .cm-page-title {
     margin: 0;
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 24px;
     font-weight: 600;
     color: var(--foreground);
@@ -212,7 +212,7 @@ watch(error, (err) => {
 
 .cm-loading,
 .cm-error {
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 13px;
     padding: 16px;
     color: var(--muted-foreground);
@@ -243,7 +243,7 @@ watch(error, (err) => {
     border-radius: var(--radius-md);
     background: var(--background);
     color: var(--foreground);
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 13px;
     resize: vertical;
 }
@@ -256,7 +256,7 @@ watch(error, (err) => {
     border: none;
     border-radius: var(--radius-md);
     cursor: pointer;
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 12px;
 }
 
@@ -268,13 +268,13 @@ watch(error, (err) => {
 }
 
 .cm-scope {
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 11px;
     color: var(--muted-foreground);
 }
 
 .validation-error {
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 12px;
     color: var(--danger);
     padding: 4px 0;

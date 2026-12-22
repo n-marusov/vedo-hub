@@ -93,7 +93,7 @@ const {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
   color: var(--muted-foreground);
 }
@@ -104,7 +104,7 @@ const {
 
 .public-empty {
   padding: 16px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   color: var(--muted-foreground);
 }
@@ -133,14 +133,14 @@ const {
 }
 
 .public-brand-text {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
   font-weight: 600;
 }
 
 .public-center {
   color: var(--muted-foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 13px;
 }
 
@@ -148,7 +148,7 @@ const {
   border-radius: 999px;
   border: 1px solid var(--border);
   padding: 3px 10px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
 }
 
@@ -183,7 +183,7 @@ const {
   display: flex;
   align-items: center;
   padding: 0 12px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 13px;
 }
 
@@ -193,7 +193,7 @@ const {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 13px;
   cursor: pointer;
 }
@@ -221,7 +221,7 @@ const {
   align-items: center;
   gap: 12px;
   padding: 8px 12px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
 }
 
 .graph-head {
@@ -250,7 +250,7 @@ const {
 
 .prop-title {
   margin: 0 0 6px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
   font-weight: 600;
 }
@@ -262,7 +262,7 @@ const {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
 }
 
@@ -275,7 +275,7 @@ const {
   justify-content: center;
   gap: 8px;
   color: var(--muted-foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
 }
 

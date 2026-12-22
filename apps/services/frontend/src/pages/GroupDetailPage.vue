@@ -154,7 +154,7 @@ onMounted(() => {
 }
 
 .gdp-breadcrumb-link {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
   color: var(--muted-foreground);
   text-decoration: none;
@@ -165,7 +165,7 @@ onMounted(() => {
 }
 
 .gdp-breadcrumb-current {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
   color: var(--foreground);
   font-weight: 600;
@@ -194,7 +194,7 @@ onMounted(() => {
 
 .gdp-title {
   margin: 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 28px;
   font-weight: 700;
 }
@@ -205,7 +205,7 @@ onMounted(() => {
   gap: 4px;
   padding: 2px 8px;
   border-radius: 4px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
   font-weight: 600;
   text-transform: capitalize;
@@ -228,7 +228,7 @@ onMounted(() => {
 
 .gdp-desc {
   margin: 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
   color: var(--muted-foreground);
 }
@@ -247,7 +247,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 13px;
   color: var(--muted-foreground);
 }
@@ -256,9 +256,9 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   text-decoration: none;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
-  color: var(--primary, #6366f1);
+  color: var(--primary);
 }
 
 .gdp-back-btn:hover {
@@ -271,13 +271,13 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   padding: 64px 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
   color: var(--muted-foreground);
 }
 
 .gdp-state--error {
-  color: var(--destructive, #ef4444);
+  color: var(--destructive);
 }
 
 @keyframes spin {
@@ -295,7 +295,7 @@ onMounted(() => {
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   padding: 0 12px;
   cursor: pointer;

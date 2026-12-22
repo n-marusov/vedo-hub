@@ -1,4 +1,4 @@
-<!-- @ctx: Versioning page aligned to design/frontend.pen frames Commits/Branches/Compare/Tags/Repository Graph/Merge Requests -->
+<!-- @ctx: Versioning page per design/gui-tree.yaml VersioningPage (Commits/Branches/Compare/Tags/Repository Graph/Merge Requests) -->
 <template>
   <div class="version-page" role="main" :aria-label="t('versioning.page_label')">
     <section class="version-head">
@@ -399,7 +399,7 @@ watch(error, (err) => {
 
 .version-title {
   margin: 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 20px;
   font-weight: 600;
 }
@@ -412,7 +412,7 @@ watch(error, (err) => {
   border: 1px solid var(--border);
   border-radius: 8px;
   color: var(--foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
 }
 
@@ -422,7 +422,7 @@ watch(error, (err) => {
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   padding: 0 12px;
   cursor: pointer;
@@ -437,7 +437,7 @@ watch(error, (err) => {
   border: 1px solid var(--primary);
   color: var(--primary);
   padding: 2px 8px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
 }
 
@@ -453,14 +453,14 @@ watch(error, (err) => {
   border: 1px solid var(--border);
   padding: 0 10px;
   color: var(--muted-foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
 }
 
 .tab--active {
-  border-color: var(--primary);
-  color: var(--primary);
-  background: rgba(16, 185, 129, 0.12);
+  border-color: var(--primary-border);
+  color: var(--primary-text);
+  background: var(--surface-raised);
 }
 
 .filter-row {
@@ -486,7 +486,7 @@ watch(error, (err) => {
 .filter-box--wide { width: 520px; }
 
 .filter-text {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 13px;
 }
 
@@ -500,7 +500,7 @@ watch(error, (err) => {
 .mr-placeholder {
   padding: 24px;
   color: var(--muted-foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
 }
 

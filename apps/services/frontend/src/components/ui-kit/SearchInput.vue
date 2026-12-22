@@ -15,14 +15,14 @@
 
 <script setup lang="ts">
 defineProps<{
-  modelValue?: string
-  placeholder?: string
-  label?: string
-}>()
+	modelValue?: string;
+	placeholder?: string;
+	label?: string;
+}>();
 
 defineEmits<{
-  'update:modelValue': [value: string]
-}>()
+	"update:modelValue": [value: string];
+}>();
 </script>
 
 <style scoped>
@@ -33,7 +33,7 @@ defineEmits<{
   padding: var(--spacing-2) var(--spacing-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
-  background-color: var(--surface-primary);
+  background-color: var(--surface-raised);
 }
 
 .search-input__field {

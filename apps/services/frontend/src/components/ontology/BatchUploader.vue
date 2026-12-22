@@ -282,11 +282,11 @@ function onConflictsApplied() {
   gap: var(--spacing-2, 8px);
   cursor: pointer;
   transition: all var(--transition-fast, 0.15s);
-  background: var(--surface-primary, #101010);
+  background: var(--surface-primary);
 }
 
 .batch-uploader__dropzone--active {
-  border-color: var(--primary, #10b981);
+  border-color: var(--primary);
   background: rgba(16, 185, 129, 0.05);
 }
 
@@ -296,23 +296,23 @@ function onConflictsApplied() {
 }
 
 .batch-uploader__drop-icon {
-  color: var(--text-muted, #64748b);
+  color: var(--text-muted);
 }
 
 .batch-uploader__dropzone--active .batch-uploader__drop-icon {
-  color: var(--primary, #10b981);
+  color: var(--primary);
 }
 
 .batch-uploader__drop-text {
   font-size: var(--font-size-base, 14px);
-  color: var(--text-primary, #fafafa);
+  color: var(--text-primary);
   margin: 0;
 }
 
 .batch-uploader__browse-link {
   background: none;
   border: none;
-  color: var(--primary, #10b981);
+  color: var(--primary);
   cursor: pointer;
   text-decoration: underline;
   font-size: inherit;
@@ -321,7 +321,7 @@ function onConflictsApplied() {
 
 .batch-uploader__drop-hint {
   font-size: var(--font-size-xs, 12px);
-  color: var(--text-muted, #64748b);
+  color: var(--text-muted);
   margin: 0;
 }
 
@@ -355,7 +355,7 @@ function onConflictsApplied() {
 }
 
 .batch-uploader__file-icon {
-  color: var(--text-muted, #64748b);
+  color: var(--text-muted);
   flex-shrink: 0;
 }
 
@@ -364,7 +364,7 @@ function onConflictsApplied() {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--text-primary, #fafafa);
+  color: var(--text-primary);
 }
 
 .batch-uploader__file-progress {
@@ -377,21 +377,21 @@ function onConflictsApplied() {
 .batch-uploader__file-progress-track {
   flex: 1;
   height: 6px;
-  background: var(--surface-tertiary, #1a1a1a);
+  background: var(--surface-tertiary);
   border-radius: var(--radius-full, 999px);
   overflow: hidden;
 }
 
 .batch-uploader__file-progress-fill {
   height: 100%;
-  background: var(--primary, #10b981);
+  background: var(--primary);
   border-radius: var(--radius-full, 999px);
   transition: width 0.3s ease;
 }
 
 .batch-uploader__file-progress-text {
   font-size: var(--font-size-xs, 12px);
-  color: var(--text-muted, #64748b);
+  color: var(--text-muted);
   width: 36px;
   text-align: right;
 }
@@ -402,15 +402,15 @@ function onConflictsApplied() {
 }
 
 .batch-uploader__file-status--pending {
-  color: var(--text-muted, #64748b);
+  color: var(--text-muted);
 }
 
 .batch-uploader__file-status--success {
-  color: var(--success, #10b981);
+  color: var(--success);
 }
 
 .batch-uploader__file-status--error {
-  color: var(--status-error, #ef4444);
+  color: var(--status-error);
 }
 
 .batch-uploader__file-remove {
@@ -421,15 +421,15 @@ function onConflictsApplied() {
   justify-content: center;
   border: none;
   background: transparent;
-  color: var(--text-muted, #64748b);
+  color: var(--text-muted);
   cursor: pointer;
   border-radius: var(--radius-sm, 6px);
   flex-shrink: 0;
 }
 
 .batch-uploader__file-remove:hover {
-  background: var(--surface-secondary, #141414);
-  color: var(--status-error, #ef4444);
+  background: var(--surface-secondary);
+  color: var(--status-error);
 }
 
 .batch-uploader__actions {
@@ -440,7 +440,7 @@ function onConflictsApplied() {
 
 .batch-uploader__action-count {
   font-size: var(--font-size-xs, 12px);
-  color: var(--text-muted, #64748b);
+  color: var(--text-muted);
 }
 
 .batch-uploader__action-buttons {
@@ -459,12 +459,12 @@ function onConflictsApplied() {
 }
 
 .batch-uploader__upload-btn {
-  background: var(--primary, #10b981);
-  color: var(--text-inverse, #0a0a0a);
+  background: var(--primary);
+  color: var(--text-inverse);
 }
 
 .batch-uploader__upload-btn:hover:not(:disabled) {
-  background: var(--primary-hover, #34d399);
+  background: var(--primary-hover);
 }
 
 .batch-uploader__upload-btn:disabled {
@@ -475,11 +475,11 @@ function onConflictsApplied() {
 .batch-uploader__cancel-btn {
   background: transparent;
   border: 1px solid var(--border);
-  color: var(--text-secondary, #6b7280);
+  color: var(--text-secondary);
 }
 
 .batch-uploader__cancel-btn:hover {
-  background: var(--surface-secondary, #141414);
+  background: var(--surface-secondary);
 }
 
 .batch-uploader__retry {
@@ -490,9 +490,9 @@ function onConflictsApplied() {
 .batch-uploader__retry-btn {
   padding: var(--spacing-1, 4px) var(--spacing-3, 12px);
   border-radius: var(--radius-md, 8px);
-  border: 1px solid var(--warning, #f59e0b);
+  border: 1px solid var(--warning);
   background: transparent;
-  color: var(--warning, #f59e0b);
+  color: var(--warning);
   font-size: var(--font-size-sm, 13px);
   cursor: pointer;
 }

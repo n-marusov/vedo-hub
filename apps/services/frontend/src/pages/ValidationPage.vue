@@ -1,4 +1,4 @@
-<!-- @ctx: Validation page strictly mirrored from design/frontend.pen frame valRep -->
+<!-- @ctx: Validation page per design/gui-tree.yaml ValidationPage -->
 <!-- @m4 — Wired to RUN_VALIDATION_MUTATION via Apollo GraphQL -->
 <template>
   <div class="validation-page" role="main" :aria-label="t('validation.page_label')">
@@ -146,7 +146,7 @@ async function runValidation(): Promise<void> {
 
 .validation-title {
   margin: 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 20px;
   font-weight: 600;
 }
@@ -164,7 +164,7 @@ async function runValidation(): Promise<void> {
 .context-label,
 .context-time {
   color: var(--muted-foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
 }
 
@@ -173,7 +173,7 @@ async function runValidation(): Promise<void> {
   border: 1px solid var(--border);
   background: #000;
   padding: 2px 8px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
 }
 
@@ -198,7 +198,7 @@ async function runValidation(): Promise<void> {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;

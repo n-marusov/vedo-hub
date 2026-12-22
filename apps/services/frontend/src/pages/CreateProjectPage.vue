@@ -357,7 +357,7 @@ onMounted(() => {
 
 .cpp-breadcrumb-text,
 .cpp-breadcrumb-link {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
   color: var(--muted-foreground);
 }
@@ -371,7 +371,7 @@ onMounted(() => {
 }
 
 .cpp-breadcrumb-current {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
   color: var(--foreground);
   font-weight: 600;
@@ -384,14 +384,14 @@ onMounted(() => {
 
 .cpp-title {
   margin: 0 0 8px 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 24px;
   font-weight: 600;
 }
 
 .cpp-desc {
   margin: 0 0 24px 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
   color: var(--muted-foreground);
 }
@@ -413,7 +413,7 @@ onMounted(() => {
 }
 
 .cpp-label {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
   font-weight: 600;
   color: var(--foreground);
@@ -427,7 +427,7 @@ onMounted(() => {
   border: 1px solid var(--input, var(--border));
   background: var(--card);
   color: var(--foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 13px;
 }
 
@@ -457,7 +457,7 @@ onMounted(() => {
   border: 1px solid var(--input, var(--border));
   background: var(--card);
   color: var(--foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 13px;
   resize: vertical;
   min-height: 60px;
@@ -469,16 +469,16 @@ onMounted(() => {
 
 .cpp-help-text {
   margin: 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   color: var(--muted-foreground);
 }
 
 .cpp-error-text {
 	margin: 0;
-	font-family: 'IBM Plex Mono', monospace;
+	font-family: var(--font-family-mono);
 	font-size: 12px;
-	color: var(--destructive, #ef4444);
+	color: var(--destructive);
 }
 
 .cpp-vis-options {
@@ -500,13 +500,13 @@ onMounted(() => {
 }
 
 .cpp-vis-option--selected {
-  background: var(--secondary, #1a1a1a);
-  border-color: var(--primary, #6366f1);
+  background: var(--secondary);
+  border-color: var(--primary);
 }
 
 .cpp-vis-radio {
   margin-top: 2px;
-  accent-color: var(--primary, #6366f1);
+  accent-color: var(--primary);
 }
 
 .cpp-vis-body {
@@ -517,14 +517,14 @@ onMounted(() => {
 }
 
 .cpp-vis-name {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
   font-weight: 500;
   color: var(--foreground);
 }
 
 .cpp-vis-desc {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   color: var(--muted-foreground);
 }
@@ -556,7 +556,7 @@ onMounted(() => {
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
   font-weight: 500;
   text-decoration: none;
@@ -575,16 +575,16 @@ onMounted(() => {
   padding: 0 16px;
   border-radius: 6px;
   border: none;
-  background: var(--primary, #6366f1);
-  color: var(--primary-foreground, #fff);
-  font-family: 'IBM Plex Mono', monospace;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-family: var(--font-family-mono);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
 }
 
 .cpp-btn-create:hover {
-  background: var(--primary-hover, #4f46e5);
+  background: var(--primary-hover);
 }
 
 .cpp-btn-create:disabled {

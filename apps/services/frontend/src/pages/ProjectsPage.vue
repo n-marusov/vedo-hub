@@ -317,7 +317,7 @@ watch(error, (err) => {
 
 .pp-breadcrumb-text {
     color: var(--muted-foreground);
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 11px;
 }
 
@@ -328,7 +328,7 @@ watch(error, (err) => {
 
 .pp-title {
     margin: 0;
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 24px;
     font-weight: 600;
 }
@@ -339,7 +339,7 @@ watch(error, (err) => {
     padding: 0 14px;
     background: var(--primary);
     color: var(--primary-foreground);
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 14px;
     font-weight: 500;
     display: inline-flex;
@@ -360,7 +360,7 @@ watch(error, (err) => {
     padding: 0 14px;
     background: transparent;
     color: var(--foreground);
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 14px;
     font-weight: 500;
     display: inline-flex;
@@ -407,7 +407,7 @@ watch(error, (err) => {
     outline: none;
     background: transparent;
     width: 100%;
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 13px;
     color: var(--foreground);
     opacity: 0.8;
@@ -438,7 +438,7 @@ watch(error, (err) => {
     border: none;
     cursor: pointer;
     color: var(--muted-foreground);
-    font-family: 'IBM Plex Mono', monospace;
+    font-family: var(--font-family-mono);
     font-size: 12px;
     padding: 4px 8px;
     border-radius: 4px;
@@ -449,7 +449,7 @@ watch(error, (err) => {
 }
 
 .pp-sort-label {
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 12px;
     color: var(--muted-foreground);
 }
@@ -512,7 +512,7 @@ watch(error, (err) => {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 16px;
     font-weight: 600;
     color: var(--primary-foreground);
@@ -520,7 +520,7 @@ watch(error, (err) => {
 }
 
 .pp-row-name {
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 14px;
     font-weight: 600;
     color: var(--foreground);
@@ -532,7 +532,7 @@ watch(error, (err) => {
 }
 
 .pp-row-desc {
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 12px;
     color: var(--muted-foreground);
 }
@@ -544,14 +544,14 @@ watch(error, (err) => {
 }
 
 .pp-tags-label {
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 11px;
     font-weight: 600;
     color: var(--muted-foreground);
 }
 
 .pp-tag {
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 10px;
     color: var(--muted-foreground);
     background: var(--muted);
@@ -580,7 +580,7 @@ watch(error, (err) => {
 }
 
 .pp-row-created {
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 12px;
     color: var(--muted-foreground);
     text-align: right;
@@ -593,7 +593,7 @@ watch(error, (err) => {
     width: 70px;
     justify-content: center;
     color: #6b7280;
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 12px;
     font-weight: 500;
     flex-shrink: 0;
@@ -649,7 +649,7 @@ watch(error, (err) => {
     padding: 32px;
     text-align: center;
     color: var(--muted-foreground);
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 14px;
     border: 1px solid var(--border);
     border-radius: 12px;
@@ -663,7 +663,7 @@ watch(error, (err) => {
     border: 1px solid var(--border);
     background: var(--card);
     color: var(--foreground);
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 12px;
     padding: 0 12px;
     cursor: pointer;

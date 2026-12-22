@@ -1,5 +1,5 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
-<!-- @ctx: Merge Requests page — aligned to design/pages/merge-requests.pen -->
+<!-- @ctx: Merge Requests page — aligned to design/gui-tree.yaml MergeRequestsPage -->
 <!-- @m4 — Wired to LIST_MERGE_REQUESTS_QUERY via Apollo GraphQL, filtered by tab -->
 <template>
     <div class="mr-page" role="main" :aria-label="t('merge_requests.page_label')">
@@ -148,7 +148,7 @@ watch(error, (err) => {
 }
 
 .mr-crumb {
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 11px;
     font-weight: 500;
     color: var(--muted-foreground);
@@ -161,7 +161,7 @@ watch(error, (err) => {
 
 .mr-title {
     margin: 0;
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 24px;
     font-weight: 600;
     color: var(--foreground);
@@ -175,7 +175,7 @@ watch(error, (err) => {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 13px;
     color: var(--muted-foreground);
     background: transparent;
@@ -215,7 +215,7 @@ watch(error, (err) => {
 .error-state {
     padding: 32px;
     text-align: center;
-    font-family: 'IBM Plex Mono', monospace;
+    font-family: var(--font-family-mono);
     font-size: 14px;
     color: var(--muted-foreground);
 }
@@ -225,7 +225,7 @@ watch(error, (err) => {
     border: 1px solid var(--border);
     border-radius: 6px;
     padding: 0 12px;
-    font-family: 'IBM Plex Mono', monospace;
+    font-family: var(--font-family-mono);
     font-size: 12px;
     background: var(--card);
     color: var(--foreground);

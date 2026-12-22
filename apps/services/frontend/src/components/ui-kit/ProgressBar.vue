@@ -20,16 +20,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed } from "vue";
 
 const props = defineProps<{
-  value: number
-  variant?: 'primary' | 'success' | 'warning' | 'error'
-  showLabel?: boolean
-  label?: string
-}>()
+	value: number;
+	variant?: "primary" | "success" | "warning" | "error";
+	showLabel?: boolean;
+	label?: string;
+}>();
 
-const clampedValue = computed(() => Math.max(0, Math.min(100, props.value)))
+const clampedValue = computed(() => Math.max(0, Math.min(100, props.value)));
 </script>
 
 <style scoped>
@@ -43,7 +43,7 @@ const clampedValue = computed(() => Math.max(0, Math.min(100, props.value)))
 .progress__track {
   flex: 1;
   height: 8px;
-  background: var(--surface-tertiary, #1a1a1a);
+  background: var(--surface-tertiary);
   border-radius: var(--radius-full, 999px);
   overflow: hidden;
 }
@@ -55,25 +55,25 @@ const clampedValue = computed(() => Math.max(0, Math.min(100, props.value)))
 }
 
 .progress__fill--primary {
-  background: var(--primary, #10b981);
+  background: var(--primary);
 }
 
 .progress__fill--success {
-  background: var(--success, #10b981);
+  background: var(--success);
 }
 
 .progress__fill--warning {
-  background: var(--warning, #f59e0b);
+  background: var(--warning);
 }
 
 .progress__fill--error {
-  background: var(--status-error, #ef4444);
+  background: var(--status-error);
 }
 
 .progress__label {
   font-size: var(--font-size-xs, 12px);
-  color: var(--text-muted, #64748b);
-  font-family: 'IBM Plex Mono', monospace;
+  color: var(--text-muted);
+  font-family: var(--font-family-mono);
   white-space: nowrap;
   min-width: 32px;
   text-align: right;

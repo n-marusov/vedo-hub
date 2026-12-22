@@ -1,4 +1,4 @@
-<!-- @ctx: Metrics page strictly mirrored from design/frontend.pen frame metDas -->
+<!-- @ctx: Metrics page per design/gui-tree.yaml MetricsPage -->
 <!-- @m4 — Wired to ONTOLOGY_METRICS_QUERY via Apollo GraphQL -->
 <template>
   <div class="metrics-page" role="main" :aria-label="t('metrics.page_label')">
@@ -213,7 +213,7 @@ watch(error, (err) => {
 
 .metrics-title {
   margin: 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 20px;
   font-weight: 600;
 }
@@ -231,7 +231,7 @@ watch(error, (err) => {
 .context-label,
 .context-time {
   color: var(--muted-foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
 }
 
@@ -240,7 +240,7 @@ watch(error, (err) => {
   border: 1px solid var(--border);
   background: #000;
   padding: 2px 8px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
 }
 
@@ -277,19 +277,19 @@ watch(error, (err) => {
 
 .kpi-label {
   color: var(--muted-foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
 }
 
 .kpi-value {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 28px;
   font-weight: 600;
 }
 
 .kpi-sub {
   color: var(--muted-foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
 }
 
@@ -308,7 +308,7 @@ watch(error, (err) => {
 
 .chart-card h2 {
   margin: 0 0 12px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
   font-weight: 600;
 }
@@ -321,7 +321,7 @@ watch(error, (err) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
 }
 
@@ -344,7 +344,7 @@ watch(error, (err) => {
   grid-column: 1 / -1;
   padding: 32px;
   text-align: center;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
   color: var(--muted-foreground);
 }
@@ -354,7 +354,7 @@ watch(error, (err) => {
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 0 12px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   background: var(--card);
   color: var(--foreground);

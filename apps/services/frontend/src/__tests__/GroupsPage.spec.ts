@@ -20,6 +20,7 @@ vi.mock("@/api/org", () => ({
 const mockGroups = [
 	{
 		id: "group-1",
+		slug: "test-group",
 		name: "Test Group",
 		description: "A test group",
 		parentGroupId: null,

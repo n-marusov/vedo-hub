@@ -17,13 +17,13 @@ const { t } = useI18n();
 }
 .page-title {
   margin: 0 0 16px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 24px;
   font-weight: 600;
 }
 .page-empty {
   color: var(--muted-foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
 }
 </style>

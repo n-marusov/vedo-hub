@@ -173,16 +173,16 @@ function mapType(type: GraphNode["type"]): string {
 function getEdgeStyle(edgeType?: string): Partial<CSSStyleDeclaration> {
 	switch (edgeType) {
 		case "subclass_of":
-			return { stroke: "var(--primary, #4f6ef7)", strokeWidth: "2px" };
+			return { stroke: "var(--primary)", strokeWidth: "2px" };
 		case "object_property":
 			return {
-				stroke: "var(--accent, #e68a2e)",
+				stroke: "var(--accent)",
 				strokeWidth: "2px",
 				strokeDasharray: "5,5",
 			};
 		case "datatype_property":
 			return {
-				stroke: "var(--status-info, #3b82f6)",
+				stroke: "var(--status-info)",
 				strokeWidth: "1px",
 				strokeDasharray: "2,2",
 			};

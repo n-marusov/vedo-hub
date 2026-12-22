@@ -54,6 +54,7 @@ const mockProjects = {
 	items: [
 		{
 			id: "proj-1",
+			slug: "test-project",
 			name: "Test Project",
 			description: "A test",
 			visibility: "private",

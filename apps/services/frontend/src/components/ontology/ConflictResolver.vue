@@ -138,7 +138,7 @@ function onCustomInput(index: number, value: string) {
   width: 560px;
   max-width: 90vw;
   max-height: 85vh;
-  background: var(--surface-primary, #101010);
+  background: var(--surface-primary);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl, 12px);
   display: flex;
@@ -153,13 +153,13 @@ function onCustomInput(index: number, value: string) {
 .conflict-modal__title {
   font-size: var(--font-size-lg, 16px);
   font-weight: var(--font-weight-semibold, 600);
-  color: var(--text-primary, #fafafa);
+  color: var(--text-primary);
   margin: 0 0 var(--spacing-1);
 }
 
 .conflict-modal__desc {
   font-size: var(--font-size-sm, 13px);
-  color: var(--text-muted, #64748b);
+  color: var(--text-muted);
   margin: 0;
 }
 
@@ -186,7 +186,7 @@ function onCustomInput(index: number, value: string) {
   margin-bottom: var(--spacing-2, 8px);
   font-size: var(--font-size-sm, 13px);
   font-weight: var(--font-weight-medium, 500);
-  color: var(--warning, #f59e0b);
+  color: var(--warning);
 }
 
 .conflict-item__icon {
@@ -194,7 +194,7 @@ function onCustomInput(index: number, value: string) {
 }
 
 .conflict-item__entity {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: var(--font-size-xs, 12px);
 }
 
@@ -215,13 +215,13 @@ function onCustomInput(index: number, value: string) {
 
 .conflict-item__file {
   font-size: var(--font-size-xs, 12px);
-  color: var(--text-muted, #64748b);
+  color: var(--text-muted);
 }
 
 .conflict-item__label {
   font-size: var(--font-size-sm, 13px);
   font-weight: var(--font-weight-medium, 500);
-  color: var(--text-primary, #fafafa);
+  color: var(--text-primary);
 }
 
 .conflict-item__choose {
@@ -230,21 +230,21 @@ function onCustomInput(index: number, value: string) {
   border-radius: var(--radius-sm, 6px);
   border: 1px solid var(--border);
   background: transparent;
-  color: var(--text-secondary, #6b7280);
+  color: var(--text-secondary);
   font-size: var(--font-size-xs, 12px);
   cursor: pointer;
   align-self: flex-start;
 }
 
 .conflict-item__choose:hover {
-  border-color: var(--primary, #10b981);
-  color: var(--primary, #10b981);
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 .conflict-item__choose--selected {
-  border-color: var(--primary, #10b981);
+  border-color: var(--primary);
   background: rgba(16, 185, 129, 0.1);
-  color: var(--primary, #10b981);
+  color: var(--primary);
 }
 
 .conflict-item__custom {
@@ -259,7 +259,7 @@ function onCustomInput(index: number, value: string) {
   align-items: center;
   gap: var(--spacing-1, 4px);
   font-size: var(--font-size-sm, 13px);
-  color: var(--text-secondary, #6b7280);
+  color: var(--text-secondary);
   cursor: pointer;
 }
 
@@ -268,13 +268,13 @@ function onCustomInput(index: number, value: string) {
   font-size: var(--font-size-sm, 13px);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm, 6px);
-  background: var(--surface-primary, #101010);
-  color: var(--text-primary, #fafafa);
+  background: var(--surface-primary);
+  color: var(--text-primary);
 }
 
 .conflict-item__custom-input:focus {
   outline: none;
-  border-color: var(--primary, #10b981);
+  border-color: var(--primary);
 }
 
 .conflict-modal__footer {
@@ -296,12 +296,12 @@ function onCustomInput(index: number, value: string) {
 }
 
 .conflict-btn--primary {
-  background: var(--primary, #10b981);
-  color: var(--text-inverse, #0a0a0a);
+  background: var(--primary);
+  color: var(--text-inverse);
 }
 
 .conflict-btn--primary:hover:not(:disabled) {
-  background: var(--primary-hover, #34d399);
+  background: var(--primary-hover);
 }
 
 .conflict-btn--primary:disabled {
@@ -312,10 +312,10 @@ function onCustomInput(index: number, value: string) {
 .conflict-btn--secondary {
   background: transparent;
   border: 1px solid var(--border);
-  color: var(--text-secondary, #6b7280);
+  color: var(--text-secondary);
 }
 
 .conflict-btn--secondary:hover {
-  background: var(--surface-secondary, #141414);
+  background: var(--surface-secondary);
 }
 </style>

@@ -1,4 +1,4 @@
-<!-- @ctx: SPARQL page strictly mirrored from design/frontend.pen frame spqBld -->
+<!-- @ctx: SPARQL page per design/gui-tree.yaml SPARQLPage -->
 <template>
   <div class="spq-page" role="main" :aria-label="t('sparql.page_label')">
     <section class="spq-title-row">
@@ -249,7 +249,7 @@ function onFormatQuery(q: string): void {
 
 .spq-title {
   margin: 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 20px;
   font-weight: 600;
 }
@@ -258,7 +258,7 @@ function onFormatQuery(q: string): void {
   border-radius: 999px;
   border: 1px solid var(--info);
   color: var(--info);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
   padding: 4px 10px;
 }
@@ -274,7 +274,7 @@ function onFormatQuery(q: string): void {
 
 .context-label {
   color: var(--muted-foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
 }
 
@@ -283,7 +283,7 @@ function onFormatQuery(q: string): void {
   border: 1px solid var(--border);
   background: #000;
   padding: 2px 8px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
 }
 
@@ -302,7 +302,7 @@ function onFormatQuery(q: string): void {
 .spq-error {
   margin: 0;
   color: var(--destructive);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 13px;
 }
 
@@ -323,7 +323,7 @@ function onFormatQuery(q: string): void {
 }
 
 .spq-loading-text {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 13px;
   color: var(--info);
 }
@@ -338,7 +338,7 @@ function onFormatQuery(q: string): void {
 .query-results-table :deep(table) {
   width: 100%;
   border-collapse: collapse;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
 }
 
@@ -362,7 +362,7 @@ function onFormatQuery(q: string): void {
 
 .spq-results-summary {
   padding: 8px 12px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
   color: var(--muted-foreground);
   border-top: 1px solid var(--border);

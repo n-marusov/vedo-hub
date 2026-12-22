@@ -16,9 +16,10 @@ import type {
 // NOTE: must use MODE (not import.meta.env.PROD) — vite build sets
 // NODE_ENV=production (→ PROD=true) for ANY --mode, so PROD would
 // tree-shake SKIP_AUTH even in dev/e2e builds.
-const SKIP_AUTH = import.meta.env.MODE === "production"
-	? false
-	: (window.__VEDO_CONFIG__?.SKIP_AUTH || "false") === "true";
+const SKIP_AUTH =
+	import.meta.env.MODE === "production"
+		? false
+		: (window.__VEDO_CONFIG__?.SKIP_AUTH || "false") === "true";
 
 // @ctx: route definitions per GUI-OW-001 Input route enum
 const routes: RouteRecordRaw[] = [

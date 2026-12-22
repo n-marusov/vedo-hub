@@ -1,5 +1,5 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-login-001 -->
-<!-- @ctx: Login page per design/frontend.pen — centered card, logo header, 5 OAuth provider buttons -->
+<!-- @ctx: Login page per design/gui-tree.yaml LoginPage — centered card, logo header, 5 OAuth provider buttons -->
 <!-- @hlv:sec [AUTH_BOUNDARY] — login page renders without authentication -->
 <template>
   <div class="login-page" role="main" aria-labelledby="login-title">
@@ -44,7 +44,7 @@ import { ref } from "vue";
 
 const { t } = useI18n();
 
-// @ctx: OAuth providers per GUI-LOGIN-001 Input provider enum — matches design/frontend.pen
+// @ctx: OAuth providers per GUI-LOGIN-001 Input provider enum — matches design/gui-tree.yaml
 // @hlv:sec [AUTH_BOUNDARY] — only Corporate SSO enabled; external providers disabled until configured
 const providers = [
 	{ id: "vk" as const, label: "VK ID", disabled: true },
@@ -140,14 +140,14 @@ async function handleLogin(providerId: string): Promise<void> {
 }
 
 .login-title {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 18px;
   font-weight: 600;
   color: var(--foreground);
 }
 
 .login-subtitle {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 13px;
   font-weight: 400;
   color: #9ca3af; /* WCAG AA: 6.5:1 contrast on #101010 card background */
@@ -168,7 +168,7 @@ async function handleLogin(providerId: string): Promise<void> {
   width: 100%;
   height: 44px;
   padding: 0 16px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 13px;
   font-weight: 400;
   color: var(--foreground);
@@ -209,6 +209,6 @@ async function handleLogin(providerId: string): Promise<void> {
   color: var(--destructive);
   border-radius: 8px;
   font-size: 14px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
 }
 </style>

@@ -294,7 +294,7 @@ function deriveSlug(name: string): string {
 
 .gp-breadcrumb-text {
   color: var(--muted-foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
 }
 
@@ -305,7 +305,7 @@ function deriveSlug(name: string): string {
 
 .gp-title {
   margin: 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 24px;
   font-weight: 600;
 }
@@ -316,7 +316,7 @@ function deriveSlug(name: string): string {
   padding: 0 14px;
   background: var(--primary);
   color: var(--primary-foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
   font-weight: 500;
   display: inline-flex;
@@ -357,7 +357,7 @@ function deriveSlug(name: string): string {
   outline: none;
   background: transparent;
   width: 100%;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 13px;
   color: var(--foreground);
   opacity: 0.8;
@@ -381,7 +381,7 @@ function deriveSlug(name: string): string {
 }
 
 .gp-sort-label {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   color: var(--muted-foreground);
 }
@@ -453,7 +453,7 @@ function deriveSlug(name: string): string {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 16px;
   font-weight: 600;
   color: var(--primary-foreground);
@@ -461,7 +461,7 @@ function deriveSlug(name: string): string {
 }
 
 .gp-row-name {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
   font-weight: 600;
   color: var(--foreground);
@@ -481,7 +481,7 @@ function deriveSlug(name: string): string {
 }
 
 .gp-row-desc {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   color: var(--muted-foreground);
 }
@@ -501,7 +501,7 @@ function deriveSlug(name: string): string {
 }
 
 .gp-row-created {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   color: var(--muted-foreground);
   text-align: right;
@@ -514,7 +514,7 @@ function deriveSlug(name: string): string {
   gap: 4px;
   width: 70px;
   color: #6b7280;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   font-weight: 500;
   flex-shrink: 0;
@@ -566,7 +566,7 @@ function deriveSlug(name: string): string {
   padding: 32px;
   text-align: center;
   color: var(--muted-foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -580,7 +580,7 @@ function deriveSlug(name: string): string {
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   padding: 0 12px;
   cursor: pointer;

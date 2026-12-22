@@ -1,6 +1,6 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
-<!-- @ctx: Molecule/MergeRequestCard — collapsible section card matching design/pages/merge-requests.pen -->
-<!-- Matches design/ui-kit.lib.pen mMergeRequestCard (Molecule/MergeRequestCard) -->
+<!-- @ctx: Molecule/MergeRequestCard — collapsible section card per design/gui-tree.yaml MergeRequestsPage -->
+<!-- Matches design/manifest.json MergeRequestCard (Molecule/MergeRequestCard) -->
 <template>
   <div class="mr-card" :class="{ 'mr-card--closed': !open }">
     <header class="mrc-header" @click="$emit('toggle')">
@@ -66,7 +66,7 @@ defineEmits<{
 }
 
 .mrc-title {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 13px;
   font-weight: 500;
   color: var(--foreground);
@@ -81,7 +81,7 @@ defineEmits<{
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
   font-weight: 500;
   color: var(--foreground);
@@ -92,7 +92,7 @@ defineEmits<{
 }
 
 .mrc-empty {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   color: var(--muted-foreground);
 }

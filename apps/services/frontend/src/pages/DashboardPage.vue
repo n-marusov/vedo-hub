@@ -400,7 +400,7 @@ function formatTimeAgo(timestamp: string): string {
 }
 
 .crumb {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
   color: var(--muted-foreground);
 }
@@ -426,7 +426,7 @@ function formatTimeAgo(timestamp: string): string {
 }
 
 .avatar-initials {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 24px;
   font-weight: 700;
   color: var(--primary);
@@ -436,7 +436,7 @@ function formatTimeAgo(timestamp: string): string {
 
 .dash-name {
   margin: 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 20px;
   font-weight: 600;
 }
@@ -444,7 +444,7 @@ function formatTimeAgo(timestamp: string): string {
 .dash-role {
   margin: 4px 0 0;
   color: var(--muted-foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
 }
 
@@ -470,14 +470,14 @@ function formatTimeAgo(timestamp: string): string {
 
 .fork-title {
   margin: 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 16px;
   font-weight: 600;
 }
 
 .fork-desc {
   margin: 4px 0 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   color: var(--muted-foreground);
 }
@@ -505,14 +505,14 @@ function formatTimeAgo(timestamp: string): string {
 
 .fork-card-name {
   margin: 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
   font-weight: 600;
 }
 
 .fork-card-desc {
   margin: 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
   color: var(--muted-foreground);
 }
@@ -523,13 +523,13 @@ function formatTimeAgo(timestamp: string): string {
 }
 
 .fork-stat {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 10px;
   color: var(--muted-foreground);
 }
 
 .fork-card-domain {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 10px;
   color: var(--primary);
   text-transform: uppercase;
@@ -545,7 +545,7 @@ function formatTimeAgo(timestamp: string): string {
   align-items: center;
   gap: 6px;
   color: var(--muted-foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   background: transparent;
   cursor: pointer;
@@ -573,7 +573,7 @@ function formatTimeAgo(timestamp: string): string {
 .widget-title {
   margin: 0;
   color: var(--muted-foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 13px;
   font-weight: 600;
 }
@@ -584,19 +584,19 @@ function formatTimeAgo(timestamp: string): string {
 .widget-body p { margin: 0; }
 
 .widget-value {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 32px;
   font-weight: 600;
 }
 
 .widget-subtitle {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
 }
 
 .widget-time {
   color: var(--muted-foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
 }
 
@@ -624,7 +624,7 @@ function formatTimeAgo(timestamp: string): string {
   grid-column: 1 / -1;
   padding: 32px;
   text-align: center;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
   color: var(--muted-foreground);
 }
@@ -635,7 +635,7 @@ function formatTimeAgo(timestamp: string): string {
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 0 12px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   background: var(--card);
   color: var(--foreground);
@@ -691,14 +691,14 @@ function formatTimeAgo(timestamp: string): string {
 .attention-header h2,
 .activity-header h2 {
   margin: 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 15px;
   font-weight: 600;
 }
 
 .section-header h2 {
   margin: 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 16px;
   font-weight: 600;
 }
@@ -712,7 +712,7 @@ function formatTimeAgo(timestamp: string): string {
   align-items: center;
   gap: 6px;
   color: var(--muted-foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
   background: transparent;
 }
@@ -733,7 +733,7 @@ function formatTimeAgo(timestamp: string): string {
 
 .attention-text {
   flex: 1;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
@@ -742,7 +742,7 @@ function formatTimeAgo(timestamp: string): string {
 }
 
 .attention-time {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
   color: var(--muted-foreground);
   flex-shrink: 0;
@@ -763,7 +763,7 @@ function formatTimeAgo(timestamp: string): string {
   border: none;
   border-radius: 4px;
   padding: 0 8px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
   color: var(--muted-foreground);
   background: transparent;
@@ -777,7 +777,7 @@ function formatTimeAgo(timestamp: string): string {
 
 .activity-group-title {
   margin: 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
   font-weight: 600;
   color: var(--foreground);
@@ -802,7 +802,7 @@ function formatTimeAgo(timestamp: string): string {
 
 .activity-text {
   flex: 1;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
@@ -810,14 +810,14 @@ function formatTimeAgo(timestamp: string): string {
 }
 
 .activity-user {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
   color: var(--muted-foreground);
   flex-shrink: 0;
 }
 
 .activity-time {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
   color: var(--muted-foreground);
   flex-shrink: 0;
@@ -869,7 +869,7 @@ function formatTimeAgo(timestamp: string): string {
 }
 
 .onto-name {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
@@ -878,7 +878,7 @@ function formatTimeAgo(timestamp: string): string {
 }
 
 .onto-meta {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 10px;
   color: var(--muted-foreground);
 }

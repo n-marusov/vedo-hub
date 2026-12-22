@@ -1,4 +1,4 @@
-<!-- @ctx: Members page strictly mirrored from design/frontend.pen frame memPan -->
+<!-- @ctx: Members page per design/gui-tree.yaml MembersPage -->
 <template>
   <div class="members-page" role="main" :aria-label="t('members.page_label')">
     <section class="members-title-row">
@@ -271,7 +271,7 @@ watch(error, (err) => {
 
 .members-title {
   margin: 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 20px;
   font-weight: 600;
 }
@@ -286,7 +286,7 @@ watch(error, (err) => {
   align-items: center;
   justify-content: center;
   padding: 0 8px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
 }
 
@@ -303,7 +303,7 @@ watch(error, (err) => {
 .context-label,
 .context-note {
   color: var(--muted-foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
 }
 
@@ -314,7 +314,7 @@ watch(error, (err) => {
   border: 1px solid var(--border);
   background: #000;
   padding: 2px 8px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
 }
 
@@ -336,7 +336,7 @@ watch(error, (err) => {
   align-items: center;
   gap: 12px;
   padding: 10px 8px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
 }
 
 .table-head {
@@ -413,7 +413,7 @@ watch(error, (err) => {
   padding: 32px;
   text-align: center;
   color: var(--muted-foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -427,7 +427,7 @@ watch(error, (err) => {
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   padding: 0 12px;
   cursor: pointer;
@@ -440,7 +440,7 @@ watch(error, (err) => {
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   padding: 0 12px;
   cursor: pointer;
@@ -452,7 +452,7 @@ watch(error, (err) => {
   border: 1px solid var(--destructive);
   background: var(--destructive);
   color: white;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   padding: 0 12px;
   cursor: pointer;
@@ -465,7 +465,7 @@ watch(error, (err) => {
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
   padding: 0 8px;
   cursor: pointer;
@@ -478,7 +478,7 @@ watch(error, (err) => {
   right: 24px;
   background: var(--primary);
   color: var(--primary-foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 13px;
   padding: 12px 20px;
   border-radius: 8px;

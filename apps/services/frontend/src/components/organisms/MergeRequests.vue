@@ -105,7 +105,7 @@ const secondarySections: MRSection[] = reactive([
 
 .mr-excluded-hint {
     margin: 8px 0 0;
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 11px;
     font-weight: 500;
     color: var(--muted-foreground);

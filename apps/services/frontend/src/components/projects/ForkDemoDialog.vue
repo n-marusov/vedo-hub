@@ -255,7 +255,7 @@ onMounted(() => {
 
 .fork-dialog-title {
 	margin: 0;
-	font-family: "IBM Plex Mono", monospace;
+	font-family: var(--font-family-mono);
 	font-size: 20px;
 	font-weight: 600;
 	color: var(--foreground);
@@ -263,7 +263,7 @@ onMounted(() => {
 
 .fork-dialog-desc {
 	margin: 4px 0 0;
-	font-family: "IBM Plex Mono", monospace;
+	font-family: var(--font-family-mono);
 	font-size: 12px;
 	color: var(--muted-foreground);
 }
@@ -298,7 +298,7 @@ onMounted(() => {
 	flex: 1;
 	border: none;
 	background: transparent;
-	font-family: "IBM Plex Mono", monospace;
+	font-family: var(--font-family-mono);
 	font-size: 12px;
 	color: var(--foreground);
 	outline: none;
@@ -318,7 +318,7 @@ onMounted(() => {
 	padding: 32px;
 	gap: 8px;
 	color: var(--muted-foreground);
-	font-family: "IBM Plex Mono", monospace;
+	font-family: var(--font-family-mono);
 	font-size: 12px;
 }
 
@@ -338,7 +338,7 @@ onMounted(() => {
 .fork-error-text {
 	flex: 1;
 	margin: 0;
-	font-family: "IBM Plex Mono", monospace;
+	font-family: var(--font-family-mono);
 	font-size: 12px;
 	color: var(--destructive);
 }
@@ -349,7 +349,7 @@ onMounted(() => {
 	border-radius: 8px;
 	padding: 4px 12px;
 	cursor: pointer;
-	font-family: "IBM Plex Mono", monospace;
+	font-family: var(--font-family-mono);
 	font-size: 12px;
 	color: var(--foreground);
 }
@@ -382,7 +382,7 @@ onMounted(() => {
 
 .fork-card-name {
 	margin: 0;
-	font-family: "IBM Plex Mono", monospace;
+	font-family: var(--font-family-mono);
 	font-size: 13px;
 	font-weight: 600;
 	color: var(--foreground);
@@ -390,7 +390,7 @@ onMounted(() => {
 
 .fork-card-desc {
 	margin: 0;
-	font-family: "IBM Plex Mono", monospace;
+	font-family: var(--font-family-mono);
 	font-size: 10px;
 	color: var(--muted-foreground);
 }
@@ -409,7 +409,7 @@ onMounted(() => {
 	background: var(--secondary);
 	border-radius: 4px;
 	padding: 2px 6px;
-	font-family: "IBM Plex Mono", monospace;
+	font-family: var(--font-family-mono);
 	font-size: 9px;
 	color: var(--muted-foreground);
 }
@@ -432,7 +432,7 @@ onMounted(() => {
 	border-radius: 6px;
 	padding: 4px 8px;
 	cursor: pointer;
-	font-family: "IBM Plex Mono", monospace;
+	font-family: var(--font-family-mono);
 	font-size: 12px;
 	font-weight: 500;
 }
@@ -467,7 +467,7 @@ onMounted(() => {
 	border-radius: 6px;
 	padding: 8px 16px;
 	cursor: pointer;
-	font-family: "IBM Plex Mono", monospace;
+	font-family: var(--font-family-mono);
 	font-size: 14px;
 	font-weight: 500;
 	color: var(--foreground);

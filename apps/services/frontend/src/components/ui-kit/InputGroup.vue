@@ -91,7 +91,7 @@ const errorId = computed(() => `${inputId.value}-error`);
 .input-group__prefix {
   padding: 0 var(--spacing-2);
   font-size: var(--font-size-sm);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   color: var(--text-muted);
   white-space: nowrap;
   user-select: none;
@@ -105,7 +105,7 @@ const errorId = computed(() => `${inputId.value}-error`);
   outline: none;
   background: transparent;
   font-size: var(--font-size-sm);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   color: var(--text-primary);
 }
 

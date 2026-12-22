@@ -209,7 +209,7 @@ function toggleCollapse(): void {
 
 .sidebar-header-text {
   color: var(--muted-foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
   font-weight: 600;
 }
@@ -233,7 +233,7 @@ function toggleCollapse(): void {
   align-items: center;
   gap: 12px;
   color: var(--muted-foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 13px;
   text-align: left;
 }

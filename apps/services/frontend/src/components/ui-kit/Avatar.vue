@@ -20,39 +20,40 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref } from "vue";
 
 const props = defineProps<{
-  src?: string
-  displayName: string
-  size?: 'sm' | 'md' | 'lg'
-}>()
+	src?: string;
+	displayName: string;
+	size?: "sm" | "md" | "lg";
+}>();
 
-const hasError = ref(false)
+const hasError = ref(false);
 
 const initials = computed(() => {
-  return props.displayName
-    .split(' ')
-    .map((n) => n[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase()
-})
+	return props.displayName
+		.split(" ")
+		.map((n) => n[0])
+		.slice(0, 2)
+		.join("")
+		.toUpperCase();
+});
 
 const avatarStyle = computed(() => {
-  if (!props.src || hasError.value) {
-    return { backgroundColor: stringToColor(props.displayName) }
-  }
-  return {}
-})
+	if (!props.src || hasError.value) {
+		return { backgroundColor: stringToColor(props.displayName) };
+	}
+	return {};
+});
 
 function stringToColor(str: string): string {
-  let hash = 0
-  for (let i = 0; i < str.length; i++) {
-    hash = str.charCodeAt(i) + ((hash << 5) - hash)
-  }
-  const h = Math.abs(hash) % 360
-  return `hsl(${h}, 40%, 60%)`
+	let hash = 0;
+	for (let i = 0; i < str.length; i++) {
+		hash = str.charCodeAt(i) + ((hash << 5) - hash);
+	}
+	const h = Math.abs(hash) % 360;
+	// Dark enough for white initials to meet WCAG AA (>= 4.5:1) across all hues.
+	return `hsl(${h}, 45%, 32%)`;
 }
 </script>
 

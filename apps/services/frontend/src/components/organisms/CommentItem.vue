@@ -1,6 +1,6 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
 <!-- @ctx: Molecule/CommentItem — individual comment entry with body text aligned under the author name -->
-<!-- Matches design/ui-kit.lib.pen mCommentItem (Molecule/CommentItem) -->
+<!-- Matches design/manifest.json CommentItem (Molecule/CommentItem) -->
 <template>
   <div class="comment-item" role="listitem" :aria-label="`Comment by ${author}`">
     <div class="cm-header">
@@ -21,17 +21,17 @@
 </template>
 
 <script setup lang="ts">
-import Avatar from '../ui-kit/Avatar.vue'
+import Avatar from "../ui-kit/Avatar.vue";
 
 // @hlv:sec [INPUT_VALIDATION] — comment data props with safe defaults
 defineProps<{
-  author: string
-  handle: string
-  timestamp: string
-  action: string
-  text: string
-  avatarSrc?: string
-}>()
+	author: string;
+	handle: string;
+	timestamp: string;
+	action: string;
+	text: string;
+	avatarSrc?: string;
+}>();
 </script>
 
 <style scoped>
@@ -63,14 +63,14 @@ defineProps<{
 }
 
 .cm-author {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   font-weight: 600;
   color: var(--foreground);
 }
 
 .cm-handle {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
   color: var(--muted-foreground);
 }
@@ -81,7 +81,7 @@ defineProps<{
 }
 
 .cm-timestamp {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
   color: var(--muted-foreground);
   text-align: right;
@@ -96,7 +96,7 @@ defineProps<{
 }
 
 .cm-action {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
   color: var(--muted-foreground);
   line-height: 1.4;
@@ -104,7 +104,7 @@ defineProps<{
 }
 
 .cm-text {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 11px;
   color: var(--foreground);
   line-height: 1.4;

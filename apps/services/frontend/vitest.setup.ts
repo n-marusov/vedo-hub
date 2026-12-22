@@ -2,6 +2,48 @@
 // Components using useQuery/useMutation need Apollo client provided at the app level.
 // This setup ensures all mount() calls get the Apollo client automatically.
 
+// Node 26 + jsdom leaves localStorage undefined without --localstorage-file.
+// Provide a minimal in-memory Storage implementation for tests before any
+// test code touches it. (useI18n catches missing storage during module init.)
+function createMemoryStorage(): Storage {
+	const store = new Map<string, string>();
+	return {
+		get length() {
+			return store.size;
+		},
+		clear() {
+			store.clear();
+		},
+		getItem(key: string) {
+			return store.has(key) ? (store.get(key) as string) : null;
+		},
+		key(index: number) {
+			return Array.from(store.keys())[index] ?? null;
+		},
+		removeItem(key: string) {
+			store.delete(key);
+		},
+		setItem(key: string, value: string) {
+			store.set(key, String(value));
+		},
+	};
+}
+
+if (typeof globalThis.localStorage === "undefined") {
+	Object.defineProperty(globalThis, "localStorage", {
+		value: createMemoryStorage(),
+		configurable: true,
+		writable: true,
+	});
+}
+if (typeof globalThis.sessionStorage === "undefined") {
+	Object.defineProperty(globalThis, "sessionStorage", {
+		value: createMemoryStorage(),
+		configurable: true,
+		writable: true,
+	});
+}
+
 // Preload the English locale so component tests render real translated text
 // (t() returns raw keys when no locale messages are loaded).
 // NOTE: relative import — vitest.setup.ts is outside src/, so the @ alias

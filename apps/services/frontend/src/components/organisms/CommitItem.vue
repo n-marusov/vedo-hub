@@ -1,6 +1,6 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
 <!-- @ctx: Molecule/CommitItem — individual commit entry with timeline-compatible body indentation -->
-<!-- Matches design/ui-kit.lib.pen mCommitItem (Molecule/CommitItem) -->
+<!-- Matches design/manifest.json CommitItem (Molecule/CommitItem) -->
 <template>
     <div
         class="commit-item"
@@ -35,20 +35,20 @@
 </template>
 
 <script setup lang="ts">
-import Avatar from '../ui-kit/Avatar.vue'
-import Badge from '../ui-kit/Badge.vue'
+import Avatar from "../ui-kit/Avatar.vue";
+import Badge from "../ui-kit/Badge.vue";
 
 // @hlv:sec [INPUT_VALIDATION] — commit data props with safe defaults
 defineProps<{
-  author: string
-  handle: string
-  timestamp: string
-  action: string
-  sha: string
-  commitMessage: string
-  moreInfo?: string
-  avatarSrc?: string
-}>()
+	author: string;
+	handle: string;
+	timestamp: string;
+	action: string;
+	sha: string;
+	commitMessage: string;
+	moreInfo?: string;
+	avatarSrc?: string;
+}>();
 </script>
 
 <style scoped>
@@ -80,14 +80,14 @@ defineProps<{
 }
 
 .ci-author {
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 12px;
     font-weight: 600;
     color: var(--foreground);
 }
 
 .ci-handle {
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 11px;
     color: var(--muted-foreground);
 }
@@ -98,7 +98,7 @@ defineProps<{
 }
 
 .ci-timestamp {
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 11px;
     color: var(--muted-foreground);
     text-align: right;
@@ -113,7 +113,7 @@ defineProps<{
 }
 
 .ci-action {
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 11px;
     color: var(--muted-foreground);
     line-height: 1.4;
@@ -131,7 +131,7 @@ defineProps<{
 }
 
 .ci-commit-msg {
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 11px;
     color: var(--foreground);
     overflow: hidden;
@@ -140,7 +140,7 @@ defineProps<{
 }
 
 .ci-more-info {
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 11px;
     color: var(--muted-foreground);
     line-height: 1.4;

@@ -1,5 +1,5 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
-<!-- @ctx: Root shell strictly aligned to design/frontend.pen Header + Sidebar organisms -->
+<!-- @ctx: Root shell using contract-first Header + Sidebar organisms (design/manifest.json) -->
 <!-- @m4 Phase 5 — Wired: user avatar/initials from Keycloak, sidebar badge counts from API, header action buttons, keyboard shortcuts -->
 <template>
   <router-view v-if="!showShell" />
@@ -410,7 +410,7 @@ function isInputFocused(): boolean {
 }
 
 .header-brand-text {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
   font-weight: 700;
   color: var(--foreground);
@@ -438,7 +438,7 @@ function isInputFocused(): boolean {
   flex: 1;
   border: none;
   background: transparent;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 13px;
   color: var(--foreground);
   outline: none;
@@ -458,7 +458,7 @@ function isInputFocused(): boolean {
   align-items: center;
   justify-content: center;
   padding: 0 6px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   font-weight: 600;
 }
@@ -525,7 +525,7 @@ function isInputFocused(): boolean {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 10px;
   font-weight: 600;
 }
@@ -541,14 +541,14 @@ function isInputFocused(): boolean {
 }
 
 .header-avatar-initials {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 12px;
   font-weight: 700;
   color: var(--primary);
 }
 
 .header-user-name {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 13px;
   font-weight: 500;
   color: var(--foreground);
@@ -625,7 +625,7 @@ function isInputFocused(): boolean {
 
 .sidebar-header-text {
   color: var(--muted-foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 14px;
   font-weight: 600;
 }
@@ -644,7 +644,7 @@ function isInputFocused(): boolean {
   align-items: center;
   gap: 12px;
   color: var(--muted-foreground);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: 13px;
   font-weight: 500;
   text-align: left;

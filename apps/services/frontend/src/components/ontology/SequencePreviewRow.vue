@@ -288,7 +288,7 @@ const operationColor = computed(
 }
 
 .preview-row__id-text {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
   color: var(--text-muted);
 }

@@ -1,6 +1,6 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
-<!-- @ctx: Recent Commits page — full-page view aligned to design/pages/recent-commits.pen -->
-<!-- Matches design/pages/recent-commits.pen frame rcPage -->
+<!-- @ctx: Recent Commits page — full-page view aligned to design/gui-tree.yaml RecentCommitsPage -->
+<!-- Matches design/gui-tree.yaml RecentCommitsPage -->
 <template>
     <div class="rc-page" role="main" :aria-label="t('recent_commits.page_label')">
         <div class="rc-title-col">
@@ -45,7 +45,7 @@ const { t } = useI18n();
 }
 
 .rc-crumb {
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 11px;
     font-weight: 500;
     color: var(--muted-foreground);
@@ -58,7 +58,7 @@ const { t } = useI18n();
 
 .rc-page-title {
     margin: 0;
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 24px;
     font-weight: 600;
     color: var(--foreground);

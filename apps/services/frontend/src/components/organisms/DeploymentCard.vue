@@ -1,6 +1,6 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
 <!-- @ctx: Molecule/DeploymentCard — individual deployment entry with status, URL, classes/individuals, metadata, and delete action -->
-<!-- Matches design/ui-kit.lib.pen mDeploymentCard (Molecule/DeploymentCard) -->
+<!-- Matches design/manifest.json DeploymentCard (Molecule/DeploymentCard) -->
 <template>
     <div
         class="deployment-card"
@@ -82,7 +82,7 @@ defineEmits<{
 }
 
 .dc-status {
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 11px;
     font-weight: 600;
     color: var(--status-done);
@@ -93,7 +93,7 @@ defineEmits<{
 }
 
 .dc-url {
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 11px;
     color: var(--primary);
 }
@@ -123,13 +123,13 @@ defineEmits<{
 }
 
 .dc-meta {
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 11px;
     color: var(--muted-foreground);
 }
 
 .dc-meta-dot {
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-family-mono);
     font-size: 11px;
     color: var(--muted-foreground);
 }
@@ -152,7 +152,7 @@ defineEmits<{
 }
 
 .dc-delete-btn:hover {
-    color: var(--destructive, #ef4444);
+    color: var(--destructive);
     background: var(--muted);
 }
 </style>
