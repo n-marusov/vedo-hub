@@ -1,0 +1,1699 @@
+{
+  "schemaVersion": "1.0.0",
+  "$description": "Canonical UI component manifest generated from Vue SFCs.",
+  "adr": "ADR-DES.UI.design-system-contract",
+  "coreComponents": [
+    "PrimaryButton",
+    "GhostButton",
+    "Badge",
+    "Dialog",
+    "Avatar",
+    "Select",
+    "Tab",
+    "InputGroup",
+    "SearchInput",
+    "TextInput",
+    "ExpandableSection",
+    "Toast",
+    "GraphVisualization",
+    "ClassTree",
+    "PropertyPanel",
+    "AiSuggestionPanel",
+    "BatchUploader",
+    "ApplyProgressModal",
+    "ConflictResolver",
+    "SequencePreviewRow"
+  ],
+  "componentCount": 103,
+  "components": [
+    {
+      "name": "App",
+      "layer": "app",
+      "source": "apps/services/frontend/src/App.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "AiSuggestionPanel",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/ontology/AiSuggestionPanel.vue",
+      "core": true,
+      "props": [
+        "ontologyId",
+        "classId",
+        "disabled"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [
+        "idle",
+        "loading",
+        "suggestions",
+        "empty",
+        "error"
+      ],
+      "testids": [
+        "ai-suggestion-item",
+        "suggest-properties",
+        "suggest-relationships",
+        "suggest-subclasses"
+      ]
+    },
+    {
+      "name": "AnnotationDialog",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/ontology/AnnotationDialog.vue",
+      "core": false,
+      "props": [
+        "open"
+      ],
+      "slots": [],
+      "events": [
+        "close",
+        "saved"
+      ],
+      "states": [
+        "open"
+      ],
+      "testids": []
+    },
+    {
+      "name": "ApplyProgressModal",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/ontology/ApplyProgressModal.vue",
+      "core": true,
+      "props": [
+        "visible",
+        "status",
+        "totalSteps",
+        "completedSteps",
+        "percentage",
+        "currentStepLabel",
+        "errorMessage",
+        "commitMessage",
+        "steps",
+        "applyResult"
+      ],
+      "slots": [],
+      "events": [
+        "confirm",
+        "cancel",
+        "close",
+        "retry"
+      ],
+      "states": [
+        "idle",
+        "applying",
+        "success",
+        "partial",
+        "error"
+      ],
+      "testids": []
+    },
+    {
+      "name": "ApplySequenceButton",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/ontology/ApplySequenceButton.vue",
+      "core": false,
+      "props": [
+        "ontologyId",
+        "steps",
+        "disabled"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [
+        "disabled"
+      ],
+      "testids": []
+    },
+    {
+      "name": "AttachmentUpload",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/ticket/AttachmentUpload.vue",
+      "core": false,
+      "props": [
+        "modelValue"
+      ],
+      "slots": [],
+      "events": [
+        "error"
+      ],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "BatchUploader",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/ontology/BatchUploader.vue",
+      "core": true,
+      "props": [
+        "ontologyId"
+      ],
+      "slots": [],
+      "events": [
+        "reset"
+      ],
+      "states": [
+        "idle",
+        "dragging",
+        "uploading",
+        "partial",
+        "error"
+      ],
+      "testids": []
+    },
+    {
+      "name": "CategoryWizard",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/ticket/CategoryWizard.vue",
+      "core": false,
+      "props": [
+        "modelValue",
+        "errors"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "ConflictResolver",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/ontology/ConflictResolver.vue",
+      "core": true,
+      "props": [
+        "visible",
+        "conflicts"
+      ],
+      "slots": [],
+      "events": [
+        "resolve",
+        "close",
+        "apply"
+      ],
+      "states": [
+        "idle",
+        "conflict",
+        "resolved",
+        "error"
+      ],
+      "testids": []
+    },
+    {
+      "name": "CreateClassDialog",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/ontology/CreateClassDialog.vue",
+      "core": false,
+      "props": [
+        "open",
+        "ontologyId"
+      ],
+      "slots": [],
+      "events": [
+        "close",
+        "created"
+      ],
+      "states": [
+        "open"
+      ],
+      "testids": []
+    },
+    {
+      "name": "CreateIndividualDialog",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/ontology/CreateIndividualDialog.vue",
+      "core": false,
+      "props": [
+        "open",
+        "ontologyId"
+      ],
+      "slots": [],
+      "events": [
+        "close",
+        "created"
+      ],
+      "states": [
+        "open"
+      ],
+      "testids": []
+    },
+    {
+      "name": "CreatePropertyDialog",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/ontology/CreatePropertyDialog.vue",
+      "core": false,
+      "props": [
+        "open",
+        "ontologyId"
+      ],
+      "slots": [],
+      "events": [
+        "close",
+        "created"
+      ],
+      "states": [
+        "open"
+      ],
+      "testids": []
+    },
+    {
+      "name": "DocumentUploader",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/ontology/DocumentUploader.vue",
+      "core": false,
+      "props": [
+        "ontologyId",
+        "maxFileSizeMb",
+        "allowedFormats",
+        "mode"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "FeedbackWidget",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/feedback/FeedbackWidget.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [
+        "submit"
+      ],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "ForkDemoDialog",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/projects/ForkDemoDialog.vue",
+      "core": false,
+      "props": [
+        "modelValue"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": [
+        "`fork-${project.id}`",
+        "cancel-button"
+      ]
+    },
+    {
+      "name": "MetadataPreview",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/ticket/MetadataPreview.vue",
+      "core": false,
+      "props": [
+        "version",
+        "environment",
+        "userAgent",
+        "traceId",
+        "pageUrl"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "MfaChallengeDialog",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/auth/MfaChallengeDialog.vue",
+      "core": false,
+      "props": [
+        "open"
+      ],
+      "slots": [],
+      "events": [
+        "close",
+        "verified"
+      ],
+      "states": [
+        "open"
+      ],
+      "testids": []
+    },
+    {
+      "name": "NPSSurvey",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/feedback/NPSSurvey.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [
+        "submit",
+        "dismiss"
+      ],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "ProductDigest",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/feedback/ProductDigest.vue",
+      "core": false,
+      "props": [
+        "userRole",
+        "metrics",
+        "loading"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [
+        "loading"
+      ],
+      "testids": []
+    },
+    {
+      "name": "PublishSnapshotDialog",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/ontology/PublishSnapshotDialog.vue",
+      "core": false,
+      "props": [
+        "open",
+        "ontologyId",
+        "ontologyName"
+      ],
+      "slots": [],
+      "events": [
+        "close",
+        "published"
+      ],
+      "states": [
+        "open"
+      ],
+      "testids": []
+    },
+    {
+      "name": "RoadmapPlaceholder",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/feedback/RoadmapPlaceholder.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "SequencePreview",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/ontology/SequencePreview.vue",
+      "core": false,
+      "props": [
+        "steps",
+        "ontologyId",
+        "sourceFiles"
+      ],
+      "slots": [],
+      "events": [
+        "apply",
+        "cancel"
+      ],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "SequencePreviewRow",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/ontology/SequencePreviewRow.vue",
+      "core": true,
+      "props": [
+        "step",
+        "showSource"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [
+        "default",
+        "editing",
+        "selected",
+        "disabled"
+      ],
+      "testids": []
+    },
+    {
+      "name": "TicketComments",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/ticket/TicketComments.vue",
+      "core": false,
+      "props": [
+        "comments",
+        "ticketStatus",
+        "canComment"
+      ],
+      "slots": [],
+      "events": [
+        "comment"
+      ],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "TicketCreateModal",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/ticket/TicketCreateModal.vue",
+      "core": false,
+      "props": [
+        "isOpen"
+      ],
+      "slots": [],
+      "events": [
+        "close",
+        "submit"
+      ],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "TicketDetail",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/ticket/TicketDetail.vue",
+      "core": false,
+      "props": [
+        "ticket"
+      ],
+      "slots": [],
+      "events": [
+        "close",
+        "reopen",
+        "comment"
+      ],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "TicketFilters",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/ticket/TicketFilters.vue",
+      "core": false,
+      "props": [
+        "modelValue"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "TicketList",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/ticket/TicketList.vue",
+      "core": false,
+      "props": [
+        "tickets",
+        "total",
+        "loading",
+        "pageSize"
+      ],
+      "slots": [],
+      "events": [
+        "select",
+        "create"
+      ],
+      "states": [
+        "loading"
+      ],
+      "testids": []
+    },
+    {
+      "name": "BranchList",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/BranchList.vue",
+      "core": false,
+      "props": [
+        "branches"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "ClassTree",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/ClassTree.vue",
+      "core": true,
+      "props": [
+        "nodes",
+        "selectedId",
+        "readonly"
+      ],
+      "slots": [],
+      "events": [
+        "select"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "tree",
+        "filtered",
+        "error"
+      ],
+      "testids": []
+    },
+    {
+      "name": "CollapsedGroupSidebar",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/CollapsedGroupSidebar.vue",
+      "core": false,
+      "props": [
+        "members"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "CommentItem",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/CommentItem.vue",
+      "core": false,
+      "props": [
+        "author",
+        "handle",
+        "timestamp",
+        "action",
+        "text",
+        "avatarSrc"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "Comments",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/Comments.vue",
+      "core": false,
+      "props": [
+        "comments"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "CommentsThread",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/CommentsThread.vue",
+      "core": false,
+      "props": [
+        "comments"
+      ],
+      "slots": [],
+      "events": [
+        "add"
+      ],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "CommitHistory",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/CommitHistory.vue",
+      "core": false,
+      "props": [
+        "commits"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "CommitItem",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/CommitItem.vue",
+      "core": false,
+      "props": [
+        "author",
+        "handle",
+        "timestamp",
+        "action",
+        "sha",
+        "commitMessage",
+        "moreInfo",
+        "avatarSrc"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "CustomEdge",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/CustomEdge.vue",
+      "core": false,
+      "props": [
+        "id",
+        "sourceX",
+        "sourceY",
+        "targetX",
+        "targetY",
+        "style"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "DeploymentCard",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/DeploymentCard.vue",
+      "core": false,
+      "props": [
+        "status",
+        "url",
+        "classes",
+        "individuals",
+        "created",
+        "updated",
+        "expiry",
+        "stopped"
+      ],
+      "slots": [],
+      "events": [
+        "delete"
+      ],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "Deployments",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/Deployments.vue",
+      "core": false,
+      "props": [
+        "deployments"
+      ],
+      "slots": [],
+      "events": [
+        "delete"
+      ],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "DiffView",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/DiffView.vue",
+      "core": false,
+      "props": [
+        "changes",
+        "commitOptions"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "GraphVisualization",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/GraphVisualization.vue",
+      "core": true,
+      "props": [
+        "nodes",
+        "edges",
+        "showTableFallback",
+        "maxDepth"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [
+        "loading",
+        "empty",
+        "graph",
+        "table",
+        "error"
+      ],
+      "testids": []
+    },
+    {
+      "name": "GroupSidebar",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/GroupSidebar.vue",
+      "core": false,
+      "props": [
+        "collapsed",
+        "groupName"
+      ],
+      "slots": [],
+      "events": [
+        "toggle"
+      ],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "Header",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/Header.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "Header",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/Header.vue",
+      "core": false,
+      "props": [
+        "user"
+      ],
+      "slots": [],
+      "events": [
+        "search"
+      ],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "MembersPanel",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/MembersPanel.vue",
+      "core": false,
+      "props": [
+        "members",
+        "totalCount"
+      ],
+      "slots": [],
+      "events": [
+        "remove"
+      ],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "MergeRequestCard",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/MergeRequestCard.vue",
+      "core": false,
+      "props": [
+        "title",
+        "open",
+        "count",
+        "emptyText"
+      ],
+      "slots": [],
+      "events": [
+        "toggle"
+      ],
+      "states": [
+        "open"
+      ],
+      "testids": []
+    },
+    {
+      "name": "MergeRequests",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/MergeRequests.vue",
+      "core": false,
+      "props": [
+        "mergeRequests"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "MetricsDashboard",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/MetricsDashboard.vue",
+      "core": false,
+      "props": [
+        "counters",
+        "trends"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "OntologyMetadata",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/OntologyMetadata.vue",
+      "core": false,
+      "props": [
+        "metadata"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "OntologyToolbar",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/OntologyToolbar.vue",
+      "core": false,
+      "props": [
+        "ontologyName",
+        "versionContext",
+        "saving"
+      ],
+      "slots": [],
+      "events": [
+        "save",
+        "publish"
+      ],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "PropertyPanel",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/PropertyPanel.vue",
+      "core": true,
+      "props": [
+        "entity"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [
+        "loading",
+        "empty",
+        "properties",
+        "restrictions",
+        "usage",
+        "annotations",
+        "metadata",
+        "error"
+      ],
+      "testids": []
+    },
+    {
+      "name": "RecentCommits",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/RecentCommits.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "RepositoryGraph",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/RepositoryGraph.vue",
+      "core": false,
+      "props": [
+        "nodes"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "SHACLRuleBuilder",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/SHACLRuleBuilder.vue",
+      "core": false,
+      "props": [
+        "rules"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "Sidebar",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/Sidebar.vue",
+      "core": false,
+      "props": [
+        "collapsed",
+        "userRole"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "Sidebar",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/Sidebar.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "SidebarCompact",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/SidebarCompact.vue",
+      "core": false,
+      "props": [
+        "items"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "SPARQLQueryEditor",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/SPARQLQueryEditor.vue",
+      "core": false,
+      "props": [
+        "query",
+        "results"
+      ],
+      "slots": [],
+      "events": [
+        "run",
+        "format",
+        "export"
+      ],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "TagList",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/TagList.vue",
+      "core": false,
+      "props": [
+        "tags"
+      ],
+      "slots": [],
+      "events": [
+        "delete"
+      ],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "ValidationReport",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/ValidationReport.vue",
+      "core": false,
+      "props": [
+        "summary",
+        "results"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "AuthCallbackPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/AuthCallbackPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "CommentsPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/CommentsPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "CommitsPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/CommitsPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "CreateGroupPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/CreateGroupPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "CreateProjectPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/CreateProjectPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "DashboardPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/DashboardPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "DeploymentsPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/DeploymentsPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "GroupDetailPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/GroupDetailPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "GroupsPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/GroupsPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "LoginPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/LoginPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "MembersPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/MembersPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "MergeRequestsPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/MergeRequestsPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "MetricsPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/MetricsPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "NotFoundPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/NotFoundPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "OntologyWorkspace",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/OntologyWorkspace.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": [
+        "ai-tab-document",
+        "ai-tab-nl-to-owl",
+        "nl-to-owl-generate",
+        "nl-to-owl-input",
+        "refinement-input",
+        "refinement-submit"
+      ]
+    },
+    {
+      "name": "ProjectsPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/ProjectsPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "PublicOntologyPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/PublicOntologyPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "RecentCommitsPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/RecentCommitsPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "ShaclPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/ShaclPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "SPARQLPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/SPARQLPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "ValidationPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/ValidationPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "VersioningPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/VersioningPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "Avatar",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/Avatar.vue",
+      "core": true,
+      "props": [
+        "src",
+        "displayName",
+        "size"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [
+        "image",
+        "initials",
+        "fallback",
+        "sm",
+        "md",
+        "lg"
+      ],
+      "testids": []
+    },
+    {
+      "name": "Badge",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/Badge.vue",
+      "core": true,
+      "props": [
+        "text",
+        "variant",
+        "dot",
+        "label"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [
+        "default",
+        "info",
+        "success",
+        "warning",
+        "error"
+      ],
+      "testids": []
+    },
+    {
+      "name": "BadgeInfo",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/BadgeInfo.vue",
+      "core": false,
+      "props": [
+        "text"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "Checkbox",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/Checkbox.vue",
+      "core": false,
+      "props": [
+        "modelValue",
+        "label",
+        "disabled"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [
+        "disabled"
+      ],
+      "testids": []
+    },
+    {
+      "name": "Dialog",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/Dialog.vue",
+      "core": true,
+      "props": [
+        "open",
+        "title",
+        "description",
+        "size",
+        "modal"
+      ],
+      "slots": [
+        "default",
+        "footer"
+      ],
+      "events": [
+        "close"
+      ],
+      "states": [
+        "closed",
+        "open",
+        "modal",
+        "focus-trapped"
+      ],
+      "testids": []
+    },
+    {
+      "name": "Divider",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/Divider.vue",
+      "core": false,
+      "props": [
+        "orientation"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "ExpandableSection",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/ExpandableSection.vue",
+      "core": true,
+      "props": [
+        "title",
+        "open",
+        "badge"
+      ],
+      "slots": [
+        "default"
+      ],
+      "events": [
+        "toggle"
+      ],
+      "states": [
+        "collapsed",
+        "expanded",
+        "disabled"
+      ],
+      "testids": []
+    },
+    {
+      "name": "GhostButton",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/GhostButton.vue",
+      "core": true,
+      "props": [
+        "disabled"
+      ],
+      "slots": [
+        "default"
+      ],
+      "events": [
+        "click"
+      ],
+      "states": [
+        "default",
+        "hover",
+        "focus-visible",
+        "disabled"
+      ],
+      "testids": []
+    },
+    {
+      "name": "IconButton",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/IconButton.vue",
+      "core": false,
+      "props": [
+        "label",
+        "disabled"
+      ],
+      "slots": [
+        "default"
+      ],
+      "events": [
+        "click"
+      ],
+      "states": [
+        "disabled"
+      ],
+      "testids": []
+    },
+    {
+      "name": "InputGroup",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/InputGroup.vue",
+      "core": true,
+      "props": [
+        "modelValue",
+        "label",
+        "prefix",
+        "type",
+        "placeholder",
+        "disabled",
+        "autocomplete",
+        "id",
+        "ariaLabel",
+        "error"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [
+        "default",
+        "focus",
+        "error",
+        "disabled"
+      ],
+      "testids": []
+    },
+    {
+      "name": "OAuthButton",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/OAuthButton.vue",
+      "core": false,
+      "props": [
+        "provider",
+        "label",
+        "icon",
+        "disabled"
+      ],
+      "slots": [],
+      "events": [
+        "click"
+      ],
+      "states": [
+        "disabled"
+      ],
+      "testids": []
+    },
+    {
+      "name": "PrimaryButton",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/PrimaryButton.vue",
+      "core": true,
+      "props": [
+        "disabled",
+        "loading"
+      ],
+      "slots": [
+        "default"
+      ],
+      "events": [
+        "click"
+      ],
+      "states": [
+        "default",
+        "hover",
+        "focus-visible",
+        "disabled",
+        "loading"
+      ],
+      "testids": []
+    },
+    {
+      "name": "ProgressBar",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/ProgressBar.vue",
+      "core": false,
+      "props": [
+        "value",
+        "variant",
+        "showLabel",
+        "label"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [
+        "variant"
+      ],
+      "testids": []
+    },
+    {
+      "name": "Radio",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/Radio.vue",
+      "core": false,
+      "props": [
+        "modelValue",
+        "name",
+        "value",
+        "label",
+        "disabled"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [
+        "disabled"
+      ],
+      "testids": []
+    },
+    {
+      "name": "SearchInput",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/SearchInput.vue",
+      "core": true,
+      "props": [
+        "modelValue",
+        "placeholder",
+        "label"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [
+        "default",
+        "focus",
+        "loading",
+        "disabled"
+      ],
+      "testids": []
+    },
+    {
+      "name": "Select",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/Select.vue",
+      "core": true,
+      "props": [
+        "modelValue",
+        "label",
+        "options",
+        "disabled",
+        "error"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [
+        "closed",
+        "open",
+        "disabled",
+        "error"
+      ],
+      "testids": []
+    },
+    {
+      "name": "Spacer",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/Spacer.vue",
+      "core": false,
+      "props": [
+        "size",
+        "custom"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [
+        "size"
+      ],
+      "testids": []
+    },
+    {
+      "name": "Tab",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/Tab.vue",
+      "core": true,
+      "props": [
+        "modelValue",
+        "tabs",
+        "label"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [
+        "default",
+        "active",
+        "disabled"
+      ],
+      "testids": []
+    },
+    {
+      "name": "TableColumn",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/TableColumn.vue",
+      "core": false,
+      "props": [
+        "label",
+        "field",
+        "sortable",
+        "sortDirection"
+      ],
+      "slots": [],
+      "events": [
+        "sort"
+      ],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "TextInput",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/TextInput.vue",
+      "core": true,
+      "props": [
+        "modelValue",
+        "label",
+        "type",
+        "placeholder",
+        "disabled",
+        "error"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [
+        "default",
+        "focus",
+        "error",
+        "disabled",
+        "readonly"
+      ],
+      "testids": []
+    },
+    {
+      "name": "Toast",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/Toast.vue",
+      "core": true,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [
+        "info",
+        "success",
+        "warning",
+        "error",
+        "dismissed"
+      ],
+      "testids": []
+    }
+  ]
+}

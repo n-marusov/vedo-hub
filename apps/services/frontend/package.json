@@ -16,6 +16,15 @@
 		"lint": "biome check --write .",
 		"lint:ci": "biome ci .",
 		"fix:types": "node scripts/fix-types.mjs",
+		"tokens:generate": "node scripts/generate-tokens.mjs",
+		"tokens:check": "node scripts/generate-tokens.mjs --check",
+		"token-lint": "node scripts/token-lint.mjs",
+		"token-contrast": "node scripts/token-contrast.mjs",
+		"manifest:generate": "node scripts/component-manifest.mjs",
+		"manifest:check": "node scripts/component-manifest.mjs --check",
+		"gui-tree:validate": "node scripts/validate-gui-tree.mjs",
+		"design:refs": "node scripts/check-design-refs.mjs",
+		"design:validate": "pnpm tokens:check && pnpm token-contrast && pnpm token-lint && pnpm manifest:check && pnpm gui-tree:validate && pnpm design:refs",
 		"postinstall": "lefthook install"
 	},
 	"dependencies": {

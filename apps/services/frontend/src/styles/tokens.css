@@ -1,92 +1,118 @@
 /* @hlv:artifact code-frontend implements spec-ux-theme-001 */
-/* @ctx: CSS custom properties extracted from design/frontend.pen and design/ui-kit.lib.pen per UX-THEME-001 v2.0.0 */
-/* @hlv:sec [INPUT_VALIDATION] — all CSS variables have fallback values, never undefined */
-/* @sync-source: design/ui-kit.lib.pen (variables section, lines 13279–13989) */
+/* @ctx: canonical CSS custom properties generated from design/tokens.json */
+/* @generated-by: apps/services/frontend/scripts/generate-tokens.mjs */
+/* @design-source: design/tokens.json */
+/* DO NOT EDIT MANUALLY — run `pnpm tokens:generate` after changing design/tokens.json */
 
 :root {
-	/* Theme mode — dark is default per design/frontend.pen ($B: variables) */
 	--theme-mode: dark;
-	--theme-contract-version: 2.0 0.0;
-	--design-source: "design/frontend.pen";
-
-	/* Colors — dark theme (default, from design/frontend.pen $B: variables) */
-	--background: #0a0a0a;
-	--foreground: #fafafa;
-	--card: #101010;
-	--card-foreground: #fafafa;
-	--popover: #111111;
-	--popover-foreground: #fafafa;
-	--primary: #10b981;
-	--primary-foreground: #0a0a0a;
-	--secondary: #141414;
-	--secondary-foreground: #fafafa;
-	--muted: #141414;
-	--muted-foreground: #8a94a6;
-	--accent: #171717;
-	--accent-foreground: #fafafa;
-	--destructive: #ef4444;
-	--destructive-foreground: #fafafa;
-	--border: #2a2a2a;
-	--input: #2a2a2a;
-	--ring: #10b981;
-
-	/* Semantic colors — dark */
-	--agent: #8b5cf6;
-	--agent-foreground: #c4b5fd;
-	--info: #3b82f6;
-	--info-foreground: #dbeafe;
-	--success: #10b981;
-	--success-foreground: #d1fae5;
-	--warning: #f59e0b;
-	--warning-foreground: #fef3c7;
-	--tool: #06b6d4;
-	--tool-foreground: #a5f3fc;
-	--tool-error: #ef4444;
-
-	/* Priority colors — dark */
-	--priority-urgent: #ef4444;
-	--priority-high: #f97316;
-	--priority-medium: #f59e0b;
-	--priority-low: #06b6d4;
-
-	/* Status colors — dark */
-	--status-backlog: #6b7280;
-	--status-planning: #8b5cf6;
-	--status-implementing: #f59e0b;
-	--status-review: #3b82f6;
-	--status-ready: #06b6d4;
-	--status-done: #10b981;
-	--status-failed: #ef4444;
-
-	/* Legacy aliases for component compatibility */
+	--theme-contract-version: 2.0.0;
+	--design-source: "design/tokens.json";
+	--background: #0F172A;
+	--foreground: #F8FAFC;
+	--card: #1B2336;
+	--card-foreground: #F8FAFC;
+	--popover: #1B2336;
+	--popover-foreground: #F8FAFC;
+	--primary: #22C55E;
+	--primary-foreground: #052E16;
+	--primary-text: #22C55E;
+	--primary-border: #22C55E;
+	--primary-hover: #16A34A;
+	--primary-muted: #14532D;
+	--primary-dark: #16A34A;
+	--secondary: #1E293B;
+	--secondary-foreground: #F8FAFC;
+	--secondary-hover: #334155;
+	--muted: #272F42;
+	--muted-foreground: #94A3B8;
+	--accent: #1E293B;
+	--accent-foreground: #F8FAFC;
+	--accent-hover: #334155;
+	--destructive: #EF4444;
+	--destructive-foreground: #0F172A;
+	--destructive-text: #F87171;
+	--border: #64748B;
+	--input: #64748B;
+	--ring: #22C55E;
+	--surface-raised: #1B2336;
 	--surface: var(--card);
 	--surface-variant: var(--muted);
+	--surface-hover: #272F42;
+	--surface-active: #334155;
+	--surface-primary: var(--primary);
+	--surface-secondary: var(--secondary);
+	--surface-tertiary: #272F42;
 	--error: var(--destructive);
-	--error-bg: #7f1d1d;
-	--success-bg: #14532d;
-	--warning-bg: #713f12;
-	--info-bg: #1e3a5f;
-	--primary-hover: #34d399;
-	--primary-muted: #064e3b;
-	--secondary-hover: #404040;
-	--accent-hover: #404040;
+	--error-bg: #7F1D1D;
+	--success: #22C55E;
+	--success-foreground: #DCFCE7;
+	--success-bg: #14532D;
+	--warning: #F59E0B;
+	--warning-foreground: #FEF3C7;
+	--warning-bg: #713F12;
+	--info: #60A5FA;
+	--info-foreground: #DBEAFE;
+	--info-bg: #1E3A5F;
+	--agent: #A78BFA;
+	--agent-foreground: #DDD6FE;
+	--tool: #06B6D4;
+	--tool-foreground: #A5F3FC;
+	--tool-error: #EF4444;
+	--priority-urgent: #EF4444;
+	--priority-high: #FB923C;
+	--priority-medium: #F59E0B;
+	--priority-low: #06B6D4;
+	--status-backlog: #94A3B8;
+	--status-planning: #A78BFA;
+	--status-implementing: #F59E0B;
+	--status-review: #60A5FA;
+	--status-ready: #06B6D4;
+	--status-done: #22C55E;
+	--status-failed: #EF4444;
+	--status-error: var(--status-failed);
+	--status-error-bg: #7F1D1D;
+	--status-info: var(--status-review);
+	--status-info-bg: #1E3A5F;
+	--status-success: var(--status-done);
+	--status-success-bg: #14532D;
+	--status-warning: var(--status-implementing);
+	--status-warning-bg: #713F12;
 	--border-default: var(--border);
 	--border-focus: var(--ring);
 	--border-error: var(--destructive);
 	--text-primary: var(--foreground);
 	--text-secondary: var(--muted-foreground);
-	--text-muted: #8a94a6; /* WCAG AA 4.5:1 on --card #101010 (was #64748b 3.99:1) */
+	--text-muted: #94A3B8;
 	--text-inverse: var(--primary-foreground);
-	--text-link: var(--primary);
-
-	/* Typography (from Pencil design) */
-	--font-family-sans: "Inter", system-ui, -apple-system, sans-serif;
-	--font-family-mono: "IBM Plex Mono", "JetBrains Mono", "Fira Code", monospace;
+	--text-link: var(--primary-text);
+	--color-brand: var(--primary);
+	--color-danger: var(--destructive);
+	--color-error: var(--destructive);
+	--color-font-secondary: var(--muted-foreground);
+	--color-info: var(--info);
+	--color-primary: var(--primary);
+	--color-success: var(--success);
+	--color-warning: var(--warning);
+	--danger: var(--destructive);
+	--font-on-error: var(--destructive-foreground);
+	--font-on-info: var(--info-foreground);
+	--font-on-primary: var(--primary-foreground);
+	--font-on-success: var(--success-foreground);
+	--font-on-warning: var(--warning-foreground);
+	--font-primary: var(--foreground);
+	--font-secondary: var(--muted-foreground);
+	--font-family-sans: IBM Plex Sans, system-ui, -apple-system, sans-serif;
+	--font-family-mono: JetBrains Mono, IBM Plex Mono, monospace;
+	--font-family-heading: JetBrains Mono, IBM Plex Mono, monospace;
+	--font-mono: var(--font-family-mono);
 	--font-size-4xs: 9px;
 	--font-size-3xs: 10px;
 	--font-size-2xs: 11px;
+	--font-size-xs: 12px;
 	--font-size-sm: 14px;
 	--font-size-base: 16px;
+	--font-size-md: 14px;
 	--font-size-lg: 18px;
 	--font-size-xl: 20px;
 	--font-size-2xl: 24px;
@@ -98,8 +124,7 @@
 	--line-height-tight: 1.25;
 	--line-height-normal: 1.5;
 	--line-height-relaxed: 1.75;
-
-	/* Spacing (from Pencil design) */
+	--space-0: 2px;
 	--space-1: 0.25rem;
 	--space-2: 0.5rem;
 	--space-3: 0.75rem;
@@ -108,135 +133,243 @@
 	--space-8: 2rem;
 	--space-12: 3rem;
 	--space-16: 4rem;
-
-	/* Corner radius (from Pencil design) */
+	--spacing-1: var(--space-1);
+	--spacing-2: var(--space-2);
+	--spacing-3: var(--space-3);
+	--spacing-4: var(--space-4);
+	--spacing-6: var(--space-6);
+	--spacing-8: var(--space-8);
+	--spacing-16: var(--space-16);
 	--radius-sm: 0.25rem;
 	--radius-md: 0.5rem;
 	--radius-lg: 0.75rem;
 	--radius-xl: 1rem;
 	--radius-full: 9999px;
-
-	/* Shadows — dark */
 	--shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
-	--shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -2px
-		rgba(0, 0, 0, 0.3);
-	--shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -4px
-		rgba(0, 0, 0, 0.3);
-	--shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px
-		rgba(0, 0, 0, 0.3);
-
-	/* Transitions */
-	--transition-fast: 150ms ease;
-	--transition-normal: 250ms ease;
-	--transition-slow: 350ms ease;
-
-	/* Z-index scale */
+	--shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -2px rgba(0, 0, 0, 0.3);
+	--shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -4px rgba(0, 0, 0, 0.3);
+	--shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+	--motion-fast: 200ms;
+	--motion-normal: 250ms;
+	--motion-slow: 350ms;
+	--motion-easing: cubic-bezier(0.2, 0, 0, 1);
+	--transition-fast: var(--motion-fast) var(--motion-easing);
+	--transition-normal: var(--motion-normal) var(--motion-easing);
+	--transition-slow: var(--motion-slow) var(--motion-easing);
 	--z-dropdown: 100;
 	--z-sticky: 200;
 	--z-overlay: 300;
 	--z-modal: 400;
+	--z-floating: 450;
 	--z-toast: 500;
-
-	/* Layout */
 	--sidebar-width: 256px;
 	--sidebar-compact-width: 64px;
 	--header-height: 56px;
+	--toolbar-height: 56px;
 }
 
-/* Light theme — override when explicitly requested */
 [data-theme="light"] {
 	--theme-mode: light;
-
-	--background: #f7faf8;
-	--foreground: #0b1220;
-	--card: #ffffff;
-	--card-foreground: #0b1220;
-	--popover: #ffffff;
-	--popover-foreground: #0b1220;
-	--primary: #0f766e;
-	--primary-foreground: #ecfeff;
-	--secondary: #e8eeea;
-	--secondary-foreground: #0b1220;
-	--muted: #e7eeea;
-	--muted-foreground: #334155;
-	--accent: #e3efe9;
-	--accent-foreground: #0b1220;
-	--destructive: #dc2626;
-	--destructive-foreground: #fafafa;
-	--border: #b7c4bc;
-	--input: #b7c4bc;
-	--ring: #0f766e;
-
-	--agent: #7c3aed;
-	--agent-foreground: #5b21b6;
-	--info: #2563eb;
-	--info-foreground: #1e40af;
-	--success: #059669;
-	--success-foreground: #065f46;
-	--warning: #d97706;
-	--warning-foreground: #92400e;
-	--tool: #0891b2;
-	--tool-foreground: #155e75;
-	--tool-error: #dc2626;
-
-	--priority-urgent: #dc2626;
-	--priority-high: #ea580c;
-	--priority-medium: #d97706;
-	--priority-low: #0891b2;
-
-	--status-backlog: #6b7280;
-	--status-planning: #7c3aed;
-	--status-implementing: #d97706;
-	--status-review: #2563eb;
-	--status-ready: #0891b2;
-	--status-done: #059669;
-	--status-failed: #dc2626;
-
+	--background: #F8FAFC;
+	--foreground: #0F172A;
+	--card: #FFFFFF;
+	--card-foreground: #0F172A;
+	--popover: #FFFFFF;
+	--popover-foreground: #0F172A;
+	--primary: #15803D;
+	--primary-foreground: #FFFFFF;
+	--primary-text: #15803D;
+	--primary-border: #15803D;
+	--primary-hover: #166534;
+	--primary-muted: #DCFCE7;
+	--primary-dark: #166534;
+	--secondary: #E2E8F0;
+	--secondary-foreground: #0F172A;
+	--secondary-hover: #CBD5E1;
+	--muted: #E2E8F0;
+	--muted-foreground: #475569;
+	--accent: #E2E8F0;
+	--accent-foreground: #0F172A;
+	--accent-hover: #CBD5E1;
+	--destructive: #DC2626;
+	--destructive-foreground: #FFFFFF;
+	--destructive-text: #DC2626;
+	--border: #7C8CA3;
+	--input: #7C8CA3;
+	--ring: #15803D;
+	--surface-raised: #FFFFFF;
 	--surface: var(--card);
 	--surface-variant: var(--muted);
+	--surface-hover: #E2E8F0;
+	--surface-active: #CBD5E1;
+	--surface-primary: var(--primary);
+	--surface-secondary: var(--secondary);
+	--surface-tertiary: #E2E8F0;
 	--error: var(--destructive);
-	--error-bg: #fee2e2;
-	--success-bg: #dcfce7;
-	--warning-bg: #fef3c7;
-	--info-bg: #dbeafe;
-	--primary-hover: #0d9488;
-	--primary-muted: #ccfbf1;
-	--secondary-hover: #d1d5db;
-	--accent-hover: #d1d5db;
+	--error-bg: #FEE2E2;
+	--success: #15803D;
+	--success-foreground: #14532D;
+	--success-bg: #DCFCE7;
+	--warning: #B45309;
+	--warning-foreground: #78350F;
+	--warning-bg: #FEF3C7;
+	--info: #1D4ED8;
+	--info-foreground: #1E3A8A;
+	--info-bg: #DBEAFE;
+	--agent: #7C3AED;
+	--agent-foreground: #5B21B6;
+	--tool: #0E7490;
+	--tool-foreground: #155E75;
+	--tool-error: #DC2626;
+	--priority-urgent: #DC2626;
+	--priority-high: #C2410C;
+	--priority-medium: #B45309;
+	--priority-low: #0E7490;
+	--status-backlog: #64748B;
+	--status-planning: #7C3AED;
+	--status-implementing: #B45309;
+	--status-review: #1D4ED8;
+	--status-ready: #0E7490;
+	--status-done: #15803D;
+	--status-failed: #DC2626;
+	--status-error: var(--status-failed);
+	--status-error-bg: #FEE2E2;
+	--status-info: var(--status-review);
+	--status-info-bg: #DBEAFE;
+	--status-success: var(--status-done);
+	--status-success-bg: #DCFCE7;
+	--status-warning: var(--status-implementing);
+	--status-warning-bg: #FEF3C7;
 	--border-default: var(--border);
 	--border-focus: var(--ring);
 	--border-error: var(--destructive);
 	--text-primary: var(--foreground);
 	--text-secondary: var(--muted-foreground);
-	--text-muted: #94a3b8;
+	--text-muted: #64748B;
 	--text-inverse: var(--primary-foreground);
-	--text-link: var(--primary);
-
+	--text-link: var(--primary-text);
+	--color-brand: var(--primary);
+	--color-danger: var(--destructive);
+	--color-error: var(--destructive);
+	--color-font-secondary: var(--muted-foreground);
+	--color-info: var(--info);
+	--color-primary: var(--primary);
+	--color-success: var(--success);
+	--color-warning: var(--warning);
+	--danger: var(--destructive);
+	--font-on-error: var(--destructive-foreground);
+	--font-on-info: var(--info-foreground);
+	--font-on-primary: var(--primary-foreground);
+	--font-on-success: var(--success-foreground);
+	--font-on-warning: var(--warning-foreground);
+	--font-primary: var(--foreground);
+	--font-secondary: var(--muted-foreground);
+	--font-family-sans: IBM Plex Sans, system-ui, -apple-system, sans-serif;
+	--font-family-mono: JetBrains Mono, IBM Plex Mono, monospace;
+	--font-family-heading: JetBrains Mono, IBM Plex Mono, monospace;
+	--font-mono: var(--font-family-mono);
+	--font-size-4xs: 9px;
+	--font-size-3xs: 10px;
+	--font-size-2xs: 11px;
+	--font-size-xs: 12px;
+	--font-size-sm: 14px;
+	--font-size-base: 16px;
+	--font-size-md: 14px;
+	--font-size-lg: 18px;
+	--font-size-xl: 20px;
+	--font-size-2xl: 24px;
+	--font-size-3xl: 30px;
+	--font-weight-normal: 400;
+	--font-weight-medium: 500;
+	--font-weight-semibold: 600;
+	--font-weight-bold: 700;
+	--line-height-tight: 1.25;
+	--line-height-normal: 1.5;
+	--line-height-relaxed: 1.75;
+	--space-0: 2px;
+	--space-1: 0.25rem;
+	--space-2: 0.5rem;
+	--space-3: 0.75rem;
+	--space-4: 1rem;
+	--space-6: 1.5rem;
+	--space-8: 2rem;
+	--space-12: 3rem;
+	--space-16: 4rem;
+	--spacing-1: var(--space-1);
+	--spacing-2: var(--space-2);
+	--spacing-3: var(--space-3);
+	--spacing-4: var(--space-4);
+	--spacing-6: var(--space-6);
+	--spacing-8: var(--space-8);
+	--spacing-16: var(--space-16);
+	--radius-sm: 0.25rem;
+	--radius-md: 0.5rem;
+	--radius-lg: 0.75rem;
+	--radius-xl: 1rem;
+	--radius-full: 9999px;
 	--shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-	--shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px
-		rgba(0, 0, 0, 0.1);
-	--shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px
-		rgba(0, 0, 0, 0.1);
+	--shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+	--shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+	--shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+	--motion-fast: 200ms;
+	--motion-normal: 250ms;
+	--motion-slow: 350ms;
+	--motion-easing: cubic-bezier(0.2, 0, 0, 1);
+	--transition-fast: var(--motion-fast) var(--motion-easing);
+	--transition-normal: var(--motion-normal) var(--motion-easing);
+	--transition-slow: var(--motion-slow) var(--motion-easing);
+	--z-dropdown: 100;
+	--z-sticky: 200;
+	--z-overlay: 300;
+	--z-modal: 400;
+	--z-floating: 450;
+	--z-toast: 500;
+	--sidebar-width: 256px;
+	--sidebar-compact-width: 64px;
+	--header-height: 56px;
+	--toolbar-height: 56px;
 }
 
-/* Reduced motion preference */
 @media (prefers-reduced-motion: reduce) {
-	:root {
+	:root,
+	[data-theme="light"] {
+		--motion-fast: 0ms;
+		--motion-normal: 0ms;
+		--motion-slow: 0ms;
 		--transition-fast: 0ms;
 		--transition-normal: 0ms;
 		--transition-slow: 0ms;
 	}
 }
 
-/* High contrast mode */
 @media (prefers-contrast: high) {
 	:root {
-		--border-default: #ffffff;
-		--text-secondary: #ffffff;
+	--background: #000000;
+	--foreground: #FFFFFF;
+	--card: #000000;
+	--card-foreground: #FFFFFF;
+	--border: #FFFFFF;
+	--input: #FFFFFF;
+	--ring: #FFFFFF;
+	--muted-foreground: #E2E8F0;
+	--text-muted: #E2E8F0;
+	--text-secondary: #E2E8F0;
+	--border-default: var(--border);
+	--text-link: #FFFFFF;
 	}
 
 	[data-theme="light"] {
-		--border-default: #000000;
-		--text-secondary: #000000;
+	--background: #FFFFFF;
+	--foreground: #000000;
+	--card: #FFFFFF;
+	--card-foreground: #000000;
+	--border: #000000;
+	--input: #000000;
+	--ring: #000000;
+	--muted-foreground: #000000;
+	--text-muted: #000000;
+	--text-secondary: #000000;
+	--border-default: var(--border);
+	--text-link: #000000;
 	}
 }
