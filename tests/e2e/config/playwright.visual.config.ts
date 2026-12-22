@@ -1,0 +1,34 @@
+import { defineConfig, devices } from '@playwright/test';
+
+/**
+ * Design contract gate — 5 pilot routes in dark/light:
+ * visual baselines + axe WCAG 2.2 AA checks.
+ *
+ * Usage:
+ *   pnpm exec playwright test --config=playwright.visual.config.ts
+ *   pnpm exec playwright test --config=playwright.visual.config.ts --update-snapshots
+ */
+export default defineConfig({
+  testDir: '../specs/design',
+  timeout: 30_000,
+  retries: 0,
+  reporter: [['list'], ['html'], ['json', { outputFile: '../test-results/design-results.json' }]],
+  snapshotPathTemplate: '{testDir}/__screenshots__/{projectName}/{arg}{ext}',
+  use: {
+    baseURL: 'http://localhost:3000',
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+    viewport: { width: 1440, height: 900 },
+    deviceScaleFactor: 1
+  },
+  projects: [
+    { name: 'dark', use: { ...devices['Desktop Chrome'], colorScheme: 'dark' } },
+    { name: 'light', use: { ...devices['Desktop Chrome'], colorScheme: 'light' } }
+  ],
+  webServer: {
+    command: 'docker compose -f ../../../deploy/docker-compose.test.yml up -d --wait --wait-timeout 120',
+    url: 'http://localhost:3000/health',
+    reuseExistingServer: true,
+    timeout: 600_000
+  }
+});

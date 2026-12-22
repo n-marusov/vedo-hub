@@ -123,6 +123,24 @@ frontend-lint:
     - changes:
         - apps/services/frontend/**/*
 
+design-contract:
+  stage: lint
+  image: node:20-alpine
+  script:
+    - cd apps/services/frontend
+    - node scripts/generate-tokens.mjs --check
+    - node scripts/token-contrast.mjs
+    - node scripts/token-lint.mjs
+    - node scripts/component-manifest.mjs --check
+    - node scripts/validate-gui-tree.mjs
+    - node scripts/check-design-refs.mjs
+  rules:
+    - changes:
+        - design/**/*
+        - apps/services/frontend/scripts/**/*
+        - apps/services/frontend/src/**/*
+        - apps/services/frontend/package.json
+
 rust-lint:
   stage: lint
   image: rust:1.77-slim-bookworm

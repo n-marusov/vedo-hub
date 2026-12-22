@@ -14,7 +14,7 @@ check_merge_conflict() {
   left=$(printf '\074\074\074\074\074\074\074 ')
   right=$(printf '\076\076\076\076\076\076\076 ')
   mid='^=======$'
-  conflicts=$(echo "$files" | xargs grep -n "${left}\|${mid}\|${right}" 2>/dev/null | head -30 || true)
+  conflicts=$(echo "$files" | xargs grep -In "${left}\|${mid}\|${right}" 2>/dev/null | head -30 || true)
   if [ -n "$conflicts" ]; then
     echo "✖ Merge conflict markers found:"
     echo "$conflicts"
@@ -29,7 +29,7 @@ check_trailing_whitespace() {
     return 0
   fi
 
-  errors=$(echo "$files" | xargs grep -n '[[:space:]]$' 2>/dev/null | head -50 || true)
+  errors=$(echo "$files" | xargs grep -In '[[:space:]]$' 2>/dev/null | head -50 || true)
   if [ -n "$errors" ]; then
     echo "✖ Trailing whitespace found (run formatters to fix):"
     echo "$errors"

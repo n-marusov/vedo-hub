@@ -4,7 +4,9 @@
   "version": "0.0.0",
   "scripts": {
     "test": "playwright test",
-    "test:ci": "playwright test --reporter=html,json"
+    "test:ci": "playwright test --reporter=html,json",
+    "test:design": "playwright test --config=config/playwright.visual.config.ts",
+    "test:design:update": "playwright test --config=config/playwright.visual.config.ts --update-snapshots"
   },
   "devDependencies": {
     "@playwright/test": "^1.53.0",
