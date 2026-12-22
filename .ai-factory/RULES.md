@@ -13,6 +13,10 @@
 6. **Keep AGENTS.md updated** — structural changes require AGENTS.md updates.
 7. **Use Lefthook for pre-commit hooks** — all pre-commit validation (linting, formatting, type-checking) must be configured via `lefthook.yml` at the project root. Run `lefthook install` after cloning. See `.ai-factory/references/lefthook.md` for configuration reference.
 
+## Planning
+
+1. **Reference specification artifacts in plan tasks** — every task in a plan must cite the concrete specification artifact(s) it implements (requirement/ADR/BR/UC/US ID plus exact `specs/...` path); phase DoD must state which specification acceptance criteria that phase verifies.
+
 ## Code Quality
 
 1. **Structured logging** — all services must use structured JSON logging with trace context.
