@@ -1,0 +1,2110 @@
+{
+  "version": "2.14",
+  "imports": {
+    "B": "../ui-kit.lib.pen"
+  },
+  "children": [
+    {
+      "type": "frame",
+      "id": "lpsPage",
+      "x": 0,
+      "y": 0,
+      "name": "LLM Provider Settings",
+      "width": 1920,
+      "height": 1080,
+      "fill": "$B:background",
+      "layout": "vertical",
+      "children": [
+        {
+          "id": "lpsHeader",
+          "type": "ref",
+          "ref": "B:qpgfz",
+          "width": "fill_container",
+          "height": 56,
+          "name": "Header"
+        },
+        {
+          "type": "frame",
+          "id": "lpsMain",
+          "name": "Main",
+          "width": "fill_container",
+          "height": "fill_container",
+          "children": [
+            {
+              "id": "lpsSidebar",
+              "type": "ref",
+              "ref": "B:W5vtj",
+              "width": 256,
+              "height": "fill_container",
+              "name": "Sidebar"
+            },
+            {
+              "type": "frame",
+              "id": "lpsContent",
+              "name": "Content",
+              "width": "fill_container",
+              "height": "fill_container",
+              "layout": "vertical",
+              "gap": 16,
+              "padding": [24, 32],
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "lpsPageHeader",
+                  "name": "Page Header",
+                  "width": "fill_container",
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "gap": 16,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "lpsTitleCol",
+                      "name": "Title",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "lpsBreadcrumbs",
+                          "name": "Breadcrumbs",
+                          "gap": 8,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "lpsCrumbOrg",
+                              "fill": "$B:muted-foreground",
+                              "content": "Organization",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 11,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "icon",
+                              "id": "lpsCrumbSep1",
+                              "width": 12,
+                              "height": 12,
+                              "icon": "chevron-right",
+                              "library": "lucide",
+                              "fill": "$B:muted-foreground"
+                            },
+                            {
+                              "type": "text",
+                              "id": "lpsCrumbSettings",
+                              "fill": "$B:muted-foreground",
+                              "content": "Settings",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 11,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "icon",
+                              "id": "lpsCrumbSep2",
+                              "width": 12,
+                              "height": 12,
+                              "icon": "chevron-right",
+                              "library": "lucide",
+                              "fill": "$B:muted-foreground"
+                            },
+                            {
+                              "type": "text",
+                              "id": "lpsCrumbCurrent",
+                              "fill": "$B:muted-foreground",
+                              "content": "LLM provider",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 11,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lpsTitleRow",
+                          "name": "Title Row",
+                          "gap": 10,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "lpsTitleIcon",
+                              "width": 20,
+                              "height": 20,
+                              "icon": "brain-circuit",
+                              "library": "lucide",
+                              "fill": "$B:primary"
+                            },
+                            {
+                              "type": "text",
+                              "id": "lpsTitleText",
+                              "fill": "$B:foreground",
+                              "content": "LLM provider",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 24,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "id": "lpsByoBadge",
+                              "type": "ref",
+                              "ref": "B:NwwhS",
+                              "name": "BYO Badge",
+                              "descendants": {
+                                "B:TFJjY": {
+                                  "content": "BYO LLM"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "lpsHeaderStatus",
+                      "type": "ref",
+                      "ref": "B:pAarL",
+                      "name": "Header Status",
+                      "descendants": {
+                        "B:1dIMB": {
+                          "fill": "$B:success"
+                        },
+                        "B:ojH6J": {
+                          "content": "Available",
+                          "fill": "$B:foreground"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "lpsCreditsBanner",
+                  "type": "ref",
+                  "ref": "B:nkhJd",
+                  "name": "BYO Billing Banner",
+                  "width": "fill_container",
+                  "descendants": {
+                    "B:TITDo": {
+                      "icon": "info",
+                      "fill": "$B:info"
+                    },
+                    "B:goVRa": {
+                      "content": "AI functions use the provider profile below. VEDO does not sell AI Credits or manage balances — contract and budget with the LLM provider stay with your organization.",
+                      "fill": "$B:foreground"
+                    }
+                  }
+                },
+                {
+                  "type": "frame",
+                  "id": "lpsBody",
+                  "name": "Body",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "gap": 16,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "lpsFormCard",
+                      "name": "Provider Form",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": 14,
+                      "padding": 24,
+                      "fill": "$B:card",
+                      "stroke": "$B:border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "lpsSectionConnection",
+                          "fill": "$B:muted-foreground",
+                          "content": "PROVIDER CONNECTION",
+                          "fontFamily": "IBM Plex Mono",
+                          "fontSize": 12,
+                          "fontWeight": "600",
+                          "letterSpacing": 1.2
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lpsRowCompatModel",
+                          "name": "Compatibility and Model",
+                          "width": "fill_container",
+                          "gap": 16,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "lpsCompatGroup",
+                              "name": "Compatibility Type",
+                              "width": 300,
+                              "layout": "vertical",
+                              "gap": 6,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "lpsCompatLabel",
+                                  "fill": "$B:foreground",
+                                  "content": "Compatibility type",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "id": "lpsCompatSelect",
+                                  "type": "ref",
+                                  "ref": "B:K5sXB",
+                                  "name": "Compatibility Select",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "B:gz3AQ": {
+                                      "enabled": false
+                                    },
+                                    "B:SKPVU": {
+                                      "content": "OpenAI-compatible"
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "id": "lpsModelField",
+                              "type": "ref",
+                              "ref": "B:FTaL1",
+                              "name": "Model Field",
+                              "width": "fill_container",
+                              "descendants": {
+                                "B:mb8pl": {
+                                  "content": "Model"
+                                },
+                                "B:d4cd2": {
+                                  "content": "gpt-4o"
+                                },
+                                "B:hFKOa": {
+                                  "enabled": false
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "lpsEndpointField",
+                          "type": "ref",
+                          "ref": "B:FTaL1",
+                          "name": "Endpoint URL Field",
+                          "width": "fill_container",
+                          "descendants": {
+                            "B:mb8pl": {
+                              "content": "Endpoint URL"
+                            },
+                            "B:d4cd2": {
+                              "content": "https://api.openai.com/v1"
+                            },
+                            "B:hFKOa": {
+                              "enabled": false
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "id": "lpsEndpointHint",
+                          "fill": "$B:muted-foreground",
+                          "content": "HTTPS is required for external endpoints. Loopback, link-local and private networks are blocked unless explicitly allowlisted.",
+                          "fontFamily": "IBM Plex Mono",
+                          "fontSize": 11,
+                          "fontWeight": "normal",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lpsRowSecrets",
+                          "name": "Secret and Headers",
+                          "width": "fill_container",
+                          "gap": 16,
+                          "children": [
+                            {
+                              "id": "lpsApiKeyField",
+                              "type": "ref",
+                              "ref": "B:FTaL1",
+                              "name": "API Key Field",
+                              "width": "fill_container",
+                              "descendants": {
+                                "B:mb8pl": {
+                                  "content": "API key / secret"
+                                },
+                                "B:d4cd2": {
+                                  "content": "••••••••••••••••"
+                                },
+                                "B:hFKOa": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "lpsHeadersField",
+                              "type": "ref",
+                              "ref": "B:FTaL1",
+                              "name": "Optional Headers Field",
+                              "width": "fill_container",
+                              "descendants": {
+                                "B:mb8pl": {
+                                  "content": "Optional headers (one per line)"
+                                },
+                                "B:d4cd2": {
+                                  "content": "X-Organization-Id: org_42"
+                                },
+                                "B:hFKOa": {
+                                  "enabled": false
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "lpsSecretsHint",
+                          "fill": "$B:muted-foreground",
+                          "content": "Secret is encrypted at rest and never written to logs or audit. Headers are sent with each LLM request.",
+                          "fontFamily": "IBM Plex Mono",
+                          "fontSize": 11,
+                          "fontWeight": "normal",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lpsFormDivider",
+                          "name": "Divider",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$B:border"
+                        },
+                        {
+                          "type": "text",
+                          "id": "lpsSectionOverrides",
+                          "fill": "$B:muted-foreground",
+                          "content": "OVERRIDES",
+                          "fontFamily": "IBM Plex Mono",
+                          "fontSize": 12,
+                          "fontWeight": "600",
+                          "letterSpacing": 1.2
+                        },
+                        {
+                          "id": "lpsOverrideSwitch",
+                          "type": "ref",
+                          "ref": "B:U0GYq",
+                          "name": "Allow Overrides Switch",
+                          "descendants": {
+                            "B:8mzQ3": {
+                              "content": "Allow project and user overrides",
+                              "fill": "$B:foreground"
+                            },
+                            "B:8Gz94": {
+                              "fill": "$B:primary"
+                            },
+                            "B:pS4Fq": {
+                              "x": 20,
+                              "y": 3
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "id": "lpsOverridesHint",
+                          "fill": "$B:muted-foreground",
+                          "content": "When disabled, projects and users cannot override the organization provider. Only Owner/Admin can change this setting.",
+                          "fontFamily": "IBM Plex Mono",
+                          "fontSize": 11,
+                          "fontWeight": "normal",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lpsFormActions",
+                          "name": "Actions",
+                          "width": "fill_container",
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "gap": 12,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "lpsAuditHint",
+                              "fill": "$B:muted-foreground",
+                              "content": "Changes are audited: initiator, time and config hash; secret is not recorded.",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 11,
+                              "fontWeight": "normal",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "lpsFormButtons",
+                              "name": "Buttons",
+                              "gap": 8,
+                              "children": [
+                                {
+                                  "id": "lpsTestBtn",
+                                  "type": "ref",
+                                  "ref": "B:c8T4z",
+                                  "name": "Test Connection",
+                                  "descendants": {
+                                    "B:esH0z": {
+                                      "content": "Test connection"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "lpsSaveBtn",
+                                  "type": "ref",
+                                  "ref": "B:3CI7c",
+                                  "name": "Save Profile",
+                                  "descendants": {
+                                    "B:wMRLg": {
+                                      "content": "Save profile"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "lpsRail",
+                      "name": "Right Rail",
+                      "width": 520,
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": 16,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "lpsHealthCard",
+                          "name": "Connection Health Card",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 10,
+                          "padding": 20,
+                          "fill": "$B:card",
+                          "stroke": "$B:border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "lpsHealthHeader",
+                              "name": "Health Header",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "lpsHealthTitle",
+                                  "fill": "$B:muted-foreground",
+                                  "content": "CONNECTION HEALTH",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "600",
+                                  "letterSpacing": 1.2
+                                },
+                                {
+                                  "id": "lpsHealthStatus",
+                                  "type": "ref",
+                                  "ref": "B:pAarL",
+                                  "name": "Health Status",
+                                  "descendants": {
+                                    "B:1dIMB": {
+                                      "fill": "$B:success"
+                                    },
+                                    "B:ojH6J": {
+                                      "content": "Available",
+                                      "fill": "$B:foreground"
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "lpsHealthDivider",
+                              "name": "Divider",
+                              "width": "fill_container",
+                              "height": 1,
+                              "fill": "$B:border"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "lpsHealthRow1",
+                              "name": "Endpoint Reachable",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "lpsHr1Label",
+                                  "fill": "$B:muted-foreground",
+                                  "content": "Endpoint reachable",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "lpsHr1Value",
+                                  "fill": "$B:foreground",
+                                  "content": "200 OK",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "lpsHealthRow2",
+                              "name": "TLS",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "lpsHr2Label",
+                                  "fill": "$B:muted-foreground",
+                                  "content": "TLS",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "lpsHr2Value",
+                                  "fill": "$B:foreground",
+                                  "content": "TLS 1.3",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "lpsHealthRow3",
+                              "name": "Model",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "lpsHr3Label",
+                                  "fill": "$B:muted-foreground",
+                                  "content": "Model",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "lpsHr3Value",
+                                  "fill": "$B:foreground",
+                                  "content": "gpt-4o",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "lpsHealthRow4",
+                              "name": "Latency",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "lpsHr4Label",
+                                  "fill": "$B:muted-foreground",
+                                  "content": "Latency",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "lpsHr4Value",
+                                  "fill": "$B:foreground",
+                                  "content": "1.2 s",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "lpsHealthRow5",
+                              "name": "Checked",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "lpsHr5Label",
+                                  "fill": "$B:muted-foreground",
+                                  "content": "Checked",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "lpsHr5Value",
+                                  "fill": "$B:foreground",
+                                  "content": "22.12.2026 12:04:21",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "id": "lpsHealthPassed",
+                              "type": "ref",
+                              "ref": "B:nkhJd",
+                              "name": "Health Check Passed",
+                              "width": "fill_container",
+                              "descendants": {
+                                "B:TITDo": {
+                                  "icon": "circle-check",
+                                  "fill": "$B:success"
+                                },
+                                "B:goVRa": {
+                                  "content": "Health check passed. Profile is active for AI functions.",
+                                  "fill": "$B:foreground"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lpsVisibilityCard",
+                          "name": "Visibility Policy Card",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "padding": 20,
+                          "fill": "$B:card",
+                          "stroke": "$B:border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "lpsVisibilityTitle",
+                              "fill": "$B:muted-foreground",
+                              "content": "VISIBILITY POLICY",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "600",
+                              "letterSpacing": 1.2
+                            },
+                            {
+                              "type": "text",
+                              "id": "lpsVisibilityBody",
+                              "fill": "$B:muted-foreground",
+                              "content": "Public ontologies use the configured provider. Internal and Private ontologies use an external LLM only after an administrator allows it in group or ontology settings.",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container"
+                            },
+                            {
+                              "type": "text",
+                              "id": "lpsVisibilityLink",
+                              "fill": "$B:primary",
+                              "content": "Open external LLM policy →",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lpsAuditCard",
+                          "name": "Audit Card",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "padding": 20,
+                          "fill": "$B:card",
+                          "stroke": "$B:border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "lpsAuditTitle",
+                              "fill": "$B:muted-foreground",
+                              "content": "AUDIT",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "600",
+                              "letterSpacing": 1.2
+                            },
+                            {
+                              "type": "text",
+                              "id": "lpsAuditLine1",
+                              "fill": "$B:muted-foreground",
+                              "content": "Last change: Nikolay Marusov (Owner) · 22.12.2026 12:04:21",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 11,
+                              "fontWeight": "normal",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container"
+                            },
+                            {
+                              "type": "text",
+                              "id": "lpsAuditLine2",
+                              "fill": "$B:muted-foreground",
+                              "content": "Config hash: a3f9… → 7c21…",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 11,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "text",
+                              "id": "lpsAuditLine3",
+                              "fill": "$B:muted-foreground",
+                              "content": "Secret: not recorded",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 11,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lpsBillingCard",
+                          "name": "Billing Card",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "padding": 20,
+                          "fill": "$B:card",
+                          "stroke": "$B:border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "lpsBillingTitle",
+                              "fill": "$B:muted-foreground",
+                              "content": "BILLING",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "600",
+                              "letterSpacing": 1.2
+                            },
+                            {
+                              "type": "text",
+                              "id": "lpsBillingBody",
+                              "fill": "$B:muted-foreground",
+                              "content": "VEDO does not sell AI Credits, top up balances, or act as a payment intermediary. Contract and budget with the provider stay on your side.",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container"
+                            },
+                            {
+                              "id": "lpsNoCreditsBadge",
+                              "type": "ref",
+                              "ref": "B:NwwhS",
+                              "name": "No AI Credits Badge",
+                              "descendants": {
+                                "B:TFJjY": {
+                                  "content": "No AI Credits"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "lpsNPage",
+      "x": 2000,
+      "y": 0,
+      "name": "LLM Provider Settings — Not Configured",
+      "width": 1920,
+      "height": 1080,
+      "fill": "$B:background",
+      "layout": "vertical",
+      "children": [
+        {
+          "id": "lpsNHeader",
+          "type": "ref",
+          "ref": "B:qpgfz",
+          "width": "fill_container",
+          "height": 56,
+          "name": "Header"
+        },
+        {
+          "type": "frame",
+          "id": "lpsNMain",
+          "name": "Main",
+          "width": "fill_container",
+          "height": "fill_container",
+          "children": [
+            {
+              "id": "lpsNSidebar",
+              "type": "ref",
+              "ref": "B:W5vtj",
+              "width": 256,
+              "height": "fill_container",
+              "name": "Sidebar"
+            },
+            {
+              "type": "frame",
+              "id": "lpsNContent",
+              "name": "Content",
+              "width": "fill_container",
+              "height": "fill_container",
+              "layout": "vertical",
+              "gap": 16,
+              "padding": [24, 32],
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "lpsNPageHeader",
+                  "name": "Page Header",
+                  "width": "fill_container",
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "gap": 16,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "lpsNTitleCol",
+                      "name": "Title",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "lpsNCrumb",
+                          "fill": "$B:muted-foreground",
+                          "content": "Organization / Settings / LLM provider",
+                          "fontFamily": "IBM Plex Mono",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lpsNTitleRow",
+                          "name": "Title Row",
+                          "gap": 10,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "lpsNTitleIcon",
+                              "width": 20,
+                              "height": 20,
+                              "icon": "brain-circuit",
+                              "library": "lucide",
+                              "fill": "$B:primary"
+                            },
+                            {
+                              "type": "text",
+                              "id": "lpsNTitleText",
+                              "fill": "$B:foreground",
+                              "content": "LLM provider",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 24,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "id": "lpsNByoBadge",
+                              "type": "ref",
+                              "ref": "B:NwwhS",
+                              "name": "BYO Badge",
+                              "descendants": {
+                                "B:TFJjY": {
+                                  "content": "BYO LLM"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "lpsNStatus",
+                      "type": "ref",
+                      "ref": "B:pAarL",
+                      "name": "Not Configured Status",
+                      "descendants": {
+                        "B:1dIMB": {
+                          "fill": "$B:destructive"
+                        },
+                        "B:ojH6J": {
+                          "content": "Not configured",
+                          "fill": "$B:foreground"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "lpsNAlert",
+                  "type": "ref",
+                  "ref": "B:nkhJd",
+                  "name": "Not Configured Alert",
+                  "width": "fill_container",
+                  "descendants": {
+                    "B:TITDo": {
+                      "icon": "circle-alert",
+                      "fill": "$B:destructive"
+                    },
+                    "B:goVRa": {
+                      "content": "AI functions are unavailable: LLM provider is not configured (LLM_PROVIDER_NOT_CONFIGURED). All other VEDO features continue to work.",
+                      "fill": "$B:foreground"
+                    }
+                  }
+                },
+                {
+                  "type": "frame",
+                  "id": "lpsNBody",
+                  "name": "Body",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "gap": 16,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "lpsNFormCard",
+                      "name": "Provider Form",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": 14,
+                      "padding": 24,
+                      "fill": "$B:card",
+                      "stroke": "$B:border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "lpsNErrorSummary",
+                          "name": "Error Summary",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 6,
+                          "padding": 16,
+                          "fill": "$B:card",
+                          "stroke": "$B:destructive",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "lpsNErrTitle",
+                              "fill": "$B:foreground",
+                              "content": "There is a problem",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 14,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "text",
+                              "id": "lpsNErrItem1",
+                              "fill": "$B:destructive",
+                              "content": "• Endpoint URL — External endpoints must use HTTPS",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "text",
+                              "id": "lpsNErrItem2",
+                              "fill": "$B:destructive",
+                              "content": "• API key / secret — API key is required",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "lpsNSectionConnection",
+                          "fill": "$B:muted-foreground",
+                          "content": "PROVIDER CONNECTION",
+                          "fontFamily": "IBM Plex Mono",
+                          "fontSize": 12,
+                          "fontWeight": "600",
+                          "letterSpacing": 1.2
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lpsNRowCompatModel",
+                          "name": "Compatibility and Model",
+                          "width": "fill_container",
+                          "gap": 16,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "lpsNCompatGroup",
+                              "name": "Compatibility Type",
+                              "width": 300,
+                              "layout": "vertical",
+                              "gap": 6,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "lpsNCompatLabel",
+                                  "fill": "$B:foreground",
+                                  "content": "Compatibility type",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "id": "lpsNCompatSelect",
+                                  "type": "ref",
+                                  "ref": "B:K5sXB",
+                                  "name": "Compatibility Select",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "B:gz3AQ": {
+                                      "enabled": false
+                                    },
+                                    "B:SKPVU": {
+                                      "content": "OpenAI-compatible"
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "id": "lpsNModelField",
+                              "type": "ref",
+                              "ref": "B:FTaL1",
+                              "name": "Model Field",
+                              "width": "fill_container",
+                              "descendants": {
+                                "B:mb8pl": {
+                                  "content": "Model"
+                                },
+                                "B:d4cd2": {
+                                  "content": "gpt-4o"
+                                },
+                                "B:hFKOa": {
+                                  "enabled": false
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "lpsNEndpointField",
+                          "type": "ref",
+                          "ref": "B:FTaL1",
+                          "name": "Endpoint URL Field",
+                          "width": "fill_container",
+                          "descendants": {
+                            "B:mb8pl": {
+                              "content": "Endpoint URL"
+                            },
+                            "B:MvSB1": {
+                              "stroke": "$B:destructive"
+                            },
+                            "B:d4cd2": {
+                              "content": "http://10.0.0.5:11434/v1",
+                              "fill": "$B:foreground"
+                            },
+                            "B:hFKOa": {
+                              "enabled": true,
+                              "content": "External endpoints must use HTTPS. Private networks are blocked unless allowlisted.",
+                              "fill": "$B:destructive"
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "id": "lpsNEndpointHint",
+                          "fill": "$B:muted-foreground",
+                          "content": "HTTPS is required for external endpoints. Loopback, link-local and private networks are blocked unless explicitly allowlisted.",
+                          "fontFamily": "IBM Plex Mono",
+                          "fontSize": 11,
+                          "fontWeight": "normal",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lpsNRowSecrets",
+                          "name": "Secret and Headers",
+                          "width": "fill_container",
+                          "gap": 16,
+                          "children": [
+                            {
+                              "id": "lpsNApiKeyField",
+                              "type": "ref",
+                              "ref": "B:FTaL1",
+                              "name": "API Key Field",
+                              "width": "fill_container",
+                              "descendants": {
+                                "B:mb8pl": {
+                                  "content": "API key / secret *"
+                                },
+                                "B:MvSB1": {
+                                  "stroke": "$B:destructive"
+                                },
+                                "B:d4cd2": {
+                                  "content": "Enter API key"
+                                },
+                                "B:hFKOa": {
+                                  "enabled": true,
+                                  "content": "API key is required.",
+                                  "fill": "$B:destructive"
+                                }
+                              }
+                            },
+                            {
+                              "id": "lpsNHeadersField",
+                              "type": "ref",
+                              "ref": "B:FTaL1",
+                              "name": "Optional Headers Field",
+                              "width": "fill_container",
+                              "descendants": {
+                                "B:mb8pl": {
+                                  "content": "Optional headers (one per line)"
+                                },
+                                "B:d4cd2": {
+                                  "content": "X-Organization-Id: org_42"
+                                },
+                                "B:hFKOa": {
+                                  "enabled": false
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "lpsNSecretsHint",
+                          "fill": "$B:muted-foreground",
+                          "content": "Secret is encrypted at rest and never written to logs or audit. Headers are sent with each LLM request.",
+                          "fontFamily": "IBM Plex Mono",
+                          "fontSize": 11,
+                          "fontWeight": "normal",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lpsNDivider",
+                          "name": "Divider",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$B:border"
+                        },
+                        {
+                          "type": "text",
+                          "id": "lpsNSectionOverrides",
+                          "fill": "$B:muted-foreground",
+                          "content": "OVERRIDES",
+                          "fontFamily": "IBM Plex Mono",
+                          "fontSize": 12,
+                          "fontWeight": "600",
+                          "letterSpacing": 1.2
+                        },
+                        {
+                          "id": "lpsNOverrideSwitch",
+                          "type": "ref",
+                          "ref": "B:U0GYq",
+                          "name": "Allow Overrides Switch",
+                          "descendants": {
+                            "B:8mzQ3": {
+                              "content": "Allow project and user overrides",
+                              "fill": "$B:foreground"
+                            },
+                            "B:8Gz94": {
+                              "fill": "$B:muted"
+                            },
+                            "B:pS4Fq": {
+                              "x": 3,
+                              "y": 3
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "id": "lpsNOverridesHint",
+                          "fill": "$B:muted-foreground",
+                          "content": "When disabled, projects and users cannot override the organization provider. Only Owner/Admin can change this setting.",
+                          "fontFamily": "IBM Plex Mono",
+                          "fontSize": 11,
+                          "fontWeight": "normal",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lpsNFormActions",
+                          "name": "Actions",
+                          "width": "fill_container",
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "gap": 12,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "lpsNAuditHint",
+                              "fill": "$B:muted-foreground",
+                              "content": "Changes are audited: initiator, time and config hash; secret is not recorded.",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 11,
+                              "fontWeight": "normal",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "lpsNFormButtons",
+                              "name": "Buttons",
+                              "gap": 8,
+                              "children": [
+                                {
+                                  "id": "lpsNTestBtn",
+                                  "type": "ref",
+                                  "ref": "B:c8T4z",
+                                  "name": "Test Connection",
+                                  "descendants": {
+                                    "B:esH0z": {
+                                      "content": "Test connection"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "lpsNSaveBtn",
+                                  "type": "ref",
+                                  "ref": "B:3CI7c",
+                                  "name": "Save Profile",
+                                  "descendants": {
+                                    "B:wMRLg": {
+                                      "content": "Save profile"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "lpsNRail",
+                      "name": "Right Rail",
+                      "width": 520,
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": 16,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "lpsNHealthCard",
+                          "name": "Connection Health Card",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 10,
+                          "padding": 20,
+                          "fill": "$B:card",
+                          "stroke": "$B:border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "lpsNHealthHeader",
+                              "name": "Health Header",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "lpsNHealthTitle",
+                                  "fill": "$B:muted-foreground",
+                                  "content": "CONNECTION HEALTH",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "600",
+                                  "letterSpacing": 1.2
+                                },
+                                {
+                                  "id": "lpsNHealthStatus",
+                                  "type": "ref",
+                                  "ref": "B:pAarL",
+                                  "name": "Health Status",
+                                  "descendants": {
+                                    "B:1dIMB": {
+                                      "fill": "$B:destructive"
+                                    },
+                                    "B:ojH6J": {
+                                      "content": "Not configured",
+                                      "fill": "$B:foreground"
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "lpsNDivider2",
+                              "name": "Divider",
+                              "width": "fill_container",
+                              "height": 1,
+                              "fill": "$B:border"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "lpsNHealthRow1",
+                              "name": "Endpoint Reachable",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "lpsNHr1Label",
+                                  "fill": "$B:muted-foreground",
+                                  "content": "Endpoint reachable",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "lpsNHr1Value",
+                                  "fill": "$B:destructive",
+                                  "content": "No — blocked by egress policy",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "lpsNHealthRow2",
+                              "name": "TLS",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "lpsNHr2Label",
+                                  "fill": "$B:muted-foreground",
+                                  "content": "TLS",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "lpsNHr2Value",
+                                  "fill": "$B:foreground",
+                                  "content": "—",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "lpsNHealthRow3",
+                              "name": "Model",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "lpsNHr3Label",
+                                  "fill": "$B:muted-foreground",
+                                  "content": "Model",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "lpsNHr3Value",
+                                  "fill": "$B:foreground",
+                                  "content": "gpt-4o",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "lpsNHealthRow4",
+                              "name": "Checked",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "lpsNHr4Label",
+                                  "fill": "$B:muted-foreground",
+                                  "content": "Checked",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "lpsNHr4Value",
+                                  "fill": "$B:foreground",
+                                  "content": "22.12.2026 12:04:21",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "id": "lpsNHealthAlert",
+                              "type": "ref",
+                              "ref": "B:nkhJd",
+                              "name": "Profile Not Active Alert",
+                              "width": "fill_container",
+                              "descendants": {
+                                "B:TITDo": {
+                                  "icon": "circle-alert",
+                                  "fill": "$B:destructive"
+                                },
+                                "B:goVRa": {
+                                  "content": "Profile is not saved: fix the errors and run the connection test.",
+                                  "fill": "$B:foreground"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lpsNDegradationCard",
+                          "name": "Degradation Card",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "padding": 20,
+                          "fill": "$B:card",
+                          "stroke": "$B:border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "lpsNDegradationTitle",
+                              "fill": "$B:muted-foreground",
+                              "content": "DEGRADATION",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "600",
+                              "letterSpacing": 1.2
+                            },
+                            {
+                              "type": "text",
+                              "id": "lpsNDegradationBody",
+                              "fill": "$B:muted-foreground",
+                              "content": "AI buttons in NL→OWL, NL query and AI suggestions are disabled. Editor, versioning, SPARQL and imports keep working.",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lpsNAuditCard",
+                          "name": "Audit Card",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "padding": 20,
+                          "fill": "$B:card",
+                          "stroke": "$B:border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "lpsNAuditTitle",
+                              "fill": "$B:muted-foreground",
+                              "content": "AUDIT",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "600",
+                              "letterSpacing": 1.2
+                            },
+                            {
+                              "type": "text",
+                              "id": "lpsNAuditBody",
+                              "fill": "$B:muted-foreground",
+                              "content": "No changes recorded yet.",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "lpsRPage",
+      "x": 4000,
+      "y": 0,
+      "name": "LLM Provider Settings — Read-only (RBAC)",
+      "width": 1920,
+      "height": 1080,
+      "fill": "$B:background",
+      "layout": "vertical",
+      "children": [
+        {
+          "id": "lpsRHeader",
+          "type": "ref",
+          "ref": "B:qpgfz",
+          "width": "fill_container",
+          "height": 56,
+          "name": "Header"
+        },
+        {
+          "type": "frame",
+          "id": "lpsRMain",
+          "name": "Main",
+          "width": "fill_container",
+          "height": "fill_container",
+          "children": [
+            {
+              "id": "lpsRSidebar",
+              "type": "ref",
+              "ref": "B:W5vtj",
+              "width": 256,
+              "height": "fill_container",
+              "name": "Sidebar"
+            },
+            {
+              "type": "frame",
+              "id": "lpsRContent",
+              "name": "Content",
+              "width": "fill_container",
+              "height": "fill_container",
+              "layout": "vertical",
+              "gap": 16,
+              "padding": [24, 32],
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "lpsRPageHeader",
+                  "name": "Page Header",
+                  "width": "fill_container",
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "gap": 16,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "lpsRTitleCol",
+                      "name": "Title",
+                      "layout": "vertical",
+                      "gap": 6,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "lpsRCrumb",
+                          "fill": "$B:muted-foreground",
+                          "content": "Organization / Settings / LLM provider",
+                          "fontFamily": "IBM Plex Mono",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lpsRTitleRow",
+                          "name": "Title Row",
+                          "gap": 10,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "lpsRTitleIcon",
+                              "width": 20,
+                              "height": 20,
+                              "icon": "brain-circuit",
+                              "library": "lucide",
+                              "fill": "$B:primary"
+                            },
+                            {
+                              "type": "text",
+                              "id": "lpsRTitleText",
+                              "fill": "$B:foreground",
+                              "content": "LLM provider",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 24,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "id": "lpsRReadonlyBadge",
+                              "type": "ref",
+                              "ref": "B:NwwhS",
+                              "name": "Read-only Badge",
+                              "descendants": {
+                                "B:TFJjY": {
+                                  "content": "Read-only"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "lpsRStatus",
+                      "type": "ref",
+                      "ref": "B:pAarL",
+                      "name": "Current Status",
+                      "descendants": {
+                        "B:1dIMB": {
+                          "fill": "$B:success"
+                        },
+                        "B:ojH6J": {
+                          "content": "Available",
+                          "fill": "$B:foreground"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "lpsRAlert",
+                  "type": "ref",
+                  "ref": "B:nkhJd",
+                  "name": "RBAC Alert",
+                  "width": "fill_container",
+                  "descendants": {
+                    "B:TITDo": {
+                      "icon": "lock",
+                      "fill": "$B:warning"
+                    },
+                    "B:goVRa": {
+                      "content": "Read-only: only an organization Owner or Admin can change the LLM provider profile. You can view the current configuration.",
+                      "fill": "$B:foreground"
+                    }
+                  }
+                },
+                {
+                  "type": "frame",
+                  "id": "lpsRBody",
+                  "name": "Body",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "gap": 16,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "lpsRFormCard",
+                      "name": "Provider Form (disabled)",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": 14,
+                      "padding": 24,
+                      "opacity": 0.55,
+                      "fill": "$B:card",
+                      "stroke": "$B:border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "lpsRSectionConnection",
+                          "fill": "$B:muted-foreground",
+                          "content": "PROVIDER CONNECTION",
+                          "fontFamily": "IBM Plex Mono",
+                          "fontSize": 12,
+                          "fontWeight": "600",
+                          "letterSpacing": 1.2
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lpsRRowCompatModel",
+                          "name": "Compatibility and Model",
+                          "width": "fill_container",
+                          "gap": 16,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "lpsRCompatGroup",
+                              "name": "Compatibility Type",
+                              "width": 300,
+                              "layout": "vertical",
+                              "gap": 6,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "lpsRCompatLabel",
+                                  "fill": "$B:foreground",
+                                  "content": "Compatibility type",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "id": "lpsRCompatSelect",
+                                  "type": "ref",
+                                  "ref": "B:K5sXB",
+                                  "name": "Compatibility Select",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "B:gz3AQ": {
+                                      "enabled": false
+                                    },
+                                    "B:SKPVU": {
+                                      "content": "OpenAI-compatible"
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "id": "lpsRModelField",
+                              "type": "ref",
+                              "ref": "B:FTaL1",
+                              "name": "Model Field",
+                              "width": "fill_container",
+                              "descendants": {
+                                "B:mb8pl": {
+                                  "content": "Model"
+                                },
+                                "B:d4cd2": {
+                                  "content": "gpt-4o"
+                                },
+                                "B:hFKOa": {
+                                  "enabled": false
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "lpsREndpointField",
+                          "type": "ref",
+                          "ref": "B:FTaL1",
+                          "name": "Endpoint URL Field",
+                          "width": "fill_container",
+                          "descendants": {
+                            "B:mb8pl": {
+                              "content": "Endpoint URL"
+                            },
+                            "B:d4cd2": {
+                              "content": "https://api.openai.com/v1"
+                            },
+                            "B:hFKOa": {
+                              "enabled": false
+                            }
+                          }
+                        },
+                        {
+                          "id": "lpsRRowSecrets",
+                          "type": "frame",
+                          "name": "Secret and Headers",
+                          "width": "fill_container",
+                          "gap": 16,
+                          "children": [
+                            {
+                              "id": "lpsRApiKeyField",
+                              "type": "ref",
+                              "ref": "B:FTaL1",
+                              "name": "API Key Field",
+                              "width": "fill_container",
+                              "descendants": {
+                                "B:mb8pl": {
+                                  "content": "API key / secret"
+                                },
+                                "B:d4cd2": {
+                                  "content": "••••••••••••••••"
+                                },
+                                "B:hFKOa": {
+                                  "enabled": false
+                                }
+                              }
+                            },
+                            {
+                              "id": "lpsRHeadersField",
+                              "type": "ref",
+                              "ref": "B:FTaL1",
+                              "name": "Optional Headers Field",
+                              "width": "fill_container",
+                              "descendants": {
+                                "B:mb8pl": {
+                                  "content": "Optional headers (one per line)"
+                                },
+                                "B:d4cd2": {
+                                  "content": "X-Organization-Id: org_42"
+                                },
+                                "B:hFKOa": {
+                                  "enabled": false
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lpsRDivider",
+                          "name": "Divider",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$B:border"
+                        },
+                        {
+                          "type": "text",
+                          "id": "lpsRSectionOverrides",
+                          "fill": "$B:muted-foreground",
+                          "content": "OVERRIDES",
+                          "fontFamily": "IBM Plex Mono",
+                          "fontSize": 12,
+                          "fontWeight": "600",
+                          "letterSpacing": 1.2
+                        },
+                        {
+                          "id": "lpsROverrideSwitch",
+                          "type": "ref",
+                          "ref": "B:U0GYq",
+                          "name": "Allow Overrides Switch (disabled)",
+                          "descendants": {
+                            "B:8mzQ3": {
+                              "content": "Allow project and user overrides",
+                              "fill": "$B:foreground"
+                            },
+                            "B:8Gz94": {
+                              "fill": "$B:primary"
+                            },
+                            "B:pS4Fq": {
+                              "x": 20,
+                              "y": 3
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "id": "lpsROverridesHint",
+                          "fill": "$B:muted-foreground",
+                          "content": "When disabled, projects and users cannot override the organization provider. Only Owner/Admin can change this setting.",
+                          "fontFamily": "IBM Plex Mono",
+                          "fontSize": 11,
+                          "fontWeight": "normal",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "lpsRRail",
+                      "name": "Right Rail",
+                      "width": 520,
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": 16,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "lpsRHealthCard",
+                          "name": "Connection Health Card",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 10,
+                          "padding": 20,
+                          "fill": "$B:card",
+                          "stroke": "$B:border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "lpsRHealthHeader",
+                              "name": "Health Header",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "lpsRHealthTitle",
+                                  "fill": "$B:muted-foreground",
+                                  "content": "CONNECTION HEALTH",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "600",
+                                  "letterSpacing": 1.2
+                                },
+                                {
+                                  "id": "lpsRHealthStatus",
+                                  "type": "ref",
+                                  "ref": "B:pAarL",
+                                  "name": "Health Status",
+                                  "descendants": {
+                                    "B:1dIMB": {
+                                      "fill": "$B:success"
+                                    },
+                                    "B:ojH6J": {
+                                      "content": "Available",
+                                      "fill": "$B:foreground"
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "lpsRHealthBody",
+                              "fill": "$B:muted-foreground",
+                              "content": "Profile: OpenAI-compatible · gpt-4o · https://api.openai.com/v1 · latency 1.2 s",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lpsRAccessCard",
+                          "name": "Access Card",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "padding": 20,
+                          "fill": "$B:card",
+                          "stroke": "$B:border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "lpsRAccessTitle",
+                              "fill": "$B:muted-foreground",
+                              "content": "ACCESS",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "600",
+                              "letterSpacing": 1.2
+                            },
+                            {
+                              "type": "text",
+                              "id": "lpsRAccessBody",
+                              "fill": "$B:muted-foreground",
+                              "content": "Only organization Owner/Admin can edit this profile. Attempted save returns 403 Forbidden (BR-auth.byo-llm-provider-configuration). Viewing is allowed.",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lpsRPolicyCard",
+                          "name": "Policy Card",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "padding": 20,
+                          "fill": "$B:card",
+                          "stroke": "$B:border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "lpsRPolicyTitle",
+                              "fill": "$B:muted-foreground",
+                              "content": "BYO LLM",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "600",
+                              "letterSpacing": 1.2
+                            },
+                            {
+                              "type": "text",
+                              "id": "lpsRPolicyBody",
+                              "fill": "$B:muted-foreground",
+                              "content": "AI functions use the organization profile. VEDO does not sell AI Credits or manage token balances.",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

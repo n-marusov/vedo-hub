@@ -1,0 +1,76 @@
+= Design System (Contract-First)
+:toc: preamble
+:sectnums:
+
+This page describes how UI design is stored, changed, and validated in VEDO Core after the migration from Pencil/`.pen` to a contract-first design system.
+
+== Architecture decision
+
+The canonical decision is `specs/adr/ADR-DES.UI.design-system-contract.md` (it supersedes `ADR-IMPL.PROCESS.ui-design-pencil-adoption`). The design contract lives in Git and is reviewed together with code and specifications.
+
+== Canonical artifacts
+
+[cols="1,2,2"]
+|===
+| Artifact | Purpose | Change workflow
+
+| `design/tokens.json`
+| DTCG-style tokens: primitive, semantic dark/light, highContrast, motion, layout
+| Edit, then run `pnpm tokens:generate`
+
+| `design/manifest.json`
+| Component manifest: layer, props, slots, events, states, testids
+| Generated from Vue SFCs via `pnpm manifest:generate`
+
+| `design/gui-tree.yaml`
+| Pages, routes, shell, organisms, dialogs
+| Edit manually; validate with `pnpm gui-tree:validate`
+
+| `design/direction/`
+| Pinned ui-ux-pro-max direction: dark/light JSON, MASTER, ADHERENCE
+| Immutable JSON; regenerate only on an explicit direction change
+
+| `design/UI-ACCEPTANCE.md`
+| UI acceptance criteria and review rules
+| Edit manually
+
+| `design/archive/pen/`
+| Read-only historical archive of former `.pen` files
+| Never edit; no new `.pen` files are created
+|===
+
+== Frontend workflow
+
+The Vue 3 frontend uses CSS custom properties generated from `design/tokens.json` into `apps/services/frontend/src/styles/tokens.css`. Dark is the default (`:root`); light is selected with `[data-theme="light"]`.
+
+[source,bash]
+----
+cd apps/services/frontend
+pnpm tokens:generate
+pnpm manifest:generate
+pnpm design:validate
+pnpm typecheck
+pnpm lint:ci
+pnpm test
+----
+
+`pnpm design:validate` runs the token generation drift check, WCAG contrast check, token lint, component manifest check, and GUI tree validation.
+
+== Token and component rules
+
+* Change colors, typography, spacing, radii and motion in `design/tokens.json`; never edit the generated `src/styles/tokens.css` manually.
+* Use semantic roles: `--primary` for action fill, `--primary-text` for green text, `--primary-border` for active borders, `--destructive-text` for error text.
+* Text contrast must be at least 4.5:1; boundaries and focus indicators at least 3.0:1 in both the dark and light themes.
+* Core component states are documented in `design/component-states.md`; 20 pilot components are tracked in `design/manifest.json`.
+* New UI strings use `useI18n`; keep `en` and `ru` locales in parity.
+
+== Accessibility and motion
+
+* `prefers-reduced-motion` disables non-essential transitions and animations.
+* `prefers-contrast: high` switches to high-contrast overrides.
+* Keyboard focus must be visible and not obscured by sticky UI.
+* Run axe checks on pilot routes; there must be zero critical or serious WCAG 2.2 AA violations.
+
+== Migration and rollback
+
+The detailed migration plan is `.ai-factory/plans/pen-to-design-system-contract-migration.md`; parity evidence is in `design/pen-parity.md`. Former `.pen` files are kept read-only under `design/archive/pen/`. Rollback is a normal Git revert; the archive remains available for reference.

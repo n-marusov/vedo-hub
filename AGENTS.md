@@ -129,10 +129,13 @@ See `.ai-factory/DESCRIPTION.md` for detailed project specification.
 │   ├── keycloak/         #   Keycloak realm configuration
 │   ├── observability/    #   Grafana, Loki, Prometheus, Tempo, OTEL configs
 │   └── postgres/         #   PostgreSQL init scripts (org database)
-├── design/               # UI/UX design files (Pencil .pen format)
-│   ├── pages/            #   Page-level design files
-│   ├── frontend.pen      #   Main frontend design
-│   └── ui-kit.lib.pen    #   UI component library
+├── design/               # UI/UX design contract (contract-first, ADR-DES.UI.design-system-contract)
+│   ├── tokens.json       #   Canonical DTCG-style design tokens
+│   ├── manifest.json     #   Generated component manifest (props/slots/events/states)
+│   ├── gui-tree.yaml     #   Pages/routes/components structure
+│   ├── direction/        #   Pinned ui-ux-pro-max direction (dark/light)
+│   ├── UI-ACCEPTANCE.md  #   UI acceptance criteria and review rules
+│   └── archive/pen/      #   Read-only historical design archive
 ├── docs/                 # Documentation
 │   └── antora/           #   Antora documentation source
 ├── specs/                # SDD specification corpus (git submodule, @ai-dev-workflow/sdd-template)

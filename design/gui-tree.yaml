@@ -1,6 +1,6 @@
 # artifact: gui-tree
 # description: Полное дерево GUI VEDO Core — страницы, компоненты, диалоги
-# source: design/frontend.pen + code-фронтенд реализация
+# source: design/tokens.json + design/manifest.json + code-фронтенд реализация
 
 gui:
   standalone:
@@ -354,52 +354,89 @@ gui:
           graph: RepositoryGraph (DAG nodes/branches/tags tooltips)
           merge_requests: placeholder
 
+      - page: LlmProviderSettingsPage
+        route: /organization/settings/llm-provider
+        contract: design/manifest.json
+        # Specs: REQ-FR-infra.platform.byo-llm-provider, REQ-NFR-security.security.byo-llm-endpoint,
+        # BR-auth.byo-llm-provider-configuration, BR-fact.modular-billing
+        states:
+          - configured: provider form + connection health passed + audit + no AI Credits note
+          - not_configured: error summary + inline errors + LLM_PROVIDER_NOT_CONFIGURED + degradation note
+          - read_only: non-admin view, editable controls disabled, 403 on save attempt
+        children:
+          - breadcrumbs: Organization / Settings / LLM provider
+          - provider_form:
+              - Compatibility type (OpenAI-compatible | Anthropic | Local endpoint)
+              - Endpoint URL (HTTPS required; loopback/link-local/private blocked unless allowlisted)
+              - Model
+              - API key / secret (masked; never logs or audit)
+              - Optional headers
+              - Allow project and user overrides (switch)
+              - Test connection / Save profile
+          - right_rail:
+              - Connection health (status, TLS, model, latency, checked at)
+              - Visibility policy
+              - Audit (initiator, time, config hash, secret not recorded)
+              - Billing (VEDO does not sell AI Credits or manage balances)
+
+      - page: LlmAiStatesPage
+        contract: design/manifest.json
+        # Specs: REQ-FR-ui.experience.llm-selector, provider-status-indicator,
+        # provider-change-notification, external-llm-consent, external-llm-override,
+        # visibility-indicator, graceful-degradation
+        states:
+          - normal: provider change banner, visibility indicator, provider status (green), LLM provider selector, NL→OWL / NL query / suggestion panel
+          - consent: dialog before first NL request per ontology per session; checkbox gates Continue; refusal audited
+          - override: group/ontology switch with risk warning and explicit checkbox; on-premise variant hidden/disabled
+          - degraded: all providers unavailable; AI buttons disabled; [Проверить статус] [Обновить страницу]; recovery toast
+          - status_matrix: healthy/failover/partial/unavailable/local, tooltip detail, selector visibility rules, visibility indicator states
+
   organisms:
-    - Header             # qpgfz — навбар с лого, поиском, аватаром, темой
-    - Sidebar            # W5vtj — навигация с иконками и бейджами
-    - SidebarCompact     # TJOOr — узкий сайдбар 72px (только иконки)
-    - GroupSidebar       # SItfr — групповая навигация
-    - CollapsedGroupSidebar # t3slf5 — свёрнутый GroupSidebar 64px
-    - OntologyToolbar    # cZ9F0 — тулбар онтологии
-    - OntologyMetadata   # ontM — метаданные онтологии
-    - ClassTree          # sl8av — дерево классов
-    - PropertyPanel      # c0wXES — панель свойств с вкладками
-    - GraphVisualization # RKIbA — граф/таблица individual-property-value
-    - SPARQLQueryEditor  # spqlE — редактор SPARQL
-    - MetricsDashboard   # mtrD — KPI + графики
-    - MembersPanel       # membP — таблица участников
-    - BranchList         # tTpUr — список веток
-    - CommitHistory      # Mg9Hs — история коммитов
-    - DiffView           # c86ae7 — сравнение ревизий
-    - TagList            # u0Wa7Z — управление тегами
-    - RepositoryGraph    # repoG — DAG-граф репозитория
-    - CommentsThread     # cmnt — нитка комментариев
-    - SHACLRuleBuilder   # shRB — редактор SHACL правил
-    - ValidationReport   # valR — отчёт валидации
+    - Header             # навбар с лого, поиском, аватаром, темой
+    - Sidebar            # навигация с иконками и бейджами
+    - SidebarCompact     # узкий сайдбар 72px (только иконки)
+    - GroupSidebar       # групповая навигация
+    - CollapsedGroupSidebar # свёрнутый GroupSidebar 64px
+    - OntologyToolbar    # тулбар онтологии
+    - OntologyMetadata   # метаданные онтологии
+    - ClassTree          # дерево классов
+    - PropertyPanel      # панель свойств с вкладками
+    - GraphVisualization # граф/таблица individual-property-value
+    - SPARQLQueryEditor  # редактор SPARQL
+    - MetricsDashboard   # KPI + графики
+    - MembersPanel       # таблица участников
+    - BranchList         # список веток
+    - CommitHistory      # история коммитов
+    - DiffView           # сравнение ревизий
+    - TagList            # управление тегами
+    - RepositoryGraph    # DAG-граф репозитория
+    - CommentsThread     # нитка комментариев
+    - SHACLRuleBuilder   # редактор SHACL правил
+    - ValidationReport   # отчёт валидации
 
   ui_kit:
-    # 18 компонентов из ui-kit.lib.pen (B:*)
-    - Avatar             # B:ztFq7
-    - Badge              # B:Pw7LN
-    - BadgeInfo          # B:NwwhS
-    - Checkbox           # B:cN7Wo
-    - Dialog             # B:aTMES
-    - Divider            # B:AOlSf
-    - ExpandableSection  # B:JDECb
-    - GhostButton        # B:kLoW9
-    - IconButton         # B:ahk3w
-    - OAuthButton        # B:c8T4z
-    - PrimaryButton      # B:3CI7c
-    - Radio              # B:nCzv2
-    - SearchInput        # B:yA4l7
-    - Select             # B:K5sXB
-    - Spacer             # B:u0ezf
-    - Tab                # B:ck1WW
-    - TableColumn        # B:j6AS7
-    - TextInput          # B:FTaL1
+    # 18 компонентов из design/manifest.json (layer: ui-kit)
+    - Avatar
+    - Badge
+    - BadgeInfo
+    - Checkbox
+    - Dialog
+    - Divider
+    - ExpandableSection
+    - GhostButton
+    - IconButton
+    - OAuthButton
+    - PrimaryButton
+    - Radio
+    - SearchInput
+    - Select
+    - Spacer
+    - Tab
+    - TableColumn
+    - TextInput
 
   dialogs:
-    # Модальные окна из dialogS (frontend.pen)
+    # Модальные окна (компоненты в design/manifest.json)
     - Create Class
     - Create Property
     - Create Individual

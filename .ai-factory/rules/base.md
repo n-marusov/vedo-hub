@@ -160,7 +160,8 @@ the change.
 | `deploy/keycloak/*` | `vdo:DeploymentConfig` |
 | `deploy/ci/gitlab-ci.yml` | `vdo:CIPipeline` |
 | `deploy/observability/*` | `vdo:ObservabilityConfig` |
-| `design/*.pen` | `vdo:DesignArtifact` |
+| `design/tokens.json`, `design/manifest.json`, `design/gui-tree.yaml` | `vdo:DesignArtifact` |
+| `design/archive/pen/*.pen` | Historical read-only archive; not an active `vdo:DesignArtifact` |
 | `specs/adr/ADR-DES.SECURITY-*` | `vdo:SecurityBoundary` |
 
 - **Service added/removed:** add/remove `vdo:Service` instance with matching `vdo:filePath` and `vdo:language`.

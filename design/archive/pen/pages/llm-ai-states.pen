@@ -1,0 +1,2077 @@
+{
+  "version": "2.14",
+  "imports": {
+    "B": "../ui-kit.lib.pen"
+  },
+  "children": [
+    {
+      "type": "frame",
+      "id": "lasNormal",
+      "x": 0,
+      "y": 0,
+      "name": "AI Panel — Normal (selector + status + provider change banner)",
+      "width": 1920,
+      "height": 1080,
+      "fill": "$B:background",
+      "layout": "vertical",
+      "children": [
+        {
+          "id": "lasNHeader",
+          "type": "ref",
+          "ref": "B:qpgfz",
+          "width": "fill_container",
+          "height": 56,
+          "name": "Header"
+        },
+        {
+          "type": "frame",
+          "id": "lasNMain",
+          "name": "Main",
+          "width": "fill_container",
+          "height": "fill_container",
+          "children": [
+            {
+              "id": "lasNSidebar",
+              "type": "ref",
+              "ref": "B:W5vtj",
+              "width": 256,
+              "height": "fill_container",
+              "name": "Sidebar"
+            },
+            {
+              "type": "frame",
+              "id": "lasNContent",
+              "name": "Content",
+              "width": "fill_container",
+              "height": "fill_container",
+              "layout": "vertical",
+              "gap": 12,
+              "padding": [16, 24],
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "lasNBannerRow",
+                  "name": "Provider Change Banner",
+                  "width": "fill_container",
+                  "gap": 8,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "id": "lasNChangeBanner",
+                      "type": "ref",
+                      "ref": "B:nkhJd",
+                      "name": "Provider Change Notification",
+                      "width": "fill_container",
+                      "descendants": {
+                        "B:TITDo": {
+                          "icon": "megaphone",
+                          "fill": "$B:info"
+                        },
+                        "B:goVRa": {
+                          "content": "Обновление: VEDO Hub теперь использует OpenAI GPT-4 для AI-функций. Ознакомьтесь с политикой конфиденциальности: [ссылка]. Дата изменения: 22.12.2026",
+                          "fill": "$B:foreground"
+                        }
+                      }
+                    },
+                    {
+                      "id": "lasNDismissBtn",
+                      "type": "ref",
+                      "ref": "B:kLoW9",
+                      "name": "Dismiss Banner",
+                      "descendants": {
+                        "B:aTVi9": {
+                          "content": "Скрыть"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "lasNToolbar",
+                  "type": "ref",
+                  "ref": "B:cZ9F0",
+                  "name": "OntologyToolbar",
+                  "width": "fill_container",
+                  "height": 48
+                },
+                {
+                  "type": "frame",
+                  "id": "lasNAiPanel",
+                  "name": "AI Panel",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "layout": "vertical",
+                  "gap": 12,
+                  "padding": 20,
+                  "fill": "$B:card",
+                  "stroke": "$B:border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "lasNPanelHeader",
+                      "name": "AI Panel Header",
+                      "width": "fill_container",
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "gap": 12,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "lasNPanelTitle",
+                          "name": "Panel Title",
+                          "gap": 8,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "lasNTitleIcon",
+                              "width": 18,
+                              "height": 18,
+                              "icon": "sparkles",
+                              "library": "lucide",
+                              "fill": "$B:primary"
+                            },
+                            {
+                              "type": "text",
+                              "id": "lasNTitleText",
+                              "fill": "$B:foreground",
+                              "content": "AI-функции",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 18,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "id": "lasNPublicBadge",
+                              "type": "ref",
+                              "ref": "B:NwwhS",
+                              "name": "Visibility Badge",
+                              "descendants": {
+                                "B:TFJjY": {
+                                  "content": "Public"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lasNIndicators",
+                          "name": "Indicators and Selector",
+                          "gap": 12,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "lasNVisibilityPill",
+                              "name": "Visibility Indicator",
+                              "gap": 6,
+                              "alignItems": "center",
+                              "padding": [6, 10],
+                              "fill": "$B:secondary",
+                              "stroke": "$B:border",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "lasNVisIcon",
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "globe",
+                                  "library": "lucide",
+                                  "fill": "$B:success"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "lasNVisText",
+                                  "fill": "$B:foreground",
+                                  "content": "Public — данные отправляются OpenAI GPT-4",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "id": "lasNProviderStatus",
+                              "type": "ref",
+                              "ref": "B:pAarL",
+                              "name": "Provider Status Indicator",
+                              "descendants": {
+                                "B:1dIMB": {
+                                  "fill": "$B:success"
+                                },
+                                "B:ojH6J": {
+                                  "content": "AI-сервис доступен",
+                                  "fill": "$B:foreground"
+                                }
+                              }
+                            },
+                            {
+                              "type": "frame",
+                              "id": "lasNSelectorGroup",
+                              "name": "LLM Provider Selector",
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "lasNSelectorLabel",
+                                  "fill": "$B:muted-foreground",
+                                  "content": "LLM-провайдер",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "id": "lasNSelector",
+                                  "type": "ref",
+                                  "ref": "B:K5sXB",
+                                  "name": "Provider Select",
+                                  "width": 240,
+                                  "descendants": {
+                                    "B:gz3AQ": {
+                                      "enabled": false
+                                    },
+                                    "B:SKPVU": {
+                                      "content": "OpenAI GPT-4"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "lasNActionsRow",
+                      "name": "AI Actions",
+                      "width": "fill_container",
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "gap": 12,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "lasNButtons",
+                          "name": "AI Buttons",
+                          "gap": 8,
+                          "children": [
+                            {
+                              "id": "lasNNlBtn",
+                              "type": "ref",
+                              "ref": "B:3CI7c",
+                              "name": "NL to OWL",
+                              "descendants": {
+                                "B:wMRLg": {
+                                  "content": "Создать онтологию из описания"
+                                }
+                              }
+                            },
+                            {
+                              "type": "frame",
+                              "id": "lasNMicBtn",
+                              "name": "NL Query Button",
+                              "gap": 6,
+                              "alignItems": "center",
+                              "padding": [8, 16],
+                              "stroke": "$B:border",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "lasNMicIcon",
+                                  "width": 16,
+                                  "height": 16,
+                                  "icon": "mic",
+                                  "library": "lucide",
+                                  "fill": "$B:foreground"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "lasNMicText",
+                                  "fill": "$B:foreground",
+                                  "content": "NL-запрос",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 14,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "lasNSelectorHint",
+                          "fill": "$B:muted-foreground",
+                          "content": "Селектор виден: внешние LLM разрешены, провайдеров > 1. Значение по умолчанию — tenant default.",
+                          "fontFamily": "IBM Plex Mono",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "lasNSplit",
+                      "name": "AI Content Split",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "gap": 12,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "lasNEditorPlaceholder",
+                          "name": "Editor Placeholder",
+                          "width": "fill_container",
+                          "height": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "padding": 16,
+                          "fill": "$B:background",
+                          "stroke": "$B:border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "lasNEditorTitle",
+                              "fill": "$B:foreground",
+                              "content": "Ontology workspace — TBox / ABox editor",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 14,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "text",
+                              "id": "lasNEditorBody",
+                              "fill": "$B:muted-foreground",
+                              "content": "Редактор, версионирование, SPARQL и импорт работают без AI в полном объёме.",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lasNSuggestionPanel",
+                          "name": "Suggestion Panel",
+                          "width": 420,
+                          "height": "fill_container",
+                          "layout": "vertical",
+                          "gap": 10,
+                          "padding": 16,
+                          "fill": "$B:background",
+                          "stroke": "$B:border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "lasNSuggestionTitle",
+                              "fill": "$B:foreground",
+                              "content": "AI-подсказки связей",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 14,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "text",
+                              "id": "lasNSuggestionHint",
+                              "fill": "$B:muted-foreground",
+                              "content": "Показываются только подсказки с confidence ≥ 70% (максимум 5).",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 11,
+                              "fontWeight": "normal",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "lasNSuggestionCard",
+                              "name": "Suggestion Item",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 8,
+                              "padding": 12,
+                              "fill": "$B:card",
+                              "stroke": "$B:border",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "lasNSuggestionText",
+                                  "fill": "$B:foreground",
+                                  "content": "ЛегковойАвтомобиль → подкласс Автомобиль",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "lasNSuggestionMeta",
+                                  "fill": "$B:muted-foreground",
+                                  "content": "●●●●● 92% · subClassOf",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "lasNSuggestionActions",
+                                  "name": "Suggestion Actions",
+                                  "gap": 6,
+                                  "children": [
+                                    {
+                                      "id": "lasNSuggestionReject",
+                                      "type": "ref",
+                                      "ref": "B:kLoW9",
+                                      "name": "Reject",
+                                      "descendants": {
+                                        "B:aTVi9": {
+                                          "content": "Отклонить"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "lasNSuggestionApply",
+                                      "type": "ref",
+                                      "ref": "B:c8T4z",
+                                      "name": "Apply",
+                                      "descendants": {
+                                        "B:esH0z": {
+                                          "content": "Применить"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "lasNSuggestionFooter",
+                              "fill": "$B:muted-foreground",
+                              "content": "Каждая подсказка использует выбранного провайдера; смена провайдера применяется к последующим запросам.",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 11,
+                              "fontWeight": "normal",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "lasConsent",
+      "x": 2000,
+      "y": 0,
+      "name": "External LLM Consent — Dialog States",
+      "width": 1440,
+      "height": 820,
+      "fill": "$B:background",
+      "layout": "vertical",
+      "gap": 16,
+      "padding": 32,
+      "children": [
+        {
+          "type": "text",
+          "id": "lasConsentTitle",
+          "fill": "$B:foreground",
+          "content": "External LLM consent dialog — first NL request per ontology per session",
+          "fontFamily": "IBM Plex Mono",
+          "fontSize": 20,
+          "fontWeight": "600"
+        },
+        {
+          "type": "frame",
+          "id": "lasConsentRow",
+          "name": "Consent Dialog Variants",
+          "width": "fill_container",
+          "gap": 24,
+          "children": [
+            {
+              "type": "frame",
+              "id": "lasConsentCol1",
+              "name": "Unchecked Variant",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 12,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "lasConsentCap1",
+                  "fill": "$B:foreground",
+                  "content": "1. Чекбокс не отмечен — «Продолжить» недоступно",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 12,
+                  "fontWeight": "600"
+                },
+                {
+                  "id": "lasConsentDialog1",
+                  "type": "ref",
+                  "ref": "B:aTMES",
+                  "name": "Consent Dialog (unchecked)",
+                  "width": 640,
+                  "descendants": {
+                    "B:d38UP": {
+                      "content": "Отправка данных внешнему LLM-провайдеру",
+                      "fontSize": 16,
+                      "fontWeight": "600"
+                    },
+                    "B:mB1Mi": {
+                      "enabled": false
+                    },
+                    "B:133yK": {
+                      "x": 616
+                    },
+                    "B:b17V1": {
+                      "type": "frame",
+                      "id": "lasConsentBody1",
+                      "name": "Consent Body",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 12,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "lasConsentText1a",
+                          "fill": "$B:foreground",
+                          "content": "Вы используете AI-функцию для онтологии «ProductOntology» (уровень: Public).",
+                          "fontFamily": "IBM Plex Mono",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container"
+                        },
+                        {
+                          "type": "text",
+                          "id": "lasConsentText1b",
+                          "fill": "$B:muted-foreground",
+                          "content": "Данные онтологии будут переданы внешнему LLM-провайдеру «OpenAI GPT-4». Провайдер может использовать переданные данные для улучшения своих моделей в соответствии со своей политикой конфиденциальности.",
+                          "fontFamily": "IBM Plex Mono",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container"
+                        },
+                        {
+                          "type": "text",
+                          "id": "lasConsentLink1",
+                          "fill": "$B:primary",
+                          "content": "Политика конфиденциальности провайдера →",
+                          "fontFamily": "IBM Plex Mono",
+                          "fontSize": 12,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "id": "lasConsentCheck1",
+                          "type": "ref",
+                          "ref": "B:cN7Wo",
+                          "name": "Consent Checkbox (unchecked)",
+                          "width": "fill_container",
+                          "descendants": {
+                            "B:qU8Cs": {
+                              "content": "Я понимаю и принимаю риски",
+                              "fill": "$B:foreground"
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "id": "lasConsentHint1",
+                          "fill": "$B:muted-foreground",
+                          "content": "«Продолжить» недоступно до подтверждения. Согласие действует до закрытия вкладки; при смене онтологии диалог показывается снова. Отказ фиксируется в аудите.",
+                          "fontFamily": "IBM Plex Mono",
+                          "fontSize": 11,
+                          "fontWeight": "normal",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container"
+                        }
+                      ]
+                    },
+                    "B:fEqy3": {
+                      "type": "frame",
+                      "id": "lasConsentActions1",
+                      "name": "Actions",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "padding": [16, 0, 0, 0],
+                      "justifyContent": "end",
+                      "children": [
+                        {
+                          "id": "lasConsentCancel1",
+                          "type": "ref",
+                          "ref": "B:kLoW9",
+                          "name": "Cancel",
+                          "descendants": {
+                            "B:aTVi9": {
+                              "content": "Отмена"
+                            }
+                          }
+                        },
+                        {
+                          "id": "lasConsentContinue1",
+                          "type": "ref",
+                          "ref": "B:3CI7c",
+                          "name": "Continue (disabled)",
+                          "fill": "$B:muted",
+                          "descendants": {
+                            "B:wMRLg": {
+                              "content": "Продолжить",
+                              "fill": "$B:muted-foreground"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "lasConsentCol2",
+              "name": "Checked Variant",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 12,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "lasConsentCap2",
+                  "fill": "$B:foreground",
+                  "content": "2. Чекбокс отмечен — «Продолжить» доступно",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 12,
+                  "fontWeight": "600"
+                },
+                {
+                  "id": "lasConsentDialog2",
+                  "type": "ref",
+                  "ref": "B:aTMES",
+                  "name": "Consent Dialog (checked)",
+                  "width": 640,
+                  "descendants": {
+                    "B:d38UP": {
+                      "content": "Отправка данных внешнему LLM-провайдеру",
+                      "fontSize": 16,
+                      "fontWeight": "600"
+                    },
+                    "B:mB1Mi": {
+                      "enabled": false
+                    },
+                    "B:133yK": {
+                      "x": 616
+                    },
+                    "B:b17V1": {
+                      "type": "frame",
+                      "id": "lasConsentBody2",
+                      "name": "Consent Body",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 12,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "lasConsentText2a",
+                          "fill": "$B:foreground",
+                          "content": "Вы используете AI-функцию для онтологии «ProductOntology» (уровень: Public).",
+                          "fontFamily": "IBM Plex Mono",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container"
+                        },
+                        {
+                          "type": "text",
+                          "id": "lasConsentText2b",
+                          "fill": "$B:muted-foreground",
+                          "content": "Данные онтологии будут переданы внешнему LLM-провайдеру «OpenAI GPT-4». Провайдер может использовать переданные данные для улучшения своих моделей в соответствии со своей политикой конфиденциальности.",
+                          "fontFamily": "IBM Plex Mono",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container"
+                        },
+                        {
+                          "type": "text",
+                          "id": "lasConsentLink2",
+                          "fill": "$B:primary",
+                          "content": "Политика конфиденциальности провайдера →",
+                          "fontFamily": "IBM Plex Mono",
+                          "fontSize": 12,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lasConsentCheck2",
+                          "name": "Consent Checkbox (checked)",
+                          "width": "fill_container",
+                          "gap": 8,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "lasConsentCheckBox2",
+                              "name": "Checkbox",
+                              "width": 16,
+                              "height": 16,
+                              "layout": "none",
+                              "children": [
+                                {
+                                  "type": "rectangle",
+                                  "id": "lasConsentCheckRect2",
+                                  "width": 16,
+                                  "height": 16,
+                                  "fill": "$B:primary",
+                                  "stroke": "$B:primary",
+                                  "strokeWidth": 1,
+                                  "strokeAlignment": "inner"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "lasConsentCheckIcon2",
+                                  "x": 2,
+                                  "y": 2,
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "check",
+                                  "library": "lucide",
+                                  "fill": "$B:primary-foreground"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "lasConsentCheckLabel2",
+                              "fill": "$B:foreground",
+                              "content": "Я понимаю и принимаю риски",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 13,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "lasConsentHint2",
+                          "fill": "$B:muted-foreground",
+                          "content": "После подтверждения запрос уходит выбранному провайдеру. Согласие хранится только в сессии.",
+                          "fontFamily": "IBM Plex Mono",
+                          "fontSize": 11,
+                          "fontWeight": "normal",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container"
+                        }
+                      ]
+                    },
+                    "B:fEqy3": {
+                      "type": "frame",
+                      "id": "lasConsentActions2",
+                      "name": "Actions",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "padding": [16, 0, 0, 0],
+                      "justifyContent": "end",
+                      "children": [
+                        {
+                          "id": "lasConsentCancel2",
+                          "type": "ref",
+                          "ref": "B:kLoW9",
+                          "name": "Cancel",
+                          "descendants": {
+                            "B:aTVi9": {
+                              "content": "Отмена"
+                            }
+                          }
+                        },
+                        {
+                          "id": "lasConsentContinue2",
+                          "type": "ref",
+                          "ref": "B:3CI7c",
+                          "name": "Continue (enabled)",
+                          "descendants": {
+                            "B:wMRLg": {
+                              "content": "Продолжить"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "lasConsentFootnote",
+          "fill": "$B:muted-foreground",
+          "content": "Диалог не показывается в on-premise и для Internal/Private без разрешения администратора. Фокус перемещается в диалог, Tab удерживается внутри, Escape закрывает, фокус возвращается на кнопку-инициатор.",
+          "fontFamily": "IBM Plex Mono",
+          "fontSize": 11,
+          "fontWeight": "normal",
+          "textGrowth": "fixed-width",
+          "width": "fill_container"
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "lasOverride",
+      "x": 0,
+      "y": 1200,
+      "name": "External LLM Override — Group and Ontology Settings",
+      "width": 900,
+      "height": 860,
+      "fill": "$B:background",
+      "layout": "vertical",
+      "gap": 16,
+      "padding": 32,
+      "children": [
+        {
+          "type": "frame",
+          "id": "lasOverrideCard",
+          "name": "Override Setting Card",
+          "width": "fill_container",
+          "layout": "vertical",
+          "gap": 14,
+          "padding": 24,
+          "fill": "$B:card",
+          "stroke": "$B:border",
+          "strokeWidth": 1,
+          "strokeAlignment": "inner",
+          "children": [
+            {
+              "type": "text",
+              "id": "lasOverrideCrumb",
+              "fill": "$B:muted-foreground",
+              "content": "Group / ProductTeam / Settings",
+              "fontFamily": "IBM Plex Mono",
+              "fontSize": 11,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "frame",
+              "id": "lasOverrideTitleRow",
+              "name": "Title",
+              "gap": 8,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "lasOverrideTitleIcon",
+                  "width": 18,
+                  "height": 18,
+                  "icon": "shield-alert",
+                  "library": "lucide",
+                  "fill": "$B:primary"
+                },
+                {
+                  "type": "text",
+                  "id": "lasOverrideTitle",
+                  "fill": "$B:foreground",
+                  "content": "Внешние LLM-провайдеры",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 18,
+                  "fontWeight": "600"
+                },
+                {
+                  "id": "lasOverrideScopeBadge",
+                  "type": "ref",
+                  "ref": "B:NwwhS",
+                  "name": "Scope Badge",
+                  "descendants": {
+                    "B:TFJjY": {
+                      "content": "Группа"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "id": "lasOverrideSwitch",
+              "type": "ref",
+              "ref": "B:U0GYq",
+              "name": "Allow External LLM Switch",
+              "descendants": {
+                "B:8mzQ3": {
+                  "content": "Разрешить использование внешних LLM-провайдеров для AI-функций",
+                  "fill": "$B:foreground"
+                },
+                "B:8Gz94": {
+                  "fill": "$B:primary"
+                },
+                "B:pS4Fq": {
+                  "x": 20,
+                  "y": 3
+                }
+              }
+            },
+            {
+              "id": "lasOverrideWarning",
+              "type": "ref",
+              "ref": "B:nkhJd",
+              "name": "Override Risk Warning",
+              "width": "fill_container",
+              "descendants": {
+                "B:TITDo": {
+                  "icon": "triangle-alert",
+                  "fill": "$B:warning"
+                },
+                "B:goVRa": {
+                  "content": "Включение этой опции приведёт к передаче структуры онтологии внешним LLM-провайдерам (OpenAI, Anthropic и др.). Убедитесь, что это соответствует политике безопасности вашей организации.",
+                  "fill": "$B:foreground"
+                }
+              }
+            },
+            {
+              "type": "frame",
+              "id": "lasOverrideConfirm",
+              "name": "Risk Confirmation",
+              "width": "fill_container",
+              "gap": 8,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "lasOverrideCheckBox",
+                  "name": "Checkbox",
+                  "width": 16,
+                  "height": 16,
+                  "layout": "none",
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "lasOverrideCheckRect",
+                      "width": 16,
+                      "height": 16,
+                      "fill": "$B:primary",
+                      "stroke": "$B:primary",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner"
+                    },
+                    {
+                      "type": "icon",
+                      "id": "lasOverrideCheckIcon",
+                      "x": 2,
+                      "y": 2,
+                      "width": 12,
+                      "height": 12,
+                      "icon": "check",
+                      "library": "lucide",
+                      "fill": "$B:primary-foreground"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "lasOverrideConfirmLabel",
+                  "fill": "$B:foreground",
+                  "content": "Я понимаю риски и принимаю ответственность за передачу данных онтологии внешним провайдерам",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 13,
+                  "fontWeight": "normal",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "lasOverrideHierarchy",
+              "fill": "$B:muted-foreground",
+              "content": "Иерархия: настройка онтологии → настройка группы → глобальная политика tenant (по умолчанию запрещено). Если на любом уровне явно установлено «Разрешено», внешние провайдеры доступны.",
+              "fontFamily": "IBM Plex Mono",
+              "fontSize": 11,
+              "fontWeight": "normal",
+              "textGrowth": "fixed-width",
+              "width": "fill_container"
+            },
+            {
+              "type": "text",
+              "id": "lasOverrideAudit",
+              "fill": "$B:muted-foreground",
+              "content": "Изменение записывается в аудит: кто, когда, объект (group/ontology), действие (enabled/disabled).",
+              "fontFamily": "IBM Plex Mono",
+              "fontSize": 11,
+              "fontWeight": "normal",
+              "textGrowth": "fixed-width",
+              "width": "fill_container"
+            },
+            {
+              "type": "frame",
+              "id": "lasOverrideActions",
+              "name": "Actions",
+              "width": "fill_container",
+              "justifyContent": "end",
+              "gap": 8,
+              "children": [
+                {
+                  "id": "lasOverrideCancel",
+                  "type": "ref",
+                  "ref": "B:c8T4z",
+                  "name": "Cancel",
+                  "descendants": {
+                    "B:esH0z": {
+                      "content": "Отмена"
+                    }
+                  }
+                },
+                {
+                  "id": "lasOverrideSave",
+                  "type": "ref",
+                  "ref": "B:3CI7c",
+                  "name": "Save",
+                  "descendants": {
+                    "B:wMRLg": {
+                      "content": "Сохранить"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "lasOverrideOnPremCard",
+          "name": "On-premise Variant",
+          "width": "fill_container",
+          "layout": "vertical",
+          "gap": 8,
+          "padding": 20,
+          "fill": "$B:card",
+          "stroke": "$B:border",
+          "strokeWidth": 1,
+          "strokeAlignment": "inner",
+          "children": [
+            {
+              "type": "text",
+              "id": "lasOverrideOnPremTitle",
+              "fill": "$B:muted-foreground",
+              "content": "ON-PREMISE",
+              "fontFamily": "IBM Plex Mono",
+              "fontSize": 12,
+              "fontWeight": "600",
+              "letterSpacing": 1.2
+            },
+            {
+              "id": "lasOverrideOnPremSwitch",
+              "type": "ref",
+              "ref": "B:U0GYq",
+              "name": "Disabled External LLM Switch",
+              "opacity": 0.45,
+              "descendants": {
+                "B:8mzQ3": {
+                  "content": "Разрешить использование внешних LLM-провайдеров для AI-функций (недоступно)",
+                  "fill": "$B:foreground"
+                },
+                "B:8Gz94": {
+                  "fill": "$B:muted"
+                },
+                "B:pS4Fq": {
+                  "x": 3,
+                  "y": 3
+                }
+              }
+            },
+            {
+              "type": "text",
+              "id": "lasOverrideOnPremBody",
+              "fill": "$B:muted-foreground",
+              "content": "В on-premise внешние провайдеры недоступны по сети — переключатель скрыт или неактивен; используется локальная LLM.",
+              "fontFamily": "IBM Plex Mono",
+              "fontSize": 11,
+              "fontWeight": "normal",
+              "textGrowth": "fixed-width",
+              "width": "fill_container"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "lasDegraded",
+      "x": 2000,
+      "y": 1200,
+      "name": "AI Graceful Degradation — All Providers Unavailable",
+      "width": 1920,
+      "height": 1080,
+      "fill": "$B:background",
+      "layout": "vertical",
+      "children": [
+        {
+          "id": "lasDHeader",
+          "type": "ref",
+          "ref": "B:qpgfz",
+          "width": "fill_container",
+          "height": 56,
+          "name": "Header"
+        },
+        {
+          "type": "frame",
+          "id": "lasDMain",
+          "name": "Main",
+          "width": "fill_container",
+          "height": "fill_container",
+          "children": [
+            {
+              "id": "lasDSidebar",
+              "type": "ref",
+              "ref": "B:W5vtj",
+              "width": 256,
+              "height": "fill_container",
+              "name": "Sidebar"
+            },
+            {
+              "type": "frame",
+              "id": "lasDContent",
+              "name": "Content",
+              "width": "fill_container",
+              "height": "fill_container",
+              "layout": "vertical",
+              "gap": 12,
+              "padding": [16, 24],
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "lasDHeaderRow",
+                  "name": "Page Header",
+                  "width": "fill_container",
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "lasDTitle",
+                      "fill": "$B:foreground",
+                      "content": "Ontology workspace",
+                      "fontFamily": "IBM Plex Mono",
+                      "fontSize": 20,
+                      "fontWeight": "600"
+                    },
+                    {
+                      "id": "lasDStatus",
+                      "type": "ref",
+                      "ref": "B:pAarL",
+                      "name": "Provider Status (red)",
+                      "descendants": {
+                        "B:1dIMB": {
+                          "fill": "$B:destructive"
+                        },
+                        "B:ojH6J": {
+                          "content": "AI-сервис временно недоступен",
+                          "fill": "$B:foreground"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "lasDAlert",
+                  "type": "ref",
+                  "ref": "B:nkhJd",
+                  "name": "Graceful Degradation Message",
+                  "width": "fill_container",
+                  "descendants": {
+                    "B:TITDo": {
+                      "icon": "circle-alert",
+                      "fill": "$B:destructive"
+                    },
+                    "B:goVRa": {
+                      "content": "AI-функции временно недоступны. Все LLM-провайдеры в данный момент недоступны. Техническая поддержка уведомлена и работает над восстановлением. Остальные функции VEDO работают в обычном режиме.",
+                      "fill": "$B:foreground"
+                    }
+                  }
+                },
+                {
+                  "type": "frame",
+                  "id": "lasDDegradedActions",
+                  "name": "Degraded Actions",
+                  "gap": 8,
+                  "children": [
+                    {
+                      "id": "lasDCheckStatusBtn",
+                      "type": "ref",
+                      "ref": "B:c8T4z",
+                      "name": "Check Status",
+                      "descendants": {
+                        "B:esH0z": {
+                          "content": "Проверить статус"
+                        }
+                      }
+                    },
+                    {
+                      "id": "lasDReloadBtn",
+                      "type": "ref",
+                      "ref": "B:c8T4z",
+                      "name": "Reload Page",
+                      "descendants": {
+                        "B:esH0z": {
+                          "content": "Обновить страницу"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "lasDToolbar",
+                  "type": "ref",
+                  "ref": "B:cZ9F0",
+                  "name": "OntologyToolbar",
+                  "width": "fill_container",
+                  "height": 48
+                },
+                {
+                  "type": "frame",
+                  "id": "lasDPanel",
+                  "name": "AI Panel (disabled)",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "layout": "vertical",
+                  "gap": 12,
+                  "padding": 20,
+                  "fill": "$B:card",
+                  "stroke": "$B:border",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "lasDPanelHeader",
+                      "name": "Panel Header",
+                      "width": "fill_container",
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "lasDPanelTitle",
+                          "name": "Title",
+                          "gap": 8,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "lasDTitleIcon",
+                              "width": 18,
+                              "height": 18,
+                              "icon": "sparkles",
+                              "library": "lucide",
+                              "fill": "$B:muted-foreground"
+                            },
+                            {
+                              "type": "text",
+                              "id": "lasDTitleText",
+                              "fill": "$B:foreground",
+                              "content": "AI-функции",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 18,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lasDVisibilityPill",
+                          "name": "Visibility Indicator",
+                          "gap": 6,
+                          "alignItems": "center",
+                          "padding": [6, 10],
+                          "fill": "$B:secondary",
+                          "stroke": "$B:border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "lasDVisIcon",
+                              "width": 14,
+                              "height": 14,
+                              "icon": "globe",
+                              "library": "lucide",
+                              "fill": "$B:muted-foreground"
+                            },
+                            {
+                              "type": "text",
+                              "id": "lasDVisText",
+                              "fill": "$B:foreground",
+                              "content": "Public — данные отправляются OpenAI GPT-4",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "lasDButtons",
+                      "name": "Disabled AI Buttons",
+                      "gap": 8,
+                      "opacity": 0.4,
+                      "children": [
+                        {
+                          "id": "lasDNlBtn",
+                          "type": "ref",
+                          "ref": "B:3CI7c",
+                          "name": "NL to OWL (disabled)",
+                          "descendants": {
+                            "B:wMRLg": {
+                              "content": "Создать онтологию из описания"
+                            }
+                          }
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lasDMicBtn",
+                          "name": "NL Query Button (disabled)",
+                          "gap": 6,
+                          "alignItems": "center",
+                          "padding": [8, 16],
+                          "stroke": "$B:border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "lasDMicIcon",
+                              "width": 16,
+                              "height": 16,
+                              "icon": "mic",
+                              "library": "lucide",
+                              "fill": "$B:foreground"
+                            },
+                            {
+                              "type": "text",
+                              "id": "lasDMicText",
+                              "fill": "$B:foreground",
+                              "content": "NL-запрос",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 14,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "lasDButtonsHint",
+                      "fill": "$B:muted-foreground",
+                      "content": "Кнопки AI-функций неактивны; при попытке использования показывается сообщение вместо выполнения.",
+                      "fontFamily": "IBM Plex Mono",
+                      "fontSize": 11,
+                      "fontWeight": "normal",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "lasDEditorPlaceholder",
+                      "name": "Non-AI Features Remain Available",
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": 8,
+                      "padding": 16,
+                      "fill": "$B:background",
+                      "stroke": "$B:border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "lasDEditorTitle",
+                          "fill": "$B:foreground",
+                          "content": "Остальные функции VEDO работают в полном объёме",
+                          "fontFamily": "IBM Plex Mono",
+                          "fontSize": 14,
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "text",
+                          "id": "lasDEditorBody",
+                          "fill": "$B:muted-foreground",
+                          "content": "Просмотр и навигация по онтологии · Редактор TBox / ABox · Версионирование (коммиты, ветки, история) · SPARQL / CYPHER · Импорт / экспорт",
+                          "fontFamily": "IBM Plex Mono",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lasDSuggestionDisabled",
+                          "name": "Suggestion Panel Disabled",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 6,
+                          "padding": 12,
+                          "fill": "$B:card",
+                          "stroke": "$B:border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "lasDSuggestionDisabledText",
+                              "fill": "$B:muted-foreground",
+                              "content": "Панель AI-подсказок связей скрыта или неактивна с сообщением.",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "lasDRecoveryRow",
+                  "name": "Recovery Toast",
+                  "width": "fill_container",
+                  "justifyContent": "end",
+                  "alignItems": "center",
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "lasDRecoveryCaption",
+                      "fill": "$B:muted-foreground",
+                      "content": "Автоматическое восстановление без перезагрузки страницы (polling 30 с или WebSocket):",
+                      "fontFamily": "IBM Plex Mono",
+                      "fontSize": 11,
+                      "fontWeight": "normal"
+                    },
+                    {
+                      "id": "lasDRecoveryToast",
+                      "type": "ref",
+                      "ref": "B:nkhJd",
+                      "name": "Recovery Toast",
+                      "width": 320,
+                      "descendants": {
+                        "B:TITDo": {
+                          "icon": "circle-check",
+                          "fill": "$B:success"
+                        },
+                        "B:goVRa": {
+                          "content": "AI-функции снова доступны",
+                          "fill": "$B:foreground"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "lasMatrix",
+      "x": 4000,
+      "y": 0,
+      "name": "Provider Status & Visibility Indicator States",
+      "width": 1280,
+      "height": 1080,
+      "fill": "$B:background",
+      "layout": "vertical",
+      "gap": 16,
+      "padding": 32,
+      "children": [
+        {
+          "type": "text",
+          "id": "lasMatrixTitle",
+          "fill": "$B:foreground",
+          "content": "LLM provider status, selector and visibility states",
+          "fontFamily": "IBM Plex Mono",
+          "fontSize": 20,
+          "fontWeight": "600"
+        },
+        {
+          "type": "frame",
+          "id": "lasMatrixStatusCard",
+          "name": "Provider Status States",
+          "width": "fill_container",
+          "layout": "vertical",
+          "gap": 10,
+          "padding": 20,
+          "fill": "$B:card",
+          "stroke": "$B:border",
+          "strokeWidth": 1,
+          "strokeAlignment": "inner",
+          "children": [
+            {
+              "type": "text",
+              "id": "lasMatrixStatusTitle",
+              "fill": "$B:muted-foreground",
+              "content": "PROVIDER STATUS INDICATOR",
+              "fontFamily": "IBM Plex Mono",
+              "fontSize": 12,
+              "fontWeight": "600",
+              "letterSpacing": 1.2
+            },
+            {
+              "type": "frame",
+              "id": "lasStatusRow1",
+              "name": "All Healthy",
+              "width": "fill_container",
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "children": [
+                {
+                  "id": "lasStatusDot1",
+                  "type": "ref",
+                  "ref": "B:pAarL",
+                  "name": "Status Healthy",
+                  "descendants": {
+                    "B:1dIMB": {
+                      "fill": "$B:success"
+                    },
+                    "B:ojH6J": {
+                      "content": "AI-сервис доступен",
+                      "fill": "$B:foreground"
+                    }
+                  }
+                },
+                {
+                  "type": "text",
+                  "id": "lasStatusCond1",
+                  "fill": "$B:muted-foreground",
+                  "content": "Все health checks = healthy",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 11,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "lasStatusRow2",
+              "name": "Failover Active",
+              "width": "fill_container",
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "children": [
+                {
+                  "id": "lasStatusDot2",
+                  "type": "ref",
+                  "ref": "B:pAarL",
+                  "name": "Status Failover",
+                  "descendants": {
+                    "B:1dIMB": {
+                      "fill": "$B:warning"
+                    },
+                    "B:ojH6J": {
+                      "content": "AI-сервис: резервный режим (используется Anthropic Claude)",
+                      "fill": "$B:foreground"
+                    }
+                  }
+                },
+                {
+                  "type": "text",
+                  "id": "lasStatusCond2",
+                  "fill": "$B:muted-foreground",
+                  "content": "Failover активен",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 11,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "lasStatusRow3",
+              "name": "Partial Degradation",
+              "width": "fill_container",
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "children": [
+                {
+                  "id": "lasStatusDot3",
+                  "type": "ref",
+                  "ref": "B:pAarL",
+                  "name": "Status Partial",
+                  "descendants": {
+                    "B:1dIMB": {
+                      "fill": "$B:warning"
+                    },
+                    "B:ojH6J": {
+                      "content": "AI-сервис работает, резервный провайдер недоступен",
+                      "fill": "$B:foreground"
+                    }
+                  }
+                },
+                {
+                  "type": "text",
+                  "id": "lasStatusCond3",
+                  "fill": "$B:muted-foreground",
+                  "content": "Один из провайдеров unavailable",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 11,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "lasStatusRow4",
+              "name": "All Unavailable",
+              "width": "fill_container",
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "children": [
+                {
+                  "id": "lasStatusDot4",
+                  "type": "ref",
+                  "ref": "B:pAarL",
+                  "name": "Status Unavailable",
+                  "descendants": {
+                    "B:1dIMB": {
+                      "fill": "$B:destructive"
+                    },
+                    "B:ojH6J": {
+                      "content": "AI-сервис временно недоступен",
+                      "fill": "$B:foreground"
+                    }
+                  }
+                },
+                {
+                  "type": "text",
+                  "id": "lasStatusCond4",
+                  "fill": "$B:muted-foreground",
+                  "content": "Все провайдеры unavailable",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 11,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "lasStatusRow5",
+              "name": "Local LLM",
+              "width": "fill_container",
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "children": [
+                {
+                  "id": "lasStatusDot5",
+                  "type": "ref",
+                  "ref": "B:pAarL",
+                  "name": "Status Local",
+                  "descendants": {
+                    "B:1dIMB": {
+                      "fill": "$B:muted-foreground"
+                    },
+                    "B:ojH6J": {
+                      "content": "Локальная LLM",
+                      "fill": "$B:foreground"
+                    }
+                  }
+                },
+                {
+                  "type": "text",
+                  "id": "lasStatusCond5",
+                  "fill": "$B:muted-foreground",
+                  "content": "On-premise режим",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 11,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "lasStatusNote",
+              "fill": "$B:muted-foreground",
+              "content": "Индикатор отображается рядом с индикатором политики видимости в верхней части панели AI-функций. Обновление: polling каждые 30 с; failover/восстановление — мгновенно через WebSocket/SSE. Цвет всегда дублируется иконкой/текстом (WCAG 2.1 AA).",
+              "fontFamily": "IBM Plex Mono",
+              "fontSize": 11,
+              "fontWeight": "normal",
+              "textGrowth": "fixed-width",
+              "width": "fill_container"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "lasMatrixMiddleRow",
+          "name": "Tooltip and Selector",
+          "width": "fill_container",
+          "gap": 16,
+          "children": [
+            {
+              "type": "frame",
+              "id": "lasMatrixTooltipCard",
+              "name": "Tooltip Detail",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 8,
+              "padding": 20,
+              "fill": "$B:card",
+              "stroke": "$B:border",
+              "strokeWidth": 1,
+              "strokeAlignment": "inner",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "lasMatrixTooltipTitle",
+                  "fill": "$B:muted-foreground",
+                  "content": "TOOLTIP DETAIL",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 12,
+                  "fontWeight": "600",
+                  "letterSpacing": 1.2
+                },
+                {
+                  "type": "text",
+                  "id": "lasMatrixTooltipLine1",
+                  "fill": "$B:foreground",
+                  "content": "Статус LLM-провайдеров:",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 12,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "lasMatrixTooltipLine2",
+                  "fill": "$B:foreground",
+                  "content": "● OpenAI GPT-4 — доступен (latency: 1.2s)",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 12,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "lasMatrixTooltipLine3",
+                  "fill": "$B:foreground",
+                  "content": "● Anthropic Claude — доступен (latency: 1.8s)",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 12,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "lasMatrixTooltipLine4",
+                  "fill": "$B:muted-foreground",
+                  "content": "Режим: основной (OpenAI)",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 12,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "lasMatrixSelectorCard",
+              "name": "LLM Provider Selector",
+              "width": 520,
+              "layout": "vertical",
+              "gap": 10,
+              "padding": 20,
+              "fill": "$B:card",
+              "stroke": "$B:border",
+              "strokeWidth": 1,
+              "strokeAlignment": "inner",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "lasMatrixSelectorTitle",
+                  "fill": "$B:muted-foreground",
+                  "content": "LLM PROVIDER SELECTOR",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 12,
+                  "fontWeight": "600",
+                  "letterSpacing": 1.2
+                },
+                {
+                  "type": "text",
+                  "id": "lasMatrixSelectorLabel",
+                  "fill": "$B:foreground",
+                  "content": "LLM-провайдер",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 12,
+                  "fontWeight": "500"
+                },
+                {
+                  "id": "lasMatrixSelector",
+                  "type": "ref",
+                  "ref": "B:K5sXB",
+                  "name": "Provider Select (open)",
+                  "width": 280,
+                  "descendants": {
+                    "B:SKPVU": {
+                      "content": "OpenAI GPT-4"
+                    },
+                    "B:3Fqj2": {
+                      "content": "OpenAI GPT-4"
+                    },
+                    "B:ZSVhE": {
+                      "content": "Anthropic Claude"
+                    },
+                    "B:gGroq": {
+                      "enabled": false
+                    }
+                  }
+                },
+                {
+                  "type": "text",
+                  "id": "lasMatrixSelectorNote",
+                  "fill": "$B:muted-foreground",
+                  "content": "Виден только если внешние LLM разрешены и настроено > 1 провайдера. По умолчанию — tenant default. Скрыт в on-premise и для заблокированных онтологий.",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 11,
+                  "fontWeight": "normal",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "lasMatrixVisibilityCard",
+          "name": "Visibility Policy Indicator",
+          "width": "fill_container",
+          "layout": "vertical",
+          "gap": 10,
+          "padding": 20,
+          "fill": "$B:card",
+          "stroke": "$B:border",
+          "strokeWidth": 1,
+          "strokeAlignment": "inner",
+          "children": [
+            {
+              "type": "text",
+              "id": "lasMatrixVisTitle",
+              "fill": "$B:muted-foreground",
+              "content": "VISIBILITY POLICY INDICATOR",
+              "fontFamily": "IBM Plex Mono",
+              "fontSize": 12,
+              "fontWeight": "600",
+              "letterSpacing": 1.2
+            },
+            {
+              "type": "frame",
+              "id": "lasVisRow1",
+              "name": "Public",
+              "width": "fill_container",
+              "gap": 8,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "lasVisIcon1",
+                  "width": 14,
+                  "height": 14,
+                  "icon": "globe",
+                  "library": "lucide",
+                  "fill": "$B:success"
+                },
+                {
+                  "type": "text",
+                  "id": "lasVisText1",
+                  "fill": "$B:foreground",
+                  "content": "Public — данные отправляются OpenAI GPT-4",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 12,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "lasVisNote1",
+                  "fill": "$B:muted-foreground",
+                  "content": "SaaS · Public · внешние LLM разрешены политикой",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 11,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "lasVisRow2",
+              "name": "Internal Default",
+              "width": "fill_container",
+              "gap": 8,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "lasVisIcon2",
+                  "width": 14,
+                  "height": 14,
+                  "icon": "lock",
+                  "library": "lucide",
+                  "fill": "$B:info"
+                },
+                {
+                  "type": "text",
+                  "id": "lasVisText2",
+                  "fill": "$B:foreground",
+                  "content": "Internal — внешние LLM заблокированы. Администратор может разрешить.",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 12,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "lasVisNote2",
+                  "fill": "$B:muted-foreground",
+                  "content": "SaaS · Internal · по умолчанию",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 11,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "lasVisRow3",
+              "name": "Internal Allowed",
+              "width": "fill_container",
+              "gap": 8,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "lasVisIcon3",
+                  "width": 14,
+                  "height": 14,
+                  "icon": "triangle-alert",
+                  "library": "lucide",
+                  "fill": "$B:warning"
+                },
+                {
+                  "type": "text",
+                  "id": "lasVisText3",
+                  "fill": "$B:foreground",
+                  "content": "Internal — внешние LLM разрешены администратором. Данные отправляются OpenAI GPT-4.",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 12,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "lasVisNote3",
+                  "fill": "$B:muted-foreground",
+                  "content": "SaaS · Internal · админ разрешил",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 11,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "lasVisRow4",
+              "name": "Private Default",
+              "width": "fill_container",
+              "gap": 8,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "lasVisIcon4",
+                  "width": 14,
+                  "height": 14,
+                  "icon": "lock",
+                  "library": "lucide",
+                  "fill": "$B:destructive"
+                },
+                {
+                  "type": "text",
+                  "id": "lasVisText4",
+                  "fill": "$B:foreground",
+                  "content": "Private — внешние LLM заблокированы. Администратор может разрешить.",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 12,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "lasVisNote4",
+                  "fill": "$B:muted-foreground",
+                  "content": "SaaS · Private · по умолчанию",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 11,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "lasVisRow5",
+              "name": "On-premise",
+              "width": "fill_container",
+              "gap": 8,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "lasVisIcon5",
+                  "width": 14,
+                  "height": 14,
+                  "icon": "house",
+                  "library": "lucide",
+                  "fill": "$B:muted-foreground"
+                },
+                {
+                  "type": "text",
+                  "id": "lasVisText5",
+                  "fill": "$B:foreground",
+                  "content": "On-premise — используется локальная LLM. Данные не покидают периметр.",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 12,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "lasVisNote5",
+                  "fill": "$B:muted-foreground",
+                  "content": "On-premise · любой уровень",
+                  "fontFamily": "IBM Plex Mono",
+                  "fontSize": 11,
+                  "fontWeight": "normal"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

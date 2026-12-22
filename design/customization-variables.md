@@ -1,89 +1,83 @@
 # CSS-переменные кастомизации темы — VEDO Core
 
-> **Производный артефакт.** Единый источник дизайна: `design/frontend.pen` (Pencil). Изменения вносятся только в Pencil; этот файл синхронизируется автоматически.
-> Переменные доступны для переопределения в on-premise и приватном облаке через `customer-overrides/theme.css`.
+> **Производный артефакт.** Единый источник дизайна: `design/tokens.json`. CSS-переменные генерируются командой `cd apps/services/frontend && pnpm tokens:generate` в `apps/services/frontend/src/styles/tokens.css`. Не редактируйте сгенерированный CSS вручную.
 
-Все переменные имеют light и dark тему. Значения по умолчанию указаны для light-темы.
+Переменные доступны для переопределения в on-premise и приватном облаке через `customer-overrides/theme.css`. Значения по умолчанию — dark; светлая тема задаётся атрибутом `[data-theme="light"]`.
 
----
+## 1. Основные цветовые роли
 
-## 1. Цветовая схема
+| CSS-переменная | Токен | Dark | Light | Назначение |
+|---|---|---|---|---|
+| `--background` | `background` | `#0F172A` | `#F8FAFC` | Основной фон страниц |
+| `--foreground` | `foreground` | `#F8FAFC` | `#0F172A` | Основной текст |
+| `--card` | `card` | `#1B2336` | `#FFFFFF` | Фон карточек, сайдбаров |
+| `--card-foreground` | `card-foreground` | `#F8FAFC` | `#0F172A` | Текст в карточках |
+| `--popover` | `popover` | `#1B2336` | `#FFFFFF` | Фон поповеров, меню |
+| `--popover-foreground` | `popover-foreground` | `#F8FAFC` | `#0F172A` | Текст в поповерах |
+| `--muted` | `muted` | `#272F42` | `#E2E8F0` | Приглушённый фон |
+| `--muted-foreground` | `muted-foreground` | `#94A3B8` | `#475569` | Второстепенный текст |
+| `--accent` | `accent` | `#1E293B` | `#E2E8F0` | Акцентный фон |
+| `--accent-foreground` | `accent-foreground` | `#F8FAFC` | `#0F172A` | Текст на accent |
+| `--primary` | `primary` | `#22C55E` | `#15803D` | Заливка основного действия |
+| `--primary-foreground` | `primary-foreground` | `#052E16` | `#FFFFFF` | Текст на primary |
+| `--primary-text` | `primary-text` | `#22C55E` | `#15803D` | Текст-ссылки/акценты |
+| `--primary-border` | `primary-border` | `#22C55E` | `#15803D` | Границы активных элементов |
+| `--secondary` | `secondary` | `#1E293B` | `#E2E8F0` | Вторичный фон |
+| `--secondary-foreground` | `secondary-foreground` | `#F8FAFC` | `#0F172A` | Текст на secondary |
+| `--destructive` | `destructive` | `#EF4444` | `#DC2626` | Заливка опасного действия |
+| `--destructive-foreground` | `destructive-foreground` | `#0F172A` | `#FFFFFF` | Текст на destructive |
+| `--destructive-text` | `destructive-text` | `#F87171` | `#DC2626` | Текст ошибок/опасных действий |
+| `--border` | `border` | `#64748B` | `#7C8CA3` | Границы и разделители |
+| `--input` | `input` | `#64748B` | `#7C8CA3` | Границы полей ввода |
+| `--ring` | `ring` | `#22C55E` | `#15803D` | Outline фокуса |
+| `--surface-raised` | `surface-raised` | `#1B2336` | `#FFFFFF` | Приподнятая поверхность |
 
-| CSS-переменная | Токен | Light | Dark | Назначение |
-|----------------|-------|-------|------|------------|
-| `--background` | `color.background` | `#f7faf8` | `#0a0a0a` | Основной фон страниц |
-| `--foreground` | `color.foreground` | `#0b1220` | `#fafafa` | Основной текст |
-| `--card` | `color.card` | `#ffffff` | `#101010` | Фон карточек, сайдбаров |
-| `--card-foreground` | `color.card-foreground` | `#0b1220` | `#fafafa` | Текст в карточках |
-| `--popover` | `color.popover` | `#ffffff` | `#111111` | Фон поповеров, меню |
-| `--popover-foreground` | `color.popover-foreground` | `#0b1220` | `#fafafa` | Текст в поповерах |
-| `--muted` | `color.muted` | `#e7eeea` | `#141414` | Фон при наведении |
-| `--muted-foreground` | `color.muted-foreground` | `#334155` | `#6b7280` | Второстепенный текст |
-| `--accent` | `color.accent` | `#e3efe9` | `#171717` | Акцентный фон |
-| `--accent-foreground` | `color.accent-foreground` | `#0b1220` | `#fafafa` | Текст на accent |
-| `--primary` | `color.primary` | `#0f766e` | `#10b981` | Брендовый цвет (кнопки, ссылки) |
-| `--primary-foreground` | `color.primary-foreground` | `#ecfeff` | `#0a0a0a` | Текст на primary |
-| `--secondary` | `color.secondary` | `#e8eeea` | `#141414` | Вторичный фон (табы, чипы) |
-| `--secondary-foreground` | `color.secondary-foreground` | `#0b1220` | `#fafafa` | Текст на secondary |
-| `--destructive` | `color.destructive` | `#dc2626` | `#ef4444` | Опасные действия (удаление) |
-| `--destructive-foreground` | `color.destructive-foreground` | `#fafafa` | `#fafafa` | Текст на destructive |
-| `--border` | `color.border` | `#b7c4bc` | `#2a2a2a` | Границы и разделители |
-| `--input` | `color.input` | `#b7c4bc` | `#2a2a2a` | Границы полей ввода |
-| `--ring` | `color.ring` | `#0f766e` | `#10b981` | Outline фокуса |
-| `--agent` | `color.agent` | `#7c3aed` | `#8b5cf6` | Цвет AI-агента |
-| `--agent-foreground` | `color.agent-foreground` | `#5b21b6` | `#c4b5fd` | Текст AI-агента |
-| `--info` | `color.info` | `#2563eb` | `#3b82f6` | Информационный (синий) |
-| `--info-foreground` | `color.info-foreground` | `#1e40af` | `#dbeafe` | Текст на info |
-| `--success` | `color.success` | `#059669` | `#10b981` | Успех (зелёный) |
-| `--success-foreground` | `color.success-foreground` | `#065f46` | `#d1fae5` | Текст на success |
-| `--warning` | `color.warning` | `#d97706` | `#f59e0b` | Предупреждение (оранжевый) |
-| `--warning-foreground` | `color.warning-foreground` | `#92400e` | `#fef3c7` | Текст на warning |
-| `--tool` | `color.tool` | `#0891b2` | `#06b6d4` | Цвет инструментов (циан) |
-| `--tool-foreground` | `color.tool-foreground` | `#155e75` | `#a5f3fc` | Текст инструментов |
-| `--tool-error` | `color.tool-error` | `#dc2626` | `#ef4444` | Ошибка инструмента |
+## 2. Семантические и статусные роли
 
-## 1.1. Приоритеты
+| CSS-переменная | Dark | Light | Назначение |
+|---|---|---|---|
+| `--success` | `#22C55E` | `#15803D` | Успех |
+| `--warning` | `#F59E0B` | `#B45309` | Предупреждение |
+| `--info` | `#60A5FA` | `#1D4ED8` | Информация |
+| `--agent` | `#A78BFA` | `#7C3AED` | AI-агент |
+| `--tool` | `#06B6D4` | `#0E7490` | Инструменты |
+| `--status-backlog` | `#94A3B8` | `#64748B` | Backlog |
+| `--status-planning` | `#A78BFA` | `#7C3AED` | Planning |
+| `--status-implementing` | `#F59E0B` | `#B45309` | Implementing |
+| `--status-review` | `#60A5FA` | `#1D4ED8` | Review |
+| `--status-ready` | `#06B6D4` | `#0E7490` | Ready |
+| `--status-done` | `#22C55E` | `#15803D` | Done |
+| `--status-failed` | `#EF4444` | `#DC2626` | Failed |
 
-| CSS-переменная | Токен | Light | Dark | Назначение |
-|----------------|-------|-------|------|------------|
-| `--priority-urgent` | `color.priority-urgent` | `#dc2626` | `#ef4444` | Срочный приоритет |
-| `--priority-high` | `color.priority-high` | `#ea580c` | `#f97316` | Высокий приоритет |
-| `--priority-medium` | `color.priority-medium` | `#d97706` | `#f59e0b` | Средний приоритет |
-| `--priority-low` | `color.priority-low` | `#0891b2` | `#06b6d4` | Низкий приоритет |
-
-## 2. Статусы workflow
-
-| CSS-переменная | Токен | Light | Dark | Назначение |
-|----------------|-------|-------|------|------------|
-| `--status-backlog` | `color.status.backlog` | `#6b7280` | `#6b7280` | Статус: бэклог |
-| `--status-planning` | `color.status.planning` | `#7c3aed` | `#8b5cf6` | Статус: планирование |
-| `--status-implementing` | `color.status.implementing` | `#d97706` | `#f59e0b` | Статус: реализация |
-| `--status-review` | `color.status.review` | `#2563eb` | `#3b82f6` | Статус: ревью |
-| `--status-ready` | `color.status.ready` | `#0891b2` | `#06b6d4` | Статус: готово |
-| `--status-done` | `color.status.done` | `#059669` | `#10b981` | Статус: завершено |
-| `--status-failed` | `color.status.failed` | `#dc2626` | `#ef4444` | Статус: провал |
+Полный набор (включая priority, legacy-алиасы и layout-токены) — в `design/tokens.json`.
 
 ## 3. Типографика
 
-| CSS-переменная | Значение | Назначение |
-|----------------|----------|------------|
-| `--font-family-sans` | `Inter, system-ui, -apple-system, sans-serif` | Основной шрифт |
-| `--font-family-mono` | `'IBM Plex Mono', 'JetBrains Mono', 'Fira Code', monospace` | Моноширинный (код) |
-| `--font-size-4xs` | `9px` | Третичный текст |
-| `--font-size-3xs` | `10px` | Мелкий текст |
-| `--font-size-2xs` | `11px` | Подписи |
-| `--font-size-sm` | `14px` | Мелкий текст |
-| `--font-size-base` | `16px` | Основной текст |
-| `--font-size-lg` | `18px` | Заголовки 3 уровня |
-| `--font-size-xl` | `20px` | Заголовки 2 уровня |
-| `--font-size-2xl` | `24px` | Заголовки 1 уровня |
-| `--font-size-3xl` | `30px` | Крупные заголовки |
+| CSS-переменная | Значение |
+|---|---|
+| `--font-family-sans` | `IBM Plex Sans, system-ui, -apple-system, sans-serif` |
+| `--font-family-mono` | `JetBrains Mono, IBM Plex Mono, monospace` |
+| `--font-family-heading` | `JetBrains Mono, IBM Plex Mono, monospace` |
+| `--font-mono` | `var(--font-family-mono)` |
+| `--font-size-xs` | `12px` |
+| `--font-size-sm` | `14px` |
+| `--font-size-base` | `16px` |
+| `--font-size-lg` | `18px` |
+| `--font-size-xl` | `20px` |
+| `--font-size-2xl` | `24px` |
+| `--font-size-3xl` | `30px` |
 
-## 4. Механизм переопределения
+## 4. Движение и доступность
 
-On-premise: файл `customer-overrides/theme.css` загружается после основных стилей. Все переменные обязаны иметь fallback (значение по умолчанию).
+- `--motion-fast: 200ms`, `--motion-normal: 250ms`, `--motion-slow: 350ms`, `--motion-easing: cubic-bezier(0.2, 0, 0, 1)`.
+- `@media (prefers-reduced-motion: reduce)` обнуляет длительности и `--transition-*`.
+- `@media (prefers-contrast: high)` задаёт высококонтрастные переопределения для dark/light.
+- Контраст: текст ≥ 4.5:1, границы/focus ≥ 3.0:1 — проверяется `pnpm token-contrast`.
+
+## 5. Механизм переопределения
 
 ```css
+/* customer-overrides/theme.css — загружается после styles/tokens.css */
 :root {
   --primary: #1E40AF;
   --background: #F8FAFC;
@@ -91,11 +85,12 @@ On-premise: файл `customer-overrides/theme.css` загружается по�
 }
 ```
 
----
+Все переменные обязаны иметь fallback (значение по умолчанию). Не вводите новые имена переменных вне `design/tokens.json`.
 
-## 5. История изменений
+## 6. История изменений
 
 | Версия | Дата | Изменение |
-|--------|------|-----------|
-| 2.0 | 2026-05-23 | Переписана под актуальные токены из Pencil (shadcn-совместимые имена, emerald primary, theme-aware) |
-| 1.0 | 2026-05-18 | Начальная версия (Tailwind-based, blue primary) |
+|---|---|---|
+| 3.0 | 2026-12-22 | Переход на contract-first: источник — `design/tokens.json`; новые dark/light палитры, action/destructive role split, motion и high-contrast |
+| 2.0 | 2026-05-23 | Переписана под токены из прежнего дизайна (shadcn-совместимые имена) |
+| 1.0 | 2026-05-18 | Начальная версия |

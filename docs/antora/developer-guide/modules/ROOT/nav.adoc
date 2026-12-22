@@ -2,6 +2,7 @@
 * xref:getting-started.adoc[Getting Started]
 * xref:deployment.adoc[Deployment]
 * xref:development.adoc[Development]
+* xref:design-system.adoc[Design System (Contract-First)]
 * xref:architecture.adoc[Architecture]
 * xref:configuration.adoc[Configuration]
 * xref:testing.adoc[Testing]

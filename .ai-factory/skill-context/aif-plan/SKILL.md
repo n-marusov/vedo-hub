@@ -64,10 +64,10 @@ Include this as a note in the task description:
 **Source**: `2026-07-18-18.23.md` — M2 AI Ontology Creation (auth bypasses, cross-ontology data corruption)
 **Rule**: When planning security-related tasks (auth, RBAC, input validation, prompt injection, encryption, audit, cross-ontology scope), include an explicit subtask for writing negative tests that prove the bypass is closed. Reference `tests/security/` or the service's existing test pattern. The test must dispatch a real HTTP request, not use mock assertions. This rule is cumulative with the existing TQS Gate — security tests must also meet minimum quality (TQS ≥ bronze).
 
-### Design Tasks — Library Component First
+### Design Tasks — Contract First
 
-**Source**: `2026-07-23-16.10.md` (dangling B:ID refs in design pages)
-**Rule**: When a plan includes pages referencing design-system components, order the tasks so the library component is created FIRST in `design/ui-kit.lib.pen` with the confirmed id (e.g. `ze4Nt`, `LgxGO`), and the page references that confirmed id afterwards. Treat a dangling `B:<id>` ref like an unresolved import — add a referential-integrity audit step for `design/**/*.pen` (`.ai-factory/scripts/_analyze_refs.js`).
+**Source**: `ADR-DES.UI.design-system-contract`, migration 2026-12-22
+**Rule**: When a plan includes UI components or pages, order the tasks so canonical contract artifacts are updated first: `design/tokens.json` (then `pnpm tokens:generate`), `design/manifest.json` (then `pnpm manifest:generate`) and `design/gui-tree.yaml`; component and page code follows the contract. Do not create `.pen` files or reference `design/archive/pen/` as an active source. Verify with `pnpm design:validate`.
 
 ### Frontend API-Layer Refactors Include E2E Test Updates
 
