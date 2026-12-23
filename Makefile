@@ -827,6 +827,8 @@ test-gates-fast: ## Gate tests — fail-fast (unit + static, no infra needed)
 		@bash $(ROOT)/tests/gates/test_bola_bfla_gate.sh || { printf "$(C_RED)[FAIL]$(C_RESET) bola-bfla gate failed\n"; exit 1; }
 		@printf "$(C_CYAN)[Gates]$(C_RESET) Python service manifest validation...\n"
 		@bash $(ROOT)/tests/gates/test_python_manifests.sh || { printf "$(C_RED)[FAIL]$(C_RESET) python-manifests gate failed\n"; exit 1; }
+		@printf "$(C_CYAN)[Gates]$(C_RESET) build service discovery (Makefile build-* targets)...\n"
+		@bash $(ROOT)/tests/gates/test_build_service_discovery.sh || { printf "$(C_RED)[FAIL]$(C_RESET) build-service-discovery gate failed\n"; exit 1; }
 		@printf "$(C_CYAN)[Gates]$(C_RESET) static test quality (anti-patterns + TQS)...\n"
 		@bash $(ROOT)/tools/scripts/test-quality-gate.sh --score $(ROOT)/apps/services || { printf "$(C_RED)[FAIL]$(C_RESET) test-quality gate failed\n"; exit 1; }
 		@printf "$(C_CYAN)[Gates]$(C_RESET) SDD specs validators...\n"
@@ -848,6 +850,7 @@ test-gates-full: ## Gate tests — full statistics (unit + static, collect all f
 		bash $(ROOT)/tests/gates/test_bola_bfla_gate.sh 2>&1 || gate_failures="$${gate_failures} bola-bfla"; \
 		printf "$(C_CYAN)[Gates]$(C_RESET) Python service manifest validation...\n"; \
 		bash $(ROOT)/tests/gates/test_python_manifests.sh 2>&1 || gate_failures="$${gate_failures} python-manifests"; \
+		bash $(ROOT)/tests/gates/test_build_service_discovery.sh 2>&1 || gate_failures="$${gate_failures} build-service-discovery"; \
 		printf "$(C_CYAN)[Gates]$(C_RESET) static test quality...\n"; \
 		bash $(ROOT)/tools/scripts/test-quality-gate.sh --score $(ROOT)/apps/services 2>&1 || gate_failures="$${gate_failures} test-quality"; \
 		printf "$(C_CYAN)[Gates]$(C_RESET) SDD specs validators...\n"; \

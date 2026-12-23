@@ -1,6 +1,9 @@
 # @ctx: TypeScript build/lint/test rules — PLAT-LOCAL-002
 
-TS_DIRS := $(shell cd $(ROOT) && find . -maxdepth 5 -name package.json -not -path "*/node_modules/*" -not -path "*/templates/*" -not -path "*/scaffolds/*" -not -path "*/src/services/*" -not -path "*/tests/*" -exec dirname {} \; 2>/dev/null | sed 's|^\./||')
+# Discover only service packages (apps/services/<svc>/package.json). A repo-wide
+# find also matched the root package.json and vendored .agents/skills/* tooling,
+# which have no `build` script and broke `make build-typescript`.
+TS_DIRS := $(shell cd $(ROOT) && find apps/services -maxdepth 2 -name package.json -not -path "*/node_modules/*" -exec dirname {} \; 2>/dev/null | sort -u)
 
 .PHONY: build-typescript
 build-typescript:
