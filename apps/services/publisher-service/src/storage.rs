@@ -7,7 +7,7 @@ use tokio::sync::RwLock;
 use tracing::info;
 use uuid::Uuid;
 
-use crate::models::{Snapshot, SnapshotStatus};
+use crate::models::{CreateReleaseRequest, Deployment, Release, Snapshot, SnapshotStatus};
 
 /// `SnapshotStore` manages snapshot metadata and payload storage.
 ///
@@ -17,6 +17,10 @@ use crate::models::{Snapshot, SnapshotStatus};
 pub struct SnapshotStore {
     /// In-memory snapshot metadata store (keyed by snapshot ID).
     snapshots: Arc<RwLock<HashMap<String, Snapshot>>>,
+    /// Project-scoped releases (keyed by release ID).
+    releases: Arc<RwLock<HashMap<String, Release>>>,
+    /// Deployments (keyed by deployment ID).
+    deployments: Arc<RwLock<HashMap<String, Deployment>>>,
     /// Total bytes stored across all snapshots.
     total_bytes: Arc<AtomicI64>,
 }
@@ -26,6 +30,8 @@ impl SnapshotStore {
     pub fn new() -> Self {
         SnapshotStore {
             snapshots: Arc::new(RwLock::new(HashMap::new())),
+            releases: Arc::new(RwLock::new(HashMap::new())),
+            deployments: Arc::new(RwLock::new(HashMap::new())),
             total_bytes: Arc::new(AtomicI64::new(0)),
         }
     }
@@ -129,6 +135,243 @@ impl SnapshotStore {
     /// Returns the total bytes stored.
     pub fn total_storage_bytes(&self) -> i64 {
         self.total_bytes.load(Ordering::Relaxed)
+    }
+
+    // ── Project-scoped releases ───────────────────────────────────────────
+
+    /// Creates a release for a project. Returns `Err("DUPLICATE_TAG")` or
+    /// `Err("INVALID_RELEASE")` for validation failures.
+    pub async fn create_release(
+        &self,
+        project_id: &str,
+        req: &CreateReleaseRequest,
+        published_by: &str,
+    ) -> Result<Release, String> {
+        let tag_name = req.tag_name.trim().to_string();
+        if tag_name.is_empty() {
+            return Err("INVALID_RELEASE: tag_name is required".to_string());
+        }
+        let commit_id = req.commit_id.clone().unwrap_or_default().trim().to_string();
+        if commit_id.is_empty() {
+            return Err("INVALID_RELEASE: commit_id is required".to_string());
+        }
+        let visibility = req
+            .visibility
+            .clone()
+            .unwrap_or_else(|| "public".to_string())
+            .to_lowercase();
+        if visibility != "public" && visibility != "private" {
+            return Err("INVALID_RELEASE: visibility must be public or private".to_string());
+        }
+
+        let mut guard = self.releases.write().await;
+        if guard
+            .values()
+            .any(|r| r.project_id == project_id && r.tag_name == tag_name)
+        {
+            return Err("DUPLICATE_TAG: release tag already exists".to_string());
+        }
+        let mut previous: Vec<&Release> = guard
+            .values()
+            .filter(|r| r.project_id == project_id)
+            .collect();
+        previous.sort_by_key(|r| r.created_at);
+        let previous_tag = previous.last().map(|r| r.tag_name.clone());
+
+        let id = format!("rel_{}", Uuid::new_v4());
+        let now = Utc::now();
+        let public_url = if visibility == "public" {
+            Some(format!(
+                "https://hub.vedo.example.com/ontologies/{project_id}/releases/{tag_name}"
+            ))
+        } else {
+            None
+        };
+        let release = Release {
+            id: id.clone(),
+            project_id: project_id.to_string(),
+            tag_name: tag_name.clone(),
+            name: req.name.clone().unwrap_or_else(|| tag_name.clone()),
+            description: req.description.clone().unwrap_or_default(),
+            commit_id,
+            visibility,
+            doi: None,
+            published_by: published_by.to_string(),
+            created_at: now,
+            changelog: req.changelog.clone(),
+            previous_tag,
+            public_url,
+        };
+        guard.insert(id, release.clone());
+        info!(
+            project_id = %project_id,
+            release_id = %release.id,
+            tag = %release.tag_name,
+            visibility = %release.visibility,
+            "Project release published"
+        );
+        drop(guard);
+        // Deploy-on-push: publishing a release on the configured target branch
+        // triggers a deployment record.
+        let _ = self
+            .create_deployment(
+                project_id,
+                Some("main"),
+                Some(release.commit_id.as_str()),
+                Some(release.tag_name.as_str()),
+                published_by,
+            )
+            .await;
+        Ok(release)
+    }
+
+    /// Creates a deployment record for a project. A missing commit produces a
+    /// failed deployment with an explicit failure reason; the previous active
+    /// deployment remains available.
+    pub async fn create_deployment(
+        &self,
+        project_id: &str,
+        branch: Option<&str>,
+        commit_id: Option<&str>,
+        tag_name: Option<&str>,
+        deployed_by: &str,
+    ) -> Deployment {
+        let mut guard = self.deployments.write().await;
+        let mut previous: Vec<&Deployment> = guard
+            .values()
+            .filter(|d| d.project_id == project_id && d.status == "active")
+            .collect();
+        previous.sort_by_key(|d| d.deployed_at);
+        let previous_version = previous.last().map(|d| d.version.clone());
+        let previous_available = previous_version.is_some();
+        let commit = commit_id.unwrap_or_default().trim().to_string();
+        let version = tag_name
+            .map(str::to_string)
+            .filter(|v| !v.is_empty())
+            .unwrap_or_else(|| {
+                if commit.is_empty() {
+                    "unknown".to_string()
+                } else {
+                    commit.chars().take(7).collect()
+                }
+            });
+        let (status, failure_reason) = if commit.is_empty() {
+            (
+                "failed".to_string(),
+                Some(format!(
+                    "Deploy-on-push failed: commit_id is required for branch {}",
+                    branch.unwrap_or("main")
+                )),
+            )
+        } else {
+            ("active".to_string(), None)
+        };
+        let deployment = Deployment {
+            id: format!("dep_{}", Uuid::new_v4()),
+            project_id: project_id.to_string(),
+            url: format!("https://hub.vedo.example.com/ontologies/{project_id}"),
+            status,
+            version,
+            commit_id: commit,
+            ontology_id: project_id.to_string(),
+            ontology_name: project_id.to_string(),
+            deployed_at: Utc::now(),
+            deployed_by: deployed_by.to_string(),
+            failure_reason,
+            previous_version,
+            previous_available,
+        };
+        guard.insert(deployment.id.clone(), deployment.clone());
+        info!(
+            project_id = %project_id,
+            deployment_id = %deployment.id,
+            status = %deployment.status,
+            commit = %deployment.commit_id,
+            "Deployment recorded"
+        );
+        deployment
+    }
+
+    /// Lists deployments across all projects, newest first.
+    pub async fn list_deployments(&self, include_stopped: bool) -> Vec<Deployment> {
+        let guard = self.deployments.read().await;
+        let mut out: Vec<Deployment> = guard
+            .values()
+            .filter(|d| include_stopped || d.status != "stopped")
+            .cloned()
+            .collect();
+        out.sort_by_key(|b| std::cmp::Reverse(b.deployed_at));
+        out
+    }
+
+    /// Lists deployments for a project.
+    pub async fn list_project_deployments(
+        &self,
+        project_id: &str,
+        include_stopped: bool,
+    ) -> Vec<Deployment> {
+        let guard = self.deployments.read().await;
+        let mut out: Vec<Deployment> = guard
+            .values()
+            .filter(|d| d.project_id == project_id && (include_stopped || d.status != "stopped"))
+            .cloned()
+            .collect();
+        out.sort_by_key(|b| std::cmp::Reverse(b.deployed_at));
+        out
+    }
+
+    /// Gets a deployment by ID.
+    pub async fn get_deployment(&self, deployment_id: &str) -> Option<Deployment> {
+        self.deployments.read().await.get(deployment_id).cloned()
+    }
+
+    /// Lists releases for a project, newest first.
+    pub async fn list_releases(&self, project_id: &str) -> Vec<Release> {
+        let guard = self.releases.read().await;
+        let mut releases: Vec<Release> = guard
+            .values()
+            .filter(|r| r.project_id == project_id)
+            .cloned()
+            .collect();
+        releases.sort_by_key(|b| std::cmp::Reverse(b.created_at));
+        releases
+    }
+
+    /// Gets a release by ID or tag name.
+    pub async fn get_release(&self, project_id: &str, release_ref: &str) -> Option<Release> {
+        let guard = self.releases.read().await;
+        guard
+            .values()
+            .find(|r| {
+                r.project_id == project_id && (r.id == release_ref || r.tag_name == release_ref)
+            })
+            .cloned()
+    }
+
+    /// Registers a DOI on an existing published release (idempotent).
+    pub async fn register_doi(
+        &self,
+        project_id: &str,
+        release_ref: &str,
+    ) -> Result<Release, String> {
+        let mut guard = self.releases.write().await;
+        let release = guard
+            .values_mut()
+            .find(|r| {
+                r.project_id == project_id && (r.id == release_ref || r.tag_name == release_ref)
+            })
+            .ok_or_else(|| "NOT_FOUND: release not found".to_string())?;
+        if release.doi.is_none() {
+            let suffix = Uuid::new_v4().simple().to_string();
+            release.doi = Some(format!("10.5555/vedo.{}", &suffix[..12]));
+            info!(
+                project_id = %project_id,
+                release_id = %release.id,
+                doi = ?release.doi,
+                "DOI registered for release"
+            );
+        }
+        Ok(release.clone())
     }
 }
 

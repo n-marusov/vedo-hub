@@ -556,6 +556,15 @@ func methodRequiredLevel(method string, path string, overrides map[string]int) i
 	if override, ok := overrides[method+":"+path]; ok {
 		return override
 	}
+	for key, level := range overrides {
+		prefix := method + ":"
+		if !strings.HasPrefix(key, prefix) {
+			continue
+		}
+		if matchPathPattern(strings.TrimPrefix(key, prefix), path) {
+			return level
+		}
+	}
 	switch method {
 	case http.MethodGet, http.MethodOptions, http.MethodHead:
 		return 0
@@ -566,6 +575,27 @@ func methodRequiredLevel(method string, path string, overrides map[string]int) i
 	default:
 		return 0
 	}
+}
+
+// matchPathPattern matches a path against a pattern containing `*` wildcards.
+// Example: /api/v1/projects/*/releases matches /api/v1/projects/123/releases.
+func matchPathPattern(pattern, path string) bool {
+	if !strings.Contains(pattern, "*") {
+		return pattern == path
+	}
+	parts := strings.Split(pattern, "*")
+	if !strings.HasPrefix(path, parts[0]) {
+		return false
+	}
+	rest := strings.TrimPrefix(path, parts[0])
+	for _, part := range parts[1 : len(parts)-1] {
+		index := strings.Index(rest, part)
+		if index < 0 {
+			return false
+		}
+		rest = rest[index+len(part):]
+	}
+	return strings.HasSuffix(rest, parts[len(parts)-1])
 }
 
 // @ctx: extract tenant ID from URL path patterns like /api/v1/tenants/{tenant_id}/...

@@ -24,16 +24,8 @@ var plannedStubPaths = []struct {
 	method string
 	path   string
 }{
-	// Publishing (M11)
-	{http.MethodGet, "/api/v1/projects/123/releases"},
-	{http.MethodPost, "/api/v1/projects/123/releases"},
-	{http.MethodGet, "/api/v1/projects/123/releases/rel-1"},
-	{http.MethodGet, "/api/v1/projects/123/releases/rel-1/diff"},
-	{http.MethodPost, "/api/v1/projects/123/releases/rel-1/doi"},
-	{http.MethodGet, "/api/v1/projects/123/releases/rel-1/citation"},
-	{http.MethodGet, "/api/v1/deployments"},
-	{http.MethodGet, "/api/v1/deployments/dep-1"},
-	{http.MethodGet, "/api/v1/projects/123/deployments"},
+	// Publishing (M11) — releases are proxied to publisher-service.
+	// Deployments are proxied to publisher-service.
 
 	// Merge requests / branches (M10)
 	{http.MethodGet, "/api/v1/projects/123/merge_requests"},
@@ -46,20 +38,7 @@ var plannedStubPaths = []struct {
 
 	// ABox operations (M8) — implemented in the gateway ABox handler.
 
-	// Social hub (M15)
-	{http.MethodGet, "/api/v1/projects/123/star"},
-	{http.MethodPost, "/api/v1/projects/123/star"},
-	{http.MethodDelete, "/api/v1/projects/123/star"},
-	{http.MethodGet, "/api/v1/projects/123/issues"},
-	{http.MethodPost, "/api/v1/projects/123/issues"},
-	{http.MethodGet, "/api/v1/projects/123/issues/issue-1"},
-	{http.MethodGet, "/api/v1/projects/123/issue_templates"},
-	{http.MethodGet, "/api/v1/public/profiles/alice"},
-	{http.MethodGet, "/api/v1/public/profiles/alice/ontologies"},
-	{http.MethodGet, "/api/v1/authors/alice/sponsorship_tiers"},
-	{http.MethodPost, "/api/v1/authors/alice/sponsorships"},
-	{http.MethodGet, "/api/v1/commissions"},
-	{http.MethodPost, "/api/v1/commissions/com-1/payout"},
+	// Social hub (M15) — proxied to social-service.
 
 	// Agent capabilities (M16)
 	{http.MethodGet, "/api/v1/projects/123/agent/sandboxes"},

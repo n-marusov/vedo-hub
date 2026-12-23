@@ -7,6 +7,13 @@
         <h1 class="releases-page__title">{{ t('releases.title') }}</h1>
       </div>
       <div class="releases-page__actions">
+        <StarButton
+          :starred="starState.starred"
+          :count="starState.count"
+          :loading="starBusy"
+          :disabled="!projectId"
+          @toggle="onToggleStar"
+        />
         <button
           class="releases-page__btn releases-page__btn--primary"
           type="button"
@@ -38,6 +45,18 @@
         {{ t('releases.unavailable') }}
       </p>
       <ReleaseList :releases="releases" :project-id="projectId" />
+      <DoiCitationCard
+        v-if="latestRelease"
+        :doi="latestRelease.doi ?? null"
+        :release-tag="latestRelease.tagName"
+        :release-title="latestRelease.name"
+        :authors="latestRelease.authorName"
+        :published-at="latestRelease.createdAt"
+        :registering="doiBusy"
+        :error="doiError"
+        @register="onRegisterDoi"
+        @copy="onCopyCitation"
+      />
     </template>
 
     <PublishSnapshotDialog
@@ -53,10 +72,23 @@
 <script setup lang="ts">
 import { mapApiError } from "@/api/errors";
 import { listMembers } from "@/api/org";
-import { type ReleaseInfo, listReleases } from "@/api/releases";
+import {
+	type ReleaseInfo,
+	getReleaseCitation,
+	listReleases,
+	registerReleaseDoi,
+} from "@/api/releases";
+import {
+	type StarState,
+	getStarState,
+	starProject,
+	unstarProject,
+} from "@/api/social";
 import { getSession, getUserRole } from "@/auth/session";
 import PublishSnapshotDialog from "@/components/ontology/PublishSnapshotDialog.vue";
+import DoiCitationCard from "@/components/organisms/DoiCitationCard.vue";
 import ReleaseList from "@/components/organisms/ReleaseList.vue";
+import StarButton from "@/components/organisms/StarButton.vue";
 import { useI18n } from "@/composables/useI18n";
 import { useToast } from "@/composables/useToast";
 import { logUiEvent } from "@/utils/structured-logger";
@@ -75,6 +107,65 @@ const error = ref<string | null>(null);
 const releases = ref<ReleaseInfo[]>([]);
 const showPublishDialog = ref(false);
 const role = ref<string | null>(getUserRole());
+
+const starState = ref<StarState>({ starred: false, count: 0 });
+const starBusy = ref(false);
+const doiBusy = ref(false);
+const doiError = ref<string | null>(null);
+const latestRelease = computed(() => releases.value[0] ?? null);
+
+async function loadStarState(): Promise<void> {
+	if (!projectId.value) return;
+	try {
+		starState.value = await getStarState(projectId.value);
+	} catch {
+		// Non-blocking: star state is optional context.
+	}
+}
+
+async function onToggleStar(next: boolean): Promise<void> {
+	starBusy.value = true;
+	try {
+		starState.value = next
+			? await starProject(projectId.value)
+			: await unstarProject(projectId.value);
+	} catch (err) {
+		showToast(err instanceof Error ? err.message : String(err));
+	} finally {
+		starBusy.value = false;
+	}
+}
+
+async function onRegisterDoi(): Promise<void> {
+	if (!latestRelease.value) return;
+	doiBusy.value = true;
+	doiError.value = null;
+	try {
+		const updated = await registerReleaseDoi(
+			projectId.value,
+			latestRelease.value.id,
+		);
+		const idx = releases.value.findIndex(
+			(r) => r.id === latestRelease.value?.id,
+		);
+		if (idx >= 0) {
+			releases.value = [
+				...releases.value.slice(0, idx),
+				{ ...releases.value[idx], doi: updated.doi ?? releases.value[idx].doi },
+				...releases.value.slice(idx + 1),
+			];
+		}
+		await getReleaseCitation(projectId.value, latestRelease.value.id);
+	} catch (err) {
+		doiError.value = err instanceof Error ? err.message : String(err);
+	} finally {
+		doiBusy.value = false;
+	}
+}
+
+function onCopyCitation(): void {
+	showToast(t("social.doi_copied"));
+}
 
 const PUBLISH_ROLES = ["owner", "maintainer", "admin"];
 const canPublish = computed(() =>
@@ -145,6 +236,7 @@ function logReleases(
 onMounted(() => {
 	void resolveRole();
 	void fetchReleases();
+	void loadStarState();
 });
 </script>
 

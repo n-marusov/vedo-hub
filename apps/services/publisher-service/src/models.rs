@@ -79,6 +79,116 @@ impl From<Snapshot> for SnapshotSummary {
     }
 }
 
+/// A project-scoped published release (single source of truth for DOI and
+/// visibility metadata, per ADR-DES.INFRA.publishing-extension).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Release {
+    pub id: String,
+    pub project_id: String,
+    pub tag_name: String,
+    pub name: String,
+    pub description: String,
+    pub commit_id: String,
+    pub visibility: String,
+    pub doi: Option<String>,
+    pub published_by: String,
+    pub created_at: DateTime<Utc>,
+    pub changelog: Vec<String>,
+    pub previous_tag: Option<String>,
+    pub public_url: Option<String>,
+}
+
+/// Request body for creating a project release.
+#[derive(Debug, Deserialize)]
+pub struct CreateReleaseRequest {
+    pub tag_name: String,
+    #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(default)]
+    pub commit_id: Option<String>,
+    #[serde(default)]
+    pub visibility: Option<String>,
+    #[serde(default)]
+    pub changelog: Vec<String>,
+}
+
+/// Query parameters for release diff.
+#[derive(Debug, Deserialize)]
+pub struct ReleaseDiffQuery {
+    #[serde(default)]
+    pub previous_tag: Option<String>,
+    #[serde(default)]
+    pub from: Option<String>,
+}
+
+/// A single release diff entry.
+#[derive(Debug, Serialize)]
+pub struct ReleaseDiffEntry {
+    pub entity_type: String,
+    pub entity_id: String,
+    pub change_type: String,
+    pub summary: String,
+}
+
+/// Response for a release diff request.
+#[derive(Debug, Serialize)]
+pub struct ReleaseDiffResponse {
+    pub from_commit: Option<String>,
+    pub to_commit: String,
+    pub entries: Vec<ReleaseDiffEntry>,
+}
+
+/// Citation metadata for a release.
+#[derive(Debug, Serialize)]
+pub struct ReleaseCitation {
+    pub doi: Option<String>,
+    pub title: String,
+    pub authors: String,
+    pub published_at: DateTime<Utc>,
+    pub citation: String,
+}
+
+/// A deployment record created by deploy-on-push (US-social.cicd.deploy-on-push).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Deployment {
+    pub id: String,
+    pub project_id: String,
+    pub url: String,
+    pub status: String,
+    pub version: String,
+    pub commit_id: String,
+    pub ontology_id: String,
+    pub ontology_name: String,
+    pub deployed_at: DateTime<Utc>,
+    pub deployed_by: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub failure_reason: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub previous_version: Option<String>,
+    #[serde(default)]
+    pub previous_available: bool,
+}
+
+/// Request body for triggering a deployment.
+#[derive(Debug, Deserialize)]
+pub struct CreateDeploymentRequest {
+    #[serde(default)]
+    pub branch: Option<String>,
+    #[serde(default)]
+    pub commit_id: Option<String>,
+    #[serde(default)]
+    pub tag_name: Option<String>,
+}
+
+/// Query parameters for deployment listing.
+#[derive(Debug, Deserialize)]
+pub struct DeploymentListQuery {
+    #[serde(default)]
+    pub include_stopped: bool,
+}
+
 /// Error codes used in API responses.
 #[derive(Debug, Serialize)]
 pub struct ApiErrorResponse {

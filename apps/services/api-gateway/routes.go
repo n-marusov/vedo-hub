@@ -178,12 +178,7 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 			"status_code", http.StatusNotImplemented,
 		)
 	}
-	registerPlannedStub(http.MethodGet, "/projects/:id/releases", "M11")
-	registerPlannedStub(http.MethodPost, "/projects/:id/releases", "M11")
-	registerPlannedStub(http.MethodGet, "/projects/:id/releases/:releaseId", "M11")
-	registerPlannedStub(http.MethodGet, "/projects/:id/releases/:releaseId/diff", "M11")
-	registerPlannedStub(http.MethodPost, "/projects/:id/releases/:releaseId/doi", "M11")
-	registerPlannedStub(http.MethodGet, "/projects/:id/releases/:releaseId/citation", "M11")
+	// Project-scoped releases (M11) are proxied below.
 	registerPlannedStub(http.MethodGet, "/projects/:id/merge_requests", "M10")
 	registerPlannedStub(http.MethodPost, "/projects/:id/merge_requests", "M10")
 	registerPlannedStub(http.MethodGet, "/projects/:id/protected_branches", "M10")
@@ -194,23 +189,7 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 
 	// ABox operations (M8) are implemented below.
 
-	// Social hub contract (M15).
-	registerPlannedStub(http.MethodGet, "/projects/:id/star", "M15")
-	registerPlannedStub(http.MethodPost, "/projects/:id/star", "M15")
-	registerPlannedStub(http.MethodDelete, "/projects/:id/star", "M15")
-	registerPlannedStub(http.MethodGet, "/projects/:id/issues", "M15")
-	registerPlannedStub(http.MethodPost, "/projects/:id/issues", "M15")
-	registerPlannedStub(http.MethodGet, "/projects/:id/issues/:issueId", "M15")
-	registerPlannedStub(http.MethodGet, "/projects/:id/issue_templates", "M15")
-	registerPlannedStub(http.MethodGet, "/public/profiles/:handle", "M15")
-	registerPlannedStub(http.MethodGet, "/public/profiles/:handle/ontologies", "M15")
-	registerPlannedStub(http.MethodGet, "/authors/:handle/sponsorship_tiers", "M15")
-	registerPlannedStub(http.MethodPost, "/authors/:handle/sponsorships", "M15")
-	registerPlannedStub(http.MethodGet, "/commissions", "M15")
-	registerPlannedStub(http.MethodPost, "/commissions/:commissionId/payout", "M15")
-	registerPlannedStub(http.MethodGet, "/deployments", "M11")
-	registerPlannedStub(http.MethodGet, "/deployments/:deploymentId", "M11")
-	registerPlannedStub(http.MethodGet, "/projects/:id/deployments", "M11")
+	// Social hub (M15) and deployments (M11) are proxied below.
 
 	// Agent capabilities contract (M16).
 	registerPlannedStub(http.MethodGet, "/projects/:id/agent/sandboxes", "M16")
@@ -223,6 +202,50 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 	registerPlannedStub(http.MethodGet, "/projects/:id/agent/audit", "M16")
 
 	// MCP audit API (M6/M16) is implemented below.
+
+	// Social Hub (M15) — proxied to social-service. DOI/release storage stays
+	// in publisher-service; social-service owns stars, issues, profiles, etc.
+	socialProxy := mustNewProxy(
+		getEnv("SOCIAL_SERVICE_URL", "http://localhost:8094"),
+		"social-service",
+	)
+	api.GET("/projects/:id/star", gin.WrapH(socialProxy))
+	api.POST("/projects/:id/star", gin.WrapH(socialProxy))
+	api.DELETE("/projects/:id/star", gin.WrapH(socialProxy))
+	api.GET("/projects/:id/issues", gin.WrapH(socialProxy))
+	api.POST("/projects/:id/issues", gin.WrapH(socialProxy))
+	api.GET("/projects/:id/issues/:issueId", gin.WrapH(socialProxy))
+	api.GET("/projects/:id/issue_templates", gin.WrapH(socialProxy))
+	api.GET("/public/profiles/:handle", gin.WrapH(socialProxy))
+	api.GET("/public/profiles/:handle/ontologies", gin.WrapH(socialProxy))
+	api.GET("/authors/:handle/sponsorship_tiers", gin.WrapH(socialProxy))
+	api.POST("/authors/:handle/sponsorships", gin.WrapH(socialProxy))
+	api.GET("/commissions", gin.WrapH(socialProxy))
+	api.POST("/commissions/:commissionId/payout", gin.WrapH(socialProxy))
+	slog.Info("api-gateway planned stubs retired",
+		"paths", "/projects/:id/star, /projects/:id/issues, /public/profiles, /commissions",
+		"handler", "social-proxy",
+	)
+
+	// Project-scoped releases (M11) — proxied to publisher-service.
+	publisherProxy := mustNewProxy(
+		getEnv("PUBLISHER_SERVICE_URL", "http://localhost:8086"),
+		"publisher-service",
+	)
+	api.GET("/projects/:id/releases", gin.WrapH(publisherProxy))
+	api.POST("/projects/:id/releases", gin.WrapH(publisherProxy))
+	api.GET("/projects/:id/releases/:releaseId", gin.WrapH(publisherProxy))
+	api.GET("/projects/:id/releases/:releaseId/diff", gin.WrapH(publisherProxy))
+	api.POST("/projects/:id/releases/:releaseId/doi", gin.WrapH(publisherProxy))
+	api.GET("/projects/:id/releases/:releaseId/citation", gin.WrapH(publisherProxy))
+	api.GET("/deployments", gin.WrapH(publisherProxy))
+	api.GET("/deployments/:deploymentId", gin.WrapH(publisherProxy))
+	api.GET("/projects/:id/deployments", gin.WrapH(publisherProxy))
+	api.POST("/projects/:id/deployments", gin.WrapH(publisherProxy))
+	slog.Info("api-gateway planned stubs retired",
+		"paths", "/projects/:id/releases",
+		"handler", "publisher-proxy",
+	)
 
 	// Project-scoped ABox operations (M8) — search, branch/commit writes, bulk
 	// edit/delete, XLSX export and linked-individual reads.

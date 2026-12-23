@@ -14,7 +14,7 @@
         <a class="landing-header__link" href="#product">Продукт</a>
         <a class="landing-header__link" href="#pricing">Тарифы</a>
         <a class="landing-header__link" href="#docs">Документация</a>
-        <button class="landing-header__login" type="button">Войти</button>
+        <button class="landing-header__login" type="button" data-testid="landing-login" @click="onLogin">Войти</button>
       </nav>
     </header>
 
@@ -34,10 +34,10 @@
           Публикуйте с DOI, форкайте, цитируйте
         </p>
         <div class="landing-hero__cta">
-          <button class="btn btn--primary" type="button">
+          <button class="btn btn--primary" type="button" data-testid="landing-register" @click="onRegister">
             Создать аккаунт бесплатно
           </button>
-          <button class="btn btn--outline" type="button" @click="scrollToDemos">
+          <button class="btn btn--outline" type="button" data-testid="landing-view-demos" @click="scrollToDemos">
             Смотреть демо →
           </button>
         </div>
@@ -70,10 +70,15 @@
     <section id="product" class="landing-roles">
       <h2 class="landing-section__title">Для кого VEDO Hub</h2>
       <div class="landing-roles__grid">
-        <div v-for="role in roles" :key="role.title" class="role-card">
+        <div v-for="role in roles" :key="role.title" class="role-card" :data-testid="`role-${role.key}`">
           <h3 class="role-card__title">{{ role.title }}</h3>
           <p class="role-card__body">{{ role.body }}</p>
-          <button class="btn btn--outline btn--sm" type="button">
+          <button
+            class="btn btn--outline btn--sm"
+            type="button"
+            :data-testid="`role-cta-${role.key}`"
+            @click="onRoleCta(role)"
+          >
             {{ role.cta }}
           </button>
         </div>
@@ -95,7 +100,7 @@
           Публичные онтологии — бесплатно и навсегда · Приватные проекты,
           Enterprise-поддержка, on-premise — по подписке
         </span>
-        <button class="btn btn--primary btn--sm" type="button">Тарифы →</button>
+        <button class="btn btn--primary btn--sm" type="button" @click="onRegister">Создать аккаунт →</button>
       </div>
     </section>
 
@@ -104,7 +109,14 @@
       <div class="landing-footer__cols">
         <div v-for="col in footerCols" :key="col.title" class="footer-col">
           <h4 class="footer-col__title">{{ col.title }}</h4>
-          <a v-for="link in col.links" :key="link" class="footer-col__link" href="#">
+          <a
+            v-for="link in col.links"
+            :key="link"
+            class="footer-col__link"
+            :href="footerHref(link)"
+            :target="isExternalLink(link) ? '_blank' : undefined"
+            :rel="isExternalLink(link) ? 'noopener noreferrer' : undefined"
+          >
             {{ link }}
           </a>
         </div>
@@ -120,42 +132,63 @@
 
 <script setup lang="ts">
 import { type DemoOntology, VEDO_DEMOS } from "../data/demos";
+import {
+	apiDocsUrl,
+	landingConfig,
+	redirectToKeycloak,
+} from "../utils/keycloak";
 
 const emit = defineEmits<{
 	openDemo: [demo: DemoOntology];
 }>();
 
-const appVersion =
-	(window as unknown as { __VEDO_CONFIG__?: { APP_VERSION?: string } })
-		.__VEDO_CONFIG__?.APP_VERSION ?? "dev";
+const appVersion = landingConfig().APP_VERSION ?? "dev";
 
 const demos = VEDO_DEMOS;
 
-const roles = [
+type RoleAction = "demos" | "catalog" | "register" | "api-docs" | "docs";
+
+const roles: Array<{
+	key: string;
+	title: string;
+	body: string;
+	cta: string;
+	action: RoleAction;
+}> = [
 	{
-		title: "Бизнес-аналитик / не-IT",
+		key: "analyst",
+		title: "Бизнес-аналитик / Не-IT-пользователь",
 		body: "Создайте онтологию из документа или описания словами. Без знания OWL.",
 		cta: "Смотреть демо",
+		action: "demos",
 	},
 	{
+		key: "scientist",
 		title: "Учёный / Исследователь",
 		body: "Публикуйте с DOI, цитируйте в научных работах. Форкайте чужие онтологии.",
 		cta: "Смотреть каталог",
+		action: "catalog",
 	},
 	{
+		key: "engineer",
 		title: "Инженер знаний / Онтолог",
 		body: "1M аксиом, класс с 1000 потомков — <1 сек.",
 		cta: "Создать аккаунт",
+		action: "register",
 	},
 	{
+		key: "developer",
 		title: "Разработчик / Архитектор",
 		body: "REST API, SPARQL, MCP-сервер. Полный CRUD программно.",
 		cta: "API-документация",
+		action: "api-docs",
 	},
 	{
+		key: "devops",
 		title: "DevOps / Администратор",
 		body: "Docker Compose, Helm, air-gapped, vedo-cli.",
 		cta: "Документация",
+		action: "docs",
 	},
 ];
 
@@ -193,6 +226,42 @@ function scrollToDemos() {
 function openDemo(id: string) {
 	const demo = VEDO_DEMOS.find((d) => d.id === id);
 	if (demo) emit("openDemo", demo);
+}
+
+function onLogin() {
+	redirectToKeycloak("login");
+}
+
+function onRegister() {
+	redirectToKeycloak("register");
+}
+
+function onRoleCta(role: { action: RoleAction }) {
+	switch (role.action) {
+		case "demos":
+		case "catalog":
+			scrollToDemos();
+			break;
+		case "register":
+			redirectToKeycloak("register");
+			break;
+		case "api-docs":
+			window.open(apiDocsUrl(), "_blank", "noopener,noreferrer");
+			break;
+		case "docs":
+			document.getElementById("docs")?.scrollIntoView({ behavior: "smooth" });
+			break;
+	}
+}
+
+function footerHref(link: string): string {
+	if (/API/i.test(link)) return apiDocsUrl();
+	if (/Демо|каталог/i.test(link)) return "#demos";
+	return "#docs";
+}
+
+function isExternalLink(link: string): boolean {
+	return /API/i.test(link);
 }
 </script>
 

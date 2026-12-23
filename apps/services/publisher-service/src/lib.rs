@@ -80,6 +80,40 @@ pub fn build_app(state: Arc<AppState>) -> Router {
         .route(
             "/api/v1/snapshots/:snapshot_id",
             delete(handlers::retire_snapshot_handler),
+        )
+        .route(
+            "/api/v1/projects/:project_id/releases",
+            get(handlers::list_project_releases_handler)
+                .post(handlers::create_project_release_handler),
+        )
+        .route(
+            "/api/v1/projects/:project_id/releases/:release_id",
+            get(handlers::get_project_release_handler),
+        )
+        .route(
+            "/api/v1/projects/:project_id/releases/:release_id/diff",
+            get(handlers::get_project_release_diff_handler),
+        )
+        .route(
+            "/api/v1/projects/:project_id/releases/:release_id/doi",
+            post(handlers::register_project_release_doi_handler),
+        )
+        .route(
+            "/api/v1/projects/:project_id/releases/:release_id/citation",
+            get(handlers::get_project_release_citation_handler),
+        )
+        .route(
+            "/api/v1/deployments",
+            get(handlers::list_deployments_handler),
+        )
+        .route(
+            "/api/v1/deployments/:deployment_id",
+            get(handlers::get_deployment_handler),
+        )
+        .route(
+            "/api/v1/projects/:project_id/deployments",
+            get(handlers::list_project_deployments_handler)
+                .post(handlers::create_project_deployment_handler),
         );
 
     let app = app.merge(publish_routes.with_state(state));

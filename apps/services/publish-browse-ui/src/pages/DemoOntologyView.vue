@@ -29,12 +29,25 @@
         </div>
       </div>
     </div>
-    <div v-else class="demo-view__missing">Demo not found.</div>
+    <div v-else class="demo-view__missing" data-testid="demo-unavailable">
+      <p class="demo-view__unavailable">
+        Демо-проект временно недоступен. Пожалуйста, попробуйте позже.
+      </p>
+      <div class="demo-view__fallback-actions">
+        <button class="demo-view__signup" type="button" data-testid="demo-signup" @click="onSignup">
+          Создать аккаунт
+        </button>
+        <button class="demo-view__back" type="button" @click="$emit('back')">
+          ← All demos
+        </button>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import type { DemoOntology } from "../data/demos";
+import { redirectToKeycloak } from "../utils/keycloak";
 
 defineProps<{
 	demo: DemoOntology | null;
@@ -43,6 +56,10 @@ defineProps<{
 defineEmits<{
 	back: [];
 }>();
+
+function onSignup(): void {
+	redirectToKeycloak("register");
+}
 </script>
 
 <style scoped>
@@ -139,5 +156,32 @@ defineEmits<{
 .demo-view__missing {
   padding: 48px;
   color: #9aa7b4;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: center;
+  text-align: center;
+}
+
+.demo-view__unavailable {
+  margin: 0;
+  font-size: 14px;
+}
+
+.demo-view__fallback-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.demo-view__signup {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 6px;
+  background: #10b981;
+  color: #06281c;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
 </style>

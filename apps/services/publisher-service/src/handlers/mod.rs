@@ -9,7 +9,9 @@ use serde::Deserialize;
 use tracing::{info, warn};
 
 use crate::models::{
-    ApiErrorResponse, PublishRequest, PublishResponse, SnapshotListResponse, SnapshotSummary,
+    ApiErrorResponse, CreateDeploymentRequest, CreateReleaseRequest, Deployment,
+    DeploymentListQuery, PublishRequest, PublishResponse, Release, ReleaseCitation,
+    ReleaseDiffEntry, ReleaseDiffQuery, ReleaseDiffResponse, SnapshotListResponse, SnapshotSummary,
 };
 use crate::AppState;
 
@@ -261,6 +263,289 @@ async fn fetch_ontology_data(
         .await
         .map_err(|e| format!("Failed to read response body: {e}"))?;
     Ok(bytes.to_vec())
+}
+
+// ── Project-scoped releases ───────────────────────────────────────────────
+
+fn has_publish_role(headers: &axum::http::HeaderMap) -> bool {
+    let roles = headers
+        .get("X-User-Roles")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    if roles.is_empty() {
+        return true; // gateway enforces the role gate; direct calls without claims allowed in dev
+    }
+    roles.split(',').any(|role| {
+        matches!(
+            role.trim().to_lowercase().as_str(),
+            "owner" | "maintainer" | "admin"
+        )
+    })
+}
+
+/// `GET /api/v1/projects/{project_id}/releases`
+pub async fn list_project_releases_handler(
+    State(state): State<Arc<AppState>>,
+    Path(project_id): Path<String>,
+) -> Json<serde_json::Value> {
+    info!(project_id = %project_id, "Listing project releases");
+    let releases = state.store.list_releases(&project_id).await;
+    let total = releases.len();
+    Json(serde_json::json!({ "releases": releases, "total": total }))
+}
+
+/// `POST /api/v1/projects/{project_id}/releases`
+pub async fn create_project_release_handler(
+    State(state): State<Arc<AppState>>,
+    Path(project_id): Path<String>,
+    headers: axum::http::HeaderMap,
+    Json(req): Json<CreateReleaseRequest>,
+) -> Result<(StatusCode, Json<Release>), (StatusCode, Json<ApiErrorResponse>)> {
+    if !has_publish_role(&headers) {
+        warn!(project_id = %project_id, "Publish denied — insufficient role");
+        return Err((
+            StatusCode::FORBIDDEN,
+            Json(ApiErrorResponse {
+                error: "PUBLISH_ROLE_REQUIRED".to_string(),
+                message: "Maintainer role or higher is required to publish releases".to_string(),
+            }),
+        ));
+    }
+    let published_by = headers
+        .get("X-User-Id")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("unknown")
+        .to_string();
+    match state
+        .store
+        .create_release(&project_id, &req, &published_by)
+        .await
+    {
+        Ok(release) => Ok((StatusCode::CREATED, Json(release))),
+        Err(err) => {
+            let (code, message) = match err.split_once(':') {
+                Some((c, m)) => (c.trim(), m.trim()),
+                None => ("RELEASE_ERROR", err.as_str()),
+            };
+            let status = if code == "DUPLICATE_TAG" {
+                StatusCode::CONFLICT
+            } else {
+                StatusCode::BAD_REQUEST
+            };
+            Err((
+                status,
+                Json(ApiErrorResponse {
+                    error: code.to_string(),
+                    message: message.to_string(),
+                }),
+            ))
+        }
+    }
+}
+
+/// `GET /api/v1/projects/{project_id}/releases/{release_id}`
+pub async fn get_project_release_handler(
+    State(state): State<Arc<AppState>>,
+    Path((project_id, release_id)): Path<(String, String)>,
+) -> Result<Json<Release>, (StatusCode, Json<ApiErrorResponse>)> {
+    match state.store.get_release(&project_id, &release_id).await {
+        Some(release) => Ok(Json(release)),
+        None => Err((
+            StatusCode::NOT_FOUND,
+            Json(ApiErrorResponse {
+                error: "RELEASE_NOT_FOUND".to_string(),
+                message: "Release not found".to_string(),
+            }),
+        )),
+    }
+}
+
+/// `GET /api/v1/projects/{project_id}/releases/{release_id}/diff`
+pub async fn get_project_release_diff_handler(
+    State(state): State<Arc<AppState>>,
+    Path((project_id, release_id)): Path<(String, String)>,
+    Query(query): Query<ReleaseDiffQuery>,
+) -> Result<Json<ReleaseDiffResponse>, (StatusCode, Json<ApiErrorResponse>)> {
+    let release = state
+        .store
+        .get_release(&project_id, &release_id)
+        .await
+        .ok_or_else(|| {
+            (
+                StatusCode::NOT_FOUND,
+                Json(ApiErrorResponse {
+                    error: "RELEASE_NOT_FOUND".to_string(),
+                    message: "Release not found".to_string(),
+                }),
+            )
+        })?;
+    let previous_ref = query
+        .previous_tag
+        .or(query.from)
+        .or_else(|| release.previous_tag.clone());
+    let from_commit = match previous_ref {
+        Some(tag) => state
+            .store
+            .get_release(&project_id, &tag)
+            .await
+            .map(|prev| prev.commit_id),
+        None => None,
+    };
+    let entries = vec![ReleaseDiffEntry {
+        entity_type: "release".to_string(),
+        entity_id: release.id.clone(),
+        change_type: "published".to_string(),
+        summary: format!(
+            "Release {} at commit {}",
+            release.tag_name, release.commit_id
+        ),
+    }];
+    Ok(Json(ReleaseDiffResponse {
+        from_commit,
+        to_commit: release.commit_id,
+        entries,
+    }))
+}
+
+/// `POST /api/v1/projects/{project_id}/releases/{release_id}/doi`
+pub async fn register_project_release_doi_handler(
+    State(state): State<Arc<AppState>>,
+    Path((project_id, release_id)): Path<(String, String)>,
+) -> Result<Json<Release>, (StatusCode, Json<ApiErrorResponse>)> {
+    match state.store.register_doi(&project_id, &release_id).await {
+        Ok(release) => Ok(Json(release)),
+        Err(err) => {
+            let status = if err.starts_with("NOT_FOUND") {
+                StatusCode::NOT_FOUND
+            } else {
+                StatusCode::CONFLICT
+            };
+            Err((
+                status,
+                Json(ApiErrorResponse {
+                    error: "DOI_REGISTRATION_FAILED".to_string(),
+                    message: err,
+                }),
+            ))
+        }
+    }
+}
+
+/// `GET /api/v1/projects/{project_id}/releases/{release_id}/citation`
+pub async fn get_project_release_citation_handler(
+    State(state): State<Arc<AppState>>,
+    Path((project_id, release_id)): Path<(String, String)>,
+) -> Result<Json<ReleaseCitation>, (StatusCode, Json<ApiErrorResponse>)> {
+    let release = state
+        .store
+        .get_release(&project_id, &release_id)
+        .await
+        .ok_or_else(|| {
+            (
+                StatusCode::NOT_FOUND,
+                Json(ApiErrorResponse {
+                    error: "RELEASE_NOT_FOUND".to_string(),
+                    message: "Release not found".to_string(),
+                }),
+            )
+        })?;
+    let doi_part = release
+        .doi
+        .as_ref()
+        .map(|doi| format!(" DOI: {doi}."))
+        .unwrap_or_default();
+    let citation = format!(
+        "{}. {} ({}) .{}",
+        release.published_by, release.name, release.tag_name, doi_part
+    );
+    Ok(Json(ReleaseCitation {
+        doi: release.doi,
+        title: release.name,
+        authors: release.published_by,
+        published_at: release.created_at,
+        citation,
+    }))
+}
+
+// ── Deployments (deploy-on-push) ──────────────────────────────────────────
+
+/// `GET /api/v1/deployments`
+pub async fn list_deployments_handler(
+    State(state): State<Arc<AppState>>,
+    Query(query): Query<DeploymentListQuery>,
+) -> Json<serde_json::Value> {
+    let deployments = state.store.list_deployments(query.include_stopped).await;
+    let total = deployments.len();
+    Json(serde_json::json!({ "deployments": deployments, "total": total }))
+}
+
+/// `GET /api/v1/deployments/{deployment_id}`
+pub async fn get_deployment_handler(
+    State(state): State<Arc<AppState>>,
+    Path(deployment_id): Path<String>,
+) -> Result<Json<Deployment>, (StatusCode, Json<ApiErrorResponse>)> {
+    match state.store.get_deployment(&deployment_id).await {
+        Some(deployment) => Ok(Json(deployment)),
+        None => Err((
+            StatusCode::NOT_FOUND,
+            Json(ApiErrorResponse {
+                error: "DEPLOYMENT_NOT_FOUND".to_string(),
+                message: "Deployment not found".to_string(),
+            }),
+        )),
+    }
+}
+
+/// `GET /api/v1/projects/{project_id}/deployments`
+pub async fn list_project_deployments_handler(
+    State(state): State<Arc<AppState>>,
+    Path(project_id): Path<String>,
+    Query(query): Query<DeploymentListQuery>,
+) -> Json<serde_json::Value> {
+    let deployments = state
+        .store
+        .list_project_deployments(&project_id, query.include_stopped)
+        .await;
+    let total = deployments.len();
+    Json(serde_json::json!({ "deployments": deployments, "total": total }))
+}
+
+/// `POST /api/v1/projects/{project_id}/deployments` — deploy-on-push trigger.
+pub async fn create_project_deployment_handler(
+    State(state): State<Arc<AppState>>,
+    Path(project_id): Path<String>,
+    headers: axum::http::HeaderMap,
+    Json(req): Json<CreateDeploymentRequest>,
+) -> Result<(StatusCode, Json<Deployment>), (StatusCode, Json<ApiErrorResponse>)> {
+    if !has_publish_role(&headers) {
+        return Err((
+            StatusCode::FORBIDDEN,
+            Json(ApiErrorResponse {
+                error: "DEPLOY_ROLE_REQUIRED".to_string(),
+                message: "Maintainer role or higher is required to trigger deployments".to_string(),
+            }),
+        ));
+    }
+    let deployed_by = headers
+        .get("X-User-Id")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("system");
+    let deployment = state
+        .store
+        .create_deployment(
+            &project_id,
+            req.branch.as_deref(),
+            req.commit_id.as_deref(),
+            req.tag_name.as_deref(),
+            deployed_by,
+        )
+        .await;
+    let status = if deployment.status == "failed" {
+        StatusCode::UNPROCESSABLE_ENTITY
+    } else {
+        StatusCode::CREATED
+    };
+    Ok((status, Json(deployment)))
 }
 
 /// Simple URL encoding (replaces spaces with %20 and other reserved chars).

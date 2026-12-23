@@ -10,6 +10,15 @@
                 <span class="dp-crumb">{{ t('nav.deployments') }}</span>
             </div>
             <h1 class="dp-page-title">{{ t('nav.deployments') }}</h1>
+            <label class="dp-stopped-filter">
+                <input
+                    v-model="includeStopped"
+                    type="checkbox"
+                    data-testid="deployments-show-stopped"
+                    @change="fetchDeployments"
+                />
+                <span>{{ t('deployments.show_stopped') }}</span>
+            </label>
         </div>
 
         <!-- @m4 Loading state -->
@@ -46,12 +55,13 @@ const { t } = useI18n();
 const loading = ref(false);
 const error = ref<string | null>(null);
 const depsData = ref<DeploymentInfo[]>([]);
+const includeStopped = ref(false);
 
 async function fetchDeployments() {
 	loading.value = true;
 	error.value = null;
 	try {
-		depsData.value = await listDeployments(true);
+		depsData.value = await listDeployments(includeStopped.value);
 	} catch (e: unknown) {
 		error.value = e instanceof Error ? e.message : t("deployments.load_error");
 	} finally {

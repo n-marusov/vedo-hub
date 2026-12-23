@@ -201,6 +201,25 @@ const routes: RouteRecordRaw[] = [
 		meta: { requiresAuth: true, title: "Versioning" },
 	},
 	{
+		path: "/project/:id/issues",
+		name: "project-issues",
+		alias: "/ontology/:id/issues",
+		component: () => import("@/pages/IssuesPage.vue"),
+		meta: { requiresAuth: true, title: "Issues" },
+	},
+	{
+		path: "/authors/:handle",
+		name: "author-profile",
+		component: () => import("@/pages/AuthorProfilePage.vue"),
+		meta: { requiresAuth: false, title: "Author Profile" },
+	},
+	{
+		path: "/commissions",
+		name: "commissions",
+		component: () => import("@/pages/CommissionsPage.vue"),
+		meta: { requiresAuth: true, title: "Commissions" },
+	},
+	{
 		path: "/public/:id",
 		name: "public-ontology",
 		component: () => import("@/pages/PublicOntologyPage.vue"),

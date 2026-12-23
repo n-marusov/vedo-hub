@@ -33,7 +33,7 @@ const organizationTree: DemoClassNode[] = [
 	{ id: "Organization", label: "Organization", children: [] },
 	{ id: "Department", label: "Department", children: [] },
 	{ id: "Employee", label: "Employee", children: [] },
-	{ id: "Role", label: "Role", children: [] },
+	{ id: "Position", label: "Position", children: [] },
 ];
 
 const processTree: DemoClassNode[] = [

@@ -34,7 +34,7 @@
 				<button type="button" class="issue-list__open" @click="$emit('select', issue)">
 					<span class="issue-list__issue-title">{{ issue.title }}</span>
 					<span class="issue-list__meta">
-						{{ issue.status || "open" }} · {{ issue.author || "—" }} · {{ issue.createdAt || "—" }}
+						{{ issue.status || "open" }} · {{ issue.author || issue.author_id || "—" }} · {{ issue.createdAt || issue.created_at || "—" }}
 					</span>
 				</button>
 			</li>
@@ -48,9 +48,12 @@ import { useI18n } from "@/composables/useI18n";
 export interface IssueSummary {
 	id: string;
 	title: string;
+	body?: string;
+	author_id?: string;
 	status?: string;
 	author?: string;
 	createdAt?: string;
+	created_at?: string;
 	template?: string;
 }
 

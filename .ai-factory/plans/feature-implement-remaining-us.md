@@ -174,35 +174,35 @@ Code baseline (verified):
 
 ### Phase 4: Publishing, landing, and Social Hub (M11/M15)
 
-- [ ] **Task 15: Implement project-scoped releases API**
+- [x] **Task 15: Implement project-scoped releases API**
   - Implement `publisher-service` project-scoped release routes and gateway proxy: `GET/POST /api/v1/projects/{pid}/releases`, `GET /projects/{pid}/releases/{release_id}`, `GET /projects/{pid}/releases/{release_id}/diff`; support visibility `public|private`, maintainer publish gate (weight 2), immutable release/commit reference, DOI metadata field, and unavailable/error states.
   - Remove `GET /projects/:id/releases` planned stub from `apps/services/api-gateway/routes.go`; update `apps/services/api-gateway/planned_stubs_test.go` accordingly; wire `apps/services/frontend/src/api/releases.ts` and `ReleasesPage.vue` to real endpoints.
   - Specs: `ADR-DES.API.rest-gitlab-alignment` → `specs/adr/ADR-DES.API.rest-gitlab-alignment.md`; `ADR-DES.INFRA.ontology-publishing` → `specs/adr/ADR-DES.INFRA.ontology-publishing.md`; `ADR-DES.INFRA.publishing-extension` → `specs/adr/ADR-DES.INFRA.publishing-extension.md`; `US-io.publish.snapshot` → `specs/user-stories/US-io.publish.snapshot.feature`; `US-social.doi.register-doi` → `specs/user-stories/US-social.doi.register-doi.feature`; `REQ-FR-ui.experience.release-publishing` → `specs/fun-req/REQ-FR-ui.experience.release-publishing.yaml`.
   - Logging: DEBUG release list/create; INFO release published with project/commit/tag/visibility; WARN denied publish; ERROR publisher/gateway failure; never log private payloads.
   - Acceptance: releases list/create/get/diff work through gateway; Maintainer+ gate; public/restricted visibility enforced; planned stub 501 test removed; `ReleasesPage` no longer shows unavailable for a working backend.
 
-- [ ] **Task 16: Wire and verify the public landing first-visit flow**
+- [x] **Task 16: Wire and verify the public landing first-visit flow**
   - Use existing `apps/services/publish-browse-ui/src/pages/LandingPage.vue`, `DemoOntologyView.vue`, `src/data/demos.ts`, and `apps/services/publish-browse-ui/src/__tests__/LandingPage.spec.ts`; expose publish-browse-ui in the E2E compose profile and ensure its API points to the public demo data/release endpoints.
   - Add/verify full first-visit flow: above-the-fold primary/secondary CTA, Keycloak login/registration redirect, demo showcase of five public projects, public demo ontology viewer without auth, unavailable fallback message/CTA, role sections (business analyst first, scientist catalog, developer OpenAPI).
   - Specs: `US-platform.landing.first-visit` → `specs/user-stories/US-platform.landing.first-visit.feature`; `UC-platform.landing.first-visit-and-signup` → `specs/use-cases/UC-platform.landing.first-visit-and-signup.puml`; `ADR-DES.UI.public-landing-architecture` → `specs/adr/ADR-DES.UI.public-landing-architecture.md`.
   - Logging: DEBUG landing render/navigation; INFO demo open/unavailable CTA; WARN missing demo data; ERROR public browse fetch failure; never log credentials.
   - Acceptance: landing page renders without auth; CTA routes to Keycloak; demo cards open public viewer without auth; unavailable state shows exact message and CTA; role sections and API docs link work.
 
-- [ ] **Task 17: Add social service data model and core APIs**
+- [x] **Task 17: Add social service data model and core APIs**
   - Do not duplicate release/DOI storage: DOI is attached to a publisher release (`PublishedSnapshot.doi`); social service owns stars (idempotent toggle), issues + templates, public author profiles, sponsorships, commissions/payouts. Add `apps/services/social-service/` (Go) with PostgreSQL migrations and gateway handlers.
   - Add gateway `RequiredRoleLevel` overrides so Viewer-authenticated users can star and create issues, while DOI/publication/commission payouts require owner/maintainer constraints; add audit/owner checks for all writes. Public profiles must be reachable without auth (place under exempt `/api/v1/public/` or add explicit exemption).
   - Specs: `US-social.stars.mark-ontology` → `specs/user-stories/US-social.stars.mark-ontology.feature`; `US-social.issues.create-issue` → `specs/user-stories/US-social.issues.create-issue.feature`; `US-social.profiles.view-author-profile` → `specs/user-stories/US-social.profiles.view-author-profile.feature`; `US-social.doi.register-doi` → `specs/user-stories/US-social.doi.register-doi.feature`; `US-social.sponsorship.sponsor-author` → `specs/user-stories/US-social.sponsorship.sponsor-author.feature`; `US-social.commissions.earn-commission` → `specs/user-stories/US-social.commissions.earn-commission.feature`; `ADR-DES.INFRA.publishing-extension` → `specs/adr/ADR-DES.INFRA.publishing-extension.md`.
   - Logging: DEBUG request/owner check; INFO star/issue/DOI/sponsorship/commission events; WARN duplicate/idempotent toggle; ERROR payment/DOI provider failure; mask payment data.
   - Acceptance: star toggle idempotent; issues validate title; profiles hide private fields; DOI only for published releases via publisher; commissions/payouts scoped to owner; Viewer can star/create issue; public profile accessible without auth.
 
-- [ ] **Task 18: Wire Social Hub and release citation UI**
+- [x] **Task 18: Wire Social Hub and release citation UI**
   - Add `StarButton`, issue list/create pages with templates, public author profile page, DOI/release citation card (reads release DOI, copy citation), sponsorship dialog, commissions/payout page; add router entries and en/ru i18n keys; follow `design/gui-tree.yaml` contract from Task 1.
   - Add loading/error/empty states on every page; public profile route must not require auth; payment/DOI provider unavailability must show explicit state.
   - Specs: same US paths as Task 17; `ADR-DES.UI.design-system-contract` → `specs/adr/ADR-DES.UI.design-system-contract.md`; `ADR-DES.SECURITY.public-ontology-access` → `specs/adr/ADR-DES.SECURITY.public-ontology-access.md`; `REQ-FR-ui.experience.release-publishing` → `specs/fun-req/REQ-FR-ui.experience.release-publishing.yaml`.
   - Logging: DEBUG UI action; INFO success; ERROR API failure shown with retry; no payment secrets in logs.
   - Acceptance: star button updates count; issue appears in list; public profile works without auth; DOI copy shows confirmation; sponsorship/commission states render.
 
-- [ ] **Task 19: Implement automatic deploy-on-push and deployment status UX**
+- [x] **Task 19: Implement automatic deploy-on-push and deployment status UX**
   - Depends on Task 15. Add deploy trigger on push to configured target branch in versioning/publisher flow; record deployment status, commit/tag, failure reason, and previous-version availability; implement real deployments endpoint(s) and gateway routes replacing the mock in `apps/services/frontend/src/api/deployments.ts`.
   - Wire `DeploymentsPage.vue` to real API; replace mock data; preserve loading/error/retry and show stopped filter; ensure deployment records reference project/release correctly.
   - Specs: `US-social.cicd.deploy-on-push` → `specs/user-stories/US-social.cicd.deploy-on-push.feature`; `UC-social.cicd.deploy-on-push` → `specs/use-cases/UC-social.cicd.deploy-on-push.puml`; `REQ-FR-ui.experience.release-publishing` → `specs/fun-req/REQ-FR-ui.experience.release-publishing.yaml`.

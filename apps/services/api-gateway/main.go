@@ -109,6 +109,14 @@ func main() {
 		"POST:/api/v1/sparql":  0,
 		"POST:/api/v1/cypher":  0,
 		"POST:/api/v1/graphql": 0,
+		// Publishing releases require Maintainer+ (weight 2).
+		"POST:/api/v1/projects/*/releases":       2,
+		"POST:/api/v1/projects/*/releases/*/doi": 2,
+		// Viewer+ social actions (US-social.stars, US-social.issues).
+		"POST:/api/v1/projects/*/star":        0,
+		"DELETE:/api/v1/projects/*/star":      0,
+		"POST:/api/v1/projects/*/issues":      0,
+		"POST:/api/v1/authors/*/sponsorships": 0,
 	}
 	slog.Info("auth.config.init",
 		"role_override_count", len(requiredRoleLevel),

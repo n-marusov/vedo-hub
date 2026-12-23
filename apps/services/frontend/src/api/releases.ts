@@ -19,6 +19,16 @@ export interface ReleaseInfo {
 	publicUrl: string | null;
 	changelog: string[];
 	previousTag?: string | null;
+	doi?: string | null;
+	visibility?: string;
+}
+
+export interface ReleaseCitation {
+	doi: string | null;
+	title: string;
+	authors: string;
+	published_at: string;
+	citation: string;
 }
 
 export interface PublishReleasePayload {
@@ -51,6 +61,8 @@ function normalizeRelease(raw: RawRecord): ReleaseInfo {
 			| string
 			| null
 			| undefined,
+		doi: (raw.doi as string | null) ?? null,
+		visibility: (raw.visibility as string | undefined) ?? undefined,
 	};
 }
 
@@ -103,6 +115,37 @@ export async function publishRelease(
 			},
 		},
 		{ projectId, tagName: payload.tagName },
+	);
+	return normalizeRelease(data.release ? (data.release as RawRecord) : data);
+}
+
+export async function getReleaseCitation(
+	projectId: string,
+	releaseId: string,
+): Promise<ReleaseCitation> {
+	return apiRequest<ReleaseCitation>(
+		"releases",
+		"citation",
+		{
+			method: "GET",
+			url: releasePath(projectId, `/${encodeURIComponent(releaseId)}/citation`),
+		},
+		{ projectId, releaseId },
+	);
+}
+
+export async function registerReleaseDoi(
+	projectId: string,
+	releaseId: string,
+): Promise<ReleaseInfo> {
+	const data = await apiRequest<RawRecord>(
+		"releases",
+		"registerDoi",
+		{
+			method: "POST",
+			url: releasePath(projectId, `/${encodeURIComponent(releaseId)}/doi`),
+		},
+		{ projectId, releaseId },
 	);
 	return normalizeRelease(data.release ? (data.release as RawRecord) : data);
 }
