@@ -75,7 +75,7 @@
 				</li>
 			</ul>
 
-			<footer class="query-result-view__summary" data-testid="query-results-summary">
+			<footer class="query-result-view__summary spq-results-summary" data-testid="query-results-summary">
 				{{ t("query_results.summary", { total: String(total), ms: String(executionTimeMs) }) }}
 			</footer>
 		</template>

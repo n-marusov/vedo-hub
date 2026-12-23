@@ -512,6 +512,10 @@ func isAdminEndpoint(path string) bool {
 	if strings.HasPrefix(path, "/api/v1/admin/") {
 		return true
 	}
+	// MCP audit logs are tenant-admin only (REQ-FR-integration.boundary.audit-api).
+	if strings.HasPrefix(path, "/api/v1/audit/") {
+		return true
+	}
 	if path == "/api/v1/users" && strings.Contains(path, "users") {
 		// @ctx: user management endpoints are admin-only per CT-SEC-004
 		return true

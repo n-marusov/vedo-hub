@@ -12,45 +12,65 @@
     <section class="spq-context" :aria-label="t('sparql.ontology_context')">
       <Folder :size="14" class="muted" />
       <span class="context-label">{{ t('sparql.querying_ontology') }}</span>
-      <span class="context-badge context-badge--primary">ProductOntology</span>
+      <span class="context-badge context-badge--primary" data-testid="spq-project-id">{{ projectId }}</span>
       <GitBranch :size="14" class="muted" />
-      <span class="context-badge">main</span>
+      <span class="context-badge" data-testid="spq-branch">{{ branch }}</span>
+      <span v-if="commit" class="context-badge" data-testid="spq-commit">{{ commit }}</span>
     </section>
 
-    <section class="spq-editor card">
-      <SPARQLQueryEditor
-        :query="queryText"
-        :results="resultsData"
-        @update:query="queryText = $event"
-        @run="onRunQuery"
-        @format="onFormatQuery"
-        @export="onExportQuery"
-      />
-    </section>
+    <div class="spq-workspace">
+      <aside class="spq-side">
+        <SparqlBuilder
+          :classes="classes"
+          :properties="properties"
+          :disabled="schemaLoading"
+          @update:query="onBuilderQuery"
+        />
+        <p v-if="schemaError" class="spq-schema-error" role="alert">{{ schemaError }}</p>
+        <SavedQueryLibrary
+          :queries="savedQueries"
+          :loading="savedLoading"
+          :error="savedError"
+          :saving="savedSaving"
+          @load="onLoadSavedQuery"
+          @save="onSaveQuery"
+          @remove="onRemoveSavedQuery"
+        />
+      </aside>
+
+      <section class="spq-editor card">
+        <SPARQLQueryEditor
+          :query="queryText"
+          :loading="loading"
+          :error="error"
+          :results="resultsData"
+          :show-results="false"
+          @update:query="queryText = $event"
+          @run="onRunQuery"
+          @format="onFormatQuery"
+          @export="onExportQuery"
+        />
+      </section>
+    </div>
 
     <div v-if="loading" class="spq-loading" role="status" aria-live="polite">
       <span class="spq-loading-text">{{ t('sparql.executing') }}</span>
     </div>
 
     <div v-if="results" class="query-results-table">
-      <table class="sparql-editor__table">
-        <thead>
-          <tr>
-            <th v-for="col in results.columns" :key="col" scope="col">{{ col }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="(row, i) in results.rows" :key="i">
-            <td v-for="(val, j) in row" :key="j">{{ val ?? '\u2014' }}</td>
-          </tr>
-        </tbody>
-      </table>
-      <div class="spq-results-summary">
-        {{ t('sparql.results_summary', { total: String(results.total), ms: String(results.executionTimeMs) }) }}
-      </div>
+      <QueryResultView
+        :columns="results.columns"
+        :rows="results.rows"
+        :total="results.total"
+        :execution-time-ms="results.executionTimeMs"
+        :loading="loading"
+        :error="error"
+        @export="onExportResults"
+        @retry="onRunQuery()"
+      />
     </div>
 
-    <p v-if="error" class="spq-error" role="alert" aria-live="assertive">{{ error }}</p>
+    <p v-if="error && !results" class="spq-error" role="alert" aria-live="assertive">{{ error }}</p>
   </div>
 </template>
 
@@ -59,17 +79,41 @@
 // to REST `POST /api/v1/sparql`. Per ADR-DES.API.rest-graphql-mutation-boundary.md,
 // SPARQL execution is REST-only so it goes through the gateway DoS defenses
 // (CircuitBreakerMiddleware, rate limiting, query complexity checks).
+import {
+	type IntrospectionClass,
+	type IntrospectionProperty,
+	type SavedQuery,
+	createSavedQuery,
+	deleteSavedQuery,
+	fetchIntrospection,
+	listSavedQueries,
+} from "@/api/query-library";
 import { executeSparql } from "@/api/sparql";
+import QueryResultView from "@/components/organisms/QueryResultView.vue";
 import SPARQLQueryEditor from "@/components/organisms/SPARQLQueryEditor.vue";
+import SavedQueryLibrary from "@/components/organisms/SavedQueryLibrary.vue";
+import SparqlBuilder from "@/components/organisms/SparqlBuilder.vue";
 import { useErrorPresentation } from "@/composables/useErrorPresentation";
 import { useI18n } from "@/composables/useI18n";
+import {
+	type SparqlExportFormat,
+	downloadSparqlResults,
+} from "@/utils/sparql-export";
+import { logUiEvent } from "@/utils/structured-logger";
 import { Folder, GitBranch, Search } from "@lucide/vue";
-import { computed, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 
 const { t } = useI18n();
 const route = useRoute();
-const ontologyId = ref(route.params.id as string);
+const projectId = computed(() => String(route.params.id ?? ""));
+const branch = computed(() =>
+	String(route.query.branch ?? route.query.ref ?? "main"),
+);
+const commit = computed(() =>
+	route.query.commit ? String(route.query.commit) : "",
+);
+
 const error = ref<string | null>(null);
 const queryText = ref("");
 const results = ref<{
@@ -79,10 +123,20 @@ const results = ref<{
 	executionTimeMs: number;
 } | null>(null);
 const loading = ref(false);
+
+const classes = ref<IntrospectionClass[]>([]);
+const properties = ref<IntrospectionProperty[]>([]);
+const schemaLoading = ref(false);
+const schemaError = ref<string | null>(null);
+
+const savedQueries = ref<SavedQuery[]>([]);
+const savedLoading = ref(false);
+const savedError = ref<string | null>(null);
+const savedSaving = ref(false);
+
 const { addError } = useErrorPresentation();
 
 // Transform REST columns/rows format → SPARQL JSON format (head.vars / results.bindings)
-// Same shape as the prior GraphQL path so SPARQLQueryEditor needs no changes.
 const resultsData = computed(() => {
 	if (!results.value) return undefined;
 	const r = results.value;
@@ -107,19 +161,102 @@ const resultsData = computed(() => {
 	};
 });
 
+async function loadSchema(): Promise<void> {
+	if (!projectId.value) return;
+	schemaLoading.value = true;
+	schemaError.value = null;
+	try {
+		const fragment = await fetchIntrospection(projectId.value, branch.value);
+		classes.value = fragment.classes;
+		properties.value = fragment.properties;
+	} catch (err) {
+		schemaError.value = err instanceof Error ? err.message : String(err);
+		logUiEvent("sparql.schema.failed", { projectId: projectId.value });
+	} finally {
+		schemaLoading.value = false;
+	}
+}
+
+async function loadSavedQueries(): Promise<void> {
+	if (!projectId.value) return;
+	savedLoading.value = true;
+	savedError.value = null;
+	try {
+		savedQueries.value = await listSavedQueries(projectId.value);
+	} catch (err) {
+		savedError.value = err instanceof Error ? err.message : String(err);
+	} finally {
+		savedLoading.value = false;
+	}
+}
+
+onMounted(() => {
+	void loadSchema();
+	void loadSavedQueries();
+});
+
+function onBuilderQuery(q: string): void {
+	queryText.value = q;
+	error.value = null;
+	logUiEvent("sparql.builder.generated", { length: q.length });
+}
+
+function onLoadSavedQuery(item: {
+	id: string;
+	name: string;
+	query_text: string;
+}): void {
+	queryText.value = item.query_text;
+	error.value = null;
+	logUiEvent("sparql.saved_query.loaded", { id: item.id });
+}
+
+async function onSaveQuery(name: string): Promise<void> {
+	if (!queryText.value.trim()) {
+		savedError.value = t("sparql.save_requires_query");
+		return;
+	}
+	savedSaving.value = true;
+	savedError.value = null;
+	try {
+		const created = await createSavedQuery(projectId.value, {
+			name,
+			dialect: "sparql",
+			query_text: queryText.value,
+			visibility: "private",
+		});
+		savedQueries.value = [...savedQueries.value, created];
+		logUiEvent("sparql.saved_query.created", { id: created.id });
+	} catch (err) {
+		savedError.value = err instanceof Error ? err.message : String(err);
+	} finally {
+		savedSaving.value = false;
+	}
+}
+
+async function onRemoveSavedQuery(id: string): Promise<void> {
+	savedError.value = null;
+	try {
+		await deleteSavedQuery(projectId.value, id);
+		savedQueries.value = savedQueries.value.filter((q) => q.id !== id);
+	} catch (err) {
+		savedError.value = err instanceof Error ? err.message : String(err);
+	}
+}
+
 async function onRunQuery(q?: string): Promise<void> {
 	const sparqlQuery = q || queryText.value;
 	if (!sparqlQuery || !sparqlQuery.trim()) return;
 
 	error.value = null;
-	results.value = null;
 	loading.value = true;
 
 	console.debug(
 		JSON.stringify({
 			level: "debug",
 			msg: "sparql.query.executing",
-			ontologyId: ontologyId.value,
+			ontologyId: projectId.value,
+			branch: branch.value,
 			queryLength: sparqlQuery.length,
 			ts: new Date().toISOString(),
 		}),
@@ -128,7 +265,7 @@ async function onRunQuery(q?: string): Promise<void> {
 	try {
 		// REST call — goes through API Gateway DoS protection (CircuitBreakerMiddleware).
 		const data = await executeSparql({
-			ontologyId: ontologyId.value,
+			ontologyId: projectId.value,
 			query: sparqlQuery,
 			limit: 100,
 			offset: 0,
@@ -148,7 +285,7 @@ async function onRunQuery(q?: string): Promise<void> {
 			JSON.stringify({
 				level: "error",
 				msg: "sparql.query.failed",
-				ontologyId: ontologyId.value,
+				ontologyId: projectId.value,
 				error: message,
 				ts: new Date().toISOString(),
 			}),
@@ -158,38 +295,21 @@ async function onRunQuery(q?: string): Promise<void> {
 	}
 }
 
-function onExportQuery(_q: string): void {
+function onExportQuery(_q: string, format: SparqlExportFormat): void {
 	if (!results.value) return;
-	const format = "csv";
-	let content = "";
-	const cols = results.value.columns;
-	if (format === "csv") {
-		content = `${cols.join(",")}\n`;
-		content += results.value.rows
-			.map((row) =>
-				row.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","),
-			)
-			.join("\n");
-	} else {
-		content = JSON.stringify(
-			{ columns: cols, rows: results.value.rows, total: results.value.total },
-			null,
-			2,
-		);
-	}
-	const blob = new Blob([content], { type: "text/csv" });
-	const url = URL.createObjectURL(blob);
-	const a = document.createElement("a");
-	a.href = url;
-	a.download = `sparql-results.${format}`;
-	a.click();
-	URL.revokeObjectURL(url);
+	onExportResults(format);
+}
 
+function onExportResults(format: string): void {
+	if (!results.value) return;
+	const normalized: SparqlExportFormat =
+		format === "json" || format === "turtle" ? format : "csv";
+	downloadSparqlResults(results.value, normalized);
 	console.debug(
 		JSON.stringify({
 			level: "debug",
 			msg: "SPARQL.export",
-			format,
+			format: normalized,
 			rows: results.value.total,
 			ts: new Date().toISOString(),
 		}),
@@ -292,6 +412,25 @@ function onFormatQuery(q: string): void {
   color: var(--primary);
 }
 
+.spq-workspace {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.spq-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.spq-schema-error {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--status-error);
+}
+
 .spq-editor {
   border-radius: 12px;
   border: 1px solid var(--border);
@@ -333,44 +472,13 @@ function onFormatQuery(q: string): void {
   border: 1px solid var(--border);
   background: var(--card);
   overflow: hidden;
-}
-
-.query-results-table :deep(table) {
-  width: 100%;
-  border-collapse: collapse;
-  font-family: var(--font-family-mono);
-  font-size: 12px;
-}
-
-.query-results-table :deep(th) {
-  text-align: left;
-  padding: 8px 12px;
-  background: rgba(20, 20, 20, 0.5);
-  border-bottom: 1px solid var(--border);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.query-results-table :deep(td) {
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--border);
-  max-width: 400px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.spq-results-summary {
-  padding: 8px 12px;
-  font-family: var(--font-family-mono);
-  font-size: 11px;
-  color: var(--muted-foreground);
-  border-top: 1px solid var(--border);
+  padding: 12px;
 }
 
 @media (max-width: 900px) {
   .spq-page { padding: 16px; }
   .spq-title-row { flex-direction: column; align-items: flex-start; gap: 10px; }
   .spq-context { flex-wrap: wrap; }
+  .spq-workspace { grid-template-columns: 1fr; }
 }
 </style>

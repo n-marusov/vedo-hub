@@ -41,16 +41,8 @@ var plannedStubPaths = []struct {
 	{http.MethodGet, "/api/v1/projects/123/protected_branches"},
 	{http.MethodPost, "/api/v1/projects/123/protected_branches"},
 
-	// Query experience (M6/M8)
-	{http.MethodGet, "/api/v1/projects/123/introspection"},
-	{http.MethodGet, "/api/v1/projects/123/saved_queries"},
-	{http.MethodPost, "/api/v1/projects/123/saved_queries"},
-	{http.MethodGet, "/api/v1/projects/123/saved_queries/q-1"},
-	{http.MethodPut, "/api/v1/projects/123/saved_queries/q-1"},
-	{http.MethodDelete, "/api/v1/projects/123/saved_queries/q-1"},
-	{http.MethodPost, "/api/v1/user/queries/export"},
-	{http.MethodGet, "/api/v1/user/queries/export/job-1"},
-	{http.MethodGet, "/api/v1/user/queries/export/job-1/download"},
+	// Query experience (M6/M8) — introspection, saved queries, and export
+	// jobs are implemented; no planned stubs remain in this group.
 
 	// ABox operations (M8)
 	{http.MethodGet, "/api/v1/projects/123/abox/individuals"},
@@ -89,10 +81,7 @@ var plannedStubPaths = []struct {
 	{http.MethodPut, "/api/v1/projects/123/agent/policy"},
 	{http.MethodGet, "/api/v1/projects/123/agent/audit"},
 
-	// MCP audit (M6/M16)
-	{http.MethodGet, "/api/v1/audit/mcp"},
-	{http.MethodGet, "/api/v1/audit/mcp/audit-1"},
-	{http.MethodPost, "/api/v1/audit/mcp/export"},
+	// MCP audit (M6/M16) — implemented in the gateway audit handler.
 }
 
 // TestPlannedStub_AllPlannedRoutes_Return501WithPlannedBody verifies every

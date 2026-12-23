@@ -646,6 +646,7 @@
 	"sparql.builder_filter": "Filter",
 	"sparql.builder_filter_property": "Property",
 	"sparql.builder_filter_value": "Value",
+	"sparql.save_requires_query": "Enter or build a query before saving.",
 	"saved_queries.label": "Saved queries",
 	"saved_queries.title": "Saved queries",
 	"saved_queries.loading": "Loading saved queries...",

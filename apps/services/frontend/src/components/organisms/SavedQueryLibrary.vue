@@ -72,7 +72,7 @@ import { ref } from "vue";
 export interface SavedQuerySummary {
 	id: string;
 	name: string;
-	queryText: string;
+	query_text: string;
 	dialect?: string;
 	visibility?: string;
 }

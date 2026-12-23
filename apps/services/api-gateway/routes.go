@@ -189,17 +189,8 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 	registerPlannedStub(http.MethodGet, "/projects/:id/protected_branches", "M10")
 	registerPlannedStub(http.MethodPost, "/projects/:id/protected_branches", "M10")
 
-	// Query experience contract (M6/M8): introspection, saved-query library,
-	// and user-scoped query export jobs.
-	registerPlannedStub(http.MethodGet, "/projects/:id/introspection", "M8")
-	registerPlannedStub(http.MethodGet, "/projects/:id/saved_queries", "M8")
-	registerPlannedStub(http.MethodPost, "/projects/:id/saved_queries", "M8")
-	registerPlannedStub(http.MethodGet, "/projects/:id/saved_queries/:queryId", "M8")
-	registerPlannedStub(http.MethodPut, "/projects/:id/saved_queries/:queryId", "M8")
-	registerPlannedStub(http.MethodDelete, "/projects/:id/saved_queries/:queryId", "M8")
-	registerPlannedStub(http.MethodPost, "/user/queries/export", "M8")
-	registerPlannedStub(http.MethodGet, "/user/queries/export/:jobId", "M8")
-	registerPlannedStub(http.MethodGet, "/user/queries/export/:jobId/download", "M8")
+	// Query experience (M6/M8): introspection, saved-query library, and
+	// user-scoped query export jobs are implemented below.
 
 	// ABox operations contract (M8): branch-scoped individuals, search,
 	// bulk edit/delete, XLSX export, and linked-individual reads.
@@ -242,10 +233,44 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 	registerPlannedStub(http.MethodPut, "/projects/:id/agent/policy", "M16")
 	registerPlannedStub(http.MethodGet, "/projects/:id/agent/audit", "M16")
 
-	// MCP audit contract (M6/M16).
-	registerPlannedStub(http.MethodGet, "/audit/mcp", "M6")
-	registerPlannedStub(http.MethodGet, "/audit/mcp/:auditId", "M6")
-	registerPlannedStub(http.MethodPost, "/audit/mcp/export", "M6")
+	// MCP audit API (M6/M16) is implemented below.
+
+	// MCP audit API — tenant-admin only, proxied to the MCP server audit store.
+	mcpAuditHandler := handlers.NewMcpAuditHandler(getEnv("MCP_SERVER_URL", "http://localhost:8095"))
+	api.GET("/audit/mcp", mcpAuditHandler.HandleListMcpAudit)
+	api.GET("/audit/mcp/:auditId", mcpAuditHandler.HandleGetMcpAudit)
+	api.POST("/audit/mcp/export", mcpAuditHandler.HandleExportMcpAudit)
+	slog.Info("api-gateway planned stubs retired",
+		"paths", "/audit/mcp",
+		"handler", "mcp-audit",
+	)
+
+	// Saved query library and user-scoped query export jobs (M8).
+	queryLibraryHandler := handlers.NewQueryLibraryHandler(handlers.NewQueryLibraryStore())
+	api.GET("/projects/:id/saved_queries", queryLibraryHandler.HandleListSavedQueries)
+	api.POST("/projects/:id/saved_queries", queryLibraryHandler.HandleCreateSavedQuery)
+	api.GET("/projects/:id/saved_queries/:queryId", queryLibraryHandler.HandleGetSavedQuery)
+	api.PUT("/projects/:id/saved_queries/:queryId", queryLibraryHandler.HandleUpdateSavedQuery)
+	api.DELETE("/projects/:id/saved_queries/:queryId", queryLibraryHandler.HandleDeleteSavedQuery)
+	api.POST("/user/queries/export", queryLibraryHandler.HandleCreateExport)
+	api.GET("/user/queries/export/:jobId", queryLibraryHandler.HandleGetExport)
+	api.GET("/user/queries/export/:jobId/download", queryLibraryHandler.HandleDownloadExport)
+	slog.Info("api-gateway planned stubs retired",
+		"paths", "/projects/:id/saved_queries, /user/queries/export",
+		"handler", "query-library",
+	)
+
+	// Scope-limited ontology introspection (US-query.introspection.load-schema).
+	// Replaces the planned M8 stub; full TBox schema is cached for 5 minutes.
+	introspectionHandler := handlers.NewIntrospectionHandler(
+		getEnv("ONTOLOGY_SERVICE_URL", "http://localhost:8082"),
+	)
+	api.GET("/projects/:id/introspection", introspectionHandler.HandleIntrospection)
+	slog.Info("api-gateway planned stub retired",
+		"path", "/projects/:id/introspection",
+		"method", http.MethodGet,
+		"handler", "introspection",
+	)
 
 	// Ontology REST read handlers — use gRPC.
 	// Deprecated per ADR-DES.API.rest-gitlab-alignment: the flat

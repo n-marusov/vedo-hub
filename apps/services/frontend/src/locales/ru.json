@@ -646,6 +646,7 @@
 	"sparql.builder_filter": "Фильтр",
 	"sparql.builder_filter_property": "Свойство",
 	"sparql.builder_filter_value": "Значение",
+	"sparql.save_requires_query": "Введите или постройте запрос перед сохранением.",
 	"saved_queries.label": "Сохранённые запросы",
 	"saved_queries.title": "Сохранённые запросы",
 	"saved_queries.loading": "Загрузка сохранённых запросов...",

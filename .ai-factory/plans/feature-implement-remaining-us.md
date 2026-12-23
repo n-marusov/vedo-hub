@@ -96,7 +96,7 @@ Code baseline (verified):
 
 ### Phase 2: Query experience, MCP, and audit (M6/M8)
 
-- [ ] **Task 5: Implement ontology introspection and scope-limited model API**
+- [x] **Task 5: Implement ontology introspection and scope-limited model API**
   - Add `GET /api/v1/projects/{pid}/introspection` backed by ontology-service and gRPC; return classes, properties, datatypes, labels, relationship types, and branch/commit binding.
   - Enforce capability scope `read`; reject foreign projects/drafts and whole-ontology export; write an audit event for every fragment retrieval.
   - Add cache headers (5 minutes for full TBox schema) per `REQ-FR-ui.experience.sparql-gui-search`.
@@ -104,7 +104,7 @@ Code baseline (verified):
   - Logging: DEBUG request scope/project/branch; INFO audit event id; WARN denied scope; ERROR upstream failure.
   - Acceptance: unit/integration tests cover allowed fragment, foreign project denial, whole-ontology denial, and audit record.
 
-- [ ] **Task 6: Implement saved SPARQL query library and query export API**
+- [x] **Task 6: Implement saved SPARQL query library and query export API**
   - Define and migrate `saved_queries` (id, user_id, project_id, name, dialect, query_text, visibility, tags, created_at, updated_at) and `query_exports` per ADR; implement project/user-scoped saved-query CRUD.
   - Implement query-export jobs per `ADR-DES.DATA.query-export-strategy`: `POST /api/v1/user/queries/export`, `GET /api/v1/user/queries/export/{job_id}`, `GET .../download`; ZIP structure per `REQ-FR-data.model.query-export-format` and content rules in `REQ-FR-data.model.query-export-content`.
   - Enforce ownership by `user_id` from JWT; rate limit export jobs; implement retention/cleanup hooks described in ADR.
@@ -112,7 +112,7 @@ Code baseline (verified):
   - Logging: INFO job created/completed with job_id/user_id; DEBUG save/load query; WARN rate limit; ERROR export failure.
   - Acceptance: saved queries survive reload; export ZIP contains manifest, `.sparql`/`.cypher`, and checksums; cross-user access denied; cleanup respects 7/30-day retention.
 
-- [ ] **Task 7: Complete visual SPARQL builder, unified results, and result export**
+- [x] **Task 7: Complete visual SPARQL builder, unified results, and result export**
   - Add drag-n-drop visual builder for classes/properties/filters from introspection; keep raw SPARQL editor synchronized with generated query.
   - Replace hardcoded `ProductOntology`/`main` context in `SPARQLPage.vue` with route project/branch state; wire saved-query load/save actions.
   - Extend `SPARQLQueryEditor.vue`/`api/sparql.ts`: pass selected format to parent, implement table + graph view, JSON/Turtle export alongside CSV, error/empty/loading states; keep existing E2E CSV expectation (`sparql-results.csv`) working.
@@ -121,7 +121,7 @@ Code baseline (verified):
   - Logging: DEBUG builder step add/remove; INFO query execution/export format; ERROR SPARQL/export failure; never log full user query at INFO.
   - Acceptance: builder emits valid SPARQL; mutation query rejected; table/graph toggle works; CSV/JSON/Turtle downloads match result set; existing `tests/e2e/specs/gui/flows/sparql-builder.spec.ts` remains green.
 
-- [ ] **Task 8: Implement MCP server with read-only query tools and shared auth**
+- [x] **Task 8: Implement MCP server with read-only query tools and shared auth**
   - Add `apps/services/mcp-server/` (Go) per ADR: JSON-RPC MCP transport, thin proxy using existing gRPC clients (`apps/shared/proto/*`) to ontology/versioning/auth/ai-orchestration services; no embedded LLM client.
   - Implement read tools: `list_groups`, `list_projects`, `get_project`, `list_classes`, `get_class`, `list_properties`, `get_property`, `search_ontology`, `find_class`, `find_property`, `get_neighborhood`, `get_fragment`, `list_individuals`, `get_individual`, `get_commit_history`, `get_semantic_diff`, `introspect_ontology`, `check_proposal`, `validate_rule`; reuse existing ontology-service class autocomplete/neighborhood and individual `q` endpoints where possible.
   - Implement `run_sparql_readonly` with mandatory `LIMIT`, timeout, read-only enforcement, and branch/commit binding; enforce capability scopes; reject mutating/unknown tools.
@@ -129,7 +129,7 @@ Code baseline (verified):
   - Logging: DEBUG tool call/tool result metadata; INFO audit event; WARN scope denial; ERROR upstream/transport failure; mask sensitive data.
   - Acceptance: MCP tool list works over transport; read-only SPARQL rejects mutations; audit event created; no LLM calls inside MCP; capability-denied calls return structured errors.
 
-- [ ] **Task 9: Implement MCP audit persistence, middleware, and audit API**
+- [x] **Task 9: Implement MCP audit persistence, middleware, and audit API**
   - Add `mcp_audit_logs` and `mcp_audit_access_log` migrations in Support DB with indexes/retention per ADR; implement MCP audit middleware in API Gateway (or shared package used by both gateway and MCP transport) capturing tool_name, user_id, parameters, request preview, truncated response, S3 link, trace_id, status.
   - Implement tenant-admin audit endpoints from `REQ-FR-integration.boundary.audit-api`: `GET /api/v1/audit/mcp`, `GET /api/v1/audit/mcp/{id}`, `POST /api/v1/audit/mcp/export`; add trace/metrics (`mcp_audit_calls_total`, `mcp_audit_errors_total`).
   - Specs: `ADR-DES.DATA.mcp-audit-strategy` → `specs/adr/ADR-DES.DATA.mcp-audit-strategy.md`; `REQ-FR-integration.boundary.audit-api` → `specs/fun-req/REQ-FR-integration.boundary.audit-api.yaml`; `REQ-FR-integration.boundary.audit-log-content` → `specs/fun-req/REQ-FR-integration.boundary.audit-log-content.yaml`; `REQ-FR-agent.model.retrieve` → `specs/fun-req/REQ-FR-agent.model.retrieve.yaml`.
