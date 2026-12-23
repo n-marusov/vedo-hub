@@ -175,6 +175,13 @@ See `.ai-factory/DESCRIPTION.md` for detailed project specification.
 └── LICENSE               # Project license
 ```
 
+## Frontend Review UI Surface
+
+- Pages (`apps/services/frontend/src/pages/`): `OntologyWorkspace.vue` (revision context, commit dialog, deep links), `MergeRequestsPage.vue`, `MergeRequestDetailPage.vue`, `InboxPage.vue`, `OntologyOverviewPage.vue`, `ReleasesPage.vue`, `PublicOntologyPage.vue`.
+- Core review organisms (`apps/services/frontend/src/components/organisms/`): `RevisionContextSwitcher`, `CommitChangesDialog`, `SemanticDiffView`, `DiffEntityTree`, `DiffEntityDetail`, `DiffCommentThread`, `MergeRequestHeader`, `MergeRequestSidebar`, `MergeRequestTimeline`, `ChecksList`, `ReviewActions`, `InboxList`, `CommandPalette`, `EntityHistoryPanel`, `OnboardingChecklist`, `ReleaseList`.
+- Typed API clients: `apps/services/frontend/src/api/` (`versioning.ts`, `merge-requests.ts`, `validation.ts`, `notifications.ts`, `releases.ts`, `ontology.ts`, `metrics.ts`, `org.ts`); shared error mapping and UI event logging in `utils/`.
+- Design contract: `design/component-states.md` + `design/gui-tree.yaml` + `design/manifest.json` (regenerate via `pnpm manifest:generate`; validate via `pnpm design:validate`).
+
 ## Key Entry Points
 
 | File | Purpose |

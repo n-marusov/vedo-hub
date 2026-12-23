@@ -36,7 +36,7 @@ test.describe('Versioning Tabs', () => {
   test('should show diff view when Compare tab is active', async ({ page }) => {
     const versioning = new VersioningPage(page)
     await versioning.goto('ont-123', 'compare')
-    await expect(page.locator('.diff-view')).toBeVisible()
+    await expect(versioning.getSemanticDiff()).toBeVisible()
   })
 
   test('should switch tabs and show different content', async ({ page }) => {

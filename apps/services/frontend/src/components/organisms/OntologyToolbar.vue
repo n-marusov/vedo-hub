@@ -1,48 +1,161 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
-<!-- @ctx: Organism OntologyToolbar component — toolbar above workspace with branch, commit, actions -->
+<!-- @ctx: Organism OntologyToolbar — revision switcher + save/commit/publish/create/AI actions -->
 <template>
-  <div class="ontology-toolbar" role="toolbar" :aria-label="'Ontology workspace toolbar'">
+  <div class="ontology-toolbar" role="toolbar" :aria-label="t('ontology_workspace.toolbar_label')">
     <div class="ontology-toolbar__left">
-      <span class="ontology-toolbar__ontology">{{ ontologyName }}</span>
-      <Badge v-if="versionContext.dirty" text="Unsaved changes" variant="warning" dot />
-    </div>
-
-    <div class="ontology-toolbar__center">
-      <span class="ontology-toolbar__branch">{{ versionContext.branch || 'main' }}</span>
-      <span class="ontology-toolbar__commit">{{ shortCommit }}</span>
+      <span class="ontology-toolbar__ontology">{{ ontologyName || ontologyId }}</span>
+      <router-link
+        class="ontology-toolbar__overview"
+        :to="`/project/${ontologyId}/overview`"
+        data-testid="workspace-overview-link"
+      >
+        {{ t('ontology_workspace.overview') }}
+      </router-link>
+      <RevisionContextSwitcher
+        :refs="refs"
+        :current-ref="currentRef"
+        :ref-type="refType"
+        :working-branch="workingBranch"
+        :dirty="dirty"
+        :is-read-only="isReadOnly"
+        :loading="refsLoading"
+        :error="refsError"
+        @select="$emit('selectRef', $event)"
+        @return-to-branch="$emit('returnToBranch')"
+      />
     </div>
 
     <div class="ontology-toolbar__right">
-      <PrimaryButton :loading="saving" @click="$emit('save')">Save</PrimaryButton>
-      <GhostButton @click="$emit('publish')">Publish</GhostButton>
+      <div class="ontology-toolbar__create">
+        <button
+          class="toolbar-btn toolbar-create-btn"
+          type="button"
+          data-testid="workspace-create"
+          :disabled="isReadOnly"
+          :title="isReadOnly ? t('ontology_workspace.readonly_disabled') : t('ontology_workspace.create_entity')"
+          @click="createOpen = !createOpen"
+        >
+          <Plus :size="14" aria-hidden="true" />
+          {{ t('ontology_workspace.create') }}
+        </button>
+        <div v-if="createOpen && !isReadOnly" class="toolbar-create-dropdown" role="menu">
+          <button type="button" role="menuitem" data-testid="workspace-create-class" @click="$emit('createClass')">
+            {{ t('ontology_workspace.create_class') }}
+          </button>
+          <button type="button" role="menuitem" data-testid="workspace-create-property" @click="$emit('createProperty')">
+            {{ t('ontology_workspace.create_property') }}
+          </button>
+          <button type="button" role="menuitem" data-testid="workspace-create-individual" @click="$emit('createIndividual')">
+            {{ t('ontology_workspace.create_individual') }}
+          </button>
+        </div>
+      </div>
+
+      <button
+        :class="['toolbar-btn', { 'toolbar-btn--active': aiOpen }]"
+        type="button"
+        data-testid="workspace-ai-import"
+        :disabled="isReadOnly"
+        :title="isReadOnly ? t('ontology_workspace.readonly_disabled') : t('ontology_workspace.ai_import')"
+        @click="$emit('toggleAi')"
+      >
+        <Zap :size="14" aria-hidden="true" />
+        {{ t('ontology_workspace.ai_import') }}
+      </button>
+
+      <button
+        class="toolbar-btn"
+        type="button"
+        data-testid="workspace-publish"
+        :disabled="isReadOnly"
+        :title="isReadOnly ? t('ontology_workspace.readonly_disabled') : t('ontology_workspace.publish')"
+        @click="$emit('publish')"
+      >
+        {{ t('ontology_workspace.publish') }}
+      </button>
+
+      <button
+        class="toolbar-btn"
+        type="button"
+        data-testid="workspace-commit"
+        :disabled="isReadOnly"
+        :title="isReadOnly ? t('ontology_workspace.readonly_disabled') : t('ontology_workspace.commit_changes')"
+        @click="$emit('commit')"
+      >
+        {{ t('ontology_workspace.commit') }}
+      </button>
+
+      <button
+        class="toolbar-btn toolbar-btn--primary"
+        type="button"
+        data-testid="workspace-save"
+        :disabled="isReadOnly || !dirty || saving"
+        :title="isReadOnly ? t('ontology_workspace.readonly_disabled') : t('common.save')"
+        @click="$emit('save')"
+      >
+        <span v-if="saving" class="btn-spinner" aria-hidden="true"></span>
+        {{ saving ? t('ontology_workspace.saving') : t('common.save') }}
+      </button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import Badge from '../ui-kit/Badge.vue'
-import GhostButton from '../ui-kit/GhostButton.vue'
-import PrimaryButton from '../ui-kit/PrimaryButton.vue'
+import type { RefInfo } from "@/api/versioning";
+import RevisionContextSwitcher from "@/components/organisms/RevisionContextSwitcher.vue";
+import { useI18n } from "@/composables/useI18n";
+import type { RefType } from "@/composables/useVersionContext";
+import { Plus, Zap } from "@lucide/vue";
+import { ref, watch } from "vue";
 
-const props = defineProps<{
-  ontologyName: string
-  versionContext: {
-    branch?: string
-    commit?: string
-    dirty?: boolean
-  }
-  saving?: boolean
-}>()
+const props = withDefaults(
+	defineProps<{
+		ontologyName?: string;
+		ontologyId: string;
+		refs: RefInfo[];
+		currentRef: string | null;
+		refType?: RefType;
+		workingBranch: string | null;
+		dirty?: boolean;
+		isReadOnly?: boolean;
+		saving?: boolean;
+		aiOpen?: boolean;
+		refsLoading?: boolean;
+		refsError?: string | null;
+	}>(),
+	{
+		ontologyName: "",
+		refType: "branch",
+		dirty: false,
+		isReadOnly: false,
+		saving: false,
+		aiOpen: false,
+		refsLoading: false,
+		refsError: null,
+	},
+);
 
 defineEmits<{
-  save: []
-  publish: []
-}>()
+	selectRef: [payload: { ref: RefInfo; force: boolean }];
+	returnToBranch: [];
+	save: [];
+	commit: [];
+	publish: [];
+	createClass: [];
+	createProperty: [];
+	createIndividual: [];
+	toggleAi: [];
+}>();
 
-const shortCommit = computed(() => {
-  return props.versionContext.commit?.slice(0, 7) || '—'
-})
+const { t } = useI18n();
+const createOpen = ref(false);
+
+watch(
+	() => props.isReadOnly,
+	(readOnly) => {
+		if (readOnly) createOpen.value = false;
+	},
+);
 </script>
 
 <style scoped>
@@ -50,36 +163,135 @@ const shortCommit = computed(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: var(--toolbar-height);
-  padding: 0 var(--spacing-4);
+  gap: var(--spacing-3);
+  min-height: var(--toolbar-height);
+  padding: var(--spacing-2) var(--spacing-4);
   background: var(--surface-secondary);
   border-bottom: 1px solid var(--border-default);
+  flex-wrap: wrap;
 }
 
 .ontology-toolbar__left,
-.ontology-toolbar__center,
 .ontology-toolbar__right {
   display: flex;
   align-items: center;
   gap: var(--spacing-2);
+  flex-wrap: wrap;
 }
 
 .ontology-toolbar__ontology {
   font-weight: var(--font-weight-semibold);
   font-size: var(--font-size-sm);
+  color: var(--foreground);
 }
 
-.ontology-toolbar__branch {
-  font-size: var(--font-size-xs);
-  padding: var(--spacing-1) var(--spacing-2);
-  background: var(--surface-primary);
+ .ontology-toolbar__overview {
+   color: var(--foreground);
+   font-size: var(--font-size-xs);
+   text-decoration: underline;
+   text-underline-offset: 2px;
+ }
+
+.ontology-toolbar__overview:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.ontology-toolbar__create {
+  position: relative;
+}
+
+.toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  min-height: 32px;
+  padding: 0 var(--spacing-3);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--foreground);
   font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  cursor: pointer;
 }
 
-.ontology-toolbar__commit {
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
+.toolbar-btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.toolbar-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.toolbar-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.toolbar-btn--primary {
+  border-color: var(--primary-border);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.toolbar-btn--active {
+  border-color: var(--primary-border);
+  color: var(--primary-text);
+}
+
+.toolbar-create-dropdown {
+  position: absolute;
+  top: calc(100% + var(--spacing-1));
+  right: 0;
+  z-index: var(--z-dropdown);
+  min-width: 190px;
+  padding: var(--spacing-1);
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}
+
+.toolbar-create-dropdown button {
+  padding: var(--spacing-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--foreground);
+  text-align: left;
   font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+}
+
+.toolbar-create-dropdown button:hover,
+.toolbar-create-dropdown button:focus-visible {
+  background: var(--surface-hover);
+  outline: none;
+}
+
+.btn-spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--primary-foreground);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-spinner {
+    animation: none;
+  }
 }
 </style>

@@ -18,46 +18,29 @@
         <div class="splitter"><GripVertical :size="8" /></div>
 
         <section class="workspace-content panel-center">
-            <div class="workspace-toolbar">
-              <span class="toolbar-title">{{ ontologyData?.name || ontologyId }}</span>
-              <span v-if="ontologyData?.branch" class="toolbar-branch-badge">{{ ontologyData.branch }}</span>
-              <span v-if="ontologyData?.dirty" class="toolbar-dirty-badge">{{ t('ontology_workspace.dirty') }}</span>
-              <span class="toolbar-spacer"></span>
-              <button class="toolbar-btn" type="button">{{ t('ontology_workspace.publish') }}</button>
-              <button
-                class="toolbar-btn toolbar-btn--primary"
-                type="button"
-                :disabled="!draftState.hasUnsavedChanges.value || saving"
-                @click="handleSave"
-              >
-                <span v-if="saving" class="btn-spinner"></span>
-                {{ saving ? t('ontology_workspace.saving') : t('common.save') }}
-              </button>
-              <div class="toolbar-create-group">
-                <button
-                  class="toolbar-btn toolbar-create-btn"
-                  type="button"
-                  :title="t('ontology_workspace.create_entity')"
-                  @click="openCreateClass"
-                >
-                  <Plus :size="14" />
-                  {{ t('ontology_workspace.create') }}
-                </button>
-                <div class="toolbar-create-dropdown">
-                  <button type="button" @click="openCreateClass">{{ t('ontology_workspace.create_class') }}</button>
-                  <button type="button" @click="openCreateProperty">{{ t('ontology_workspace.create_property') }}</button>
-                  <button type="button" @click="openCreateIndividual">{{ t('ontology_workspace.create_individual') }}</button>
-                </div>
-              </div>
-              <button
-                :class="['toolbar-btn', { 'toolbar-btn--active': showAiPanel }]"
-                type="button"
-                @click="showAiPanel = !showAiPanel"
-              >
-                <Zap :size="14" />
-                {{ t('ontology_workspace.ai_import') }}
-              </button>
-            </div>
+            <OntologyToolbar
+              :ontology-name="ontologyName"
+              :ontology-id="ontologyId"
+              :refs="switcherRefs"
+              :current-ref="currentRef"
+              :ref-type="refType"
+              :working-branch="workingBranch"
+              :dirty="dirty"
+              :is-read-only="isReadOnly"
+              :saving="saving"
+              :ai-open="showAiPanel"
+              :refs-loading="refsLoading"
+              :refs-error="refsError"
+              @select-ref="handleSelectRef"
+              @return-to-branch="handleReturnToBranch"
+              @save="handleSave"
+              @commit="handleCommit"
+              @publish="handlePublish"
+              @create-class="openCreateClass"
+              @create-property="openCreateProperty"
+              @create-individual="openCreateIndividual"
+              @toggle-ai="handleToggleAi"
+            />
 
             <!-- AI Import Panel (toggleable) -->
             <div v-if="showAiPanel" class="workspace-ai-panel">
@@ -270,7 +253,7 @@
                 <ClassTree
                   :nodes="classTreeNodes"
                   :selected-id="selectedClassId || undefined"
-                  :readonly="false"
+                  :readonly="isReadOnly"
                   @select="onClassTreeSelect"
                   @move-class="onClassTreeMove"
                 />
@@ -320,6 +303,13 @@
               <div class="splitter"><GripVertical :size="8" /></div>
 
               <aside class="property-panel card-side panel-right">
+                <PropertyPanel
+                  v-if="selectedClassEntity"
+                  :entity="selectedClassEntity"
+                  :readonly="isReadOnly"
+                  :ontology-id="ontologyId"
+                  :current-ref="currentRef"
+                />
                 <div class="panel-title">{{ t('ontology_workspace.individuals') }}</div>
                 <div class="panel-tools">
                   <Search :size="14" class="muted" />
@@ -343,6 +333,16 @@
     </template>
 
       <!-- Create Entity Dialogs -->
+      <CommitChangesDialog
+        :open="showCommitDialog"
+        :ontology-id="ontologyId"
+        :branch="currentRef || workingBranch || 'main'"
+        :is-protected="isCurrentBranchProtected"
+        :dirty="dirty"
+        :draft-changes="draftChanges"
+        @close="showCommitDialog = false"
+        @committed="handleCommitted"
+      />
       <CreateClassDialog
         :open="showCreateClass"
         :ontology-id="ontologyId"
@@ -374,24 +374,23 @@ import CreatePropertyDialog from "@/components/ontology/CreatePropertyDialog.vue
 import DocumentUploader from "@/components/ontology/DocumentUploader.vue";
 import SequencePreview from "@/components/ontology/SequencePreview.vue";
 import ClassTree from "@/components/organisms/ClassTree.vue";
+import CommitChangesDialog from "@/components/organisms/CommitChangesDialog.vue";
 import GraphVisualization from "@/components/organisms/GraphVisualization.vue";
+import OntologyToolbar from "@/components/organisms/OntologyToolbar.vue";
+import PropertyPanel from "@/components/organisms/PropertyPanel.vue";
+import { useDraftState } from "@/composables/useDraftState";
 import { useI18n } from "@/composables/useI18n";
-import {
-	FileText,
-	GripVertical,
-	MessageSquare,
-	Plus,
-	Search,
-	Zap,
-} from "@lucide/vue";
+import { useNavigationState } from "@/composables/useNavigationState";
+import { useVersionContext } from "@/composables/useVersionContext";
+import { logUiEvent } from "@/utils/structured-logger";
+import { FileText, GripVertical, MessageSquare, Search } from "@lucide/vue";
 import { useQuery } from "@vue/apollo-composable";
-import axios from "axios";
 import { computed, onMounted, ref, watch } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { generateFromText, refineSequence } from "../api/ai";
 import type { AiGenerationResult } from "../api/ai";
+import type { RefInfo } from "../api/versioning";
 import { CLASS_TREE_QUERY, LIST_INDIVIDUALS_QUERY } from "../apollo/queries";
-import { useDraftState } from "../composables/useDraftState";
 import type {
 	AiSuggestion,
 	ExtractionPreview,
@@ -399,10 +398,54 @@ import type {
 } from "../types/extraction";
 
 const route = useRoute();
+const router = useRouter();
 const { t } = useI18n();
 const ontologyId = ref((route.params.id as string) || "default");
 const selectedClassId = ref<string | null>(null);
 const selectedIndividualId = ref<string | null>(null);
+const navigationState = useNavigationState();
+
+const {
+	projectName,
+	workingBranch,
+	ref: currentRef,
+	refType,
+	dirty,
+	isReadOnly,
+	refs: availableRefs,
+	recentCommits,
+	refsLoading,
+	refsError,
+	loading,
+	error,
+	loadFromRest,
+	loadRefs,
+	selectRef,
+	returnToBranch,
+} = useVersionContext();
+
+const ontologyName = computed(() => projectName.value || ontologyId.value);
+const draftChanges = computed(() => {
+	// Read changeCount so Map mutations trigger recomputation.
+	void draftState.changeCount.value;
+	return draftState.getAllChanges();
+});
+const isCurrentBranchProtected = computed(() => {
+	const current = currentRef.value;
+	if (!current) return true;
+	const known = availableRefs.value.find((item) => item.name === current);
+	if (known) return known.isProtected;
+	return current === "main";
+});
+const switcherRefs = computed<RefInfo[]>(() => [
+	...availableRefs.value,
+	...recentCommits.value.map((commit) => ({
+		name: commit.id,
+		type: "commit" as const,
+		commitId: commit.id,
+		isProtected: false,
+	})),
+]);
 
 // Three separate navigation views per Roadmap Notes: Class Hierarchy (tree),
 // TBox Graph (classes + subclass edges only), ABox Graph (individuals of the
@@ -461,18 +504,26 @@ const extractionSourceFiles = computed(
 const showCreateClass = ref(false);
 const showCreateProperty = ref(false);
 const showCreateIndividual = ref(false);
+const showCommitDialog = ref(false);
 
 function openCreateClass() {
+	if (isReadOnly.value) return;
 	showCreateClass.value = true;
 }
 function openCreateProperty() {
+	if (isReadOnly.value) return;
 	showCreateProperty.value = true;
 }
 function openCreateIndividual() {
+	if (isReadOnly.value) return;
 	showCreateIndividual.value = true;
 }
 
 function onClassCreated(_name: string) {
+	if (isReadOnly.value) {
+		showCreateClass.value = false;
+		return;
+	}
 	showCreateClass.value = false;
 	draftState.trackChange("create:class", null, _name);
 	// The class tree must reflect newly created classes immediately.
@@ -480,16 +531,25 @@ function onClassCreated(_name: string) {
 }
 
 function onPropertyCreated(_name: string) {
+	if (isReadOnly.value) {
+		showCreateProperty.value = false;
+		return;
+	}
 	showCreateProperty.value = false;
 	draftState.trackChange("create:property", null, _name);
 }
 
 function onIndividualCreated(_name: string) {
+	if (isReadOnly.value) {
+		showCreateIndividual.value = false;
+		return;
+	}
 	showCreateIndividual.value = false;
 	draftState.trackChange("create:individual", null, _name);
 }
 
 function onAiSuggestionAccepted(suggestion: AiSuggestion) {
+	if (isReadOnly.value) return;
 	console.info("[OntologyWorkspace] AI suggestion accepted", {
 		id: suggestion.id,
 		label: suggestion.label,
@@ -512,6 +572,7 @@ function normalizeExtractionStep(
 }
 
 function onUploadComplete(result: ExtractionPreview) {
+	if (isReadOnly.value) return;
 	console.info("[OntologyWorkspace] upload complete", {
 		steps: result.steps.length,
 	});
@@ -527,6 +588,7 @@ function onUploadError(error: { code: string; message: string } | string) {
 }
 
 function onApplySequence(steps: SequenceStep[]) {
+	if (isReadOnly.value) return;
 	// Steps flow through to ApplySequenceButton
 	console.debug("[OntologyWorkspace] ready to apply", {
 		stepCount: steps.filter((s) => s.included).length,
@@ -576,7 +638,7 @@ function switchAiTab(tab: "document" | "nl-to-owl") {
 
 async function handleGenerateFromText(): Promise<void> {
 	const text = nlPrompt.value.trim();
-	if (!text || isGenerating.value) return;
+	if (!text || isGenerating.value || isReadOnly.value) return;
 
 	isGenerating.value = true;
 	generationError.value = null;
@@ -623,7 +685,8 @@ async function handleGenerateFromText(): Promise<void> {
 
 async function handleRefine(): Promise<void> {
 	const feedback = refinementFeedback.value.trim();
-	if (!feedback || isRefining.value || !nlResult.value) return;
+	if (!feedback || isRefining.value || !nlResult.value || isReadOnly.value)
+		return;
 
 	if (refinementRound.value >= maxRefinementRounds) {
 		console.warn("[OntologyWorkspace] max refinement rounds reached");
@@ -728,6 +791,17 @@ const flatClasses = computed(() => flattenClassTree(classTree.value));
 // Currently selected class details (label + comment) for the detail panel
 const selectedClass = computed(
 	() => flatClasses.value.find((c) => c.id === selectedClassId.value) ?? null,
+);
+
+const selectedClassEntity = computed(() =>
+	selectedClass.value
+		? {
+				id: selectedClass.value.id,
+				label: selectedClass.value.label,
+				type: "class",
+				description: selectedClass.value.comment ?? undefined,
+			}
+		: null,
 );
 
 function onGraphNodeClick(node: { id: string; label: string; type: string }) {
@@ -873,6 +947,7 @@ function onClassTreeSelect(node: { id: string; label: string }) {
 }
 
 function onClassTreeMove(sourceId: string, newParentId: string | null) {
+	if (isReadOnly.value) return;
 	// Best-effort: record the move in the draft state. Full reparenting via
 	// the backend is out of scope for this navigation wiring.
 	console.info("[OntologyWorkspace] class move requested", {
@@ -884,61 +959,107 @@ function onClassTreeMove(sourceId: string, newParentId: string | null) {
 
 // ── Ontology metadata (REST — migrated from ONTOLOGY_QUERY) ────────────────────
 
-interface OntologyMeta {
-	id: string;
-	name?: string;
-	branch?: string;
-	dirty?: boolean;
-}
-
-const loading = ref(false);
-const error = ref<string | null>(null);
-const ontologyData = ref<OntologyMeta | null>(null);
-
 async function fetchOntologyMeta() {
-	loading.value = true;
-	error.value = null;
-	try {
-		const token = localStorage.getItem("vedo-jwt-token");
-		const { data } = await axios.get(`/api/v1/ontologies/${ontologyId.value}`, {
-			headers: token ? { Authorization: `Bearer ${token}` } : {},
-		});
-		ontologyData.value = data;
-	} catch (e: unknown) {
-		const err = e as {
-			response?: { data?: { error?: { message?: string } } };
-			message?: string;
-		};
-		error.value =
-			err.response?.data?.error?.message ??
-			err.message ??
-			"Failed to load ontology";
-	} finally {
-		loading.value = false;
-	}
+	const queryRef =
+		typeof route.query.ref === "string" ? route.query.ref : undefined;
+	await loadFromRest(ontologyId.value, { ref: queryRef });
+	navigationState.setSelectedRef(currentRef.value);
+	draftState.setOntologyContext(ontologyId.value);
+	await loadRefs(ontologyId.value);
 }
 
 onMounted(() => {
-	fetchOntologyMeta();
+	draftState.setOntologyContext(ontologyId.value);
+	void fetchOntologyMeta();
 });
 
-// Set ontology context when metadata loads for draft state
-watch(ontologyData, (data) => {
-	if (data?.id) {
-		draftState.setOntologyContext(data.id);
-		console.debug(
-			JSON.stringify({
-				level: "debug",
-				msg: "workspace.draft.context_set",
-				ontologyId: data.id,
-				ts: new Date().toISOString(),
-			}),
-		);
-	}
+watch(isReadOnly, (readOnly) => {
+	if (!readOnly) return;
+	showCreateClass.value = false;
+	showCreateProperty.value = false;
+	showCreateIndividual.value = false;
+	showAiPanel.value = false;
 });
+
+function syncRefQuery(): void {
+	const nextQuery =
+		currentRef.value && currentRef.value !== workingBranch.value
+			? { ...route.query, ref: currentRef.value }
+			: Object.fromEntries(
+					Object.entries(route.query).filter(([key]) => key !== "ref"),
+				);
+	void router.replace({ query: nextQuery });
+}
+
+function handleSelectRef(payload: { ref: RefInfo; force: boolean }): void {
+	const switched = selectRef(payload.ref.name, payload.ref.type, {
+		force: payload.force,
+	});
+	if (switched) syncRefQuery();
+}
+
+function handleReturnToBranch(): void {
+	if (returnToBranch()) syncRefQuery();
+}
+
+function handleToggleAi(): void {
+	if (isReadOnly.value) return;
+	showAiPanel.value = !showAiPanel.value;
+}
+
+function handleCommit(): void {
+	if (isReadOnly.value) return;
+	showCommitDialog.value = true;
+	logUiEvent(
+		"ui.commit-dialog",
+		{
+			action: "open",
+			ontologyId: ontologyId.value,
+			branch: currentRef.value,
+		},
+		"debug",
+	);
+}
+
+async function handleCommitted(result: {
+	mode: "commit" | "proposal";
+	branch: string;
+	commitId?: string;
+	mergeRequestIid?: number;
+}): Promise<void> {
+	showCommitDialog.value = false;
+	draftState.discardChanges();
+	if (result.mode === "proposal") {
+		selectRef(result.branch, "branch", { force: true });
+		syncRefQuery();
+	}
+	await loadRefs(ontologyId.value);
+	logUiEvent(
+		"ui.commit-dialog",
+		{
+			action: "completed",
+			ontologyId: ontologyId.value,
+			branch: result.branch,
+			mode: result.mode,
+			commitId: result.commitId,
+			mergeRequestIid: result.mergeRequestIid,
+		},
+		"info",
+	);
+}
+
+function handlePublish(): void {
+	if (isReadOnly.value) return;
+	logUiEvent(
+		"ui.workspace.publish_requested",
+		{ ontologyId: ontologyId.value, ref: currentRef.value },
+		"debug",
+	);
+}
 
 async function handleSave(): Promise<void> {
-	if (saving.value || !draftState.hasUnsavedChanges.value) return;
+	if (isReadOnly.value || saving.value || !draftState.hasUnsavedChanges.value)
+		return;
 	saving.value = true;
 	try {
 		const success = await draftState.saveDraft();
@@ -986,6 +1107,17 @@ const { result: classTreeResult, refetch: refetchClassTree } = useQuery(
 
 const classTree = computed(() => classTreeResult.value?.classTree || []);
 
+watch(flatClasses, (classes) => {
+	if (classes.length === 0) return;
+	const urlEntity =
+		typeof route.query.entity === "string" ? route.query.entity : null;
+	if (urlEntity && selectedClassId.value !== urlEntity) {
+		selectedClassId.value = urlEntity;
+		selectedIndividualId.value = null;
+		navigationState.setSelectedEntityId(urlEntity);
+	}
+});
+
 // ── Individuals by class ─────────────────────────────────────────────────────────────
 
 const { result: individualsResult, refetch: refetchIndividuals } = useQuery(
@@ -1022,6 +1154,13 @@ const individuals = computed<IndividualGraphItem[]>(
 function selectClass(classId: string) {
 	selectedClassId.value = classId;
 	selectedIndividualId.value = null;
+	navigationState.setSelectedEntityId(classId);
+	if (
+		typeof route.query.entity !== "string" ||
+		route.query.entity !== classId
+	) {
+		void router.replace({ query: { ...route.query, entity: classId } });
+	}
 }
 
 watch(selectedClassId, () => {

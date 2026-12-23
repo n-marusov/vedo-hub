@@ -43,6 +43,39 @@ export interface OntologyMetrics {
 	trends: MetricsTrendPoint[];
 }
 
+function normalizeMetrics(raw: Record<string, unknown>): OntologyMetrics {
+	const countersRaw =
+		raw.counters && typeof raw.counters === "object"
+			? (raw.counters as Record<string, unknown>)
+			: raw;
+	const trends = Array.isArray(raw.trends)
+		? (raw.trends as MetricsTrendPoint[])
+		: [];
+	return {
+		counters: {
+			classCount: Number(
+				countersRaw.classCount ?? countersRaw.class_count ?? 0,
+			),
+			propertyCount: Number(
+				countersRaw.propertyCount ?? countersRaw.property_count ?? 0,
+			),
+			individualCount: Number(
+				countersRaw.individualCount ?? countersRaw.individual_count ?? 0,
+			),
+			axiomCount: Number(
+				countersRaw.axiomCount ?? countersRaw.axiom_count ?? 0,
+			),
+			commentCount: Number(
+				countersRaw.commentCount ?? countersRaw.comment_count ?? 0,
+			),
+			mergeRequestCount: Number(
+				countersRaw.mergeRequestCount ?? countersRaw.merge_request_count ?? 0,
+			),
+		},
+		trends,
+	};
+}
+
 // ── Get Ontology Metrics ───────────────────────────────────────────────────────────
 
 export async function getOntologyMetrics(
@@ -67,7 +100,7 @@ export async function getOntologyMetrics(
 				ts: new Date().toISOString(),
 			}),
 		);
-		return data;
+		return normalizeMetrics(data as Record<string, unknown>);
 	} catch (err: unknown) {
 		const e = err as {
 			response?: { data?: { error?: { message?: string } } };
@@ -111,7 +144,9 @@ export async function listAllMetrics(): Promise<OntologyMetrics[]> {
 				ts: new Date().toISOString(),
 			}),
 		);
-		return data ?? [];
+		return Array.isArray(data)
+			? data.map((entry) => normalizeMetrics(entry as Record<string, unknown>))
+			: [];
 	} catch (err: unknown) {
 		const e = err as {
 			response?: { data?: { error?: { message?: string } } };

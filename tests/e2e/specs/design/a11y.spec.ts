@@ -1,3 +1,6 @@
+// Validates: REQ-NFR-ui.usability.accessibility
+// Validates: REQ-NFR-ui.usability.wcag-mvp-scenarios
+// Validates: REQ-FR-ui.experience.gui-implementation
 import { expect, test } from '@playwright/test';
 import { applyTheme, installDesignFixtures } from './fixtures';
 
@@ -18,7 +21,12 @@ const PILOT_ROUTES = [
   { path: '/project/ont-123/workspace', name: 'workspace' },
   { path: '/dashboard/projects', name: 'projects' },
   { path: '/dashboard/groups', name: 'groups' },
-  { path: '/project/ont-123/versioning/commits', name: 'commits' }
+  { path: '/project/ont-123/versioning/commits', name: 'commits' },
+  { path: '/project/ont-123/versioning/compare', name: 'compare' },
+  { path: '/project/ont-123/overview', name: 'overview' },
+  { path: '/project/ont-123/merge_requests/1', name: 'merge-request-detail' },
+  { path: '/dashboard/inbox', name: 'inbox' },
+  { path: '/project/ont-123/releases', name: 'releases' }
 ] as const;
 
 for (const route of PILOT_ROUTES) {
@@ -42,3 +50,18 @@ for (const route of PILOT_ROUTES) {
     expect(blocking).toHaveLength(0);
   });
 }
+
+test('should not overflow horizontally when viewport is 320px with reduced motion', async ({
+  page
+}) => {
+  await installDesignFixtures(page);
+  await page.emulateMedia({ reducedMotion: 'reduce', contrast: 'more' });
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/project/ont-123/versioning/commits');
+  await page.waitForLoadState('networkidle');
+  await applyTheme(page, 'dark');
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth
+  );
+  expect(overflow).toBe(false);
+});

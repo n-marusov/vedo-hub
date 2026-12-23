@@ -12,10 +12,18 @@
                 </div>
                 <h1 class="mr-title">{{ t('merge_requests.title') }}</h1>
             </div>
-            <button class="mr-project-select" type="button">
-                <span>{{ t('merge_requests.select_project') }}</span>
-                <ChevronDown :size="12" class="mr-select-chevron" />
-            </button>
+            <select
+                v-model="selectedProjectId"
+                class="mr-project-select"
+                data-testid="mr-project-select"
+                :aria-label="t('merge_requests.select_project')"
+                @change="handleProjectChange"
+            >
+                <option value="">{{ t('merge_requests.all_projects') }}</option>
+                <option v-for="project in projects" :key="project.id" :value="project.id">
+                    {{ project.name }}
+                </option>
+            </select>
         </div>
 
         <Tab v-model="activeTab" :tabs="tabs" :label="t('merge_requests.tab_label')" />
@@ -37,20 +45,29 @@
         </div>
 
         <!-- @m4 Data state — pass filtered MRs to organism -->
-        <MergeRequests v-else class="mr-section" :mergeRequests="filteredMRs" />
+        <MergeRequests
+            v-else
+            class="mr-section"
+            :merge-requests="filteredMRs"
+            :project-id="effectiveProjectId"
+        />
     </div>
 </template>
 
 <script setup lang="ts">
 import { listMergeRequests } from "@/api/merge-requests";
 import type { MergeRequestInfo } from "@/api/merge-requests";
+import { type ProjectInfo, listProjects } from "@/api/org";
 import MergeRequests from "@/components/organisms/MergeRequests.vue";
 import Tab from "@/components/ui-kit/Tab.vue";
 import { useI18n } from "@/composables/useI18n";
-import { ChevronDown, ChevronRight } from "@lucide/vue";
+import { ChevronRight } from "@lucide/vue";
 import { computed, onMounted, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 
 const { t } = useI18n();
+const route = useRoute();
+const router = useRouter();
 
 const tabs = computed(() => [
 	{ value: "active", label: t("merge_requests.tab_active") },
@@ -63,14 +80,32 @@ const activeTab = ref("active");
 const loading = ref(false);
 const error = ref<string | null>(null);
 const mrData = ref<MergeRequestInfo[]>([]);
+const projects = ref<ProjectInfo[]>([]);
+const selectedProjectId = ref(
+	String(route.params.id || route.query.projectId || ""),
+);
+
+const effectiveProjectId = computed(
+	() => selectedProjectId.value || String(route.params.id || ""),
+);
+
+async function fetchProjects() {
+	try {
+		const result = await listProjects();
+		projects.value = result.items;
+	} catch {
+		projects.value = [];
+	}
+}
 
 async function fetchMRs() {
 	loading.value = true;
 	error.value = null;
 	try {
-		mrData.value = await listMergeRequests(
-			activeTab.value === "all" ? undefined : activeTab.value,
-		);
+		mrData.value = await listMergeRequests({
+			projectId: effectiveProjectId.value || undefined,
+			state: activeTab.value === "all" ? undefined : activeTab.value,
+		});
 	} catch (e: unknown) {
 		const err = e as { message?: string };
 		error.value = err.message ?? String(e);
@@ -79,8 +114,29 @@ async function fetchMRs() {
 	}
 }
 
+async function initPage() {
+	await fetchProjects();
+	if (!selectedProjectId.value) {
+		selectedProjectId.value =
+			String(route.params.id || route.query.projectId || "") ||
+			projects.value[0]?.id ||
+			"";
+	}
+	await fetchMRs();
+}
+
+function handleProjectChange(): void {
+	void router.replace({
+		query: {
+			...route.query,
+			projectId: selectedProjectId.value || undefined,
+		},
+	});
+	void fetchMRs();
+}
+
 onMounted(() => {
-	fetchMRs();
+	void initPage();
 });
 
 watch(activeTab, () => {
@@ -91,7 +147,13 @@ const filteredMRs = computed<MergeRequestInfo[]>(() => {
 	const mrs = mrData.value;
 	if (!mrs) return [];
 	if (activeTab.value === "all") return mrs;
-	return mrs.filter((mr) => mr.status === activeTab.value);
+	return mrs.filter((mr) => {
+		const state = (mr.state ?? mr.status ?? "").toLowerCase();
+		if (activeTab.value === "active") {
+			return ["open", "opened", "active"].includes(state);
+		}
+		return state === activeTab.value;
+	});
 });
 
 // ── Logging ─────────────────────────────────────────────────────────────────

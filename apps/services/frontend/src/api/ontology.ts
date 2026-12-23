@@ -1,271 +1,176 @@
-// REST API client for ontology entity CRUD operations.
+// REST API client for ontology entity CRUD operations and project overview.
 //
-// Per ADR-DES.API.rest-graphql-mutation-boundary.md, entity writes (classes,
-// properties, individuals) are REST-only. GraphQL mutations for create/update
-// delete operations are forbidden because:
-//   1. They would bypass Idempotency-Key header (REQ-FUN.API.write-idempotency)
-//   2. They would skip the API Gateway auth middleware / audit surface
-//   3. They would bypass the Circuit BreakerMiddleware DoS defenses
-//
-// All write endpoints already exist in `src/services/api-gateway/routes.go`
-// under `/api/v1/ontologies/{id}/...` — this file wires the Vue frontend to them.
+// Entity writes are REST-only per ADR-DES.API.rest-graphql-mutation-boundary:
+// they carry Idempotency-Key, pass through API Gateway auth/audit, and use
+// the branch-local ?ref= contract.
 
-import axios from 'axios'
+import { apiRequest, asString, newIdempotencyKey, withQuery } from "@/api/http";
 
-const ONTOLOGY_BASE = '/api/v1'
-
-const api = axios.create({
-  baseURL: ONTOLOGY_BASE,
-  headers: { 'X-Requested-With': 'XMLHttpRequest' }
-})
-
-// Inject JWT token from localStorage (same pattern used by ai.ts and sparql.ts).
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('vedo-jwt-token')
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
-  }
-  return config
-})
-
-// ── Class CRUD ────────────────────────────────────────────────────────────────
+export { getEntityBlame, getEntityHistory } from "@/api/versioning";
 
 export interface CreateClassRequest {
-  ontologyId: string
-  label: string
-  parentId?: string
-  description?: string
-  annotations?: Array<{ propertyIri: string; value: string }>
+	ontologyId: string;
+	label: string;
+	parentId?: string;
+	description?: string;
+	annotations?: Array<{ propertyIri: string; value: string }>;
+	ref?: string;
 }
 
 export interface ClassResult {
-  id: string
-  label: string
-  comment: string | null
-  parents: string[]
-  children: string[]
+	id: string;
+	label: string;
+	comment: string | null;
+	parents: string[];
+	children: string[];
 }
 
-export async function createClass(req: CreateClassRequest): Promise<ClassResult> {
-  console.info(
-    JSON.stringify({
-      level: 'info',
-      msg: 'ontology.class.create.request',
-      ontologyId: req.ontologyId,
-      label: req.label,
-      parentId: req.parentId,
-      ts: new Date().toISOString()
-    })
-  )
-
-  try {
-    const response = await api.post<ClassResult>(
-      `/ontologies/${req.ontologyId}/classes`,
-      {
-        label: req.label,
-        parentId: req.parentId,
-        description: req.description,
-        annotations: req.annotations
-      },
-      {
-        headers: { 'Idempotency-Key': crypto.randomUUID() }
-      }
-    )
-
-    console.info(
-      JSON.stringify({
-        level: 'info',
-        msg: 'ontology.class.create.success',
-        ontologyId: req.ontologyId,
-        classId: response.data.id,
-        label: response.data.label,
-        ts: new Date().toISOString()
-      })
-    )
-
-    return response.data
-  } catch (err) {
-    const axiosErr = err as {
-      response?: { data?: { error?: { message?: string } } }
-      message?: string
-    }
-    const serverMessage = axiosErr.response?.data?.error?.message
-    const message = serverMessage ?? axiosErr.message ?? 'Failed to create class'
-
-    console.error(
-      JSON.stringify({
-        level: 'error',
-        msg: 'ontology.class.create.failed',
-        ontologyId: req.ontologyId,
-        label: req.label,
-        error: message,
-        ts: new Date().toISOString()
-      })
-    )
-
-    throw new Error(message)
-  }
+export async function createClass(
+	req: CreateClassRequest,
+): Promise<ClassResult> {
+	const data = await apiRequest<ClassResult>(
+		"ontology",
+		"createClass",
+		{
+			method: "POST",
+			url: withQuery(
+				`/ontologies/${encodeURIComponent(req.ontologyId)}/classes`,
+				{ ref: req.ref },
+			),
+			headers: { "Idempotency-Key": newIdempotencyKey() },
+			data: {
+				label: req.label,
+				parentId: req.parentId,
+				description: req.description,
+				annotations: req.annotations,
+			},
+		},
+		{ ontologyId: req.ontologyId, ref: req.ref },
+	);
+	return data;
 }
-
-// ── Property CRUD ─────────────────────────────────────────────────────────────
 
 export interface CreatePropertyRequest {
-  ontologyId: string
-  label: string
-  propertyType: string
-  domain?: string
-  range?: string
-  description?: string
+	ontologyId: string;
+	label: string;
+	propertyType: string;
+	domain?: string;
+	range?: string;
+	description?: string;
+	ref?: string;
 }
 
 export interface PropertyResult {
-  id: string
-  label: string
-  propertyType: string
-  domains: string[]
-  ranges: string[]
+	id: string;
+	label: string;
+	propertyType: string;
+	domains: string[];
+	ranges: string[];
 }
 
-export async function createProperty(req: CreatePropertyRequest): Promise<PropertyResult> {
-  console.info(
-    JSON.stringify({
-      level: 'info',
-      msg: 'ontology.property.create.request',
-      ontologyId: req.ontologyId,
-      label: req.label,
-      propertyType: req.propertyType,
-      ts: new Date().toISOString()
-    })
-  )
-
-  try {
-    const response = await api.post<PropertyResult>(
-      `/ontologies/${req.ontologyId}/properties`,
-      {
-        label: req.label,
-        propertyType: req.propertyType,
-        domain: req.domain,
-        range: req.range,
-        description: req.description
-      },
-      {
-        headers: { 'Idempotency-Key': crypto.randomUUID() }
-      }
-    )
-
-    console.info(
-      JSON.stringify({
-        level: 'info',
-        msg: 'ontology.property.create.success',
-        ontologyId: req.ontologyId,
-        propertyId: response.data.id,
-        label: response.data.label,
-        ts: new Date().toISOString()
-      })
-    )
-
-    return response.data
-  } catch (err) {
-    const axiosErr = err as {
-      response?: { data?: { error?: { message?: string } } }
-      message?: string
-    }
-    const serverMessage = axiosErr.response?.data?.error?.message
-    const message = serverMessage ?? axiosErr.message ?? 'Failed to create property'
-
-    console.error(
-      JSON.stringify({
-        level: 'error',
-        msg: 'ontology.property.create.failed',
-        ontologyId: req.ontologyId,
-        label: req.label,
-        error: message,
-        ts: new Date().toISOString()
-      })
-    )
-
-    throw new Error(message)
-  }
+export async function createProperty(
+	req: CreatePropertyRequest,
+): Promise<PropertyResult> {
+	const data = await apiRequest<PropertyResult>(
+		"ontology",
+		"createProperty",
+		{
+			method: "POST",
+			url: withQuery(
+				`/ontologies/${encodeURIComponent(req.ontologyId)}/properties`,
+				{
+					ref: req.ref,
+				},
+			),
+			headers: { "Idempotency-Key": newIdempotencyKey() },
+			data: {
+				label: req.label,
+				propertyType: req.propertyType,
+				domain: req.domain,
+				range: req.range,
+				description: req.description,
+			},
+		},
+		{ ontologyId: req.ontologyId, ref: req.ref },
+	);
+	return data;
 }
-
-// ── Individual CRUD ────────────────────────────────────────────────────────────
 
 export interface PropertyValueInput {
-  propertyId: string
-  value: string
-  xsdType?: string
+	propertyId: string;
+	value: string;
+	xsdType?: string;
 }
 
 export interface CreateIndividualRequest {
-  ontologyId: string
-  label: string
-  classId: string
-  propertyValues?: PropertyValueInput[]
+	ontologyId: string;
+	label: string;
+	classId: string;
+	propertyValues?: PropertyValueInput[];
+	ref?: string;
 }
 
 export interface IndividualResult {
-  id: string
-  label: string
-  classId: string
-  classLabel: string
+	id: string;
+	label: string;
+	classId: string;
+	classLabel: string;
 }
 
-export async function createIndividual(req: CreateIndividualRequest): Promise<IndividualResult> {
-  console.info(
-    JSON.stringify({
-      level: 'info',
-      msg: 'ontology.individual.create.request',
-      ontologyId: req.ontologyId,
-      label: req.label,
-      classId: req.classId,
-      ts: new Date().toISOString()
-    })
-  )
+export async function createIndividual(
+	req: CreateIndividualRequest,
+): Promise<IndividualResult> {
+	const data = await apiRequest<IndividualResult>(
+		"ontology",
+		"createIndividual",
+		{
+			method: "POST",
+			url: withQuery(
+				`/ontologies/${encodeURIComponent(req.ontologyId)}/individuals`,
+				{
+					ref: req.ref,
+				},
+			),
+			headers: { "Idempotency-Key": newIdempotencyKey() },
+			data: {
+				label: req.label,
+				classId: req.classId,
+				propertyValues: req.propertyValues,
+			},
+		},
+		{ ontologyId: req.ontologyId, ref: req.ref },
+	);
+	return data;
+}
 
-  try {
-    const response = await api.post<IndividualResult>(
-      `/ontologies/${req.ontologyId}/individuals`,
-      {
-        label: req.label,
-        classId: req.classId,
-        propertyValues: req.propertyValues
-      },
-      {
-        headers: { 'Idempotency-Key': crypto.randomUUID() }
-      }
-    )
+export interface OntologyOverviewInfo {
+	id: string;
+	name: string;
+	description: string | null;
+	visibility: string;
+	updatedAt: string | null;
+	ontologyId: string;
+}
 
-    console.info(
-      JSON.stringify({
-        level: 'info',
-        msg: 'ontology.individual.create.success',
-        ontologyId: req.ontologyId,
-        individualId: response.data.id,
-        label: response.data.label,
-        ts: new Date().toISOString()
-      })
-    )
-
-    return response.data
-  } catch (err) {
-    const axiosErr = err as {
-      response?: { data?: { error?: { message?: string } } }
-      message?: string
-    }
-    const serverMessage = axiosErr.response?.data?.error?.message
-    const message = serverMessage ?? axiosErr.message ?? 'Failed to create individual'
-
-    console.error(
-      JSON.stringify({
-        level: 'error',
-        msg: 'ontology.individual.create.failed',
-        ontologyId: req.ontologyId,
-        label: req.label,
-        error: message,
-        ts: new Date().toISOString()
-      })
-    )
-
-    throw new Error(message)
-  }
+export async function getOntologyOverview(
+	projectId: string,
+): Promise<OntologyOverviewInfo> {
+	const data = await apiRequest<Record<string, unknown>>(
+		"ontology",
+		"overview",
+		{ method: "GET", url: `/projects/${encodeURIComponent(projectId)}` },
+		{ projectId },
+	);
+	const source =
+		data.project && typeof data.project === "object"
+			? (data.project as Record<string, unknown>)
+			: data;
+	return {
+		id: asString(source.id ?? projectId),
+		name: asString(source.name),
+		description: (source.description as string | null) ?? null,
+		visibility: asString(source.visibility ?? "private").toLowerCase(),
+		updatedAt: (source.updatedAt ?? source.updated_at ?? null) as string | null,
+		ontologyId: asString(source.ontologyId ?? source.ontology_id ?? projectId),
+	};
 }

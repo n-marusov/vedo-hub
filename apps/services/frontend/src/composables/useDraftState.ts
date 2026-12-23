@@ -45,6 +45,11 @@ export function useDraftState() {
 		state.value.ontologyId = ontologyId;
 	}
 
+	/** Single source of truth for dirty state; useVersionContext derives from this. */
+	function setDirty(dirty: boolean) {
+		state.value.hasUnsavedChanges = dirty;
+	}
+
 	function trackChange(field: string, oldValue: unknown, newValue: unknown) {
 		if (!state.value.ontologyId) {
 			throw new Error(
@@ -144,6 +149,7 @@ export function useDraftState() {
 		hasUnsavedChanges,
 		changeCount,
 		setOntologyContext,
+		setDirty,
 		trackChange,
 		getChange,
 		getAllChanges,

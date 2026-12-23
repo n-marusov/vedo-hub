@@ -39,7 +39,17 @@ const CORE_COMPONENTS = [
   'BatchUploader',
   'ApplyProgressModal',
   'ConflictResolver',
-  'SequencePreviewRow'
+  'SequencePreviewRow',
+  'RevisionContextSwitcher',
+  'CommitChangesDialog',
+  'SemanticDiffView',
+  'ChecksList',
+  'ReviewActions',
+  'InboxList',
+  'CommandPalette',
+  'EntityHistoryPanel',
+  'OnboardingChecklist',
+  'ReleaseList'
 ]
 
 const CORE_STATES = {
@@ -71,7 +81,32 @@ const CORE_STATES = {
   BatchUploader: ['idle', 'dragging', 'uploading', 'partial', 'error'],
   ApplyProgressModal: ['idle', 'applying', 'success', 'partial', 'error'],
   ConflictResolver: ['idle', 'conflict', 'resolved', 'error'],
-  SequencePreviewRow: ['default', 'editing', 'selected', 'disabled']
+  SequencePreviewRow: ['default', 'editing', 'selected', 'disabled'],
+  RevisionContextSwitcher: [
+    'loading',
+    'closed',
+    'open',
+    'searchable',
+    'dirty-confirm',
+    'read-only',
+    'error'
+  ],
+  CommitChangesDialog: ['closed', 'open', 'validating', 'submitting', 'unavailable', 'error'],
+  SemanticDiffView: ['loading', 'empty', 'error', 'filtered', 'swapped', 'semantic', 'raw'],
+  ChecksList: ['loading', 'empty', 'passed', 'failed', 'warning', 'rerun', 'error'],
+  ReviewActions: [
+    'maintainer',
+    'editor-disabled',
+    'viewer-disabled',
+    'submitting',
+    'approved',
+    'changes-requested'
+  ],
+  InboxList: ['loading', 'empty', 'error', 'filtered', 'unread', 'done'],
+  CommandPalette: ['closed', 'open', 'loading', 'results', 'empty', 'error'],
+  EntityHistoryPanel: ['loading', 'empty', 'commits', 'blame', 'diff', 'error'],
+  OnboardingChecklist: ['incomplete', 'complete', 'dismissed', 'unavailable'],
+  ReleaseList: ['loading', 'empty', 'published', 'publishing', 'error', 'unavailable']
 }
 
 function walk(dir) {

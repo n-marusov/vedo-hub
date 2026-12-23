@@ -1,0 +1,474 @@
+<!-- @ctx: Ontology overview page — description, metrics, validation, recent activity, members, checklist -->
+<template>
+  <div class="overview-page" data-testid="overview-page" role="main" :aria-label="t('overview.page_label')">
+    <div v-if="loading" class="overview-page__state" role="status">{{ t('overview.loading') }}</div>
+
+    <div v-else-if="error" class="overview-page__state overview-page__state--error" role="alert">
+      <span>{{ error }}</span>
+      <button class="overview-page__btn" type="button" @click="fetchAll">{{ t('common.retry') }}</button>
+    </div>
+
+    <template v-else>
+      <header class="overview-page__header">
+        <div>
+          <p class="overview-page__eyebrow">{{ t('overview.eyebrow') }}</p>
+          <h1 class="overview-page__title">{{ project?.name || projectId }}</h1>
+          <p v-if="project?.description" class="overview-page__description">{{ project.description }}</p>
+        </div>
+        <router-link
+          class="overview-page__btn"
+          :to="`/project/${projectId}/workspace`"
+          data-testid="overview-open-workspace"
+        >
+          {{ t('overview.open_workspace') }}
+        </router-link>
+      </header>
+
+      <section class="overview-page__stats" :aria-label="t('overview.metrics_title')">
+        <article class="overview-stat" data-testid="overview-stat-classes">
+          <span class="overview-stat__label">{{ t('overview.classes') }}</span>
+          <span class="overview-stat__value">{{ metrics?.counters.classCount ?? '—' }}</span>
+        </article>
+        <article class="overview-stat" data-testid="overview-stat-properties">
+          <span class="overview-stat__label">{{ t('overview.properties') }}</span>
+          <span class="overview-stat__value">{{ metrics?.counters.propertyCount ?? '—' }}</span>
+        </article>
+        <article class="overview-stat" data-testid="overview-stat-individuals">
+          <span class="overview-stat__label">{{ t('overview.individuals') }}</span>
+          <span class="overview-stat__value">{{ metrics?.counters.individualCount ?? '—' }}</span>
+        </article>
+        <article class="overview-stat" data-testid="overview-stat-axioms">
+          <span class="overview-stat__label">{{ t('overview.axioms') }}</span>
+          <span class="overview-stat__value">{{ metrics?.counters.axiomCount ?? '—' }}</span>
+        </article>
+      </section>
+      <p v-if="sectionErrors.metrics" class="overview-page__unavailable" role="status">
+        {{ t('overview.metrics_unavailable') }}
+      </p>
+
+      <OnboardingChecklist
+        v-if="!checklistDismissed"
+        :items="checklistItems"
+        @dismiss="dismissChecklist"
+      />
+      <p v-else class="overview-page__skipped" data-testid="overview-checklist-skipped" role="status">
+        {{ t('overview.checklist_skipped') }}
+      </p>
+
+      <div class="overview-page__columns">
+        <section class="overview-card" data-testid="overview-last-validation">
+          <h2 class="overview-card__title">{{ t('overview.last_validation_title') }}</h2>
+          <p v-if="lastValidation" class="overview-card__line">
+            {{ lastValidation.status }} · {{ formatDate(lastValidation.createdAt) }}
+          </p>
+          <p v-else class="overview-card__muted">{{ t('overview.never_validated') }}</p>
+          <router-link :to="`/project/${projectId}/validation`" class="overview-card__link">
+            {{ t('overview.open_validation') }}
+          </router-link>
+        </section>
+
+        <section class="overview-card" data-testid="overview-recent-commits">
+          <h2 class="overview-card__title">{{ t('overview.recent_commits_title') }}</h2>
+          <p v-if="commits.length === 0" class="overview-card__muted">{{ t('overview.no_commits') }}</p>
+          <ul v-else class="overview-card__list">
+            <li v-for="commit in commits" :key="commit.id" class="overview-card__item">
+              <code>{{ commit.id.slice(0, 7) }}</code>
+              <span>{{ commit.message }}</span>
+              <span class="overview-card__muted">{{ commit.authorName }}</span>
+            </li>
+          </ul>
+          <router-link :to="`/project/${projectId}/versioning/commits`" class="overview-card__link">
+            {{ t('overview.open_commits') }}
+          </router-link>
+        </section>
+
+        <section class="overview-card" data-testid="overview-recent-mrs">
+          <h2 class="overview-card__title">{{ t('overview.recent_mrs_title') }}</h2>
+          <p v-if="mergeRequests.length === 0" class="overview-card__muted">{{ t('overview.no_mrs') }}</p>
+          <ul v-else class="overview-card__list">
+            <li v-for="mr in mergeRequests" :key="mr.id" class="overview-card__item">
+              <strong>!{{ mr.iid }}</strong>
+              <router-link :to="`/project/${projectId}/merge_requests/${mr.iid}`">{{ mr.title }}</router-link>
+              <span class="overview-card__muted">{{ mr.status }}</span>
+            </li>
+          </ul>
+          <router-link :to="`/project/${projectId}/merge_requests`" class="overview-card__link">
+            {{ t('overview.open_mrs') }}
+          </router-link>
+        </section>
+
+        <section class="overview-card" data-testid="overview-members">
+          <h2 class="overview-card__title">{{ t('overview.members_title') }}</h2>
+          <p v-if="members.length === 0" class="overview-card__muted">{{ t('overview.no_members') }}</p>
+          <ul v-else class="overview-card__list">
+            <li v-for="member in members" :key="member.userId" class="overview-card__item">
+              <span>{{ member.username || member.userId }}</span>
+              <span class="overview-card__muted">{{ member.role }}</span>
+            </li>
+          </ul>
+          <router-link :to="`/project/${projectId}/members`" class="overview-card__link">
+            {{ t('overview.open_members') }}
+          </router-link>
+        </section>
+      </div>
+    </template>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { mapApiError } from "@/api/errors";
+import { type MergeRequestInfo, listMergeRequests } from "@/api/merge-requests";
+import { type OntologyMetrics, getOntologyMetrics } from "@/api/metrics";
+import { type OntologyOverviewInfo, getOntologyOverview } from "@/api/ontology";
+import { type MemberInfo, listMembers } from "@/api/org";
+import { listReleases } from "@/api/releases";
+import {
+	type ValidationHistoryEntry,
+	getValidationHistory,
+} from "@/api/validation";
+import { type CommitSummary, listCommits } from "@/api/versioning";
+import OnboardingChecklist, {
+	type OnboardingItem,
+} from "@/components/organisms/OnboardingChecklist.vue";
+import { useI18n } from "@/composables/useI18n";
+import { logUiEvent } from "@/utils/structured-logger";
+import { computed, onMounted, ref } from "vue";
+import { useRoute } from "vue-router";
+
+const route = useRoute();
+const { t } = useI18n();
+const projectId = computed(() => String(route.params.id ?? ""));
+
+const loading = ref(false);
+const error = ref<string | null>(null);
+const project = ref<OntologyOverviewInfo | null>(null);
+const metrics = ref<OntologyMetrics | null>(null);
+const commits = ref<CommitSummary[]>([]);
+const mergeRequests = ref<MergeRequestInfo[]>([]);
+const members = ref<MemberInfo[]>([]);
+const validationHistory = ref<ValidationHistoryEntry[]>([]);
+const releasesCount = ref(0);
+const checklistDismissed = ref(false);
+const sectionErrors = ref<Record<string, boolean>>({});
+
+const lastValidation = computed(() => validationHistory.value[0] ?? null);
+
+const checklistItems = computed<OnboardingItem[]>(() => [
+	{
+		id: "create-class",
+		label: t("overview.check_create_class"),
+		to: `/project/${projectId.value}/workspace`,
+		completed: (metrics.value?.counters.classCount ?? 0) > 0,
+	},
+	{
+		id: "run-validation",
+		label: t("overview.check_run_validation"),
+		to: `/project/${projectId.value}/validation`,
+		completed: validationHistory.value.length > 0,
+	},
+	{
+		id: "review-mr",
+		label: t("overview.check_review_mr"),
+		to: `/project/${projectId.value}/merge_requests`,
+		completed: mergeRequests.value.length > 0,
+	},
+	{
+		id: "publish-release",
+		label: t("overview.check_publish_release"),
+		to: `/project/${projectId.value}/releases`,
+		completed: releasesCount.value > 0,
+	},
+]);
+
+function checklistStorageKey(): string {
+	return `vedo-overview-checklist-dismissed-${projectId.value}`;
+}
+
+function dismissChecklist(): void {
+	checklistDismissed.value = true;
+	try {
+		localStorage.setItem(checklistStorageKey(), "true");
+	} catch {
+		// ignore storage errors
+	}
+	logOverview("checklist_dismissed");
+}
+
+function formatDate(value: string): string {
+	if (!value) return "—";
+	const date = new Date(value);
+	return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
+}
+
+async function fetchAll(): Promise<void> {
+	loading.value = true;
+	error.value = null;
+	sectionErrors.value = {};
+	try {
+		const [
+			projectResult,
+			metricsResult,
+			commitsResult,
+			mrsResult,
+			membersResult,
+			validationResult,
+			releasesResult,
+		] = await Promise.allSettled([
+			getOntologyOverview(projectId.value),
+			getOntologyMetrics(projectId.value),
+			listCommits(projectId.value, undefined, 0, 5),
+			listMergeRequests({ projectId: projectId.value, perPage: 5 }),
+			listMembers(projectId.value),
+			getValidationHistory(projectId.value),
+			listReleases(projectId.value),
+		]);
+
+		if (projectResult.status === "fulfilled") {
+			project.value = projectResult.value;
+		} else {
+			const mapped = mapApiError(projectResult.reason);
+			error.value =
+				mapped.code === "unavailable"
+					? t("overview.unavailable")
+					: mapped.message;
+			return;
+		}
+		if (metricsResult.status === "fulfilled")
+			metrics.value = metricsResult.value;
+		else sectionErrors.value.metrics = true;
+		if (commitsResult.status === "fulfilled")
+			commits.value = commitsResult.value.items;
+		if (mrsResult.status === "fulfilled") mergeRequests.value = mrsResult.value;
+		if (membersResult.status === "fulfilled")
+			members.value = membersResult.value;
+		if (validationResult.status === "fulfilled")
+			validationHistory.value = validationResult.value;
+		if (releasesResult.status === "fulfilled")
+			releasesCount.value = releasesResult.value.length;
+		logOverview("load", {
+			commits: commits.value.length,
+			mergeRequests: mergeRequests.value.length,
+			members: members.value.length,
+		});
+	} catch (err: unknown) {
+		const mapped = mapApiError(err);
+		error.value =
+			mapped.code === "unavailable"
+				? t("overview.unavailable")
+				: mapped.message;
+		logOverview("load_failed", { errorCode: mapped.code }, "error");
+	} finally {
+		loading.value = false;
+	}
+}
+
+function logOverview(
+	action: string,
+	extra: Record<string, unknown> = {},
+	level: "debug" | "info" | "error" = "debug",
+): void {
+	logUiEvent(
+		"ui.overview",
+		{ action, projectId: projectId.value, section: "overview", ...extra },
+		level,
+	);
+}
+
+onMounted(() => {
+	try {
+		checklistDismissed.value =
+			localStorage.getItem(checklistStorageKey()) === "true";
+	} catch {
+		checklistDismissed.value = false;
+	}
+	void fetchAll();
+});
+</script>
+
+<style scoped>
+.overview-page {
+  padding: var(--spacing-4) var(--spacing-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.overview-page__state {
+  padding: var(--spacing-6);
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.overview-page__state--error {
+  color: var(--destructive-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-3);
+  flex-wrap: wrap;
+}
+
+.overview-page__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  flex-wrap: wrap;
+}
+
+.overview-page__eyebrow {
+  margin: 0;
+  color: var(--text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.overview-page__title {
+  margin: var(--spacing-1) 0;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+}
+
+.overview-page__description {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.overview-page__btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 var(--spacing-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--foreground);
+  text-decoration: none;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+}
+
+.overview-page__btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.overview-page__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--spacing-3);
+}
+
+.overview-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  padding: var(--spacing-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.overview-stat__label {
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.overview-stat__value {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+}
+
+.overview-page__unavailable,
+.overview-page__skipped {
+  margin: 0;
+  padding: var(--spacing-2) var(--spacing-3);
+  border-radius: var(--radius-md);
+  background: var(--status-warning-bg);
+  color: var(--foreground);
+  font-size: var(--font-size-xs);
+}
+
+.overview-page__columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-3);
+}
+
+.overview-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding: var(--spacing-4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.overview-card__title {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.overview-card__line {
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.overview-card__muted {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.overview-card__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+
+.overview-card__item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  flex-wrap: wrap;
+  font-size: var(--font-size-sm);
+}
+
+.overview-card__item code {
+  font-family: var(--font-family-mono);
+}
+
+.overview-card__link {
+  color: var(--primary-text);
+  font-size: var(--font-size-xs);
+}
+
+@media (max-width: 900px) {
+  .overview-page__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .overview-page__columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .overview-page {
+    padding: var(--spacing-3);
+  }
+
+  .overview-page__stats {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

@@ -21,4 +21,20 @@ export class MergeRequestsPage {
   async switchTab(tab: string) {
     await this.page.getByRole('tab', { name: new RegExp(tab, 'i') }).click();
   }
+
+  async openDetail(iid = 1) {
+    await this.page.getByTestId(`mr-row-${iid}`).click();
+  }
+
+  getMergeButton() {
+    return this.page.getByTestId('mr-merge-button');
+  }
+
+  getApproveButton() {
+    return this.page.getByTestId('mr-approve-button');
+  }
+
+  async openTab(tab: 'conversation' | 'commits' | 'changes' | 'checks') {
+    await this.page.getByTestId(`mr-tab-${tab}`).click();
+  }
 }

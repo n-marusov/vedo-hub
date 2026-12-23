@@ -1,43 +1,59 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
-<!-- @ctx: Organism PropertyPanel component — displays properties of selected ontology entity -->
+<!-- @ctx: Organism PropertyPanel — tabbed entity properties, relations, and history -->
 <template>
-  <div class="property-panel" role="complementary" :aria-label="'Entity properties'">
+  <div class="property-panel" role="complementary" :aria-label="t('property_panel.label')">
     <div v-if="!entity" class="property-panel__empty">
-      <p>Select an entity to view its properties</p>
+      <p>{{ t('property_panel.empty') }}</p>
     </div>
 
     <template v-else>
       <div class="property-panel__header">
         <h3 class="property-panel__title">{{ entity.label }}</h3>
         <Badge :text="entity.type" variant="info" />
+        <Badge v-if="readonly" :text="t('property_panel.readonly')" variant="warning" />
       </div>
 
-      <div class="property-panel__section">
-        <h4 class="property-panel__section-title">General</h4>
+      <div class="property-panel__tabs" role="tablist" :aria-label="t('property_panel.tabs_label')">
+        <button
+          v-for="tab in tabs"
+          :key="tab.id"
+          class="property-panel__tab"
+          :class="{ 'property-panel__tab--active': activeTab === tab.id }"
+          type="button"
+          role="tab"
+          :aria-selected="activeTab === tab.id"
+          :data-testid="`property-panel-tab-${tab.id}`"
+          @click="activeTab = tab.id"
+        >
+          {{ tab.label }}
+        </button>
+      </div>
+
+      <div v-if="activeTab === 'general'" class="property-panel__section">
         <dl class="property-panel__list">
           <div class="property-panel__item">
-            <dt>ID</dt>
+            <dt>{{ t('property_panel.id') }}</dt>
             <dd class="property-panel__value">{{ entity.id }}</dd>
           </div>
           <div class="property-panel__item">
-            <dt>Type</dt>
+            <dt>{{ t('property_panel.type') }}</dt>
             <dd class="property-panel__value">{{ entity.type }}</dd>
           </div>
           <div v-if="entity.description" class="property-panel__item">
-            <dt>Description</dt>
+            <dt>{{ t('property_panel.description') }}</dt>
             <dd class="property-panel__value">{{ entity.description }}</dd>
           </div>
         </dl>
       </div>
 
-      <div v-if="entity.properties?.length" class="property-panel__section">
-        <h4 class="property-panel__section-title">Properties</h4>
-        <table class="property-panel__table">
+      <div v-else-if="activeTab === 'properties'" class="property-panel__section">
+        <p v-if="!entity.properties?.length" class="property-panel__muted">{{ t('property_panel.no_properties') }}</p>
+        <table v-else class="property-panel__table">
           <thead>
             <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Type</th>
-              <th scope="col">Value</th>
+              <th scope="col">{{ t('property_panel.name') }}</th>
+              <th scope="col">{{ t('property_panel.type') }}</th>
+              <th scope="col">{{ t('property_panel.value') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -50,44 +66,77 @@
         </table>
       </div>
 
-      <div v-if="entity.relations?.length" class="property-panel__section">
-        <h4 class="property-panel__section-title">Relations</h4>
-        <ul class="property-panel__relations">
+      <div v-else-if="activeTab === 'relations'" class="property-panel__section">
+        <p v-if="!entity.relations?.length" class="property-panel__muted">{{ t('property_panel.no_relations') }}</p>
+        <ul v-else class="property-panel__relations">
           <li v-for="rel in entity.relations" :key="rel.target">
             {{ rel.type }} → {{ rel.target }}
           </li>
         </ul>
+      </div>
+
+      <div v-else class="property-panel__section">
+        <EntityHistoryPanel
+          v-if="ontologyId"
+          :ontology-id="ontologyId"
+          :entity-id="entity.id"
+          :entity-label="entity.label"
+          :entity-iri="entity.id"
+          :current-ref="currentRef"
+        />
+        <p v-else class="property-panel__muted">{{ t('entity_history.unavailable') }}</p>
       </div>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import Badge from '../ui-kit/Badge.vue'
+import EntityHistoryPanel from "@/components/organisms/EntityHistoryPanel.vue";
+import Badge from "@/components/ui-kit/Badge.vue";
+import { useI18n } from "@/composables/useI18n";
+import { computed, ref } from "vue";
 
 interface EntityProperty {
-  name: string
-  type: string
-  value: string
+	name: string;
+	type: string;
+	value: string;
 }
 
 interface EntityRelation {
-  type: string
-  target: string
+	type: string;
+	target: string;
 }
 
 interface Entity {
-  id: string
-  label: string
-  type: string
-  description?: string
-  properties?: EntityProperty[]
-  relations?: EntityRelation[]
+	id: string;
+	label: string;
+	type: string;
+	description?: string;
+	properties?: EntityProperty[];
+	relations?: EntityRelation[];
 }
 
-defineProps<{
-  entity?: Entity | null
-}>()
+withDefaults(
+	defineProps<{
+		entity?: Entity | null;
+		readonly?: boolean;
+		ontologyId?: string;
+		currentRef?: string | null;
+	}>(),
+	{ readonly: false, ontologyId: "", currentRef: null },
+);
+
+const { t } = useI18n();
+const activeTab = ref<"general" | "properties" | "relations" | "history">(
+	"general",
+);
+
+const tabs = computed(() => [
+	{ id: "general" as const, label: t("property_panel.tab_general") },
+	{ id: "properties" as const, label: t("property_panel.tab_properties") },
+	{ id: "relations" as const, label: t("property_panel.tab_relations") },
+	{ id: "history" as const, label: t("property_panel.tab_history") },
+]);
 </script>
 
 <style scoped>
@@ -96,7 +145,7 @@ defineProps<{
   flex-direction: column;
   height: 100%;
   overflow: auto;
-  background: var(--surface-primary);
+  background: var(--card);
 }
 
 .property-panel__empty {
@@ -122,18 +171,40 @@ defineProps<{
   font-weight: var(--font-weight-semibold);
 }
 
+.property-panel__tabs {
+  display: flex;
+  gap: var(--spacing-1);
+  padding: var(--spacing-2) var(--spacing-3);
+  border-bottom: 1px solid var(--border-default);
+  flex-wrap: wrap;
+}
+
+.property-panel__tab {
+  min-height: 28px;
+  padding: 0 var(--spacing-2);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-2xs, 10px);
+  cursor: pointer;
+}
+
+.property-panel__tab--active {
+  border-color: var(--primary-border);
+  background: var(--surface-raised);
+  color: var(--primary-text);
+}
+
+.property-panel__tab:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 .property-panel__section {
   padding: var(--spacing-4);
   border-bottom: 1px solid var(--border-default);
-}
-
-.property-panel__section-title {
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: var(--spacing-2);
 }
 
 .property-panel__list {
@@ -150,6 +221,12 @@ defineProps<{
 .property-panel__value {
   font-size: var(--font-size-sm);
   word-break: break-all;
+}
+
+.property-panel__muted {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
 }
 
 .property-panel__table {

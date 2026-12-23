@@ -1,0 +1,245 @@
+<!-- @ctx: Releases page — list, maintainer-gated publish, error/retry/unavailable states -->
+<template>
+  <div class="releases-page" data-testid="releases-page" role="main" :aria-label="t('releases.page_label')">
+    <header class="releases-page__header">
+      <div>
+        <p class="releases-page__eyebrow">{{ t('releases.eyebrow') }}</p>
+        <h1 class="releases-page__title">{{ t('releases.title') }}</h1>
+      </div>
+      <div class="releases-page__actions">
+        <button
+          class="releases-page__btn releases-page__btn--primary"
+          type="button"
+          data-testid="release-publish-button"
+          :disabled="!canPublish"
+          @click="showPublishDialog = true"
+        >
+          {{ t('releases.publish_button') }}
+        </button>
+        <button class="releases-page__btn" type="button" @click="fetchReleases">
+          {{ t('common.retry') }}
+        </button>
+      </div>
+    </header>
+
+    <p v-if="roleExplanation" class="releases-page__explanation" data-testid="release-role-explanation" role="status">
+      {{ roleExplanation }}
+    </p>
+
+    <div v-if="loading" class="releases-page__state" role="status">{{ t('releases.loading') }}</div>
+    <div v-else-if="error" class="releases-page__state releases-page__state--error" role="alert">
+      <span>{{ error }}</span>
+      <button class="releases-page__btn" type="button" @click="fetchReleases">
+        {{ t('common.retry') }}
+      </button>
+    </div>
+    <template v-else>
+      <p v-if="unavailable" class="releases-page__explanation" role="status">
+        {{ t('releases.unavailable') }}
+      </p>
+      <ReleaseList :releases="releases" :project-id="projectId" />
+    </template>
+
+    <PublishSnapshotDialog
+      :open="showPublishDialog"
+      :ontology-id="projectId"
+      :ontology-name="projectName"
+      @close="showPublishDialog = false"
+      @published="handlePublished"
+    />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { mapApiError } from "@/api/errors";
+import { listMembers } from "@/api/org";
+import { type ReleaseInfo, listReleases } from "@/api/releases";
+import { getSession, getUserRole } from "@/auth/session";
+import PublishSnapshotDialog from "@/components/ontology/PublishSnapshotDialog.vue";
+import ReleaseList from "@/components/organisms/ReleaseList.vue";
+import { useI18n } from "@/composables/useI18n";
+import { useToast } from "@/composables/useToast";
+import { logUiEvent } from "@/utils/structured-logger";
+import { computed, onMounted, ref } from "vue";
+import { useRoute } from "vue-router";
+
+const route = useRoute();
+const { t } = useI18n();
+const { showToast } = useToast();
+const projectId = computed(() => String(route.params.id ?? ""));
+const projectName = ref("");
+
+const loading = ref(false);
+const unavailable = ref(false);
+const error = ref<string | null>(null);
+const releases = ref<ReleaseInfo[]>([]);
+const showPublishDialog = ref(false);
+const role = ref<string | null>(getUserRole());
+
+const PUBLISH_ROLES = ["owner", "maintainer", "admin"];
+const canPublish = computed(() =>
+	PUBLISH_ROLES.includes((role.value ?? "").toLowerCase()),
+);
+const roleExplanation = computed(() =>
+	canPublish.value ? null : t("releases.role_denied"),
+);
+
+async function resolveRole(): Promise<void> {
+	try {
+		const members = await listMembers(projectId.value);
+		const userId = getSession()?.userId;
+		const match = members.find((member) => member.userId === userId);
+		if (match?.role) role.value = match.role;
+	} catch {
+		// Fallback to session role.
+	}
+}
+
+async function fetchReleases(): Promise<void> {
+	loading.value = true;
+	error.value = null;
+	unavailable.value = false;
+	try {
+		releases.value = await listReleases(projectId.value);
+		logReleases("load", { count: releases.value.length });
+	} catch (err: unknown) {
+		const mapped = mapApiError(err);
+		if (mapped.code === "unavailable") {
+			unavailable.value = true;
+			releases.value = [];
+		} else {
+			error.value = mapped.message;
+		}
+		logReleases("load_failed", { errorCode: mapped.code }, "error");
+	} finally {
+		loading.value = false;
+	}
+}
+
+function handlePublished(versionName: string, release?: ReleaseInfo): void {
+	showPublishDialog.value = false;
+	if (release) {
+		releases.value = [
+			release,
+			...releases.value.filter((item) => item.id !== release.id),
+		];
+	} else {
+		void fetchReleases();
+	}
+	showToast(t("releases.published_toast", { tag: versionName }));
+	logReleases("published", { tag: versionName }, "info");
+}
+
+function logReleases(
+	action: string,
+	extra: Record<string, unknown> = {},
+	level: "debug" | "info" | "error" = "debug",
+): void {
+	logUiEvent(
+		"ui.releases",
+		{ action, projectId: projectId.value, ...extra },
+		level,
+	);
+}
+
+onMounted(() => {
+	void resolveRole();
+	void fetchReleases();
+});
+</script>
+
+<style scoped>
+.releases-page {
+  padding: var(--spacing-4) var(--spacing-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.releases-page__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  flex-wrap: wrap;
+}
+
+.releases-page__eyebrow {
+  margin: 0;
+  color: var(--text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.releases-page__title {
+  margin: var(--spacing-1) 0 0;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+}
+
+.releases-page__actions {
+  display: flex;
+  gap: var(--spacing-2);
+  flex-wrap: wrap;
+}
+
+.releases-page__btn {
+  min-height: 34px;
+  padding: 0 var(--spacing-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--foreground);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+}
+
+.releases-page__btn--primary {
+  background: var(--primary);
+  border-color: var(--primary-border);
+  color: var(--primary-foreground);
+}
+
+.releases-page__btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.releases-page__btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.releases-page__explanation {
+  margin: 0;
+  padding: var(--spacing-2) var(--spacing-3);
+  border-radius: var(--radius-md);
+  background: var(--status-warning-bg);
+  color: var(--foreground);
+  font-size: var(--font-size-xs);
+}
+
+.releases-page__state {
+  padding: var(--spacing-6);
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.releases-page__state--error {
+  color: var(--destructive-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-3);
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .releases-page {
+    padding: var(--spacing-3);
+  }
+}
+</style>

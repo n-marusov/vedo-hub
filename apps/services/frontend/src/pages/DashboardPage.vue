@@ -55,7 +55,15 @@
       </div>
     </section>
     <section v-else class="dash-widgets" :aria-label="t('dashboard.widgets_collab')">
-      <article v-for="widget in resolvedWidgets" :key="widget.title" class="widget card widget-card" tabindex="0">
+      <article
+        v-for="widget in resolvedWidgets"
+        :key="widget.title"
+        class="widget card widget-card"
+        role="button"
+        tabindex="0"
+        @click="openWidget(widget)"
+        @keydown.enter="openWidget(widget)"
+      >
         <header class="widget-head">
           <p class="widget-title">{{ widget.title }}</p>
           <component :is="widget.icon" :size="20" :class="['widget-icon', widget.iconColor]" />
@@ -205,6 +213,7 @@ interface WidgetItem {
 	time: string;
 	icon: typeof GitMerge;
 	iconColor: string;
+	filter: string;
 }
 
 function mapWidgetIcon(iconName: string): typeof GitMerge {
@@ -235,9 +244,22 @@ const resolvedWidgets = computed<WidgetItem[]>(() => {
 			time: w.time,
 			icon: mapWidgetIcon(w.icon),
 			iconColor: w.icon === "message-square" ? "icon-warning" : "icon-primary",
+			filter:
+				w.icon === "git-merge"
+					? "review_requested"
+					: w.icon === "message-square"
+						? "mentions"
+						: "waiting_for_me",
 		}),
 	);
 });
+
+function openWidget(widget: WidgetItem): void {
+	void router.push({
+		path: "/dashboard/inbox",
+		query: { filter: widget.filter },
+	});
+}
 
 interface AttentionItem {
 	id: string;

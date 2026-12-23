@@ -4,7 +4,7 @@
 <template>
   <router-view v-if="!showShell" />
 
-  <div v-else class="shell" @keydown="handleShellKeydown">
+  <div v-else class="shell">
     <header class="shell-header" role="banner">
       <div class="header-brand" :aria-label="t('header.go_dashboard')" @click="router.push('/dashboard/home')" role="button" tabindex="0" @keydown.enter="router.push('/dashboard/home')">
         <img class="header-brand-logo" src="/vedo-core-logo-1.jpg" alt="VEDO Core" />
@@ -17,7 +17,6 @@
       <div class="header-search" role="search" :aria-label="t('common.search')">
         <Search :size="15" class="header-search-icon" />
         <input
-          ref="searchInput"
           v-model="searchQuery"
           class="header-search-input"
           type="text"
@@ -105,13 +104,19 @@
     </div>
   </div>
   <Toast />
+  <CommandPalette v-if="showShell" />
 </template>
 
 <script setup lang="ts">
 import { getDashboard } from "@/api/dashboard";
+import { getInboxCounters } from "@/api/inbox";
+import CommandPalette from "@/components/organisms/CommandPalette.vue";
 import Toast from "@/components/ui-kit/Toast.vue";
+import { useCommandPalette } from "@/composables/useCommandPalette";
 import { useCurrentUser } from "@/composables/useCurrentUser";
 import { useI18n } from "@/composables/useI18n";
+import { useNavigationState } from "@/composables/useNavigationState";
+import { logUiEvent } from "@/utils/structured-logger";
 import {
 	ChevronDown,
 	CircleHelp,
@@ -119,6 +124,7 @@ import {
 	Folder,
 	GitMerge,
 	History,
+	Inbox,
 	Info,
 	Layers,
 	LayoutDashboard,
@@ -132,7 +138,7 @@ import {
 	Sun,
 	User,
 } from "@lucide/vue";
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { applyThemeMode } from "./theme/manager";
 
@@ -140,9 +146,9 @@ const route = useRoute();
 const router = useRouter();
 const { displayName, displayInitials } = useCurrentUser();
 const { t } = useI18n();
+const { openPalette } = useCommandPalette();
 
 const searchQuery = ref("");
-const searchInput = ref<HTMLInputElement | null>(null);
 
 const showShell = computed(() => {
 	return !["login", "not-found", "public-ontology", "auth-callback"].includes(
@@ -152,6 +158,7 @@ const showShell = computed(() => {
 
 // @m4 — Sidebar nav badge counts from dashboard REST endpoint
 const navCounts = reactive({
+	inbox: "0",
 	mr: "0",
 	commits: "0",
 	comments: "0",
@@ -160,6 +167,17 @@ const navCounts = reactive({
 
 onMounted(async () => {
 	if (!showShell.value) return;
+	let inboxLoaded = false;
+	try {
+		const counters = await getInboxCounters();
+		navCounts.inbox = String(counters.unread || 0);
+		navCounts.mr = String(counters.reviewRequested || 0);
+		navCounts.comments = String(counters.mentions || 0);
+		inboxLoaded = true;
+	} catch {
+		// Inbox API unavailable — fall back to dashboard counters below.
+	}
+	if (inboxLoaded) return;
 	try {
 		const dash = await getDashboard();
 		const mrWidget = dash.widgets?.find((w) => w.title === "Merge Requests");
@@ -170,8 +188,16 @@ onMounted(async () => {
 		if (attMR?.length)
 			navCounts.mr = String(attMR.reduce((sum, a) => sum + (a.count || 0), 0));
 		navCounts.comments = String(dash.activityFeed?.length || 0);
-	} catch {
-		// Dashboard not available — keep defaults
+	} catch (error) {
+		// Dashboard unavailable — keep zero counters and log without leaking details.
+		logUiEvent(
+			"ui.shell.dashboard_unavailable",
+			{
+				action: "load_counters",
+				error: error instanceof Error ? error.message : String(error),
+			},
+			"warn",
+		);
 	}
 });
 
@@ -191,6 +217,14 @@ const mainItems = computed<SidebarItem[]>(() => [
 		icon: LayoutDashboard,
 		to: "/dashboard/home",
 		matches: ["/dashboard/home"],
+	},
+	{
+		key: "nav.inbox",
+		label: t("nav.inbox"),
+		icon: Inbox,
+		to: "/dashboard/inbox",
+		matches: ["/dashboard/inbox"],
+		badge: navCounts.inbox,
 	},
 	{
 		key: "nav.groups",
@@ -260,7 +294,8 @@ function navigate(to: string): void {
 	router.push(to);
 }
 
-const collapsed = ref(false);
+const { sidebarCollapsed: collapsed, toggleSidebar: toggleNavigationSidebar } =
+	useNavigationState();
 const currentTheme = ref<"light" | "dark">("dark");
 
 const themeIcon = computed(() => (currentTheme.value === "dark" ? Sun : Moon));
@@ -271,19 +306,17 @@ const themeLabel = computed(() =>
 );
 
 onMounted(() => {
-	const saved = localStorage.getItem("sidebar-collapsed");
-	if (saved === "true") collapsed.value = true;
-
 	const theme = document.documentElement.getAttribute("data-theme") || "dark";
 	currentTheme.value = theme as "light" | "dark";
+	document.addEventListener("keydown", handleShellKeydown);
 });
 
-watch(collapsed, (val) => {
-	localStorage.setItem("sidebar-collapsed", String(val));
+onBeforeUnmount(() => {
+	document.removeEventListener("keydown", handleShellKeydown);
 });
 
 function toggleSidebar(): void {
-	collapsed.value = !collapsed.value;
+	toggleNavigationSidebar();
 	console.debug(
 		JSON.stringify({
 			level: "debug",
@@ -329,32 +362,26 @@ function handleHelp(): void {
 
 function handleSearch(): void {
 	if (!searchQuery.value.trim()) return;
-	console.debug(
-		JSON.stringify({
-			level: "debug",
-			msg: "app.shell.global_search",
-			q: searchQuery.value,
-			ts: new Date().toISOString(),
-		}),
-	);
-	router.push({ path: "/search", query: { q: searchQuery.value } });
+	const queryText = searchQuery.value.trim();
+	searchQuery.value = "";
+	openPalette(queryText);
 }
 
 // @m4 — Keyboard shortcuts
 function handleShellKeydown(event: KeyboardEvent): void {
-	// Ctrl+K or / — focus search
-	if ((event.ctrlKey || event.metaKey) && event.key === "k") {
+	// Ctrl+K or / — open global command palette
+	if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
 		event.preventDefault();
-		searchInput.value?.focus();
+		openPalette();
 		return;
 	}
 	if (event.key === "/" && !isInputFocused()) {
 		event.preventDefault();
-		searchInput.value?.focus();
+		openPalette();
 		return;
 	}
 	// Ctrl+B or Cmd+B — toggle sidebar
-	if ((event.ctrlKey || event.metaKey) && event.key === "b") {
+	if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "b") {
 		event.preventDefault();
 		toggleSidebar();
 		return;
@@ -363,7 +390,12 @@ function handleShellKeydown(event: KeyboardEvent): void {
 
 function isInputFocused(): boolean {
 	const el = document.activeElement;
-	return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
+	return (
+		el instanceof HTMLInputElement ||
+		el instanceof HTMLTextAreaElement ||
+		el instanceof HTMLSelectElement ||
+		(el instanceof HTMLElement && el.isContentEditable)
+	);
 }
 </script>
 
@@ -715,11 +747,50 @@ function isInputFocused(): boolean {
   color: var(--destructive);
 }
 
-.shell-content {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  height: 100%;
-  overflow-y: auto;
+ .shell-content {
+   flex: 1;
+   min-width: 0;
+   min-height: 0;
+   height: 100%;
+   overflow-y: auto;
+ }
+
+@media (max-width: 900px) {
+  .shell-header {
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .header-search {
+    width: auto;
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+
+  .header-brand-text,
+  .header-user-name {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .shell-header {
+    padding: 0 8px;
+    gap: 4px;
+  }
+
+  .header-brand {
+    padding: 0 4px;
+  }
+
+  .header-search,
+  .header-combo-btn,
+  .header-action-divider {
+    display: none;
+  }
+
+  .header-actions {
+    gap: 2px;
+  }
 }
 </style>

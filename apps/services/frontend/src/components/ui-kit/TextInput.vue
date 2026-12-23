@@ -21,23 +21,25 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed } from "vue";
 
 const props = defineProps<{
-  modelValue?: string
-  label: string
-  type?: string
-  placeholder?: string
-  disabled?: boolean
-  error?: string
-}>()
+	modelValue?: string;
+	label: string;
+	type?: string;
+	placeholder?: string;
+	disabled?: boolean;
+	error?: string;
+}>();
 
 defineEmits<{
-  'update:modelValue': [value: string]
-}>()
+	"update:modelValue": [value: string];
+}>();
 
-const inputId = computed(() => `input-${props.label.toLowerCase().replace(/\s+/g, '-')}`)
-const errorId = computed(() => `${inputId.value}-error`)
+const inputId = computed(
+	() => `input-${props.label.toLowerCase().replace(/\s+/g, "-")}`,
+);
+const errorId = computed(() => `${inputId.value}-error`);
 </script>
 
 <style scoped>
@@ -58,7 +60,7 @@ const errorId = computed(() => `${inputId.value}-error`)
   font-size: var(--font-size-base);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  background-color: var(--surface-primary);
+  background-color: var(--card);
   color: var(--text-primary);
   transition: border-color var(--transition-fast);
 }

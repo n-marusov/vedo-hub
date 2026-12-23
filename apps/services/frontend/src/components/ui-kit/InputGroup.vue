@@ -78,7 +78,7 @@ const errorId = computed(() => `${inputId.value}-error`);
   height: 36px;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  background-color: var(--surface-primary);
+  background-color: var(--card);
   overflow: hidden;
   transition: border-color var(--transition-fast);
 }

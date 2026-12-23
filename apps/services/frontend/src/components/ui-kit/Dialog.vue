@@ -5,7 +5,7 @@
 <template>
   <Teleport to="body">
     <div v-if="open" class="dialog-overlay" @click.self="onOverlayClick" role="dialog" :aria-modal="modal" :aria-labelledby="titleId">
-      <div class="dialog" :class="`dialog--${size}`">
+      <div ref="dialogRef" class="dialog" :class="`dialog--${size}`" tabindex="-1">
         <div class="dialog__header">
           <div class="dialog__heading">
             <h2 :id="titleId" class="dialog__title">{{ title }}</h2>
@@ -21,20 +21,83 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 const props = defineProps<{
-  open: boolean
-  title: string
-  description?: string
-  size?: 'sm' | 'md' | 'form' | 'lg' | 'xl'
-  modal?: boolean
-}>()
-const emit = defineEmits<{ close: [] }>()
-const titleId = computed(() => `dialog-title-${props.title.toLowerCase().replace(/\s+/g, '-')}`)
-function onOverlayClick() {
-  if (props.modal) return
-  emit('close')
+	open: boolean;
+	title: string;
+	description?: string;
+	size?: "sm" | "md" | "form" | "lg" | "xl";
+	modal?: boolean;
+}>();
+const emit = defineEmits<{ close: [] }>();
+const titleId = computed(
+	() => `dialog-title-${props.title.toLowerCase().replace(/\s+/g, "-")}`,
+);
+const dialogRef = ref<HTMLElement | null>(null);
+let previousFocus: HTMLElement | null = null;
+
+function focusableElements(): HTMLElement[] {
+	if (!dialogRef.value) return [];
+	return Array.from(
+		dialogRef.value.querySelectorAll<HTMLElement>(
+			'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+		),
+	);
 }
+
+function onDocumentKeydown(event: KeyboardEvent): void {
+	if (!props.open) return;
+	if (event.key === "Escape") {
+		event.preventDefault();
+		emit("close");
+		return;
+	}
+	if (event.key !== "Tab") return;
+	const focusable = focusableElements();
+	if (focusable.length === 0) {
+		event.preventDefault();
+		dialogRef.value?.focus();
+		return;
+	}
+	const first = focusable[0];
+	const last = focusable[focusable.length - 1];
+	const active = document.activeElement;
+	if (event.shiftKey && (active === first || active === dialogRef.value)) {
+		event.preventDefault();
+		last.focus();
+	} else if (!event.shiftKey && active === last) {
+		event.preventDefault();
+		first.focus();
+	}
+}
+
+function onOverlayClick() {
+	if (props.modal) return;
+	emit("close");
+}
+
+watch(
+	() => props.open,
+	async (isOpen) => {
+		if (isOpen) {
+			previousFocus = document.activeElement as HTMLElement | null;
+			document.addEventListener("keydown", onDocumentKeydown);
+			await nextTick();
+			const focusable = focusableElements();
+			if (focusable.length > 0) focusable[0].focus();
+			else dialogRef.value?.focus();
+		} else {
+			document.removeEventListener("keydown", onDocumentKeydown);
+			previousFocus?.focus?.();
+			previousFocus = null;
+		}
+	},
+	{ immediate: true },
+);
+
+onBeforeUnmount(() => {
+	document.removeEventListener("keydown", onDocumentKeydown);
+});
 </script>
 
 <style scoped>

@@ -142,6 +142,21 @@ describePage("DashboardPage", () => {
 		expect(ontoItems.length).toBeGreaterThan(0);
 	});
 
+	it("should expose dashboard widgets as links to filtered inbox", async () => {
+		// given: dashboard widgets loaded from API
+		const { getDashboard } = await import("@/api/dashboard");
+		vi.mocked(getDashboard).mockResolvedValue(mockDashboardData);
+		const DashboardPage = (await import("@/pages/DashboardPage.vue")).default;
+		const wrapper = mountWithProviders(DashboardPage);
+		await waitForQuery();
+		await nextTick();
+
+		// then: widget cards are keyboard-accessible buttons
+		const widget = wrapper.find(".widget-card");
+		expect(widget.attributes("role")).toBe("button");
+		expect(widget.attributes("tabindex")).toBe("0");
+	});
+
 	it("should not crash when dashboard has no data", async () => {
 		const { getDashboard } = await import("@/api/dashboard");
 		vi.mocked(getDashboard).mockResolvedValue({

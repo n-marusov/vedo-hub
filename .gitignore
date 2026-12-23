@@ -84,3 +84,7 @@ outbox/*.md
 
 # ── Local prompts ──────────────────────────────────────────────────────────────
 prompts/
+
+# ── Local ACL recovery artifacts ───────────────────────────────────────────────
+# Machine-specific DACL backups, reports, and recovery scripts are not project code.
+.ai-factory/acl-recovery/

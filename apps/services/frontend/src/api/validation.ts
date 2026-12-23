@@ -1,89 +1,214 @@
-// REST API client for SHACL validation.
-//
-// After GraphQL tightening: validation migrated from GraphQL
-// (RUN_VALIDATION_MUTATION) to REST POST /api/v1/ontologies/{id}/validate.
+// REST API client for SHACL validation and MR validation checks.
 
-import axios from "axios";
-
-const BASE = "/api/v1";
-
-const api = axios.create({
-	baseURL: BASE,
-	headers: { "X-Requested-With": "XMLHttpRequest" },
-});
-
-api.interceptors.request.use((config) => {
-	const token = localStorage.getItem("vedo-jwt-token");
-	if (token) {
-		config.headers.Authorization = `Bearer ${token}`;
-	}
-	return config;
-});
-
-// ── Types ──────────────────────────────────────────────────────────────────────────
+import {
+	apiRequest,
+	asNumber,
+	asString,
+	extractList,
+	newIdempotencyKey,
+	withQuery,
+} from "@/api/http";
 
 export interface ValidationViolation {
 	path: string;
 	message: string;
 	severity: string;
 	node: string;
+	rule_id?: string;
+	rule_name?: string;
+	focus_node?: string;
+}
+
+export interface ValidationCheck {
+	id: string;
+	name: string;
+	status: "passed" | "failed" | "warning" | "pending" | "running";
+	blocking: boolean;
+	message?: string;
+	detailsUrl?: string;
+	updatedAt?: string;
+}
+
+export interface ValidationHistoryEntry {
+	id: string;
+	status: string;
+	blockingCount: number;
+	warningCount: number;
+	commitId?: string;
+	createdAt: string;
 }
 
 export interface ValidationReport {
 	status: string;
 	violations: ValidationViolation[];
 	validatedAt: string;
+	checks?: ValidationCheck[];
+	blockingCount?: number;
+	warningCount?: number;
 }
 
-// ── Run Validation ────────────────────────────────────────────────────────────────
+interface RawRecord {
+	[key: string]: unknown;
+}
+
+function normalizeViolation(raw: RawRecord): ValidationViolation {
+	return {
+		path: asString(raw.path ?? raw.property_path),
+		message: asString(raw.message),
+		severity: asString(raw.severity ?? "error"),
+		node: asString(raw.node ?? raw.focus_node),
+		rule_id: (raw.rule_id ?? raw.ruleId) as string | undefined,
+		rule_name: (raw.rule_name ?? raw.ruleName) as string | undefined,
+		focus_node: (raw.focus_node ?? raw.focusNode) as string | undefined,
+	};
+}
+
+function normalizeCheck(raw: RawRecord): ValidationCheck {
+	const status = asString(raw.status ?? "pending");
+	return {
+		id: asString(raw.id ?? raw.name),
+		name: asString(raw.name ?? raw.title ?? "Validation"),
+		status: (["passed", "failed", "warning", "pending", "running"].includes(
+			status,
+		)
+			? status
+			: "pending") as ValidationCheck["status"],
+		blocking: raw.blocking !== false,
+		message: (raw.message as string | undefined) ?? undefined,
+		detailsUrl: (raw.detailsUrl ?? raw.details_url) as string | undefined,
+		updatedAt: (raw.updatedAt ?? raw.updated_at) as string | undefined,
+	};
+}
+
+export function normalizeValidationReport(raw: RawRecord): ValidationReport {
+	const violations = Array.isArray(raw.violations)
+		? raw.violations.map((v) => normalizeViolation((v ?? {}) as RawRecord))
+		: [];
+	const checks = Array.isArray(raw.checks)
+		? raw.checks.map((c) => normalizeCheck((c ?? {}) as RawRecord))
+		: undefined;
+	const blockingCount = asNumber(
+		raw.blockingCount ?? raw.blocking_count,
+		violations.filter((v) => v.severity === "error").length,
+	);
+	const warningCount = asNumber(
+		raw.warningCount ?? raw.warning_count,
+		violations.filter((v) => v.severity === "warning").length,
+	);
+	return {
+		status: asString(raw.status ?? (blockingCount > 0 ? "failed" : "passed")),
+		violations,
+		validatedAt: asString(
+			raw.validatedAt ?? raw.validated_at ?? new Date().toISOString(),
+		),
+		checks,
+		blockingCount,
+		warningCount,
+	};
+}
 
 export async function runValidation(
 	ontologyId: string,
+	ref?: string,
 ): Promise<ValidationReport> {
-	console.info(
-		JSON.stringify({
-			level: "info",
-			msg: "validation.run.request",
-			ontologyId,
-			ts: new Date().toISOString(),
-		}),
+	const data = await apiRequest<RawRecord>(
+		"validation",
+		"run",
+		{
+			method: "POST",
+			url: withQuery(`/ontologies/${encodeURIComponent(ontologyId)}/validate`, {
+				ref,
+			}),
+			headers: { "Idempotency-Key": newIdempotencyKey() },
+		},
+		{ ontologyId, ref },
 	);
+	return normalizeValidationReport(
+		data.report ? (data.report as RawRecord) : data,
+	);
+}
 
-	try {
-		const { data } = await api.post(
-			`/ontologies/${ontologyId}/validate`,
-			{},
-			{
-				headers: { "Idempotency-Key": crypto.randomUUID() },
-			},
-		);
-		console.info(
-			JSON.stringify({
-				level: "info",
-				msg: "validation.run.success",
-				ontologyId,
-				status: data.status,
-				violations: data.violations?.length ?? 0,
-				ts: new Date().toISOString(),
-			}),
-		);
-		return data;
-	} catch (err: unknown) {
-		const e = err as {
-			response?: { data?: { error?: { message?: string } } };
-			message?: string;
-		};
-		const msg =
-			e.response?.data?.error?.message ?? e.message ?? "Validation failed";
-		console.error(
-			JSON.stringify({
-				level: "error",
-				msg: "validation.run.failed",
-				ontologyId,
-				error: msg,
-				ts: new Date().toISOString(),
-			}),
-		);
-		throw new Error(msg);
-	}
+export async function runProjectValidation(
+	projectId: string,
+	ref?: string,
+): Promise<ValidationReport> {
+	const data = await apiRequest<RawRecord>(
+		"validation",
+		"runProject",
+		{
+			method: "POST",
+			url: withQuery(
+				`/projects/${encodeURIComponent(projectId)}/repository/validate`,
+				{ ref },
+			),
+			headers: { "Idempotency-Key": newIdempotencyKey() },
+		},
+		{ projectId, ref },
+	);
+	return normalizeValidationReport(
+		data.report ? (data.report as RawRecord) : data,
+	);
+}
+
+export async function listValidationChecks(
+	projectId: string,
+	ref?: string,
+): Promise<ValidationCheck[]> {
+	const data = await apiRequest<unknown>(
+		"validation",
+		"listChecks",
+		{
+			method: "GET",
+			url: withQuery(
+				`/projects/${encodeURIComponent(projectId)}/repository/validation/checks`,
+				{
+					ref,
+				},
+			),
+		},
+		{ projectId, ref },
+	);
+	return extractList(data, normalizeCheck);
+}
+
+export async function rerunValidationChecks(
+	projectId: string,
+	ref?: string,
+): Promise<ValidationCheck[]> {
+	const data = await apiRequest<unknown>(
+		"validation",
+		"rerunChecks",
+		{
+			method: "POST",
+			url: withQuery(
+				`/projects/${encodeURIComponent(projectId)}/repository/validation/checks/rerun`,
+				{ ref },
+			),
+			headers: { "Idempotency-Key": newIdempotencyKey() },
+		},
+		{ projectId, ref },
+	);
+	return extractList(data, normalizeCheck);
+}
+
+export async function getValidationHistory(
+	projectId: string,
+): Promise<ValidationHistoryEntry[]> {
+	const data = await apiRequest<unknown>(
+		"validation",
+		"history",
+		{
+			method: "GET",
+			url: `/projects/${encodeURIComponent(projectId)}/repository/validation/history`,
+		},
+		{ projectId },
+	);
+	return extractList(data, (raw) => ({
+		id: asString(raw.id ?? raw.commitId ?? raw.commit_id),
+		status: asString(raw.status ?? "passed"),
+		blockingCount: asNumber(raw.blockingCount ?? raw.blocking_count),
+		warningCount: asNumber(raw.warningCount ?? raw.warning_count),
+		commitId: (raw.commitId ?? raw.commit_id) as string | undefined,
+		createdAt: asString(raw.createdAt ?? raw.created_at),
+	}));
 }

@@ -73,8 +73,8 @@ const MOCK_DEPLOYMENTS = [
 ];
 
 const MOCK_MERGE_REQUESTS = [
-  { id: 'mr-001', title: 'Add Person class hierarchy', description: 'Adding Person class with subclasses', sourceBranch: 'feature/person-hierarchy', targetBranch: 'main', authorName: 'editor_seed', status: 'open', mergeStatus: 'unchecked', createdAt: '2026-03-14T10:00:00Z', commentCount: 2 },
-  { id: 'mr-002', title: 'Fix property constraints', description: 'Fix property range constraints', sourceBranch: 'fix/property-constraints', targetBranch: 'main', authorName: 'owner_seed', status: 'merged', mergeStatus: 'merged', createdAt: '2026-03-10T10:00:00Z', commentCount: 0 },
+  { id: 'mr-001', iid: 1, project_id: 'ont-123', title: 'Add Person class hierarchy', description: 'Adding Person class with subclasses', source_branch: 'feature/person-hierarchy', target_branch: 'main', author_name: 'editor_seed', state: 'opened', merge_status: 'unchecked', created_at: '2026-03-14T10:00:00Z', user_notes_count: 2 },
+  { id: 'mr-002', iid: 2, project_id: 'ont-123', title: 'Fix property constraints', description: 'Fix property range constraints', source_branch: 'fix/property-constraints', target_branch: 'main', author_name: 'owner_seed', state: 'merged', merge_status: 'merged', created_at: '2026-03-10T10:00:00Z', user_notes_count: 0 },
 ];
 
 const MOCK_COMMITS = {
@@ -341,6 +341,8 @@ export const test = base.extend({
     await page.route('**/graphql', handleGuiGraphql);
     await page.route('**/api/v1/sparql', handleSparqlRest);
     await page.route('**/api/v1/groups*', handleRestGroups);
+    await page.route(/\/api\/v1\/projects(\?.*)?$/, handleRestProjects);
+    await page.route(/\/api\/v1\/projects\/[^/]+\/merge_requests(\?.*)?$/, handleRestMergeRequests);
     // Versioning REST: legacy flat paths AND GitLab-aligned project-scoped paths
     // (ADR-DES.API.rest-gitlab-alignment) — frontend uses /projects/{pid}/repository/*
     await page.route('**/api/v1/versioning/*', handleRestVersioning);
@@ -433,6 +435,14 @@ async function handleRestVersioning(route: Route) {
 
   if (request.method() !== 'GET') return route.fallback();
 
+  if (path.endsWith('/diff')) {
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(MOCK_COMPARE_REVISIONS),
+    });
+  }
+
   if (path.endsWith('/commits')) {
     return route.fulfill({
       status: 200,
@@ -458,6 +468,41 @@ async function handleRestVersioning(route: Route) {
   }
 
   return route.fallback();
+}
+
+async function handleRestProjects(route: Route) {
+  if (route.request().method() !== 'GET') return route.fallback();
+  return route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      data: MOCK_PROJECTS.items.map((project) => ({
+        id: project.id,
+        slug: project.id,
+        name: project.name,
+        description: project.description,
+        visibility: project.visibility,
+        ontology_id: project.id,
+        member_count: project.memberCount,
+        updated_at: project.updatedAt,
+      })),
+      total: MOCK_PROJECTS.items.length,
+    }),
+  });
+}
+
+async function handleRestMergeRequests(route: Route) {
+  if (route.request().method() !== 'GET') return route.fallback();
+  const url = new URL(route.request().url());
+  const state = url.searchParams.get('state');
+  const items = state
+    ? MOCK_MERGE_REQUESTS.filter((mr) => mr.state === state)
+    : MOCK_MERGE_REQUESTS;
+  return route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ data: items, total: items.length }),
+  });
 }
 
 async function handleOntologyMeta(route: Route) {

@@ -1,15 +1,35 @@
-= Versioning
-:description: Git-like commits, branches, and merge requests in VEDO Core.
+= Versioning and Collaboration
+:description: Git-like commits, branches, review workflow, history, and releases in VEDO Core.
 
 == Overview
 
-VEDO Core provides Git-like versioning for ontologies through the dedicated Versioning Service. This enables parallel work through branching, change tracking via commits, and review workflows via merge requests.
+VEDO Core provides Git-like versioning for ontologies through the dedicated Versioning Service. Ontology data itself is served by REST/GraphQL APIs, while review, validation, and release flows degrade with an explicit unavailable message when the current backend does not expose the endpoint.
+
+The workspace exposes these flows:
+
+* *Revision context* — switch branches, tags, or commits from the toolbar.
+* *Commits* — create commits and proposal branches from the editor.
+* *Semantic diff* — review added, removed, and modified entities with inline comments.
+* *Merge requests* — inspect checks, approvals, and merge state.
+* *Inbox and command palette* — track review activity and navigate quickly.
+* *Entity history* — inspect commits, blame, and permanent links for a class, property, or individual.
+* *Overview and releases* — track project readiness and publish immutable snapshots.
+
+== Revision Context
+
+The toolbar revision switcher (`RevisionContextSwitcher`) controls which branch, tag, or commit the workspace shows.
+
+* Selecting `main` or another branch restores the editable working context.
+* Selecting a tag or commit switch the workspace into a read-only snapshot; editing actions are disabled and the read-only banner is shown.
+* *Return to branch* restores the working branch used before the snapshot.
+* Switching away from uncommitted local changes asks for confirmation before discarding the draft state.
+* The selected reference is written to the workspace URL as `?ref=<name>` so the view can be shared or restored on reload.
 
 == Commits
 
 Every change to an ontology is saved as a *commit*. A commit captures:
 
-* The full diff (added/removed/modified classes, properties, relationships)
+* The full diff (added, removed, and modified classes, properties, and relationships)
 * Author and timestamp
 * Commit message
 
@@ -17,45 +37,61 @@ Every change to an ontology is saved as a *commit*. A commit captures:
 
 . Make changes in the ontology editor.
 . Click *Commit* in the toolbar.
-. Enter a commit message describing the changes.
-. Click *Save* — the commit is created on the current branch.
+. Enter a required commit message describing the changes.
+. Optionally choose to create a proposal branch instead of committing directly to the current branch.
+. Click *Save* — the commit or proposal branch is created through the versioning API.
+
+The dialog validates the message before submitting, keeps the input when the API returns an error, and reports an explicit unavailable state when versioning endpoints are missing.
 
 == Branches
 
 Branches allow parallel work without affecting the main ontology:
 
-* `main` — the default protected branch
-* Feature branches — for experimental or parallel work
+* `main` — the default protected branch.
+* Feature/proposal branches — for experimental or parallel work.
 
 === Creating a Branch
 
 . Open the ontology.
 . Click the branch selector in the toolbar.
-. select *New Branch*.
+. Select *New Branch*.
 . Enter a branch name and click *Create*.
 
 === Switching Branches
 
 Click the branch selector and choose the target branch. The editor reloads with the selected branch's state.
 
+== Semantic Diff
+
+Diff views group changes into *Added*, *Removed*, and *Modified* entities and expose both semantic and raw representations.
+
+* Use search/filter to focus on entity labels or IRIs.
+* Use *Swap* to compare in the opposite direction.
+* Selecting an entity shows its details, changed properties/relations, and inline comment thread.
+* Inline comments can be added to a specific entity change; comments and resolutions are stored through the commenting/versioning APIs.
+* Mark an entity *Viewed* to track review progress in the current session.
+* Use *Create merge request* from the diff to open the merge request form with source and target branches prefilled.
+
 == Merge Requests
 
-Merge requests enable review before changes are merged into protected branches (like `main`).
+Merge requests enable review before changes are merged into protected branches (such as `main`). Open them from the project route `/project/:id/merge_requests` or directly at `/project/:id/merge_requests/:iid`.
 
 === Creating a Merge Request
 
 . Open the ontology on the source branch.
 . Click *Merge Request*.
-. Select the target branch (e.g., `main`).
+. Select the target branch (for example, `main`).
 . Add a title and description.
 . Click *Create*.
 
 === Review Workflow
 
-. Reviewers see the diff between source and target branches.
-. Comments can be added to specific changes.
-. Reviewers approve or request changes.
-. Once approved, the merge can be executed.
+. The merge request header shows state, source/target branches, author, and description.
+. The sidebar shows metadata and conflict status with a link to resolve conflicts.
+. The timeline lists commits, events, and comments; `@mention` links navigate to the mentioned entity.
+. The *Checks* tab shows validation results, blocking failures, warnings, and history, with an action to rerun checks and a link to validation details.
+. Reviewers with the required role approve or request changes; the actions panel explains why editing is disabled for viewers or non-maintainers.
+. Merge is available only when checks are not blocking and required approvals are met. Protected branches require approvals before merge.
 
 === Protected Branches
 
@@ -63,6 +99,54 @@ Protected branches require approval before merge:
 
 * Only users with the `editor` or `admin` role can create merge requests targeting protected branches.
 * A minimum number of approvals may be required (configurable per group).
+
+== Inbox and Command Palette
+
+=== Inbox
+
+The inbox at `/dashboard/inbox` lists review activity such as merge request updates, comments, and mentions.
+
+* Filters narrow the list by unread/done state.
+* Counters show unread items in the application shell.
+* Keyboard shortcuts: `j`/`k` move selection, `Enter` opens the selected item.
+* Items can be marked done or restored; unavailable notification endpoints show an explicit message.
+
+=== Command Palette
+
+Press `Ctrl+K` (or `/`) to open the command palette.
+
+* Scopes filter results across all content, projects, the current ontology, commits, merge requests, and comments.
+* Qualifiers (for example `type:`, `project:`, `author:`) refine the search query.
+* The result list is a keyboard combobox/listbox: arrow keys move the active option, `Enter` runs it, and `Esc` closes the palette and returns focus to the trigger.
+* The palette runs commands such as opening pages, navigating to entities, and creating/reviewing merge requests.
+
+== Entity History and Blame
+
+Open a class, property, or individual and switch the property panel to the *History* tab.
+
+* *Commits* lists commits that touched the entity with author, time, message, and semantic changes.
+* Selecting a commit shows the semantic diff for that change.
+* *Blame* shows the last commit that changed each axiom/statement for the entity.
+* *Copy IRI* copies the entity IRI; *Copy permalink* copies a URL pinned to the entity and revision context.
+* Deep links restore both revision and selection using `?ref=<branch|tag|commit>&entity=<id>`.
+
+== Project Overview
+
+Open `/project/:id/overview` from the workspace toolbar.
+
+* Shows the project description and ontology metrics (classes, properties, individuals, axioms); unavailable metrics are reported without blocking the page.
+* Shows the last validation result, recent commits, recent merge requests, and members with links to the corresponding pages.
+* The onboarding checklist tracks milestones: create a class, run validation, review a merge request, and publish a release.
+* Skipping the checklist is persisted in local storage and can be reopened from project settings; completed items are derived from project data.
+
+== Releases
+
+Open `/project/:id/releases` from the overview checklist, project navigation, or direct URL.
+
+* The list shows published immutable snapshots with tag/version, date, author, changelog entries, a public snapshot link, and a compare-with-previous-release link when an earlier release exists.
+* Users with the Maintainer, Owner, or Admin role can publish a snapshot; other roles see the action disabled with an explanation.
+* *Publish snapshot* opens a dialog that calls the typed `/projects/{pid}/releases` API with tag name, visibility, and optional description. The public URL is displayed only after the backend returns it; there is no hardcoded public URL or client-side timeout simulation.
+* When the releases endpoint is unavailable (for example HTTP 501), the page reports an explicit unavailable state and keeps the rest of the project usable.
 
 == Import / Export
 
@@ -82,6 +166,10 @@ Export an ontology:
 . Click *Export* in the toolbar.
 . Choose the format.
 . The file downloads to your machine.
+
+== Unavailable Backend Endpoints
+
+When a backend does not expose an endpoint used by a UI flow, the frontend renders an explicit unavailable/error state with a retry or explanation instead of mock data. This applies to validation history, merge request checks/approvals/events, notifications, releases, entity history/blame, and project metrics.
 
 == See Also
 

@@ -213,6 +213,169 @@ export async function installDesignFixtures(page: Page): Promise<void> {
         dirty: false
       });
     }
+    if (url.pathname === '/api/v1/projects/ont-123') {
+      return json(route, {
+        id: 'ont-123',
+        name: 'ProductOntology',
+        description: 'Product catalog and taxonomy',
+        visibility: 'internal',
+        ontology_id: 'ont-123',
+        branch: 'main',
+        default_branch: 'main',
+        head_commit: 'a1b2c3d4e5f6',
+        commit: 'a1b2c3d4e5f6',
+        updated_at: '2026-12-22T10:00:00Z'
+      });
+    }
+    if (url.pathname === '/api/v1/metrics/ontologies/ont-123') {
+      return json(route, {
+        counters: {
+          class_count: 12,
+          property_count: 8,
+          individual_count: 34,
+          axiom_count: 120,
+          comment_count: 2,
+          merge_request_count: 1
+        }
+      });
+    }
+    if (url.pathname === '/api/v1/projects/ont-123/members') {
+      return json(route, {
+        data: [
+          { user_id: 'u-1', username: 'alice', role: 'Maintainer' },
+          { user_id: 'u-2', username: 'bob', role: 'Editor' }
+        ]
+      });
+    }
+    if (url.pathname === '/api/v1/projects/ont-123/merge_requests') {
+      return json(route, {
+        data: [
+          {
+            id: '1',
+            iid: 1,
+            project_id: 'ont-123',
+            title: 'Add compliance module classes',
+            description: 'Introduces Compliance class',
+            source_branch: 'feature/compliance',
+            target_branch: 'main',
+            author_name: 'Bob Johnson',
+            state: 'opened',
+            merge_status: 'can_be_merged',
+            created_at: '2026-12-22T09:30:00Z',
+            user_notes_count: 1
+          }
+        ]
+      });
+    }
+    if (url.pathname === '/api/v1/projects/ont-123/merge_requests/1') {
+      return json(route, {
+        id: '1',
+        iid: 1,
+        project_id: 'ont-123',
+        title: 'Add compliance module classes',
+        description: 'Introduces Compliance class',
+        source_branch: 'feature/compliance',
+        target_branch: 'main',
+        author_name: 'Bob Johnson',
+        state: 'opened',
+        merge_status: 'can_be_merged',
+        required_approvals: 1,
+        created_at: '2026-12-22T09:30:00Z',
+        user_notes_count: 1
+      });
+    }
+    if (url.pathname === '/api/v1/projects/ont-123/merge_requests/1/diffs') {
+      return json(route, {
+        data: [
+          {
+            entity_id: 'class-compliance',
+            entity_type: 'class',
+            entity_label: 'Compliance',
+            change_type: 'added',
+            field: 'rdfs:label',
+            old_value: null,
+            new_value: 'Compliance'
+          }
+        ]
+      });
+    }
+    if (url.pathname === '/api/v1/projects/ont-123/merge_requests/1/checks') {
+      return json(route, {
+        checks: [
+          { id: 'check-shacl', name: 'SHACL validation', status: 'passed', blocking: true },
+          { id: 'check-warn', name: 'Label style', status: 'warning', blocking: false }
+        ]
+      });
+    }
+    if (url.pathname === '/api/v1/projects/ont-123/merge_requests/1/approvals') {
+      return json(route, { approvals: [{ user_id: 'u-1', user_name: 'Alice Smith', state: 'approved' }] });
+    }
+    if (url.pathname === '/api/v1/projects/ont-123/merge_requests/1/notes') {
+      return json(route, {
+        data: [
+          {
+            id: 'note-1',
+            author: 'alice',
+            author_name: 'Alice Smith',
+            body: 'Please check the definition @bob',
+            entity_id: 'class-compliance',
+            entity_type: 'class',
+            created_at: '2026-12-22T09:40:00Z'
+          }
+        ]
+      });
+    }
+    if (url.pathname === '/api/v1/projects/ont-123/repository/validation/history') {
+      return json(route, { data: [] });
+    }
+    if (url.pathname === '/api/v1/projects/ont-123/releases') {
+      return json(route, {
+        data: [
+          {
+            id: 'rel-1',
+            tag_name: 'v1.0.0',
+            name: 'v1.0.0',
+            description: 'Initial release',
+            author_name: 'Alice Smith',
+            created_at: '2026-12-22T09:30:00Z',
+            public_url: '/public/ont-123'
+          }
+        ]
+      });
+    }
+    if (url.pathname === '/api/v1/inbox') {
+      return json(route, {
+        data: [
+          {
+            id: 'in-1',
+            kind: 'review_requested',
+            title: 'Review requested: Add compliance module classes',
+            subtitle: 'ProductOntology !1',
+            project_id: 'ont-123',
+            merge_request_iid: 1,
+            created_at: '2026-12-22T09:30:00Z',
+            read: false,
+            done: false
+          }
+        ]
+      });
+    }
+    if (url.pathname === '/api/v1/inbox/counters') {
+      return json(route, {
+        unread: 1,
+        review_requested: 1,
+        mentions: 0,
+        returned: 0,
+        failed_validation: 0,
+        waiting_for_me: 0
+      });
+    }
+    if (url.pathname === '/api/v1/ontologies/ont-123/validate') {
+      return json(route, { status: 'passed', violations: [], validated_at: '2026-12-22T10:00:00Z' });
+    }
+    if (url.pathname === '/api/v1/ontologies/ont-123/comments') {
+      return json(route, { comments: [], total: 0, page: 1, page_size: 50 });
+    }
     if (url.pathname.includes('/repository/commits')) return json(route, COMMITS);
     if (url.pathname.includes('/repository/branches')) return json(route, BRANCHES);
     if (url.pathname === '/api/v1/versioning/tags') return json(route, TAGS);

@@ -217,6 +217,63 @@ bash tools/scripts/traceability-validator.sh
 bash tools/scripts/traceability-validator.sh --legacy-root "$SPECS_LEGACY" --json
 ----
 
+== Frontend unit and design gates
+
+Run frontend checks from `apps/services/frontend`:
+
+[source,bash]
+----
+cd apps/services/frontend
+pnpm typecheck
+pnpm lint:ci
+pnpm test                 # vitest run
+pnpm build
+pnpm design:validate      # tokens, contrast, token lint, manifest, gui-tree, design refs
+----
+
+Targeted suites introduced for the review workflow:
+
+[source,bash]
+----
+pnpm vitest run src/__tests__/EntityHistoryPanel.spec.ts
+pnpm vitest run src/__tests__/OntologyOverviewPage.spec.ts
+pnpm vitest run src/__tests__/ReleasesPage.spec.ts
+pnpm vitest run src/__tests__/PublishSnapshotDialog.spec.ts
+pnpm vitest run src/__tests__/CommandPalette.spec.ts
+pnpm vitest run src/__tests__/InboxPage.spec.ts
+pnpm vitest run src/__tests__/MergeRequestsPage.spec.ts
+pnpm vitest run src/__tests__/MergeRequestDetailPage.spec.ts
+pnpm vitest run src/__tests__/ReviewActions.spec.ts
+----
+
+Unit tests use `mountWithProviders` and mock only HTTP/GraphQL boundaries; assertions cover loading, empty, error, unavailable, role-gated, keyboard, and deep-link states. No component tests simulate async completion with `setTimeout`.
+
+== Playwright review, design, and accessibility suites
+
+From `tests/e2e`:
+
+[source,bash]
+----
+# Review workflow: revision context, commit dialog, semantic diff, inline comments, MR detail, checks, approvals, inbox, palette, history, overview, releases
+pnpm exec playwright test --config=config/playwright.gui.config.ts specs/gui/flows/review-workflow.spec.ts
+
+# Design routes, dark/light, 320px reflow, keyboard paths
+pnpm exec playwright test --config=config/playwright.visual.config.ts specs/design/a11y.spec.ts
+pnpm exec playwright test --config=config/playwright.visual.config.ts specs/design/pilot.spec.ts
+
+# Full design/visual suite
+pnpm test:design
+----
+
+Design and review E2E specs use `tests/e2e/specs/design/fixtures.ts` and `specs/gui/flows/review-workflow.spec.ts` route mocks to serve consistent REST/GraphQL responses (projects, branches/tags/commits, graph entities, diff, merge requests, validation checks/history, notifications, releases, entity history/blame). Unsupported routes return 501/404 to exercise explicit unavailable states.
+
+=== Verification checklist for UI changes
+
+* `pnpm design:validate`, `pnpm typecheck`, `pnpm lint:ci`, `pnpm test`, and `pnpm build` pass after the last edit.
+* Targeted Playwright suites (`review-workflow`, `a11y`, `pilot`) pass with fixtures and include dark/light, 320px/200%, reduced-motion, high-contrast, and keyboard-only paths.
+* No `.tmp` or `.pen` artifacts, no new raw hex/rgba colors, no hardcoded user-facing strings, and locale key parity between `en.json` and `ru.json`.
+* New core components are registered in `design/gui-tree.yaml`, `design/component-states.md`, and `apps/services/frontend/scripts/component-manifest.mjs`; `design/manifest.json` is regenerated.
+
 == CI Pipeline
 
 |===

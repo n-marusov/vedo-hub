@@ -14,14 +14,35 @@ import { nextTick } from "vue";
 // OntologyWorkspace uses axios.get() directly for fetchOntologyMeta().
 // Mock axios so the component loads data and renders the save button.
 vi.mock("axios", () => {
+	const responseFor = (url: string) => {
+		if (url.includes("/repository/branches"))
+			return { data: { items: [], total: 0 } };
+		if (url.includes("/versioning/tags")) return { data: [] };
+		if (url.includes("/repository/commits")) {
+			return { data: { items: [], total: 0, page: 0, perPage: 20 } };
+		}
+		if (url.includes("/projects/")) {
+			return {
+				data: {
+					id: "test",
+					name: "Test Ontology",
+					default_branch: "main",
+					head_commit: "abc1234",
+				},
+			};
+		}
+		return { data: {} };
+	};
 	const mockInstance = {
-		get: vi.fn().mockResolvedValue({
-			data: { id: "test", name: "Test Ontology", branch: "main", dirty: false },
-		}),
+		get: vi.fn((url: string) => Promise.resolve(responseFor(url))),
+		request: vi.fn((config: { url?: string }) =>
+			Promise.resolve(responseFor(config.url ?? "")),
+		),
 		post: vi.fn().mockResolvedValue({ data: {} }),
 		put: vi.fn().mockResolvedValue({ data: {} }),
 		delete: vi.fn().mockResolvedValue({ data: {} }),
 		create: vi.fn().mockReturnThis(),
+		isAxiosError: vi.fn().mockReturnValue(false),
 		interceptors: {
 			request: { use: vi.fn() },
 			response: { use: vi.fn() },

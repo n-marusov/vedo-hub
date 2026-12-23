@@ -1,42 +1,76 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
-<!-- @ctx: Molecule/MergeRequestCard — collapsible section card per design/gui-tree.yaml MergeRequestsPage -->
-<!-- Matches design/manifest.json MergeRequestCard (Molecule/MergeRequestCard) -->
+<!-- @ctx: Molecule/MergeRequestCard — collapsible section with real MR rows -->
 <template>
   <div class="mr-card" :class="{ 'mr-card--closed': !open }">
-    <header class="mrc-header" @click="$emit('toggle')">
-      <div class="mrc-left">
-        <ChevronDown :size="14" :class="['mrc-chevron', { 'mrc-chevron--closed': !open }]" />
+    <button class="mrc-header" type="button" :aria-expanded="open" @click="$emit('toggle')">
+      <span class="mrc-left">
+        <ChevronDown :size="14" :class="['mrc-chevron', { 'mrc-chevron--closed': !open }]" aria-hidden="true" />
         <span class="mrc-title">{{ title }}</span>
-      </div>
+      </span>
       <span v-if="count !== undefined" class="mrc-badge">{{ count }}</span>
-    </header>
+    </button>
     <div v-if="open" class="mrc-body">
-      <span class="mrc-empty">{{ emptyText }}</span>
+      <div v-if="mergeRequests.length" class="mrc-rows">
+        <button
+          v-for="mr in mergeRequests"
+          :key="mr.id"
+          class="mr-row"
+          type="button"
+          :data-testid="`mr-row-${mr.iid}`"
+          @click="$emit('select', mr)"
+        >
+          <span class="mr-row__title">!{{ mr.iid }} {{ mr.title }}</span>
+          <span class="mr-row__meta">
+            <code>{{ mr.sourceBranch }}</code>
+            <ArrowRight :size="11" aria-hidden="true" />
+            <code>{{ mr.targetBranch }}</code>
+            <span>{{ mr.authorName }}</span>
+          </span>
+          <Badge :text="mr.status" :variant="statusVariant(mr.status)" />
+        </button>
+      </div>
+      <span v-else class="mrc-empty">{{ emptyText }}</span>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ChevronDown } from "@lucide/vue";
+import type { MergeRequestInfo } from "@/api/merge-requests";
+import Badge from "@/components/ui-kit/Badge.vue";
+import { ArrowRight, ChevronDown } from "@lucide/vue";
 
-defineProps<{
-	title: string;
-	open: boolean;
-	count?: number;
-	emptyText?: string;
-}>();
+withDefaults(
+	defineProps<{
+		title: string;
+		open: boolean;
+		count?: number;
+		emptyText?: string;
+		mergeRequests?: MergeRequestInfo[];
+	}>(),
+	{ mergeRequests: () => [], emptyText: "" },
+);
 
 defineEmits<{
 	toggle: [];
+	select: [mr: MergeRequestInfo];
 }>();
+
+function statusVariant(
+	status: string,
+): "success" | "error" | "info" | "default" {
+	if (status === "merged") return "success";
+	if (status === "closed") return "error";
+	if (status === "open" || status === "opened") return "info";
+	return "default";
+}
 </script>
 
 <style scoped>
 .mr-card {
   width: 100%;
   background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
   overflow: hidden;
 }
 
@@ -45,19 +79,27 @@ defineEmits<{
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
+  padding: var(--spacing-3) var(--spacing-4);
+  background: transparent;
+  border: 0;
+  color: var(--foreground);
   cursor: pointer;
+}
+
+.mrc-header:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
 }
 
 .mrc-left {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--spacing-2);
 }
 
 .mrc-chevron {
-  color: var(--muted-foreground);
-  transition: transform 0.15s ease;
+  color: var(--text-muted);
+  transition: transform var(--transition-fast);
   flex-shrink: 0;
 }
 
@@ -67,9 +109,8 @@ defineEmits<{
 
 .mrc-title {
   font-family: var(--font-family-mono);
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--foreground);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
 }
 
 .mrc-badge {
@@ -82,18 +123,68 @@ defineEmits<{
   align-items: center;
   justify-content: center;
   font-family: var(--font-family-mono);
-  font-size: 11px;
-  font-weight: 500;
+  font-size: var(--font-size-xs);
   color: var(--foreground);
 }
 
 .mrc-body {
-  padding: 8px 16px 16px;
+  padding: 0 var(--spacing-4) var(--spacing-3);
+}
+
+.mrc-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.mr-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  flex-wrap: wrap;
+  width: 100%;
+  padding: var(--spacing-2);
+  border: 0;
+  border-top: 1px solid var(--border-default);
+  background: transparent;
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+}
+
+.mr-row:hover,
+.mr-row:focus-visible {
+  background: var(--surface-hover);
+  outline: none;
+}
+
+.mr-row:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+
+.mr-row__title {
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-sm);
+}
+
+.mr-row__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  flex-wrap: wrap;
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.mr-row__meta code {
+  font-family: var(--font-family-mono);
 }
 
 .mrc-empty {
+  display: block;
+  padding: var(--spacing-2) 0;
   font-family: var(--font-family-mono);
-  font-size: 12px;
-  color: var(--muted-foreground);
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
 }
 </style>

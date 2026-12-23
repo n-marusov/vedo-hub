@@ -22,9 +22,19 @@
     "BatchUploader",
     "ApplyProgressModal",
     "ConflictResolver",
-    "SequencePreviewRow"
+    "SequencePreviewRow",
+    "RevisionContextSwitcher",
+    "CommitChangesDialog",
+    "SemanticDiffView",
+    "ChecksList",
+    "ReviewActions",
+    "InboxList",
+    "CommandPalette",
+    "EntityHistoryPanel",
+    "OnboardingChecklist",
+    "ReleaseList"
   ],
-  "componentCount": 103,
+  "componentCount": 124,
   "components": [
     {
       "name": "App",
@@ -390,7 +400,13 @@
       "states": [
         "open"
       ],
-      "testids": []
+      "testids": [
+        "publish-dialog",
+        "publish-error",
+        "publish-submit",
+        "publish-tag-input",
+        "publish-visibility"
+      ]
     },
     {
       "name": "RoadmapPlaceholder",
@@ -538,6 +554,44 @@
       "testids": []
     },
     {
+      "name": "ChecksList",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/ChecksList.vue",
+      "core": true,
+      "props": [
+        "checks",
+        "loading",
+        "error",
+        "busy",
+        "validationUrl",
+        "history"
+      ],
+      "slots": [],
+      "events": [
+        "rerun"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "passed",
+        "failed",
+        "warning",
+        "rerun",
+        "error"
+      ],
+      "testids": [
+        "`mr-check-${check.id}`",
+        "checks-blocking-note",
+        "checks-details-link",
+        "checks-empty",
+        "checks-history",
+        "checks-list",
+        "checks-summary",
+        "checks-warning-note",
+        "mr-rerun-checks"
+      ]
+    },
+    {
       "name": "ClassTree",
       "layer": "organism",
       "source": "apps/services/frontend/src/components/organisms/ClassTree.vue",
@@ -572,6 +626,33 @@
       "events": [],
       "states": [],
       "testids": []
+    },
+    {
+      "name": "CommandPalette",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/CommandPalette.vue",
+      "core": true,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [
+        "closed",
+        "open",
+        "loading",
+        "results",
+        "empty",
+        "error"
+      ],
+      "testids": [
+        "`command-palette-option-${item.id}`",
+        "`command-palette-scope-${itemScope}`",
+        "command-palette",
+        "command-palette-empty",
+        "command-palette-error",
+        "command-palette-input",
+        "command-palette-loading",
+        "command-palette-overlay"
+      ]
     },
     {
       "name": "CommentItem",
@@ -614,10 +695,59 @@
       ],
       "slots": [],
       "events": [
-        "add"
+        "add",
+        "resolve",
+        "unresolve"
       ],
       "states": [],
-      "testids": []
+      "testids": [
+        "`comment-item-${comment.id}`",
+        "comment.resolved ? ",
+        "comments-thread"
+      ]
+    },
+    {
+      "name": "CommitChangesDialog",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/CommitChangesDialog.vue",
+      "core": true,
+      "props": [
+        "open",
+        "ontologyId",
+        "branch",
+        "isProtected",
+        "dirty",
+        "draftChanges",
+        "changes"
+      ],
+      "slots": [],
+      "events": [
+        "close",
+        "committed"
+      ],
+      "states": [
+        "closed",
+        "open",
+        "validating",
+        "submitting",
+        "unavailable",
+        "error"
+      ],
+      "testids": [
+        "commit-cancel",
+        "commit-dialog",
+        "commit-diff-summary",
+        "commit-error",
+        "commit-message",
+        "commit-mode-commit",
+        "commit-mode-proposal",
+        "commit-no-changes",
+        "commit-open-mr",
+        "commit-proposal-branch",
+        "commit-submit",
+        "commit-validation-error",
+        "commit-validation-warning"
+      ]
     },
     {
       "name": "CommitHistory",
@@ -708,18 +838,132 @@
       "testids": []
     },
     {
+      "name": "DiffCommentThread",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/diff/DiffCommentThread.vue",
+      "core": false,
+      "props": [
+        "comments",
+        "loading",
+        "error",
+        "disabled"
+      ],
+      "slots": [],
+      "events": [
+        "add",
+        "reply",
+        "resolve",
+        "unresolve"
+      ],
+      "states": [
+        "loading",
+        "error",
+        "disabled"
+      ],
+      "testids": [
+        "`diff-comment-item-${comment.id}`",
+        "comment.resolved ? ",
+        "diff-comment-add",
+        "diff-comment-input",
+        "diff-comment-reply",
+        "diff-comments"
+      ]
+    },
+    {
+      "name": "DiffEntityDetail",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/diff/DiffEntityDetail.vue",
+      "core": false,
+      "props": [
+        "change",
+        "viewed",
+        "showViewed"
+      ],
+      "slots": [
+        "comments"
+      ],
+      "events": [
+        "toggleViewed"
+      ],
+      "states": [],
+      "testids": [
+        "`diff-viewed-${change.entityId}`",
+        "diff-detail"
+      ]
+    },
+    {
+      "name": "DiffEntityTree",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/diff/DiffEntityTree.vue",
+      "core": false,
+      "props": [
+        "groups",
+        "selectedKey"
+      ],
+      "slots": [],
+      "events": [
+        "select"
+      ],
+      "states": [],
+      "testids": [
+        "`diff-entity-${change.entityId}`",
+        "`diff-group-${group.key}`",
+        "`diff-group-count-${group.key}`"
+      ]
+    },
+    {
       "name": "DiffView",
       "layer": "organism",
       "source": "apps/services/frontend/src/components/organisms/DiffView.vue",
       "core": false,
       "props": [
         "changes",
-        "commitOptions"
+        "commitOptions",
+        "baseRef",
+        "targetRef"
       ],
       "slots": [],
       "events": [],
       "states": [],
-      "testids": []
+      "testids": [
+        "legacy-diff-view"
+      ]
+    },
+    {
+      "name": "EntityHistoryPanel",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/EntityHistoryPanel.vue",
+      "core": true,
+      "props": [
+        "ontologyId",
+        "entityId",
+        "entityLabel",
+        "entityIri",
+        "currentRef"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [
+        "loading",
+        "empty",
+        "commits",
+        "blame",
+        "diff",
+        "error"
+      ],
+      "testids": [
+        "`entity-blame-row-${entry.axiomId}`",
+        "`entity-history-entry-${entry.commitId}`",
+        "entity-blame-empty",
+        "entity-blame-tab",
+        "entity-copy-iri",
+        "entity-copy-permalink",
+        "entity-history-copy-status",
+        "entity-history-diff",
+        "entity-history-empty",
+        "entity-history-panel",
+        "entity-history-tab"
+      ]
     },
     {
       "name": "GraphVisualization",
@@ -786,6 +1030,38 @@
       "testids": []
     },
     {
+      "name": "InboxList",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/InboxList.vue",
+      "core": true,
+      "props": [
+        "items",
+        "selectedIndex",
+        "loading",
+        "error"
+      ],
+      "slots": [],
+      "events": [
+        "open",
+        "markRead",
+        "markDone"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "filtered",
+        "unread",
+        "done"
+      ],
+      "testids": [
+        "`inbox-item-${item.id}`",
+        "inbox-empty",
+        "inbox-mark-done",
+        "inbox-mark-read"
+      ]
+    },
+    {
       "name": "MembersPanel",
       "layer": "organism",
       "source": "apps/services/frontend/src/components/organisms/MembersPanel.vue",
@@ -810,16 +1086,37 @@
         "title",
         "open",
         "count",
-        "emptyText"
+        "emptyText",
+        "mergeRequests"
       ],
       "slots": [],
       "events": [
-        "toggle"
+        "toggle",
+        "select"
       ],
       "states": [
         "open"
       ],
-      "testids": []
+      "testids": [
+        "`mr-row-${mr.iid}`"
+      ]
+    },
+    {
+      "name": "MergeRequestHeader",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/MergeRequestHeader.vue",
+      "core": false,
+      "props": [
+        "mr",
+        "activeTab"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": [
+        "`mr-tab-${tab.id}`",
+        "mr-detail-header"
+      ]
     },
     {
       "name": "MergeRequests",
@@ -827,12 +1124,74 @@
       "source": "apps/services/frontend/src/components/organisms/MergeRequests.vue",
       "core": false,
       "props": [
-        "mergeRequests"
+        "mergeRequests",
+        "projectId"
       ],
       "slots": [],
       "events": [],
       "states": [],
       "testids": []
+    },
+    {
+      "name": "MergeRequestSidebar",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/MergeRequestSidebar.vue",
+      "core": false,
+      "props": [
+        "mr",
+        "checks",
+        "approvals",
+        "canReview",
+        "canMerge",
+        "blockedReason",
+        "roleExplanation",
+        "actionError",
+        "busy",
+        "requiredApprovals"
+      ],
+      "slots": [],
+      "events": [
+        "merge",
+        "approve",
+        "requestChanges",
+        "comment",
+        "openConflicts"
+      ],
+      "states": [],
+      "testids": [
+        "mr-action-error",
+        "mr-approvals-summary",
+        "mr-checks-summary",
+        "mr-conflict-link",
+        "mr-merge-blocked-reason",
+        "mr-merge-box",
+        "mr-merge-button",
+        "mr-sidebar"
+      ]
+    },
+    {
+      "name": "MergeRequestTimeline",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/MergeRequestTimeline.vue",
+      "core": false,
+      "props": [
+        "comments",
+        "loading",
+        "error"
+      ],
+      "slots": [],
+      "events": [
+        "add",
+        "resolve",
+        "unresolve"
+      ],
+      "states": [
+        "loading",
+        "error"
+      ],
+      "testids": [
+        "mr-timeline"
+      ]
     },
     {
       "name": "MetricsDashboard",
@@ -847,6 +1206,30 @@
       "events": [],
       "states": [],
       "testids": []
+    },
+    {
+      "name": "OnboardingChecklist",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/OnboardingChecklist.vue",
+      "core": true,
+      "props": [
+        "items"
+      ],
+      "slots": [],
+      "events": [
+        "dismiss"
+      ],
+      "states": [
+        "incomplete",
+        "complete",
+        "dismissed",
+        "unavailable"
+      ],
+      "testids": [
+        "`overview-checklist-item-${item.id}`",
+        "overview-checklist",
+        "overview-checklist-skip"
+      ]
     },
     {
       "name": "OntologyMetadata",
@@ -868,16 +1251,42 @@
       "core": false,
       "props": [
         "ontologyName",
-        "versionContext",
-        "saving"
+        "ontologyId",
+        "refs",
+        "currentRef",
+        "refType",
+        "workingBranch",
+        "dirty",
+        "isReadOnly",
+        "saving",
+        "aiOpen",
+        "refsLoading",
+        "refsError"
       ],
       "slots": [],
       "events": [
+        "selectRef",
+        "returnToBranch",
         "save",
-        "publish"
+        "commit",
+        "publish",
+        "createClass",
+        "createProperty",
+        "createIndividual",
+        "toggleAi"
       ],
       "states": [],
-      "testids": []
+      "testids": [
+        "workspace-ai-import",
+        "workspace-commit",
+        "workspace-create",
+        "workspace-create-class",
+        "workspace-create-individual",
+        "workspace-create-property",
+        "workspace-overview-link",
+        "workspace-publish",
+        "workspace-save"
+      ]
     },
     {
       "name": "PropertyPanel",
@@ -885,7 +1294,10 @@
       "source": "apps/services/frontend/src/components/organisms/PropertyPanel.vue",
       "core": true,
       "props": [
-        "entity"
+        "entity",
+        "readonly",
+        "ontologyId",
+        "currentRef"
       ],
       "slots": [],
       "events": [],
@@ -899,7 +1311,9 @@
         "metadata",
         "error"
       ],
-      "testids": []
+      "testids": [
+        "`property-panel-tab-${tab.id}`"
+      ]
     },
     {
       "name": "RecentCommits",
@@ -913,6 +1327,33 @@
       "testids": []
     },
     {
+      "name": "ReleaseList",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/ReleaseList.vue",
+      "core": true,
+      "props": [
+        "releases",
+        "projectId"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [
+        "loading",
+        "empty",
+        "published",
+        "publishing",
+        "error",
+        "unavailable"
+      ],
+      "testids": [
+        "`release-item-${release.id}`",
+        "release-diff-link",
+        "release-list",
+        "release-public-link",
+        "releases-empty"
+      ]
+    },
+    {
       "name": "RepositoryGraph",
       "layer": "organism",
       "source": "apps/services/frontend/src/components/organisms/RepositoryGraph.vue",
@@ -924,6 +1365,134 @@
       "events": [],
       "states": [],
       "testids": []
+    },
+    {
+      "name": "ReviewActions",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/ReviewActions.vue",
+      "core": true,
+      "props": [
+        "canReview",
+        "busy",
+        "isMerged",
+        "roleExplanation"
+      ],
+      "slots": [],
+      "events": [
+        "approve",
+        "requestChanges",
+        "comment"
+      ],
+      "states": [
+        "maintainer",
+        "editor-disabled",
+        "viewer-disabled",
+        "submitting",
+        "approved",
+        "changes-requested"
+      ],
+      "testids": [
+        "mr-approve-button",
+        "mr-comment-button",
+        "mr-request-changes-button",
+        "mr-role-explanation",
+        "review-actions",
+        "review-comment-cancel",
+        "review-comment-input",
+        "review-comment-submit",
+        "review-dialog"
+      ]
+    },
+    {
+      "name": "RevisionContextSwitcher",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/RevisionContextSwitcher.vue",
+      "core": true,
+      "props": [
+        "refs",
+        "currentRef",
+        "refType",
+        "workingBranch",
+        "dirty",
+        "isReadOnly",
+        "loading",
+        "error"
+      ],
+      "slots": [],
+      "events": [
+        "select",
+        "returnToBranch"
+      ],
+      "states": [
+        "loading",
+        "closed",
+        "open",
+        "searchable",
+        "dirty-confirm",
+        "read-only",
+        "error"
+      ],
+      "testids": [
+        "`revision-context-option-${refItem.name}`",
+        "revision-context-confirm",
+        "revision-context-confirm-accept",
+        "revision-context-confirm-cancel",
+        "revision-context-dirty",
+        "revision-context-listbox",
+        "revision-context-readonly-banner",
+        "revision-context-return",
+        "revision-context-search",
+        "revision-context-trigger"
+      ]
+    },
+    {
+      "name": "SemanticDiffView",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/SemanticDiffView.vue",
+      "core": true,
+      "props": [
+        "changes",
+        "baseRef",
+        "targetRef",
+        "loading",
+        "error",
+        "mrId",
+        "compareId",
+        "showCreateMr",
+        "ontologyId",
+        "projectId",
+        "mergeRequestIid"
+      ],
+      "slots": [],
+      "events": [
+        "swap",
+        "retry"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "filtered",
+        "swapped",
+        "semantic",
+        "raw"
+      ],
+      "testids": [
+        "diff-base-ref",
+        "diff-create-mr",
+        "diff-empty",
+        "diff-error",
+        "diff-filter",
+        "diff-loading",
+        "diff-mode-raw",
+        "diff-mode-semantic",
+        "diff-raw",
+        "diff-search",
+        "diff-swap",
+        "diff-target-ref",
+        "diff-viewed-count",
+        "semantic-diff"
+      ]
     },
     {
       "name": "SHACLRuleBuilder",
@@ -1123,6 +1692,22 @@
       "testids": []
     },
     {
+      "name": "InboxPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/InboxPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": [
+        "`inbox-filter-${filter.value}`",
+        "inbox-page",
+        "inbox-result-count",
+        "inbox-unread-count"
+      ]
+    },
+    {
       "name": "LoginPage",
       "layer": "page",
       "source": "apps/services/frontend/src/pages/LoginPage.vue",
@@ -1145,6 +1730,25 @@
       "testids": []
     },
     {
+      "name": "MergeRequestDetailPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/MergeRequestDetailPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": [
+        "mr-changes",
+        "mr-checks",
+        "mr-commits",
+        "mr-conversation",
+        "mr-detail",
+        "mr-load-error",
+        "mr-loading"
+      ]
+    },
+    {
       "name": "MergeRequestsPage",
       "layer": "page",
       "source": "apps/services/frontend/src/pages/MergeRequestsPage.vue",
@@ -1153,7 +1757,9 @@
       "slots": [],
       "events": [],
       "states": [],
-      "testids": []
+      "testids": [
+        "mr-project-select"
+      ]
     },
     {
       "name": "MetricsPage",
@@ -1176,6 +1782,29 @@
       "events": [],
       "states": [],
       "testids": []
+    },
+    {
+      "name": "OntologyOverviewPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/OntologyOverviewPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": [
+        "overview-checklist-skipped",
+        "overview-last-validation",
+        "overview-members",
+        "overview-open-workspace",
+        "overview-page",
+        "overview-recent-commits",
+        "overview-recent-mrs",
+        "overview-stat-axioms",
+        "overview-stat-classes",
+        "overview-stat-individuals",
+        "overview-stat-properties"
+      ]
     },
     {
       "name": "OntologyWorkspace",
@@ -1229,6 +1858,34 @@
       "testids": []
     },
     {
+      "name": "ReleasesPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/ReleasesPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": [
+        "release-publish-button",
+        "release-role-explanation",
+        "releases-page"
+      ]
+    },
+    {
+      "name": "SearchPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/SearchPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": [
+        "search-page"
+      ]
+    },
+    {
       "name": "ShaclPage",
       "layer": "page",
       "source": "apps/services/frontend/src/pages/ShaclPage.vue",
@@ -1259,7 +1916,9 @@
       "slots": [],
       "events": [],
       "states": [],
-      "testids": []
+      "testids": [
+        "validation-branch"
+      ]
     },
     {
       "name": "VersioningPage",

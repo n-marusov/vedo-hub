@@ -126,7 +126,7 @@ import {
 	Tag,
 	X,
 } from "@lucide/vue";
-import { computed, onMounted, ref } from "vue";
+import { computed, ref, watch } from "vue";
 
 const props = defineProps<{
 	modelValue: boolean;
@@ -218,11 +218,15 @@ function close() {
 	emit("update:modelValue", false);
 }
 
-onMounted(() => {
-	if (props.modelValue) {
-		loadProjects();
-	}
-});
+watch(
+	() => props.modelValue,
+	(open) => {
+		if (open) {
+			loadProjects();
+		}
+	},
+	{ immediate: true },
+);
 </script>
 
 <style scoped>

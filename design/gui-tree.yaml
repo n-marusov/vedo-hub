@@ -260,7 +260,8 @@ gui:
           - tab: Merge requests
 
       - page: OntologyWorkspace
-        route: /ontology/:id/workspace
+        route: /project/:id/workspace
+        alias: /ontology/:id/workspace
         header: breadcrumbs
         panes:
           - GroupSidebar (256px):
@@ -282,7 +283,8 @@ gui:
                       - individuals: Name | Type | Actions
 
       - page: QueryPage
-        route: /ontology/:id/query
+        route: /project/:id/query
+        alias: /ontology/:id/query
         children:
           - 'title + BadgeInfo "Read-only queries only"'
           - context_bar: ProductOntology | main branch
@@ -312,7 +314,8 @@ gui:
               - Validation Distribution (placeholder)
 
       - page: MembersPage
-        route: /ontology/:id/members
+        route: /project/:id/members
+        alias: /ontology/:id/members
         children:
           - title + Users icon + Badge(4)
           - context_bar: "Only owners can manage members"
@@ -324,7 +327,8 @@ gui:
           - actions: Edit / Remove per row
 
       - page: ValidationPage
-        route: /ontology/:id/validation
+        route: /project/:id/validation
+        alias: /ontology/:id/validation
         children:
           - title + ShieldWarning icon
           - context_bar
@@ -334,7 +338,8 @@ gui:
               - table: Rule | Severity | Focus Node | Message
 
       - page: VersioningPage
-        route: /ontology/:id/versioning/:view
+        route: /project/:id/versioning/:view
+        alias: /ontology/:id/versioning/:view
         tabs:
           - Commits
           - Branches
@@ -352,7 +357,60 @@ gui:
           compare: DiffView (base/target + stats + split-diff)
           tags: TagList (Name | Commit | Description | Actions)
           graph: RepositoryGraph (DAG nodes/branches/tags tooltips)
-          merge_requests: placeholder
+          merge_requests: MergeRequests (real list; project-scoped MRs)
+
+      - page: OntologyOverviewPage
+        route: /project/:id/overview
+        alias: /ontology/:id/overview
+        children:
+          - title + project description
+          - stats: Classes | Properties | Individuals | Axioms
+          - OnboardingChecklist:
+              - Create first class
+              - Run validation
+              - Review merge requests
+              - Publish a release
+          - last validation summary
+          - recent commits and merge requests
+          - project members
+          - loading / empty / error / unavailable states
+
+      - page: MergeRequestDetailPage
+        route: /project/:id/merge_requests/:iid
+        alias: /ontology/:id/merge_requests/:iid
+        tabs:
+          - Conversation
+          - Commits
+          - Changes
+          - Checks
+        children:
+          - MergeRequestHeader: state badge, author, reviewers, source/target branches
+          - MergeRequestSidebar: metadata, reviewers, pipeline/checks status
+          - MergeRequestTimeline: comments, @mentions, system events
+          - SemanticDiffView: Changes tab with Viewed state and inline threads
+          - ChecksList: pass/fail/warn, rerun, history link
+          - ReviewActions: Approve / Request changes / Comment / Merge
+          - ConflictResolver link when merge conflict exists
+
+      - page: InboxPage
+        route: /dashboard/inbox
+        children:
+          - title + unread count (aria-live)
+          - filters: Review requested | Mentions | Returned | Failed validation | Waiting for me
+          - InboxList:
+              - loading / empty / error states
+              - mark read / mark done
+              - deep link to MR / comment / check
+              - j/k and Enter keyboard navigation
+
+      - page: ReleasesPage
+        route: /project/:id/releases
+        alias: /ontology/:id/releases
+        children:
+          - title + Publish snapshot action (Maintainer+)
+          - ReleaseList: tag, version, date, author, immutable public link, changelog, diff link
+          - PublishSnapshotDialog wired to typed /projects/{pid}/releases
+          - loading / empty / error / unavailable states
 
       - page: LlmProviderSettingsPage
         route: /organization/settings/llm-provider
@@ -398,6 +456,22 @@ gui:
     - GroupSidebar       # групповая навигация
     - CollapsedGroupSidebar # свёрнутый GroupSidebar 64px
     - OntologyToolbar    # тулбар онтологии
+    - RevisionContextSwitcher # переключатель ветка/тег/коммит + read-only banner
+    - CommitChangesDialog    # коммит / proposal branch / MR
+    - SemanticDiffView       # семантический diff по сущностям
+    - DiffEntityTree         # дерево изменённых сущностей
+    - DiffEntityDetail       # детали изменения сущности/аксиомы
+    - DiffCommentThread      # inline-комментарии к изменению
+    - MergeRequestHeader     # заголовок MR + вкладки
+    - MergeRequestSidebar    # метаданные, merge box
+    - MergeRequestTimeline   # обсуждение и @mentions
+    - ChecksList             # проверки MR
+    - ReviewActions          # approve / request changes / comment
+    - InboxList              # список уведомлений
+    - CommandPalette         # глобальная палитра команд и поиска
+    - EntityHistoryPanel     # история/blame сущности
+    - OnboardingChecklist    # чек-лист онбординга проекта
+    - ReleaseList            # список релизов
     - OntologyMetadata   # метаданные онтологии
     - ClassTree          # дерево классов
     - PropertyPanel      # панель свойств с вкладками
@@ -435,6 +509,8 @@ gui:
     - TableColumn
     - TextInput
 
+  # Planned components: each SFC is added to organisms above only after the
+  # component file exists and `pnpm manifest:generate` is run.
   dialogs:
     # Модальные окна (компоненты в design/manifest.json)
     - Create Class

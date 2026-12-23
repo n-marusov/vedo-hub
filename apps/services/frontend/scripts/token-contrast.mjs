@@ -30,7 +30,11 @@ const TEXT_PAIRS = [
   ['text-link', 'background'],
   ['info', 'background'],
   ['success', 'background'],
-  ['warning', 'background']
+  ['warning', 'background'],
+  ['foreground', 'diff-added-bg'],
+  ['foreground', 'diff-removed-bg'],
+  ['foreground', 'diff-modified-bg'],
+  ['foreground', 'inbox-unread-bg']
 ]
 
 const BOUNDARY_PAIRS = [

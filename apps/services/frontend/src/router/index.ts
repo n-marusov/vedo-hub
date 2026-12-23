@@ -52,11 +52,37 @@ const routes: RouteRecordRaw[] = [
 		meta: { requiresAuth: true, title: "Dashboard" },
 	},
 	{
+		path: "/dashboard/inbox",
+		name: "inbox",
+		component: () => import("@/pages/InboxPage.vue"),
+		meta: { requiresAuth: true, title: "Inbox" },
+	},
+	{
+		path: "/search",
+		name: "search",
+		component: () => import("@/pages/SearchPage.vue"),
+		meta: { requiresAuth: true, title: "Search" },
+	},
+	{
 		path: "/project/:id/workspace",
 		name: "ontology-workspace",
 		alias: "/ontology/:id/workspace",
 		component: () => import("@/pages/OntologyWorkspace.vue"),
 		meta: { requiresAuth: true, title: "Ontology Workspace" },
+	},
+	{
+		path: "/project/:id/overview",
+		name: "project-overview",
+		alias: "/ontology/:id/overview",
+		component: () => import("@/pages/OntologyOverviewPage.vue"),
+		meta: { requiresAuth: true, title: "Project Overview" },
+	},
+	{
+		path: "/project/:id/releases",
+		name: "project-releases",
+		alias: "/ontology/:id/releases",
+		component: () => import("@/pages/ReleasesPage.vue"),
+		meta: { requiresAuth: true, title: "Releases" },
 	},
 	{
 		path: "/project/:id/query",
@@ -100,6 +126,20 @@ const routes: RouteRecordRaw[] = [
 		name: "merge-requests",
 		component: () => import("@/pages/MergeRequestsPage.vue"),
 		meta: { requiresAuth: true, title: "Merge Requests" },
+	},
+	{
+		path: "/project/:id/merge_requests",
+		name: "project-merge-requests",
+		alias: "/ontology/:id/merge_requests",
+		component: () => import("@/pages/MergeRequestsPage.vue"),
+		meta: { requiresAuth: true, title: "Merge Requests" },
+	},
+	{
+		path: "/project/:id/merge_requests/:iid",
+		name: "merge-request-detail",
+		alias: "/ontology/:id/merge_requests/:iid",
+		component: () => import("@/pages/MergeRequestDetailPage.vue"),
+		meta: { requiresAuth: true, title: "Merge Request" },
 	},
 	{
 		path: "/commits",

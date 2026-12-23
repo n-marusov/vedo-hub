@@ -31,4 +31,16 @@ export class VersioningPage {
   getGraphNodes() {
     return this.page.locator('.repo-graph__node');
   }
+
+  getSemanticDiff() {
+    return this.page.getByTestId('semantic-diff');
+  }
+
+  async toggleRawDiff() {
+    await this.page.getByTestId('diff-mode-raw').click();
+  }
+
+  async swapRevisions() {
+    await this.page.getByTestId('diff-swap').click();
+  }
 }

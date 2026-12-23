@@ -24,6 +24,22 @@
 | ApplyProgressModal | organism | idle, applying, success, partial, error | modal focus trap, live region |
 | ConflictResolver | organism | idle, conflict, resolved, error | choice labels, apply/cancel |
 | SequencePreviewRow | organism | default, editing, selected, disabled | edit button accessible name |
+| RevisionContextSwitcher | organism | loading, closed, open, searchable, dirty-confirm, read-only, error | `aria-expanded`, listbox/option, Esc closes, focus returns to trigger |
+| CommitChangesDialog | organism | closed, open, validating, submitting, unavailable, error | required message, focus trap, Esc closes, input preserved on error |
+| SemanticDiffView | organism | loading, empty, error, filtered, swapped, semantic, raw | group headings, counts, search, status icon+label (not color-only) |
+| DiffEntityTree | organism | default, selected, filtered, empty | tree/listbox keyboard navigation |
+| DiffEntityDetail | organism | added, removed, modified, comment-open, viewed | IRI/label/details, inline thread, Viewed checkbox |
+| DiffCommentThread | organism | idle, submitting, comments, resolved, unavailable, error | thread region label, reply/resolve accessible names |
+| MergeRequestHeader | organism | open, merged, closed, loading, error | state badge text + icon, branch names |
+| MergeRequestSidebar | organism | default, blocked, conflict, loading, unavailable | metadata list, conflict link |
+| MergeRequestTimeline | organism | loading, empty, events, comments, error | ordered list, @mention links |
+| ChecksList | organism | loading, passed, failed, warning, rerun, empty, error | `aria-live` summary, icon+text statuses |
+| ReviewActions | organism | maintainer, editor-disabled, viewer-disabled, submitting, approved, changes-requested | disabled explanation, focus management |
+| InboxList | organism | loading, empty, error, filtered, unread, done | `j`/`k`/Enter, result count live region |
+| CommandPalette | organism | closed, open, loading, results, empty, error | combobox/listbox, `aria-activedescendant`, Esc focus return |
+| EntityHistoryPanel | organism | loading, empty, commits, blame, diff, error | tab semantics, copy feedback |
+| OnboardingChecklist | organism | incomplete, complete, dismissed, unavailable | checkbox/links, skip action |
+| ReleaseList | organism | loading, empty, published, publishing, error, unavailable | immutable public link, changelog, diff link |
 
 ## Правила
 
@@ -31,3 +47,4 @@
 - Цвет не является единственным индикатором состояния.
 - `prefers-reduced-motion` отключает необязательные переходы.
 - Состояния loading/empty/error должны иметь текстовое сообщение и действие восстановления.
+- Planned components above enter `design/manifest.json` only after their `.vue` file exists and `pnpm manifest:generate` runs; add them to `organisms` in `design/gui-tree.yaml` in the same task.

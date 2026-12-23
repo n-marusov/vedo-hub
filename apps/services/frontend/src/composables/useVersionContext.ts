@@ -1,103 +1,201 @@
 // @hlv:artifact code-frontend implements spec-gui-ow-001
-// @ctx: Version context composable — exposes branch, commit, dirty state via REST.
-// After GraphQL tightening: ontology metadata migrated from VERSION_CONTEXT_QUERY
-// (GraphQL) to GET /api/v1/ontologies/{id} (REST).
+// @ctx: Version context composable — branch/tag/commit ref, read-only snapshot,
+// dirty guard, URL/session synchronization, and project-scoped metadata fetch.
 
-import axios from "axios";
+import { apiRequest, asString } from "@/api/http";
+import {
+	type CommitSummary,
+	type RefInfo,
+	listCommits,
+	listRefs,
+} from "@/api/versioning";
+import { useDraftState } from "@/composables/useDraftState";
+import { logUiEvent } from "@/utils/structured-logger";
 import { computed, ref } from "vue";
 
-const api = axios.create({
-	baseURL: "/api/v1",
-	headers: { "X-Requested-With": "XMLHttpRequest" },
-});
+export type RefType = "branch" | "tag" | "commit";
 
-api.interceptors.request.use((config) => {
-	const token = localStorage.getItem("vedo-jwt-token");
-	if (token) {
-		config.headers.Authorization = `Bearer ${token}`;
-	}
-	return config;
-});
-
-interface VersionContext {
-	branch: string | null;
-	commit: string | null;
-	dirty: boolean;
+export interface VersionContextState {
 	ontologyId: string | null;
+	projectName: string | null;
+	workingBranch: string | null;
+	ref: string | null;
+	refType: RefType;
+	commit: string | null;
 }
 
-const context = ref<VersionContext>({
-	branch: null,
-	commit: null,
-	dirty: false,
+export interface VersionContextOptions {
+	ref?: string | null;
+	refType?: RefType;
+}
+
+export type VersionRefChangeHandler = (
+	ref: string | null,
+	refType: RefType,
+) => void;
+
+const context = ref<VersionContextState>({
 	ontologyId: null,
+	projectName: null,
+	workingBranch: null,
+	ref: null,
+	refType: "branch",
+	commit: null,
 });
 
-export function useVersionContext() {
-	const branch = computed(() => context.value.branch);
-	const commit = computed(() => context.value.commit);
-	const dirty = computed(() => context.value.dirty);
-	const isInitialized = computed(() => context.value.ontologyId !== null);
+const refs = ref<RefInfo[]>([]);
+const recentCommits = ref<CommitSummary[]>([]);
+const refsLoading = ref(false);
+const refsError = ref<string | null>(null);
+const loading = ref(false);
+const error = ref<string | null>(null);
+let refChangeHandler: VersionRefChangeHandler | null = null;
 
-	// Loading/error for REST fetch
-	const loading = ref(false);
-	const error = ref<string | null>(null);
+function storageKey(ontologyId: string): string {
+	return `vedo-version-ref-${ontologyId}`;
+}
+
+function readSessionRef(ontologyId: string): string | null {
+	try {
+		return sessionStorage.getItem(storageKey(ontologyId));
+	} catch {
+		return null;
+	}
+}
+
+function writeSessionRef(ontologyId: string | null, ref: string | null): void {
+	if (!ontologyId) return;
+	try {
+		if (ref) sessionStorage.setItem(storageKey(ontologyId), ref);
+		else sessionStorage.removeItem(storageKey(ontologyId));
+	} catch {
+		// sessionStorage unavailable — URL remains the source of truth
+	}
+}
+
+function inferRefType(
+	name: string,
+	knownRefs: RefInfo[] = refs.value,
+): RefType {
+	const match = knownRefs.find((item) => item.name === name);
+	if (match) return match.type;
+	if (/^[0-9a-f]{7,40}$/i.test(name)) return "commit";
+	return "branch";
+}
+
+export function setVersionRefChangeHandler(
+	handler: VersionRefChangeHandler | null,
+): void {
+	refChangeHandler = handler;
+}
+
+export function useVersionContext() {
+	const draftState = useDraftState();
+
+	const projectName = computed(() => context.value.projectName);
+	const workingBranch = computed(() => context.value.workingBranch);
+	const refName = computed(() => context.value.ref);
+	const refType = computed(() => context.value.refType);
+	const branch = computed(
+		() => context.value.ref ?? context.value.workingBranch,
+	);
+	const commit = computed(() => context.value.commit);
+	const dirty = computed(() => draftState.hasUnsavedChanges.value);
+	const isInitialized = computed(() => context.value.ontologyId !== null);
+	const isReadOnly = computed(
+		() =>
+			context.value.ontologyId !== null &&
+			context.value.ref !== null &&
+			context.value.workingBranch !== null &&
+			context.value.ref !== context.value.workingBranch,
+	);
+
+	function logTransition(
+		action: string,
+		fromRef: string | null,
+		toRef: string | null,
+		level: "debug" | "info" | "warn" | "error" = "debug",
+	) {
+		logUiEvent(
+			"ui.version-context",
+			{
+				action,
+				ontologyId: context.value.ontologyId,
+				fromRef,
+				toRef,
+				readOnly: isReadOnly.value,
+				dirty: dirty.value,
+			},
+			level,
+		);
+	}
 
 	function setContext(
 		ontologyId: string,
-		branch: string,
-		commit: string,
-		dirty: boolean,
+		workingBranchName: string,
+		commitSha: string,
+		_ref?: string | null,
 	) {
-		context.value = { ontologyId, branch, commit, dirty };
+		const nextRef = _ref ?? workingBranchName;
+		context.value = {
+			ontologyId,
+			projectName: context.value.projectName,
+			workingBranch: workingBranchName,
+			ref: nextRef,
+			refType: inferRefType(nextRef),
+			commit: commitSha,
+		};
 	}
 
-	/** Fetch ontology metadata via REST (replaces Apollo VERSION_CONTEXT_QUERY). */
-	async function loadFromRest(ontologyId: string) {
+	async function loadFromRest(
+		ontologyId: string,
+		options: VersionContextOptions = {},
+	) {
 		context.value.ontologyId = ontologyId;
 		loading.value = true;
 		error.value = null;
 
 		try {
-			const { data } = await api.get(`/ontologies/${ontologyId}`);
-			context.value.branch = data.branch ?? "main";
-			context.value.commit = data.commit ?? "";
-			context.value.dirty = data.dirty ?? false;
-
-			console.info(
-				JSON.stringify({
-					level: "info",
-					msg: "versioncontext.load.success",
-					ontologyId,
-					branch: context.value.branch,
-					commit: context.value.commit,
-					dirty: context.value.dirty,
-					ts: new Date().toISOString(),
-				}),
+			const data = await apiRequest<Record<string, unknown>>(
+				"version-context",
+				"getMetadata",
+				{
+					method: "GET",
+					url: `/projects/${encodeURIComponent(ontologyId)}`,
+				},
+				{ ontologyId },
 			);
-		} catch (err: unknown) {
-			const e = err as {
-				response?: { data?: { error?: { message?: string } } };
-				message?: string;
+			const source =
+				data.project && typeof data.project === "object"
+					? (data.project as Record<string, unknown>)
+					: data;
+			const nextProjectName = asString(
+				source.name ?? source.project_name ?? "",
+				"",
+			);
+			const nextWorkingBranch = asString(
+				source.branch ?? source.default_branch ?? source.defaultBranch,
+				"main",
+			);
+			const nextCommit = asString(source.commit ?? source.head_commit ?? "");
+			const requestedRef =
+				options.ref ?? readSessionRef(ontologyId) ?? nextWorkingBranch;
+			context.value = {
+				ontologyId,
+				projectName: nextProjectName || context.value.projectName,
+				workingBranch: nextWorkingBranch,
+				ref: requestedRef,
+				refType: options.refType ?? inferRefType(requestedRef),
+				commit: nextCommit,
 			};
-			const msg =
-				e.response?.data?.error?.message ??
-				e.message ??
-				"Failed to load ontology metadata";
-			error.value = msg;
-			console.error(
-				JSON.stringify({
-					level: "error",
-					msg: "versioncontext.load.failed",
-					ontologyId,
-					error: msg,
-					ts: new Date().toISOString(),
-				}),
-			);
-			// Fall back to defaults so the workspace still loads.
-			context.value.branch = "main";
-			context.value.commit = "";
-			context.value.dirty = false;
+			logTransition("load", null, requestedRef);
+		} catch (err: unknown) {
+			const message =
+				err instanceof Error ? err.message : "Failed to load ontology metadata";
+			error.value = message;
+			context.value.workingBranch = context.value.workingBranch ?? "main";
+			context.value.ref = context.value.ref ?? context.value.workingBranch;
+			logTransition("load_failed", null, context.value.ref, "error");
 		} finally {
 			loading.value = false;
 		}
@@ -105,32 +203,118 @@ export function useVersionContext() {
 		return { loading, error };
 	}
 
+	async function loadRefs(ontologyId: string) {
+		refsLoading.value = true;
+		refsError.value = null;
+		try {
+			const [allRefs, commits] = await Promise.all([
+				listRefs(ontologyId),
+				listCommits(ontologyId, undefined, 0, 20),
+			]);
+			refs.value = allRefs;
+			recentCommits.value = commits.items;
+			if (context.value.ref) {
+				context.value.refType = inferRefType(context.value.ref, allRefs);
+			}
+		} catch (err: unknown) {
+			refsError.value =
+				err instanceof Error ? err.message : "Failed to load refs";
+			logUiEvent(
+				"ui.version-context",
+				{
+					action: "refs_failed",
+					ontologyId,
+					error: refsError.value,
+				},
+				"error",
+			);
+		} finally {
+			refsLoading.value = false;
+		}
+		return refs.value;
+	}
+
+	function selectRef(
+		nextRef: string,
+		nextRefType?: RefType,
+		options: { force?: boolean } = {},
+	): boolean {
+		const fromRef = context.value.ref;
+		if (!context.value.ontologyId) return false;
+		if (nextRef === fromRef) return true;
+		if (dirty.value && !options.force) {
+			logTransition("dirty_guard", fromRef, nextRef, "warn");
+			return false;
+		}
+		const type = nextRefType ?? inferRefType(nextRef);
+		context.value.ref = nextRef;
+		context.value.refType = type;
+		writeSessionRef(context.value.ontologyId, nextRef);
+		logTransition("select", fromRef, nextRef);
+		refChangeHandler?.(nextRef, type);
+		return true;
+	}
+
+	function returnToBranch(options: { force?: boolean } = {}): boolean {
+		const target = context.value.workingBranch;
+		if (!target) return false;
+		const fromRef = context.value.ref;
+		const switched = selectRef(target, "branch", {
+			force: options.force ?? true,
+		});
+		if (switched) {
+			writeSessionRef(context.value.ontologyId, null);
+			logTransition("return_to_branch", fromRef, target);
+		}
+		return switched;
+	}
+
 	function markDirty() {
-		context.value.dirty = true;
+		draftState.setDirty(true);
 	}
 
 	function markClean() {
-		context.value.dirty = false;
+		draftState.setDirty(false);
 	}
 
 	function reset() {
 		context.value = {
-			branch: null,
-			commit: null,
-			dirty: false,
 			ontologyId: null,
+			projectName: null,
+			workingBranch: null,
+			ref: null,
+			refType: "branch",
+			commit: null,
 		};
+		refs.value = [];
+		recentCommits.value = [];
 		loading.value = false;
 		error.value = null;
+		refsLoading.value = false;
+		refsError.value = null;
 	}
 
 	return {
 		branch,
+		projectName,
+		workingBranch,
+		ref: refName,
+		refType,
 		commit,
 		dirty,
+		isReadOnly,
 		isInitialized,
+		loading,
+		error,
+		refs,
+		recentCommits,
+		refsLoading,
+		refsError,
 		setContext,
 		loadFromRest,
+		loadRefs,
+		selectRef,
+		returnToBranch,
 		markDirty,
 		markClean,
 		reset,

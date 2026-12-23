@@ -1,26 +1,12 @@
 // REST API client for commenting service.
-//
-// After GraphQL tightening: comments migrated from GraphQL
-// (GET_ENTITY_COMMENTS_QUERY, CREATE_COMMENT_MUTATION) to REST.
 
-import axios from "axios";
-
-const BASE = "/api/v1";
-
-const api = axios.create({
-	baseURL: BASE,
-	headers: { "X-Requested-With": "XMLHttpRequest" },
-});
-
-api.interceptors.request.use((config) => {
-	const token = localStorage.getItem("vedo-jwt-token");
-	if (token) {
-		config.headers.Authorization = `Bearer ${token}`;
-	}
-	return config;
-});
-
-// ── Types ──────────────────────────────────────────────────────────────────────────
+import {
+	apiRequest,
+	asString,
+	extractList,
+	newIdempotencyKey,
+	withQuery,
+} from "@/api/http";
 
 export interface CommentInfo {
 	id: string;
@@ -32,6 +18,9 @@ export interface CommentInfo {
 	parentCommentId: string | null;
 	createdAt: string;
 	updatedAt: string;
+	resolved?: boolean;
+	resolvedBy?: string | null;
+	resolvedAt?: string | null;
 }
 
 export interface CommentListResult {
@@ -41,7 +30,29 @@ export interface CommentListResult {
 	pageSize: number;
 }
 
-// ── List Comments ──────────────────────────────────────────────────────────────────
+interface RawRecord {
+	[key: string]: unknown;
+}
+
+function normalizeComment(raw: RawRecord): CommentInfo {
+	const author = asString(raw.author ?? raw.author_name ?? raw.user_id);
+	return {
+		id: asString(raw.id),
+		author,
+		authorName: asString(raw.authorName ?? raw.author_name ?? raw.author),
+		text: asString(raw.text ?? raw.body),
+		entityId: asString(raw.entityId ?? raw.entity_id),
+		entityType: asString(raw.entityType ?? raw.entity_type ?? "class"),
+		parentCommentId: (raw.parentCommentId ?? raw.parent_comment_id ?? null) as
+			| string
+			| null,
+		createdAt: asString(raw.createdAt ?? raw.created_at),
+		updatedAt: asString(raw.updatedAt ?? raw.updated_at ?? raw.created_at),
+		resolved: raw.resolved === true,
+		resolvedBy: (raw.resolvedBy ?? raw.resolved_by ?? null) as string | null,
+		resolvedAt: (raw.resolvedAt ?? raw.resolved_at ?? null) as string | null,
+	};
+}
 
 export async function listComments(
 	ontologyId: string,
@@ -49,115 +60,128 @@ export async function listComments(
 	page = 1,
 	pageSize = 20,
 ): Promise<CommentListResult> {
-	console.info(
-		JSON.stringify({
-			level: "info",
-			msg: "comments.list.request",
-			ontologyId,
-			entityId,
-			page,
-			pageSize,
-			ts: new Date().toISOString(),
-		}),
+	const data = await apiRequest<RawRecord>(
+		"comments",
+		"list",
+		{
+			method: "GET",
+			url: withQuery(`/ontologies/${encodeURIComponent(ontologyId)}/comments`, {
+				entity_id: entityId,
+				page,
+				page_size: pageSize,
+			}),
+		},
+		{ ontologyId, entityId, page, pageSize },
 	);
-
-	try {
-		const { data } = await api.get(
-			`/ontologies/${ontologyId}/comments?entity_id=${encodeURIComponent(entityId)}&page=${page}&page_size=${pageSize}`,
-		);
-		console.info(
-			JSON.stringify({
-				level: "info",
-				msg: "comments.list.success",
-				ontologyId,
-				entityId,
-				total: data.total,
-				ts: new Date().toISOString(),
-			}),
-		);
-		return data;
-	} catch (err: unknown) {
-		const e = err as {
-			response?: { data?: { error?: { message?: string } } };
-			message?: string;
-		};
-		const msg =
-			e.response?.data?.error?.message ??
-			e.message ??
-			"Failed to list comments";
-		console.error(
-			JSON.stringify({
-				level: "error",
-				msg: "comments.list.failed",
-				ontologyId,
-				entityId,
-				error: msg,
-				ts: new Date().toISOString(),
-			}),
-		);
-		throw new Error(msg);
-	}
+	const comments = extractList(
+		data.comments ?? data.items ?? data,
+		normalizeComment,
+	);
+	return {
+		comments,
+		total: Number(data.total ?? comments.length),
+		page: Number(data.page ?? page),
+		pageSize: Number(data.pageSize ?? data.page_size ?? pageSize),
+	};
 }
-
-// ── Create Comment ─────────────────────────────────────────────────────────────────
 
 export async function createComment(
 	ontologyId: string,
 	entityId: string,
 	text: string,
+	options: { parentCommentId?: string; entityType?: string } = {},
 ): Promise<CommentInfo> {
-	console.info(
-		JSON.stringify({
-			level: "info",
-			msg: "comments.create.request",
-			ontologyId,
-			entityId,
-			ts: new Date().toISOString(),
-		}),
-	);
-
-	try {
-		const { data } = await api.post(
-			`/ontologies/${ontologyId}/comments`,
-			{
+	const data = await apiRequest<RawRecord>(
+		"comments",
+		"create",
+		{
+			method: "POST",
+			url: `/ontologies/${encodeURIComponent(ontologyId)}/comments`,
+			headers: { "Idempotency-Key": newIdempotencyKey() },
+			data: {
 				entity_id: entityId,
-				entity_type: "class",
+				entity_type: options.entityType ?? "class",
 				body: text,
+				parent_comment_id: options.parentCommentId,
 			},
-			{
-				headers: { "Idempotency-Key": crypto.randomUUID() },
+		},
+		{ ontologyId, entityId, parentCommentId: options.parentCommentId },
+	);
+	return normalizeComment(data.comment ? (data.comment as RawRecord) : data);
+}
+
+export async function resolveCommentThread(
+	ontologyId: string,
+	commentId: string,
+): Promise<CommentInfo> {
+	const data = await apiRequest<RawRecord>(
+		"comments",
+		"resolveThread",
+		{
+			method: "POST",
+			url: `/ontologies/${encodeURIComponent(ontologyId)}/comments/${encodeURIComponent(commentId)}/resolve`,
+			headers: { "Idempotency-Key": newIdempotencyKey() },
+		},
+		{ ontologyId, commentId },
+	);
+	return normalizeComment(data.comment ? (data.comment as RawRecord) : data);
+}
+
+export async function unresolveCommentThread(
+	ontologyId: string,
+	commentId: string,
+): Promise<CommentInfo> {
+	const data = await apiRequest<RawRecord>(
+		"comments",
+		"unresolveThread",
+		{
+			method: "POST",
+			url: `/ontologies/${encodeURIComponent(ontologyId)}/comments/${encodeURIComponent(commentId)}/unresolve`,
+			headers: { "Idempotency-Key": newIdempotencyKey() },
+		},
+		{ ontologyId, commentId },
+	);
+	return normalizeComment(data.comment ? (data.comment as RawRecord) : data);
+}
+
+export async function listMergeRequestComments(
+	projectId: string,
+	iid: number | string,
+): Promise<CommentInfo[]> {
+	const data = await apiRequest<unknown>(
+		"comments",
+		"listMergeRequest",
+		{
+			method: "GET",
+			url: `/projects/${encodeURIComponent(projectId)}/merge_requests/${encodeURIComponent(String(iid))}/notes`,
+		},
+		{ projectId, iid },
+	);
+	return extractList(data, normalizeComment);
+}
+
+export async function createMergeRequestComment(
+	projectId: string,
+	iid: number | string,
+	text: string,
+	options: { parentCommentId?: string; filePath?: string; line?: number } = {},
+): Promise<CommentInfo> {
+	const data = await apiRequest<RawRecord>(
+		"comments",
+		"createMergeRequest",
+		{
+			method: "POST",
+			url: `/projects/${encodeURIComponent(projectId)}/merge_requests/${encodeURIComponent(String(iid))}/notes`,
+			headers: { "Idempotency-Key": newIdempotencyKey() },
+			data: {
+				body: text,
+				parent_comment_id: options.parentCommentId,
+				position: options.filePath
+					? { file_path: options.filePath, line: options.line }
+					: undefined,
 			},
-		);
-		console.info(
-			JSON.stringify({
-				level: "info",
-				msg: "comments.create.success",
-				ontologyId,
-				entityId,
-				commentId: data.id,
-				ts: new Date().toISOString(),
-			}),
-		);
-		return data;
-	} catch (err: unknown) {
-		const e = err as {
-			response?: { data?: { error?: { message?: string } } };
-			message?: string;
-		};
-		const msg =
-			e.response?.data?.error?.message ??
-			e.message ??
-			"Failed to create comment";
-		console.error(
-			JSON.stringify({
-				level: "error",
-				msg: "comments.create.failed",
-				ontologyId,
-				entityId,
-				error: msg,
-				ts: new Date().toISOString(),
-			}),
-		);
-		throw new Error(msg);
-	}
+		},
+		{ projectId, iid, parentCommentId: options.parentCommentId },
+	);
+	return normalizeComment(data.comment ? (data.comment as RawRecord) : data);
 }

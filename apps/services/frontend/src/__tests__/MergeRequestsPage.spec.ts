@@ -15,9 +15,14 @@ vi.mock("@/api/merge-requests", () => ({
 	listMergeRequests: vi.fn(),
 }));
 
+vi.mock("@/api/org", () => ({
+	listProjects: vi.fn().mockResolvedValue({ items: [], total: 0 }),
+}));
+
 const mockMRs = [
 	{
 		id: "mr-1",
+		iid: 1,
 		title: "Test MR",
 		description: "A test merge request",
 		status: "open",
@@ -80,6 +85,23 @@ describePage("MergeRequestsPage", () => {
 		await waitForQuery();
 		await nextTick();
 		expect(wrapper.find(".mr-section").exists()).toBe(true);
+	});
+
+	it("should render real merge request rows and project selector from API data", async () => {
+		const { listMergeRequests } = await import("@/api/merge-requests");
+		vi.mocked(listMergeRequests).mockResolvedValue(mockMRs);
+		const MergeRequestsPage = (await import("@/pages/MergeRequestsPage.vue"))
+			.default;
+		const wrapper = mountWithProviders(MergeRequestsPage);
+		await waitForQuery();
+		await nextTick();
+		expect(wrapper.find('[data-testid="mr-project-select"]').exists()).toBe(
+			true,
+		);
+		expect(wrapper.find('[data-testid="mr-row-1"]').exists()).toBe(true);
+		expect(wrapper.find('[data-testid="mr-row-1"]').text()).toContain(
+			"Test MR",
+		);
 	});
 
 	it("should show breadcrumbs navigation", async () => {

@@ -127,7 +127,7 @@ Phase 6: i18n, documentation, traceability, full verification.
 
 ### Phase 0: Contract, foundations, and red tests
 
-- [ ] Task 1: Reconcile `design/gui-tree.yaml` with project-scoped routes and register new pages
+- [x] Task 1: Reconcile `design/gui-tree.yaml` with project-scoped routes and register new pages
   - Files: `design/gui-tree.yaml`, `design/component-states.md`, `apps/services/frontend/scripts/validate-gui-tree.mjs` (only if route checks need updating)
   - Subtasks:
     1. Normalize existing ontology routes to `/project/:id/...` (keep `/ontology/:id/...` aliases in router if already supported) and remove `placeholder` for versioning `merge_requests`.
@@ -138,7 +138,7 @@ Phase 6: i18n, documentation, traceability, full verification.
   - Specs: [ADR-DES.UI.design-system-contract](../../specs/adr/ADR-DES.UI.design-system-contract.md), [REQ-FR-ui.experience.gui-implementation](../../specs/fun-req/REQ-FR-ui.experience.gui-implementation.yaml).
   - DoD: `pnpm gui-tree:validate` green; route list in `gui-tree.yaml` matches `router/index.ts` plus the new routes; no organism/ui-kit entry references a missing SFC; no `.pen` references; `design/component-states.md` lists states for new core components.
 
-- [ ] Task 2: Add semantic diff/check/inbox tokens and state styles (only where existing tokens are insufficient)
+- [x] Task 2: Add semantic diff/check/inbox tokens and state styles (only where existing tokens are insufficient)
   - Files: `design/tokens.json`, `apps/services/frontend/src/styles/tokens.css` (generated via `pnpm tokens:generate`), `design/component-states.md`, `apps/services/frontend/scripts/token-lint.mjs` (only if new variable allowlist needed)
   - Subtasks:
     1. Inspect existing status tokens (`--status-success`, `--status-error`, `--status-warning`, surfaces) and determine whether added/removed/modified diff backgrounds and check statuses need new semantic tokens in dark, light, and highContrast.
@@ -149,7 +149,7 @@ Phase 6: i18n, documentation, traceability, full verification.
   - Specs: [ADR-DES.UI.design-system-contract](../../specs/adr/ADR-DES.UI.design-system-contract.md), [REQ-FR-ui.experience.gui-implementation](../../specs/fun-req/REQ-FR-ui.experience.gui-implementation.yaml), [ADR-DES.UI.wcag-accessibility-strategy](../../specs/adr/ADR-DES.UI.wcag-accessibility-strategy.md).
   - DoD: `pnpm tokens:check`, `pnpm token-contrast`, and `pnpm token-lint` green; text contrast ≥4.5:1 and boundary/focus ≥3:1 in dark/light/highContrast; no raw hex/rgba or undefined CSS variables; component states documented.
 
-- [ ] Task 2A: Add shared API error mapping and UI event logger
+- [x] Task 2A: Add shared API error mapping and UI event logger
   - Files: new `apps/services/frontend/src/api/errors.ts`, `apps/services/frontend/src/utils/structured-logger.ts`, new `src/__tests__/api-errors.spec.ts`, logger tests (new or existing)
   - Subtasks:
     1. Write unit tests (red) for `ApiError` mapping: HTTP 501, `x-vedo-status: planned`, network error, 401/403, and `isUnavailable`; use BDD naming and TQS ≥ bronze.
@@ -160,7 +160,7 @@ Phase 6: i18n, documentation, traceability, full verification.
   - Specs: [ADR-DES.UI.error-feedback-strategy](../../specs/adr/ADR-DES.UI.error-feedback-strategy.md), [ADR-DES.API.rest-gitlab-alignment](../../specs/adr/ADR-DES.API.rest-gitlab-alignment.md).
   - DoD: `ApiError` maps 501/`x-vedo-status: planned`/network/401/403; `logUiEvent`/`logApiEvent` emit structured JSON without tokens/secrets; DEBUG suppressed outside dev; `useErrorPresentation` reused; tests green; no raw error objects leak to UI.
 
-- [ ] Task 3: Add typed frontend API clients and remove permanent mocks for review surfaces (depends on Task 2A)
+- [x] Task 3: Add typed frontend API clients and remove permanent mocks for review surfaces (depends on Task 2A)
   - Files: `apps/services/frontend/src/api/versioning.ts`, `src/api/merge-requests.ts`, `src/api/validation.ts`, `src/api/comments.ts`, `src/api/ontology.ts`, `src/api/dashboard.ts`, new `src/api/inbox.ts`, new `src/api/search.ts`, new `src/api/releases.ts`, `src/App.vue` (graceful counter failure), tests `src/__tests__/MergeRequestsPage.spec.ts`, `src/__tests__/DashboardPage.spec.ts`, `src/__tests__/Navigation.spec.ts` (update in same task)
   - Subtasks:
     1. Write/extend unit tests for API error mapping and unavailable (`501`/`x-vedo-status: planned`) responses before implementation (BDD naming: `should <expected> when <condition>`; TQS ≥ bronze).
@@ -173,7 +173,7 @@ Phase 6: i18n, documentation, traceability, full verification.
   - Specs: [REQ-FR-api.contract.rest-gitlab-alignment](../../specs/fun-req/REQ-FR-api.contract.rest-gitlab-alignment.yaml), [ADR-DES.API.rest-gitlab-alignment](../../specs/adr/ADR-DES.API.rest-gitlab-alignment.md), [REQ-FR-ui.experience.gui-implementation](../../specs/fun-req/REQ-FR-ui.experience.gui-implementation.yaml).
   - DoD: unit tests green for unavailable/error/success mapping; `MergeRequestsPage.spec.ts`, `DashboardPage.spec.ts`, `Navigation.spec.ts` updated and green; pages compile with typed clients; no hardcoded MR/dashboard data in production path; `App.vue` renders zero counters on unavailable endpoint without crashing.
 
-- [ ] Task 4: Extend version context and navigation state for refs, read-only snapshots, and deep links
+- [x] Task 4: Extend version context and navigation state for refs, read-only snapshots, and deep links
   - Files: `apps/services/frontend/src/composables/useVersionContext.ts`, `src/composables/useNavigationState.ts`, `src/composables/useDraftState.ts`, `src/App.vue` (sidebar state source decision), `src/router/index.ts` (query/meta conventions only), tests `src/__tests__/useVersionContext.spec.ts` (new), `src/__tests__/Navigation.spec.ts` (if affected)
   - Subtasks:
     1. Write unit tests (red) for branch/tag/commit ref state, `isReadOnly` derived from non-HEAD ref, URL `?ref=` sync, dirty guard, and reset/return to working branch.
@@ -185,7 +185,7 @@ Phase 6: i18n, documentation, traceability, full verification.
   - Specs: [ADR-DES.UI.version-context-visibility-strategy](../../specs/adr/ADR-DES.UI.version-context-visibility-strategy.md), [ADR-DES.UI.navigation-state-strategy](../../specs/adr/ADR-DES.UI.navigation-state-strategy.md), [REQ-FR-ui.experience.revision-context](../../specs/fun-req/REQ-FR-ui.experience.revision-context.yaml), [US-git.branches.create-switch](../../specs/user-stories/US-git.branches.create-switch.feature).
   - DoD: unit tests green; `?ref=` restore works; metadata fetch uses project-scoped contract; dirty state has one source (`useDraftState`); duplicate sidebar state resolved; no component imports context directly without provider/composable.
 
-- [ ] Task 5: Add red E2E, visual, and a11y test scaffolding for the review flow
+- [x] Task 5: Add red E2E, visual, and a11y test scaffolding for the review flow
   - Files: `tests/e2e/specs/gui/flows/review-workflow.spec.ts` (new), `tests/e2e/specs/gui/flows/versioning.spec.ts` (extend existing `git.spec.ts` if more appropriate), `tests/e2e/specs/design/pilot.spec.ts`, `tests/e2e/specs/design/a11y.spec.ts`, `tests/e2e/pages/versioning.page.ts`, `tests/e2e/pages/merge-requests.page.ts`, new page objects as needed
   - Subtasks:
     1. Add Playwright route interception fixtures for project refs, commit creation, MR list/detail/diffs/checks/reviews, validation, inbox, search, entity history, overview, releases (deterministic JSON, no network dependency).
@@ -205,7 +205,7 @@ Phase 6: i18n, documentation, traceability, full verification.
 
 ### Phase 1: Revision context and commit/proposal flow
 
-- [ ] Task 6: Implement `RevisionContextSwitcher`, read-only snapshot banner, and workspace toolbar extraction
+- [x] Task 6: Implement `RevisionContextSwitcher`, read-only snapshot banner, and workspace toolbar extraction
   - Files: new `apps/services/frontend/src/components/organisms/RevisionContextSwitcher.vue`, `src/components/organisms/OntologyToolbar.vue`, `src/components/organisms/ClassTree.vue`, `src/components/organisms/PropertyPanel.vue`, `src/pages/OntologyWorkspace.vue`, `src/locales/ru.json`, `src/locales/en.json`, tests `src/__tests__/RevisionContextSwitcher.spec.ts`, update `src/__tests__/OntologyWorkspaceViews.spec.ts`
   - Subtasks:
     1. Write component unit tests (red): searchable refs list, current ref, dirty badge, select non-HEAD → read-only banner + disabled edit/save/publish, return to branch, keyboard listbox/option/Esc/focus return, dirty confirmation, no mutation request in read-only mode.
@@ -217,7 +217,7 @@ Phase 6: i18n, documentation, traceability, full verification.
   - Specs: [REQ-FR-ui.experience.revision-context](../../specs/fun-req/REQ-FR-ui.experience.revision-context.yaml), [ADR-DES.UI.version-context-visibility-strategy](../../specs/adr/ADR-DES.UI.version-context-visibility-strategy.md), [US-git.branches.create-switch](../../specs/user-stories/US-git.branches.create-switch.feature), [US-a11y.versioning.switch-branch](../../specs/user-stories/US-a11y.versioning.switch-branch.feature), [BR-integrity.branch-protection](../../specs/business-rules/BR-integrity.branch-protection.yaml).
   - DoD: unit tests green; workspace toolbar shows switcher; non-HEAD ref renders banner and blocks all mutation entry points (create menu, AI import, publish, save/commit, PropertyPanel, dialogs); `ClassTree` receives `:readonly="isReadOnly"`; no mutation request emitted; keyboard/ARIA verified; `OntologyWorkspaceViews.spec.ts` updated.
 
-- [ ] Task 7: Implement `CommitChangesDialog`, Save flow, protected branch guard, and proposal branch/MR creation
+- [x] Task 7: Implement `CommitChangesDialog`, Save flow, protected branch guard, and proposal branch/MR creation
   - Files: new `src/components/organisms/CommitChangesDialog.vue`, `src/pages/OntologyWorkspace.vue`, `src/composables/useDraftState.ts`, `src/api/versioning.ts`, `src/api/merge-requests.ts`, `src/locales/ru.json`, `src/locales/en.json`, tests `src/__tests__/CommitChangesDialog.spec.ts`, update `src/__tests__/OntologyWorkspaceSave.spec.ts`
   - Subtasks:
     1. Write unit tests (red): required message, diff summary counts, commit vs proposal branch choice, Open MR checkbox, protected `main` disables direct commit, pre-commit validation blocking errors vs warnings, error preserves input, focus trap/Esc/focus return.
@@ -230,7 +230,7 @@ Phase 6: i18n, documentation, traceability, full verification.
   - Specs: [REQ-FR-ui.experience.commit-propose-changes](../../specs/fun-req/REQ-FR-ui.experience.commit-propose-changes.yaml), [BR-action.merge-request-workflow](../../specs/business-rules/BR-action.merge-request-workflow.yaml), [BR-integrity.branch-protection](../../specs/business-rules/BR-integrity.branch-protection.yaml), [UC-git.commits.manage-commit-history](../../specs/use-cases/UC-git.commits.manage-commit-history.puml), [REQ-FR-ui.experience.validation-feedback](../../specs/fun-req/REQ-FR-ui.experience.validation-feedback.yaml).
   - DoD: tests green; draft save and commit are distinct; draft is preserved on cancel/error; protected `main` shows only proposal branch + MR and sends no direct commit request; validation blocking/warnings behave per spec; success toast/link; focus trap/Esc/focus return; `OntologyWorkspaceSave.spec.ts` updated.
 
-- [ ] Task 8: Phase 1 E2E and negative UI tests
+- [x] Task 8: Phase 1 E2E and negative UI tests
   - Files: `tests/e2e/specs/gui/flows/review-workflow.spec.ts` (revision/commit scenarios), `tests/e2e/pages/versioning.page.ts`, new page object/helpers if needed
   - Subtasks:
     1. Add E2E scenarios with route interception: switch branch/tag/commit, read-only banner, return to branch, dirty guard, save → dialog → proposal branch → MR.
@@ -247,7 +247,7 @@ Phase 6: i18n, documentation, traceability, full verification.
 
 ### Phase 2: Semantic Diff 2.0
 
-- [ ] Task 9: Implement `SemanticDiffView` grouping, entity tree, details, stats, filters, and raw toggle
+- [x] Task 9: Implement `SemanticDiffView` grouping, entity tree, details, stats, filters, and raw toggle
   - Files: new `src/components/organisms/SemanticDiffView.vue`, new subcomponents under `src/components/organisms/diff/` if needed (`DiffEntityTree.vue`, `DiffEntityDetail.vue`), evolve `src/components/organisms/DiffView.vue` (compat props), `src/locales/ru.json`, `src/locales/en.json`, tests `src/__tests__/SemanticDiffView.spec.ts`, update `src/__tests__/VersioningPage.spec.ts`
   - Subtasks:
     1. Write unit tests (red): grouping by Classes/Properties/Individuals/Axioms, counts added/removed/modified, entity search, base/target swap, filter conflicts/errors, semantic/raw toggle, loading/empty/error/disabled states, presentation metadata icons/labels.
@@ -258,7 +258,7 @@ Phase 6: i18n, documentation, traceability, full verification.
   - Specs: [REQ-FR-ui.experience.semantic-diff-review](../../specs/fun-req/REQ-FR-ui.experience.semantic-diff-review.yaml), [REQ-FR-ui.experience.ontology-mental-model](../../specs/fun-req/REQ-FR-ui.experience.ontology-mental-model.yaml), [ADR-DES.PROCESS.merge-request-strategy](../../specs/adr/ADR-DES.PROCESS.merge-request-strategy.md), [UC-git.commits.compare-ontology-versions](../../specs/use-cases/UC-git.commits.compare-ontology-versions.puml).
   - DoD: unit tests green; grouping by Classes/Properties/Individuals/Axioms, counts, IRI/label/details, search, filters, swap, semantic/raw toggle all covered; Compare tab uses new view; old `DiffView` consumers remain compatible; status not color-only; no raw hex/rgba.
 
-- [ ] Task 10: Add inline comments, Viewed state, Create MR CTA, and wire Compare/commit filters/MR Changes
+- [x] Task 10: Add inline comments, Viewed state, Create MR CTA, and wire Compare/commit filters/MR Changes
   - Files: `src/components/organisms/SemanticDiffView.vue`, new `src/components/organisms/diff/DiffCommentThread.vue`, `src/api/comments.ts`, `src/api/merge-requests.ts`, `src/pages/VersioningPage.vue`, `src/components/organisms/PropertyPanel.vue` (if comment entry), locales, tests `src/__tests__/SemanticDiffView.spec.ts` (extend), `src/__tests__/VersioningPage.spec.ts`, `src/__tests__/VersioningTabs.spec.ts`
   - Subtasks:
     1. Extend tests (red) for inline comment add/reply/resolve, Viewed checkbox persistence per MR/compare session, Create MR CTA from Compare, commit filter wiring, and keyboard navigation.
@@ -270,7 +270,7 @@ Phase 6: i18n, documentation, traceability, full verification.
   - Specs: [REQ-FR-ui.experience.semantic-diff-review](../../specs/fun-req/REQ-FR-ui.experience.semantic-diff-review.yaml), [UC-team.comments.discuss-merge-request-changes](../../specs/use-cases/UC-team.comments.discuss-merge-request-changes.puml), [UC-git.commits.compare-ontology-versions](../../specs/use-cases/UC-git.commits.compare-ontology-versions.puml), [ADR-DES.PROCESS.merge-request-strategy](../../specs/adr/ADR-DES.PROCESS.merge-request-strategy.md).
   - DoD: tests green; inline comment add/reply/resolve works; Viewed persists per MR/compare session; Compare CTA works; Compare tab no longer empty; static commit filters wired or explicitly disabled with accessible explanation; `VersioningPage.spec.ts`/`VersioningTabs.spec.ts` updated.
 
-- [ ] Task 11: Phase 2 E2E and a11y tests for Semantic Diff
+- [x] Task 11: Phase 2 E2E and a11y tests for Semantic Diff
   - Files: `tests/e2e/specs/gui/flows/review-workflow.spec.ts` (diff scenarios), `tests/e2e/specs/design/a11y.spec.ts`
   - Subtasks:
     1. E2E: open compare with mocked diff, assert groups/counts, swap, filter, raw toggle, add comment + resolve, Viewed persists, Create MR CTA.
@@ -287,7 +287,7 @@ Phase 6: i18n, documentation, traceability, full verification.
 
 ### Phase 3: Merge Request detail, Checks, approvals
 
-- [ ] Task 12: Add `MergeRequestDetailPage` route, header, tabs, metadata, timeline, merge box, and list navigation (depends on Tasks 9 and 10)
+- [x] Task 12: Add `MergeRequestDetailPage` route, header, tabs, metadata, timeline, merge box, and list navigation (depends on Tasks 9 and 10)
   - Files: new `src/pages/MergeRequestDetailPage.vue`, new `src/components/organisms/MergeRequestHeader.vue`, `MergeRequestSidebar.vue`, `MergeRequestTimeline.vue`, `src/router/index.ts` (route meta `requiresAuth` + `/ontology/:id/merge_requests/:iid` alias), `src/pages/MergeRequestsPage.vue`, `src/components/organisms/MergeRequests.vue`, `MergeRequestCard.vue`, `src/components/organisms/CommentsThread.vue`/`CommentItem.vue` (resolve/unresolve extension), `src/api/merge-requests.ts`, `src/locales/ru.json`, `src/locales/en.json`, tests `src/__tests__/MergeRequestDetailPage.spec.ts`, update `src/__tests__/MergeRequestsPage.spec.ts`, `src/__tests__/VersioningPage.spec.ts`
   - Subtasks:
     1. Write unit tests (red): route `/project/:id/merge_requests/:iid` with `meta.requiresAuth` and alias, header state badge/author/reviewers/branches, tabs Conversation/Commits/Changes/Checks, metadata rail, timeline, merge box blocked reason, conflict link, project selector behavior, list item navigation, real MR rows, empty/loading/error states.
@@ -299,7 +299,7 @@ Phase 6: i18n, documentation, traceability, full verification.
   - Specs: [REQ-FR-ui.experience.merge-request-detail](../../specs/fun-req/REQ-FR-ui.experience.merge-request-detail.yaml), [ADR-DES.UI.merge-request-review-ui-strategy](../../specs/adr/ADR-DES.UI.merge-request-review-ui-strategy.md), [ADR-DES.PROCESS.merge-request-strategy](../../specs/adr/ADR-DES.PROCESS.merge-request-strategy.md), [UC-team.reviews.review-merge-request](../../specs/use-cases/UC-team.reviews.review-merge-request.puml), [UC-team.comments.discuss-merge-request-changes](../../specs/use-cases/UC-team.comments.discuss-merge-request-changes.puml), [BR-action.merge-request-workflow](../../specs/business-rules/BR-action.merge-request-workflow.yaml).
   - DoD: unit tests green; route `/project/:id/merge_requests/:iid` has `requiresAuth` and `/ontology/:id/merge_requests/:iid` alias; header/tabs/metadata/timeline/merge box/conflict link present; real MR rows/project selector work; no `mr_coming_soon`; Conversation supports resolve/unresolve and @mentions; locales updated; `MergeRequestsPage.spec.ts`/`VersioningPage.spec.ts` updated.
 
-- [ ] Task 13: Implement Checks tab and validation integration (depends on Task 12)
+- [x] Task 13: Implement Checks tab and validation integration (depends on Task 12)
   - Files: new `src/components/organisms/ChecksList.vue`, `src/pages/MergeRequestDetailPage.vue`, `src/api/validation.ts`, `src/api/merge-requests.ts`, `src/pages/ValidationPage.vue`, `src/locales/ru.json`, `src/locales/en.json`, tests `src/__tests__/ChecksList.spec.ts`, update `src/__tests__/ValidationPage.spec.ts`
   - Subtasks:
     1. Write unit tests (red): pass/fail/warn rendering with icon+text, counts, details link to ValidationPage, blocking error disables Merge and shows reason, warnings do not block, rerun updates statuses/history, aria-live announcement.
@@ -311,7 +311,7 @@ Phase 6: i18n, documentation, traceability, full verification.
   - Specs: [REQ-FR-ui.experience.merge-request-checks](../../specs/fun-req/REQ-FR-ui.experience.merge-request-checks.yaml), [REQ-FR-api.contract.validation-pr](../../specs/fun-req/REQ-FR-api.contract.validation-pr.yaml), [REQ-FR-ui.experience.validation-feedback](../../specs/fun-req/REQ-FR-ui.experience.validation-feedback.yaml), [REQ-FR-ui.experience.validation-fix](../../specs/fun-req/REQ-FR-ui.experience.validation-fix.yaml).
   - DoD: tests green; Checks render pass/fail/warn with icon+text, counts, details link, rerun/history, aria-live; blocking errors disable Merge while warnings do not; ValidationPage resolves `/project/:id/validation` from `route.params.id` and shows current ref from `useVersionContext`; `ValidationPage.spec.ts` updated.
 
-- [ ] Task 14: Implement review decisions, approvals, role gating, stale approval reset, and conflict integration (depends on Task 13)
+- [x] Task 14: Implement review decisions, approvals, role gating, stale approval reset, and conflict integration (depends on Task 13)
   - Files: new `src/components/organisms/ReviewActions.vue` (or `ReviewDecisionDialog.vue`), `src/pages/MergeRequestDetailPage.vue`, `src/api/merge-requests.ts`, `src/auth/session.ts` (reuse role helpers), `src/api/org.ts` (reuse `listMembers`), `src/components/ontology/ConflictResolver.vue` (integration only), `src/locales/ru.json`, `src/locales/en.json`, tests `src/__tests__/ReviewActions.spec.ts`, `src/__tests__/MergeRequestDetailPage.spec.ts`
   - Subtasks:
     1. Write unit tests (red): Maintainer sees Approve/Request changes/Comment; Editor/Viewer actions disabled with explanation; Approve updates status/timeline; Request changes returns to author; new commit resets stale approval; Merge disabled until required approvals + passing checks; conflict link opens ConflictResolver.
@@ -322,7 +322,7 @@ Phase 6: i18n, documentation, traceability, full verification.
   - Specs: [REQ-FR-ui.experience.review-decisions](../../specs/fun-req/REQ-FR-ui.experience.review-decisions.yaml), [BR-action.merge-request-workflow](../../specs/business-rules/BR-action.merge-request-workflow.yaml), [ADR-DES.SECURITY.gitlab-like-organization-model](../../specs/adr/ADR-DES.SECURITY.gitlab-like-organization-model.md), [US-team.reviews.approve](../../specs/user-stories/US-team.reviews.approve.feature).
   - DoD: unit tests green; Maintainer sees Approve/Request changes/Comment; Editor/Viewer Approve/Merge denied with explanation and negative UI tests; stale approval resets on new commit; Merge disabled until required approvals + passing Checks; conflict link opens `ConflictResolver`; role fallback explicit.
 
-- [ ] Task 15: Phase 3 E2E, negative and a11y tests
+- [x] Task 15: Phase 3 E2E, negative and a11y tests
   - Files: `tests/e2e/specs/gui/flows/review-workflow.spec.ts` (MR detail scenarios), `tests/e2e/specs/design/a11y.spec.ts`, `tests/e2e/specs/design/pilot.spec.ts`
   - Subtasks:
     1. E2E: MR list → detail, tabs, comments/@mention, checks pass/fail, merge blocked, approvals, stale approval reset, conflict link, role-disabled actions.
@@ -341,7 +341,7 @@ Phase 6: i18n, documentation, traceability, full verification.
 
 ### Phase 4: Inbox and command palette
 
-- [ ] Task 16: Implement Inbox page, API, navigation counters, and dashboard links (depends on Task 12)
+- [x] Task 16: Implement Inbox page, API, navigation counters, and dashboard links (depends on Task 12)
   - Files: new `src/pages/InboxPage.vue`, new `src/components/organisms/InboxList.vue`, `src/api/inbox.ts`, `src/router/index.ts`, `src/App.vue` (header/sidebar counters), `src/pages/DashboardPage.vue`, locales, tests `src/__tests__/InboxPage.spec.ts`, update `src/__tests__/DashboardPage.spec.ts`, `src/__tests__/Navigation.spec.ts`
   - Subtasks:
     1. Write unit tests (red): filters Review requested/Mentions/Returned/Failed validation/Waiting for me, mark read/done updates counter, click navigates to MR/comment/check deep link, empty/loading/error, j/k/Enter keyboard, screen reader result count.
@@ -352,7 +352,7 @@ Phase 6: i18n, documentation, traceability, full verification.
   - Specs: [REQ-FR-ui.experience.notification-inbox](../../specs/fun-req/REQ-FR-ui.experience.notification-inbox.yaml), [US-team.comments.mention](../../specs/user-stories/US-team.comments.mention.feature), [UC-team.comments.discuss-merge-request-changes](../../specs/use-cases/UC-team.comments.discuss-merge-request-changes.puml), [REQ-FR-ui.experience.gui-implementation](../../specs/fun-req/REQ-FR-ui.experience.gui-implementation.yaml).
   - DoD: tests green; Inbox filters/mark read/done/counters/deep links work; dashboard widgets link to filtered Inbox; empty/loading/error states present; `j/k`/Enter keyboard navigation and screen-reader result count work; `DashboardPage.spec.ts`/`Navigation.spec.ts` updated.
 
-- [ ] Task 17: Implement command palette with scoped search and actions
+- [x] Task 17: Implement command palette with scoped search and actions
   - Files: new `src/components/organisms/CommandPalette.vue`, new `src/composables/useCommandPalette.ts`, `src/App.vue` (replace/extend `handleShellKeydown`/`handleSearch`), `src/api/search.ts`, `src/router/index.ts` (add `/search` route or redirect), locales, tests `src/__tests__/CommandPalette.spec.ts`, update `src/__tests__/Navigation.spec.ts`
   - Subtasks:
     1. Write unit tests (red): Ctrl+K and `/` open; Esc closes/focus return; scope tabs; qualifiers `is:open`/`author:`/`branch:`; arrow/Enter navigation; `aria-activedescendant`; empty state; actions New class/Run validation/Open MR/Switch branch; result metadata (type icon/label/IRI).
@@ -363,7 +363,7 @@ Phase 6: i18n, documentation, traceability, full verification.
   - Specs: [REQ-FR-ui.experience.command-palette](../../specs/fun-req/REQ-FR-ui.experience.command-palette.yaml), [US-a11y.search.fulltext-keyboard](../../specs/user-stories/US-a11y.search.fulltext-keyboard.feature), [UC-browse.search.search-ontology-elements](../../specs/use-cases/UC-browse.search.search-ontology-elements.puml), [ADR-DES.UI.navigation-state-strategy](../../specs/adr/ADR-DES.UI.navigation-state-strategy.md).
   - DoD: tests green; Ctrl+K/`/` open palette, Esc closes with focus return; scopes/qualifiers/actions work; ARIA combobox/listbox/activedescendant verified; `/search` route exists or redirects to palette; `/` inert in inputs; `Navigation.spec.ts` updated; no new dependency/icon library.
 
-- [ ] Task 18: Phase 4 E2E and a11y tests
+- [x] Task 18: Phase 4 E2E and a11y tests
   - Files: `tests/e2e/specs/gui/flows/review-workflow.spec.ts` (inbox/palette), `tests/e2e/specs/design/a11y.spec.ts`
   - Subtasks:
     1. E2E: inbox filters/mark done/navigation; palette open via Ctrl+K and `/`, scopes, actions, Esc focus return.
@@ -380,7 +380,7 @@ Phase 6: i18n, documentation, traceability, full verification.
 
 ### Phase 5: Entity history, overview, releases
 
-- [ ] Task 19: Implement entity History/Blame panel and deep links (depends on Tasks 4, 9 and 10)
+- [x] Task 19: Implement entity History/Blame panel and deep links (depends on Tasks 4, 9 and 10)
   - Files: new `src/components/organisms/EntityHistoryPanel.vue`, `src/components/organisms/PropertyPanel.vue` (tab structure + i18n), `src/components/organisms/ClassTree.vue` (selection from URL if needed), `src/pages/OntologyWorkspace.vue`, `src/composables/useVersionContext.ts`, `src/composables/useNavigationState.ts`, `src/api/ontology.ts`/`versioning.ts`, locales, tests `src/__tests__/EntityHistoryPanel.spec.ts`, update `src/__tests__/OntologyWorkspaceViews.spec.ts`
   - Subtasks:
     1. Write unit tests (red): History tab for class/property/individual, commit list author/time/message, select commit shows semantic diff, last-change commit per axiom (Blame), Copy IRI/Permalink, URL `?ref=...&entity=...` restore, empty/error states, keyboard.
@@ -391,7 +391,7 @@ Phase 6: i18n, documentation, traceability, full verification.
   - Specs: [REQ-FR-ui.experience.entity-history](../../specs/fun-req/REQ-FR-ui.experience.entity-history.yaml), [UC-git.commits.manage-commit-history](../../specs/use-cases/UC-git.commits.manage-commit-history.puml), [UC-git.commits.compare-ontology-versions](../../specs/use-cases/UC-git.commits.compare-ontology-versions.puml), [ADR-DES.UI.navigation-state-strategy](../../specs/adr/ADR-DES.UI.navigation-state-strategy.md).
   - DoD: tests green; History/Blame for class/property/individual; commit selection shows semantic diff; last-change commit per axiom; `?ref=...&entity=...` restores ref and selected entity; Copy IRI/Permalink work; PropertyPanel structure explicit and i18n; `OntologyWorkspaceViews.spec.ts` updated.
 
-- [ ] Task 20: Implement ontology Overview page and onboarding checklist
+- [x] Task 20: Implement ontology Overview page and onboarding checklist
   - Files: new `src/pages/OntologyOverviewPage.vue`, new `src/components/organisms/OnboardingChecklist.vue`, `src/router/index.ts`, `src/api/ontology.ts`/`org.ts`/`validation.ts`/`versioning.ts`, locales, tests `src/__tests__/OntologyOverviewPage.spec.ts`
   - Subtasks:
     1. Write unit tests (red): description, metrics classes/properties/individuals/axioms, last validation, recent commits/MRs, members, checklist items/links, completed/dismissed state, skip without blocking, loading/empty/error, 320px/keyboard.
@@ -402,7 +402,7 @@ Phase 6: i18n, documentation, traceability, full verification.
   - Specs: [REQ-FR-ui.experience.ontology-overview](../../specs/fun-req/REQ-FR-ui.experience.ontology-overview.yaml), [UC-org.projects.manage-project-lifecycle](../../specs/use-cases/UC-org.projects.manage-project-lifecycle.puml), [REQ-FR-ui.experience.validation-feedback](../../specs/fun-req/REQ-FR-ui.experience.validation-feedback.yaml), [REQ-FR-ui.experience.usability-metrics](../../specs/fun-req/REQ-FR-ui.experience.usability-metrics.yaml).
   - DoD: tests green; Overview shows description/stats/last validation/recent commits/MRs/members; checklist links to real flows, tracks completion, can be skipped; route in gui-tree/router and linked from project/workspace navigation; loading/empty/error, 320px, keyboard verified.
 
-- [ ] Task 21: Implement Releases page and publish integration
+- [x] Task 21: Implement Releases page and publish integration
   - Files: new `src/pages/ReleasesPage.vue`, new `src/components/organisms/ReleaseList.vue`, `src/api/releases.ts`, `src/components/ontology/PublishSnapshotDialog.vue`, `src/pages/PublicOntologyPage.vue`, `src/router/index.ts`, locales, tests `src/__tests__/ReleasesPage.spec.ts`, update `src/__tests__/PublishSnapshotDialog.spec.ts`
   - Subtasks:
     1. Write unit tests (red): release list with tag/version/date/author/public link, changelog from commits, diff link to previous release, optimistic publishing status, error notification/retry, history preserved, Maintainer+ publish action vs disabled for others.
@@ -413,7 +413,7 @@ Phase 6: i18n, documentation, traceability, full verification.
   - Specs: [REQ-FR-ui.experience.release-publishing](../../specs/fun-req/REQ-FR-ui.experience.release-publishing.yaml), [UC-io.publish.publish-ontology-snapshot](../../specs/use-cases/UC-io.publish.publish-ontology-snapshot.puml), [US-io.publish.snapshot](../../specs/user-stories/US-io.publish.snapshot.feature), [ADR-DES.INFRA.ontology-publishing](../../specs/adr/ADR-DES.INFRA.ontology-publishing.md), [ADR-DES.INFRA.publishing-extension](../../specs/adr/ADR-DES.INFRA.publishing-extension.md), [REQ-FR-api.contract.rest-gitlab-alignment](../../specs/fun-req/REQ-FR-api.contract.rest-gitlab-alignment.yaml).
   - DoD: tests green; no `setTimeout` mock or hardcoded public URL in `PublishSnapshotDialog.vue`; typed `/projects/{pid}/releases` client (explicit unavailable on 501); release list/changelog/diff/public link work; Maintainer+ permissions reflected; `PublishSnapshotDialog.spec.ts` updated; i18n added.
 
-- [ ] Task 22: Phase 5 E2E and a11y tests
+- [x] Task 22: Phase 5 E2E and a11y tests
   - Files: `tests/e2e/specs/gui/flows/review-workflow.spec.ts` (history/overview/releases), `tests/e2e/specs/design/a11y.spec.ts`, `tests/e2e/specs/design/pilot.spec.ts`
   - Subtasks:
     1. E2E: history deep link, copy actions, overview checklist, releases list/publish/error, public link.
@@ -430,7 +430,7 @@ Phase 6: i18n, documentation, traceability, full verification.
 
 ### Phase 6: Cross-cutting completion
 
-- [ ] Task 23: i18n parity, design manifest/states refresh, and Antora documentation
+- [x] Task 23: i18n parity, design manifest/states refresh, and Antora documentation
   - Files: `apps/services/frontend/src/locales/ru.json`, `en.json`, `design/component-states.md`, `design/manifest.json` (regenerated), `docs/antora/user-guide/modules/ROOT/pages/versioning.adoc`, `docs/antora/developer-guide/modules/ROOT/pages/design-system.adoc`, `docs/antora/developer-guide/modules/ROOT/pages/testing.adoc`, `AGENTS.md` (only if structure map needs new pages/components)
   - Subtasks:
     1. Audit new UI strings for `useI18n` usage; verify en/ru key parity with existing tests/scripts.
@@ -441,7 +441,7 @@ Phase 6: i18n, documentation, traceability, full verification.
   - Specs: [ADR-DES.UI.design-system-contract](../../specs/adr/ADR-DES.UI.design-system-contract.md), [REQ-FR-ui.experience.gui-implementation](../../specs/fun-req/REQ-FR-ui.experience.gui-implementation.yaml), [ADR-DES.UI.wcag-accessibility-strategy](../../specs/adr/ADR-DES.UI.wcag-accessibility-strategy.md), [design/UI-ACCEPTANCE.md](../../design/UI-ACCEPTANCE.md).
   - DoD: locale parity (`ru.json`/`en.json`) green; `design/manifest.json`/`component-states.md` updated; `pnpm design:validate` green; Antora docs describe implemented flows and exact verification commands.
 
-- [ ] Task 24: Update `specs/traceability.yaml` for new test suites and revalidate
+- [x] Task 24: Update `specs/traceability.yaml` for new test suites and revalidate
   - Files: `specs/traceability.yaml` (submodule; test-suite/validates entries only), `specs/index/` and `specs/manifest.json` (regenerated via SDD reindex)
   - Subtasks:
     1. Add entries for new frontend test files and E2E specs created in this plan; include `// Validates: REQ-...` mappings; remove stale entries for deleted/renamed test files.
@@ -451,7 +451,7 @@ Phase 6: i18n, documentation, traceability, full verification.
   - Specs: [specs/AGENTS.md](../../specs/AGENTS.md), [specs/traceability.yaml](../../specs/traceability.yaml).
   - DoD: traceability entries for new test suites/validates mappings present; `specs` index is fresh; no requirement/ADR content changed.
 
-- [ ] Task 25: Final verification, cleanup, and report
+- [x] Task 25: Final verification, cleanup, and report
   - Files: no new production files; update plan checklist statuses if process allows; remove temporary artifacts.
   - Subtasks:
     1. Run full frontend gates from `apps/services/frontend`: `pnpm design:validate`, `pnpm typecheck`, `pnpm lint:ci`, `pnpm test`, `pnpm build`.

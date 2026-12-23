@@ -54,22 +54,51 @@ pnpm lint:ci
 pnpm test
 ----
 
-`pnpm design:validate` runs the token generation drift check, WCAG contrast check, token lint, component manifest check, and GUI tree validation.
+ `pnpm design:validate` runs the token generation drift check, WCAG contrast check, token lint, component manifest check, GUI tree validation, and design-reference validation.
+
+=== Design and UI verification gates
+
+[source,bash]
+----
+cd apps/services/frontend
+pnpm manifest:generate      # regenerate design/manifest.json from Vue SFCs
+pnpm design:validate        # tokens check + contrast + token lint + manifest + gui-tree + refs
+pnpm typecheck
+pnpm vitest run src/__tests__/EntityHistoryPanel.spec.ts src/__tests__/ReleasesPage.spec.ts  # targeted unit suites
+pnpm test
+pnpm build
+----
+
+Playwright design/routes/a11y/visual checks live in `tests/e2e/specs/design/`:
+
+[source,bash]
+----
+cd tests/e2e
+pnpm exec playwright test --config=config/playwright.visual.config.ts specs/design/a11y.spec.ts
+pnpm exec playwright test --config=config/playwright.visual.config.ts specs/design/pilot.spec.ts
+pnpm test:design
+----
+
+`specs/design/fixtures.ts` serves mocked REST/GraphQL endpoints so reviewer flows run without the full backend; fixtures cover the routes and state combinations used by the review-workflow, versioning, merge-request, a11y, and 320px checks. New core components must be registered in `design/gui-tree.yaml`, `apps/services/frontend/scripts/component-manifest.mjs` `CORE_COMPONENTS`/`CORE_STATES`, and `design/component-states.md` before `pnpm manifest:generate` and `pnpm design:validate`.
 
 == Token and component rules
 
 * Change colors, typography, spacing, radii and motion in `design/tokens.json`; never edit the generated `src/styles/tokens.css` manually.
 * Use semantic roles: `--primary` for action fill, `--primary-text` for green text, `--primary-border` for active borders, `--destructive-text` for error text.
 * Text contrast must be at least 4.5:1; boundaries and focus indicators at least 3.0:1 in both the dark and light themes.
-* Core component states are documented in `design/component-states.md`; 20 pilot components are tracked in `design/manifest.json`.
-* New UI strings use `useI18n`; keep `en` and `ru` locales in parity.
+* Core component states are documented in `design/component-states.md`; 30 core components (including `RevisionContextSwitcher`, `CommitChangesDialog`, `SemanticDiffView`, `DiffEntityTree`, `DiffEntityDetail`, `DiffCommentThread`, `MergeRequestHeader`, `MergeRequestSidebar`, `MergeRequestTimeline`, `ChecksList`, `ReviewActions`, `InboxList`, `CommandPalette`, `EntityHistoryPanel`, `OnboardingChecklist`, and `ReleaseList`) are tracked in `design/manifest.json`.
+* New UI strings use `useI18n`; keep `en` and `ru` locales in parity. Verify key parity before submitting UI changes.
+* No new raw colors (`#hex`, `rgb()`, `rgba()`) or hardcoded font families are allowed in components; use semantic tokens from `src/styles/tokens.css`. `pnpm token-lint` fails on new violations above the baseline.
+* All loading, empty, error, and unavailable states must render text and (where applicable) recovery actions; async actions use explicit API state instead of `setTimeout` mocks.
+* New routes must be declared in `apps/services/frontend/src/router/index.ts` and reconciled in `design/gui-tree.yaml`; deep links use documented query keys (`?ref=`, `?entity=`).
 
 == Accessibility and motion
 
 * `prefers-reduced-motion` disables non-essential transitions and animations.
 * `prefers-contrast: high` switches to high-contrast overrides.
 * Keyboard focus must be visible and not obscured by sticky UI.
-* Run axe checks on pilot routes; there must be zero critical or serious WCAG 2.2 AA violations.
+* Run axe checks on pilot routes (`specs/design/a11y.spec.ts`); there must be zero critical or serious WCAG 2.2 AA violations.
+* New review, diff, merge-request, inbox, palette, history, overview, and release surfaces must also pass the 320px reflow check, keyboard-only navigation, and dark/light theme checks described in `design/UI-ACCEPTANCE.md`.
 
 == Migration and rollback
 
