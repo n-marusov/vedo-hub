@@ -7,7 +7,7 @@ Relations:
     UC  --refines-------> REQ-FR / REQ-NFR
     REQ --constrained-by-> BR
     REQ --decided-by----> ADR
-    REQ --verified-by---> test file (from `Validates:` annotations)
+    REQ --verified-by---> TC feature (from `@REQ-*` tags on Gherkin test cases)
 
 Legacy IDs in test annotations are resolved through ``migration-map.yaml``.
 """
@@ -23,6 +23,8 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+
+from legacy_paths import normalize_test_path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -225,6 +227,19 @@ def build(
                     path.relative_to(root).as_posix(),
                 )
 
+    for path in sorted((specs / "qa").glob("TC-*.feature")):
+        text = path.read_text(encoding="utf-8")
+        paths[path.stem] = path.relative_to(root).as_posix()
+        header = text.split("Функция:", 1)[0]
+        for requirement in re.findall(r"@(REQ-(?:FR|NFR)-[A-Za-z0-9_.\-]+)", header):
+            add(
+                "verified-by",
+                requirement,
+                "",
+                path.stem,
+                path.relative_to(root).as_posix(),
+            )
+
     for kind, from_id, from_path, to_id, to_path in candidates:
         resolved_from = from_path or paths.get(from_id)
         resolved_to = to_path or paths.get(to_id)
@@ -321,7 +336,18 @@ def main(argv: list[str] | None = None) -> int:
         if existing.exists():
             previous = yaml.safe_load(existing.read_text(encoding="utf-8")) or {}
             if previous.get("legacy"):
-                document["legacy"] = previous["legacy"]
+                legacy = previous["legacy"]
+                if isinstance(legacy.get("verifiedBy"), list):
+                    legacy["verifiedBy"] = [
+                        {
+                            **entry,
+                            "test_path": normalize_test_path(entry["test_path"]),
+                        }
+                        for entry in legacy["verifiedBy"]
+                        if isinstance(entry, dict)
+                        and isinstance(entry.get("test_path"), str)
+                    ]
+                document["legacy"] = legacy
                 logger.info("traceability.legacy_kept", keys=list(previous["legacy"]))
         Path(args.out).write_text(
             yaml.safe_dump(document, allow_unicode=True, sort_keys=False, width=1000),

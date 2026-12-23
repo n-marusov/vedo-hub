@@ -14,6 +14,9 @@ domains:
   admin:
     vision: VF9
     subdomains: [access, airgap, backup, endpoints, migration, system]
+  agent:
+    vision: VF18
+    subdomains: [authoring, autonomy, gate, read-model, sandbox]
   api:
     vision: VF16
     subdomains: [auth, classes, cypher, docs, integration, ontologies, sparql, webhooks]
@@ -34,7 +37,7 @@ domains:
     subdomains: [branches, commits]
   io:
     vision: VF8
-    subdomains: [document, export, forms, import, publish, reports, xlsx]
+    subdomains: [document, export, forms, import, ontology, publish, reports, xlsx]
   metrics:
     vision: VF7
     subdomains: [analytics]
@@ -47,11 +50,17 @@ domains:
     vision: VF17
     subdomains: [groups, projects]
   platform:
-    vision: VF13
+    vision: VF11
     subdomains: [landing]
   projects:
     vision: VF17
     subdomains: [fork, lifecycle]
+  query:
+    vision: VF10
+    subdomains: [cypher, introspection, mcp, results, sparql]
+  social:
+    vision: VF13
+    subdomains: [cicd, commissions, doi, forks, issues, profiles, pull-requests, sponsorship, stars]
   support:
     vision: VF12
     subdomains: [community, feedback, knowledge, roadmap, status, telemetry, tickets]
@@ -64,7 +73,7 @@ two_segment_normalization:
   auth: login
   projects: lifecycle
 
-fr_domains: [api, data, infra, security, ui, process, integration, stack, ops, docs, support, org, cross, perf]
+fr_domains: [api, data, infra, security, ui, process, integration, stack, ops, docs, support, org, cross, perf, agent]
 
 # Legacy requirement AREA → (domain, qualifier) for REQ-FR target IDs.
 fr_area_map:
@@ -107,7 +116,7 @@ quality_keywords:
   compatibility: compatibility
 
 qualifiers:
-  FR: [contract, model, platform, boundary, experience, workflow, technology, operations, content, service, organization, cross-cutting, performance]
+  FR: [contract, model, platform, boundary, experience, workflow, technology, operations, content, service, organization, cross-cutting, performance, assist, rules, sandbox]
   NFR:
     areas: [api, data, infra, security, ui, process, integration, stack, ops, doc, sup, cross, perf]
     attributes:

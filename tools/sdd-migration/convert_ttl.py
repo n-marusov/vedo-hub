@@ -31,6 +31,8 @@ from typing import Any
 import yaml
 from rdflib import Graph, URIRef
 
+from legacy_paths import normalize_test_path
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 DEFAULT_TTL = ROOT / ".ai-factory/traceability/traceability.ttl"
@@ -179,7 +181,12 @@ def main(argv: list[str] | None = None) -> int:
                 )
                 if not path:
                     continue
-                verified.append({"requirement": mapped, "test_path": path})
+                verified.append(
+                    {
+                        "requirement": mapped,
+                        "test_path": normalize_test_path(path),
+                    }
+                )
         except Exception as exc:  # noqa: BLE001 - legacy TTL has syntax errors
             logger.warning("ttl.rdflib_failed", error=str(exc).splitlines()[0])
             triples = len(re.findall(r"vdo:[A-Za-z]+", text))
@@ -199,7 +206,10 @@ def main(argv: list[str] | None = None) -> int:
                     unresolved += 1
                     continue
                 verified.append(
-                    {"requirement": mapped, "test_path": path_match.group(1)}
+                    {
+                        "requirement": mapped,
+                        "test_path": normalize_test_path(path_match.group(1)),
+                    }
                 )
         logger.info("ttl.parsed", triples=triples)
         if not verified and unresolved:

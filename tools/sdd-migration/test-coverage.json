@@ -46,6 +46,9 @@
       "apps/services/api-gateway/planned_stubs_test.go",
       "apps/services/api-gateway/rest_entity_crud_integration_test.go",
       "apps/services/api-gateway/versioning_routes_test.go",
+      "apps/services/frontend/src/__tests__/api-clients.spec.ts",
+      "apps/services/frontend/src/__tests__/api-errors.spec.ts",
+      "apps/services/frontend/src/__tests__/PublishSnapshotDialog.spec.ts",
       "apps/services/versioning-service/tests/project_scoped_routes_test.rs",
       "tests/e2e/specs/api/rest/api-gateway-full.spec.ts",
       "tests/e2e/specs/api/rest/api-gateway-full.spec.ts",
@@ -147,6 +150,7 @@
     ],
     "REQ-FR-ui.experience.gui-implementation": [
       "apps/services/frontend/src/__tests__/AnnotationDialog.spec.ts",
+      "apps/services/frontend/src/__tests__/api-clients.spec.ts",
       "apps/services/frontend/src/__tests__/CommentsPage.spec.ts",
       "apps/services/frontend/src/__tests__/CreateClassDialog.spec.ts",
       "apps/services/frontend/src/__tests__/CreateIndividualDialog.spec.ts",
@@ -163,7 +167,6 @@
       "apps/services/frontend/src/__tests__/OntologyWorkspaceSave.spec.ts",
       "apps/services/frontend/src/__tests__/OntologyWorkspaceViews.spec.ts",
       "apps/services/frontend/src/__tests__/ProjectsPage.spec.ts",
-      "apps/services/frontend/src/__tests__/PublishSnapshotDialog.spec.ts",
       "apps/services/frontend/src/__tests__/useI18n.spec.ts",
       "apps/services/frontend/src/__tests__/ValidationPage.spec.ts",
       "apps/services/frontend/src/__tests__/VersioningPage.spec.ts",
@@ -173,6 +176,8 @@
       "apps/services/frontend/src/composables/useBatchUpload.spec.ts",
       "apps/services/publish-browse-ui/src/__tests__/LandingPage.spec.ts",
       "apps/services/publish-browse-ui/src/__tests__/setup.spec.ts",
+      "tests/e2e/specs/design/a11y.spec.ts",
+      "tests/e2e/specs/design/pilot.spec.ts",
       "tests/e2e/specs/gui/smoke/dashboard-navigation.spec.ts",
       "tests/e2e/specs/gui/smoke/dashboard-wiring.spec.ts",
       "tests/e2e/specs/gui/smoke/deployments-page.spec.ts",
@@ -185,6 +190,23 @@
       "tests/e2e/specs/gui/smoke/validation-page.spec.ts",
       "tests/e2e/specs/gui/smoke/versioning-tabs.spec.ts"
     ],
+    "REQ-FR-ui.experience.merge-request-checks": [
+      "apps/services/frontend/src/__tests__/ChecksList.spec.ts",
+      "apps/services/frontend/src/__tests__/MergeRequestDetailPage.spec.ts",
+      "tests/e2e/specs/gui/flows/review-workflow.spec.ts"
+    ],
+    "REQ-FR-api.contract.validation-pr": [
+      "apps/services/frontend/src/__tests__/ChecksList.spec.ts",
+      "apps/services/ontology-service/tests/validation_p0_test.rs"
+    ],
+    "REQ-FR-ui.experience.command-palette": [
+      "apps/services/frontend/src/__tests__/CommandPalette.spec.ts",
+      "tests/e2e/specs/gui/flows/review-workflow.spec.ts"
+    ],
+    "REQ-FR-ui.experience.commit-propose-changes": [
+      "apps/services/frontend/src/__tests__/CommitChangesDialog.spec.ts",
+      "tests/e2e/specs/gui/flows/review-workflow.spec.ts"
+    ],
     "REQ-FR-org.organization.group-crud": [
       "apps/services/frontend/src/__tests__/CreateGroupPage.spec.ts",
       "apps/services/frontend/src/__tests__/GroupDetailPage.spec.ts",
@@ -193,6 +215,31 @@
       "tests/e2e/specs/gui/smoke/groups-page-wired.spec.ts",
       "tests/e2e/specs/gui/smoke/groups-page.spec.ts"
     ],
+    "REQ-FR-ui.experience.entity-history": [
+      "apps/services/frontend/src/__tests__/EntityHistoryPanel.spec.ts",
+      "tests/e2e/specs/gui/flows/review-workflow.spec.ts"
+    ],
+    "REQ-FR-ui.experience.notification-inbox": [
+      "apps/services/frontend/src/__tests__/InboxPage.spec.ts",
+      "tests/e2e/specs/gui/flows/review-workflow.spec.ts"
+    ],
+    "REQ-FR-ui.experience.merge-request-detail": [
+      "apps/services/frontend/src/__tests__/MergeRequestDetailPage.spec.ts",
+      "tests/e2e/specs/gui/flows/review-workflow.spec.ts"
+    ],
+    "REQ-FR-ui.experience.review-decisions": [
+      "apps/services/frontend/src/__tests__/MergeRequestDetailPage.spec.ts",
+      "apps/services/frontend/src/__tests__/ReviewActions.spec.ts",
+      "tests/e2e/specs/gui/flows/review-workflow.spec.ts"
+    ],
+    "REQ-FR-ui.experience.ontology-overview": [
+      "apps/services/frontend/src/__tests__/OntologyOverviewPage.spec.ts",
+      "tests/e2e/specs/gui/flows/review-workflow.spec.ts"
+    ],
+    "REQ-FR-ui.experience.usability-metrics": [
+      "apps/services/frontend/src/__tests__/OntologyOverviewPage.spec.ts",
+      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
+    ],
     "REQ-FR-ui.experience.graph-navigation": [
       "apps/services/frontend/src/__tests__/p0_ui_graph_search.spec.ts"
     ],
@@ -200,7 +247,8 @@
       "apps/services/frontend/src/__tests__/p0_ui_graph_search.spec.ts"
     ],
     "REQ-FR-ui.experience.ontology-mental-model": [
-      "apps/services/frontend/src/__tests__/p0_ui_graph_search.spec.ts"
+      "apps/services/frontend/src/__tests__/p0_ui_graph_search.spec.ts",
+      "apps/services/frontend/src/__tests__/SemanticDiffView.spec.ts"
     ],
     "REQ-FR-ui.experience.import-export": [
       "apps/services/frontend/src/__tests__/p0_ui_import_export.spec.ts"
@@ -253,9 +301,6 @@
     "REQ-FR-ui.experience.generation-progress": [
       "apps/services/frontend/src/__tests__/p0_ui_suggestions.spec.ts"
     ],
-    "REQ-FR-ui.experience.model-cost-awareness": [
-      "apps/services/frontend/src/__tests__/p0_ui_suggestions.spec.ts"
-    ],
     "REQ-FR-ui.experience.external-llm-consent": [
       "apps/services/frontend/src/__tests__/p0_ui_suggestions.spec.ts"
     ],
@@ -298,9 +343,6 @@
     "REQ-FR-ui.experience.provider-status-indicator": [
       "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
     ],
-    "REQ-FR-ui.experience.usability-metrics": [
-      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
-    ],
     "REQ-FR-ui.experience.quality-report": [
       "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
     ],
@@ -313,20 +355,25 @@
     "REQ-FR-ui.experience.delight-features": [
       "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
     ],
-    "REQ-FR-ui.experience.credits-notifications": [
-      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
-    ],
-    "REQ-FR-ui.experience.cost-transparency": [
-      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
-    ],
-    "REQ-FR-ui.experience.credits-dashboard": [
-      "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
-    ],
     "REQ-FR-ui.experience.status-page-deprecation": [
       "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
     ],
     "REQ-FR-ui.experience.ux-review-process": [
       "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
+    ],
+    "REQ-FR-ui.experience.release-publishing": [
+      "apps/services/frontend/src/__tests__/PublishSnapshotDialog.spec.ts",
+      "apps/services/frontend/src/__tests__/ReleasesPage.spec.ts",
+      "tests/e2e/specs/gui/flows/review-workflow.spec.ts"
+    ],
+    "REQ-FR-ui.experience.revision-context": [
+      "apps/services/frontend/src/__tests__/RevisionContextSwitcher.spec.ts",
+      "apps/services/frontend/src/__tests__/useVersionContext.spec.ts",
+      "tests/e2e/specs/gui/flows/review-workflow.spec.ts"
+    ],
+    "REQ-FR-ui.experience.semantic-diff-review": [
+      "apps/services/frontend/src/__tests__/SemanticDiffView.spec.ts",
+      "tests/e2e/specs/gui/flows/review-workflow.spec.ts"
     ],
     "REQ-NFR-stack.maintainability.frontend-stack": [
       "apps/services/frontend/src/__tests__/setup.test.ts"
@@ -356,9 +403,6 @@
       "apps/services/ontology-service/tests/validation_integration_test.rs"
     ],
     "REQ-FR-api.contract.validation-import": [
-      "apps/services/ontology-service/tests/validation_p0_test.rs"
-    ],
-    "REQ-FR-api.contract.validation-pr": [
       "apps/services/ontology-service/tests/validation_p0_test.rs"
     ],
     "REQ-FR-integration.boundary.ticket-management": [
@@ -406,6 +450,13 @@
     ],
     "REQ-NFR-security.functional-suitability.jwt-key-mismatch": [
       "tests/e2e/specs/api/rest/jwt-auth.spec.ts"
+    ],
+    "REQ-NFR-ui.usability.accessibility": [
+      "tests/e2e/specs/design/a11y.spec.ts",
+      "tests/e2e/specs/design/pilot.spec.ts"
+    ],
+    "REQ-NFR-ui.usability.wcag-mvp-scenarios": [
+      "tests/e2e/specs/design/a11y.spec.ts"
     ],
     "REQ-NFR-security.functional-suitability.security-requirements": [
       "tests/e2e/specs/gui/flows/keycloak-login.spec.ts"
