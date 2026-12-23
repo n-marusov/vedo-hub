@@ -44,17 +44,7 @@ var plannedStubPaths = []struct {
 	// Query experience (M6/M8) — introspection, saved queries, and export
 	// jobs are implemented; no planned stubs remain in this group.
 
-	// ABox operations (M8)
-	{http.MethodGet, "/api/v1/projects/123/abox/individuals"},
-	{http.MethodPost, "/api/v1/projects/123/abox/individuals"},
-	{http.MethodGet, "/api/v1/projects/123/abox/search"},
-	{http.MethodPost, "/api/v1/projects/123/abox/bulk_edit"},
-	{http.MethodPost, "/api/v1/projects/123/abox/bulk_delete"},
-	{http.MethodPost, "/api/v1/projects/123/abox/export_xlsx"},
-	{http.MethodGet, "/api/v1/projects/123/abox/individuals/ind-1"},
-	{http.MethodPut, "/api/v1/projects/123/abox/individuals/ind-1"},
-	{http.MethodDelete, "/api/v1/projects/123/abox/individuals/ind-1"},
-	{http.MethodGet, "/api/v1/projects/123/abox/individuals/ind-1/links"},
+	// ABox operations (M8) — implemented in the gateway ABox handler.
 
 	// Social hub (M15)
 	{http.MethodGet, "/api/v1/projects/123/star"},

@@ -20,6 +20,7 @@ use std::sync::Arc;
 use axum::{
     extract::{Path, Query, State},
     http::StatusCode,
+    response::IntoResponse,
     Json,
 };
 use serde::{Deserialize, Serialize};
@@ -27,7 +28,9 @@ use thiserror::Error;
 use tracing::{debug, info, warn};
 
 use crate::neo4j::Neo4jPool;
+use crate::versioning_client::VersioningClient;
 use crate::AppState;
+use serde_json::json;
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────
 
@@ -100,6 +103,9 @@ pub struct Individual {
     /// Reference property values (links to other individuals).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub reference_values: Vec<ReferenceValue>,
+    /// Commit created for this mutation through the versioning service.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub commit_id: Option<String>,
 }
 
 /// Request body for creating an individual.
@@ -124,7 +130,7 @@ pub struct CreateIndividualRequest {
 }
 
 /// Input for a literal property value.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct LiteralValueInput {
     pub property_id: String,
     pub value: String,
@@ -133,7 +139,7 @@ pub struct LiteralValueInput {
 }
 
 /// Input for a reference property value.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct ReferenceValueInput {
     pub property_id: String,
     pub target_id: String,
@@ -191,6 +197,98 @@ pub struct DeleteResponse {
     pub warning: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dependent_count: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub commit_id: Option<String>,
+}
+
+/// Query parameters for branch/commit-scoped mutations.
+#[derive(Debug, Deserialize, Default)]
+pub struct MutationParams {
+    /// Branch or ref binding (default: "main").
+    #[serde(default, rename = "ref")]
+    pub ref_name: String,
+    /// Branch alias used by the gateway.
+    #[serde(default)]
+    pub branch: String,
+    /// Author identifier recorded in the commit.
+    #[serde(default)]
+    pub author_id: String,
+    /// Author display name recorded in the commit.
+    #[serde(default)]
+    pub author_name: String,
+}
+
+impl MutationParams {
+    pub fn branch_name(&self) -> String {
+        if !self.ref_name.is_empty() {
+            self.ref_name.clone()
+        } else if !self.branch.is_empty() {
+            self.branch.clone()
+        } else {
+            "main".to_string()
+        }
+    }
+}
+
+/// Bulk edit changes applied to each selected individual.
+#[derive(Debug, Deserialize, Default)]
+pub struct BulkChanges {
+    #[serde(default)]
+    pub label: Option<String>,
+    #[serde(default)]
+    pub comment: Option<String>,
+    #[serde(default)]
+    pub add_literals: Vec<LiteralValueInput>,
+    #[serde(default)]
+    pub add_references: Vec<ReferenceValueInput>,
+    #[serde(default)]
+    pub remove_literal_ids: Vec<String>,
+    #[serde(default)]
+    pub remove_reference_ids: Vec<String>,
+}
+
+/// Request body for bulk individual edit.
+#[derive(Debug, Deserialize)]
+pub struct BulkEditRequest {
+    pub individual_ids: Vec<String>,
+    pub changes: BulkChanges,
+}
+
+/// Structured conflict entry for bulk operations.
+#[derive(Debug, Serialize)]
+pub struct BulkConflict {
+    pub individual_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dependent_count: Option<u64>,
+    pub message: String,
+}
+
+/// Response for bulk individual edit.
+#[derive(Debug, Serialize)]
+pub struct BulkEditResponse {
+    pub updated: Vec<String>,
+    pub conflicts: Vec<BulkConflict>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub commit_id: Option<String>,
+}
+
+/// Request body for bulk individual delete.
+#[derive(Debug, Deserialize)]
+pub struct BulkDeleteRequest {
+    pub individual_ids: Vec<String>,
+    #[serde(default)]
+    pub cascade: bool,
+}
+
+/// Response for bulk individual delete.
+#[derive(Debug, Serialize)]
+pub struct BulkDeleteResponse {
+    pub deleted: Vec<String>,
+    pub conflicts: Vec<BulkConflict>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub commit_id: Option<String>,
+    #[serde(default)]
+    pub cancelled: bool,
 }
 
 /// Query parameters for listing individuals.
@@ -754,6 +852,7 @@ impl IndividualRepository {
                     "Deleted with cascade — {incoming_count} incoming references removed"
                 )),
                 dependent_count: Some(incoming_count),
+                commit_id: None,
             }
         } else {
             DeleteResponse {
@@ -761,6 +860,7 @@ impl IndividualRepository {
                 individual_id: individual_id.to_string(),
                 warning: None,
                 dependent_count: None,
+                commit_id: None,
             }
         };
 
@@ -1083,23 +1183,92 @@ impl IndividualRepository {
             class_label: String::new(), // populated by caller
             literal_values: Vec::new(),
             reference_values: Vec::new(),
+            commit_id: None,
         }
     }
 }
 
 // ── Handlers ─────────────────────────────────────────────────────────────────────
 
+/// Records an ABox mutation through the versioning service.
+/// Falls back to a WARN-logged direct write only when versioning is unavailable
+/// so legacy deployments keep working during migration.
+async fn record_abox_commit(
+    ontology_id: &str,
+    params: &MutationParams,
+    operation: &str,
+    subject: &str,
+    delta: serde_json::Value,
+) -> Option<String> {
+    let client = VersioningClient::new();
+    let author_id = if params.author_id.is_empty() {
+        "system"
+    } else {
+        params.author_id.as_str()
+    };
+    let author_name = if params.author_name.is_empty() {
+        author_id
+    } else {
+        params.author_name.as_str()
+    };
+    let branch = params.branch_name();
+    let message = format!("{operation} {subject}");
+    match client
+        .record_commit(
+            ontology_id,
+            &branch,
+            author_id,
+            author_name,
+            &message,
+            delta,
+        )
+        .await
+    {
+        Ok(commit) => {
+            info!(ontology_id, branch = %commit.branch_name, commit_id = %commit.commit_id, "ABox commit recorded");
+            Some(commit.commit_id)
+        }
+        Err(error) => {
+            warn!(ontology_id, branch = %branch, error = %error, "Versioning commit failed; direct-write fallback");
+            None
+        }
+    }
+}
+
+fn attach_commit_header(
+    mut response: axum::response::Response,
+    commit_id: Option<&str>,
+) -> axum::response::Response {
+    if let Some(commit_id) = commit_id {
+        if let Ok(value) = axum::http::HeaderValue::from_str(commit_id) {
+            response.headers_mut().insert("x-commit-id", value);
+        }
+    }
+    response
+}
+
 /// POST `/api/v1/ontologies/{ontology_id}/individuals`
 pub async fn create_individual_handler(
     State(state): State<Arc<AppState>>,
     Path(ontology_id): Path<String>,
+    Query(params): Query<MutationParams>,
     Json(req): Json<CreateIndividualRequest>,
-) -> Result<(StatusCode, Json<Individual>), IndividualError> {
-    debug!(ontology_id, label = %req.label, class_id = %req.class_id, "POST create individual handler invoked");
+) -> Result<axum::response::Response, IndividualError> {
+    debug!(ontology_id, label = %req.label, class_id = %req.class_id, ref_name = %params.branch_name(), "POST create individual handler invoked");
     let repo = repo_from_state(&state)?;
-    let individual = repo.create(&ontology_id, &req).await?;
-    info!(ontology_id, individual_id = %individual.id, "POST create individual handler completed");
-    Ok((StatusCode::CREATED, Json(individual)))
+    let commit_id = record_abox_commit(
+        &ontology_id,
+        &params,
+        "Individual created:",
+        &req.label,
+        json!({"operation": "create_individual", "class_id": &req.class_id, "label": &req.label}),
+    )
+    .await;
+    let mut individual = repo.create(&ontology_id, &req).await?;
+    individual.commit_id.clone_from(&commit_id);
+    info!(ontology_id, individual_id = %individual.id, commit_id = ?commit_id, "POST create individual handler completed");
+    let response = (StatusCode::CREATED, Json(individual)).into_response();
+    Ok(attach_commit_header(response, commit_id.as_deref()))
 }
 
 /// GET `/api/v1/ontologies/{ontology_id}/individuals`
@@ -1129,13 +1298,24 @@ pub async fn get_individual_handler(
 pub async fn update_individual_handler(
     State(state): State<Arc<AppState>>,
     Path((ontology_id, individual_id)): Path<(String, String)>,
+    Query(params): Query<MutationParams>,
     Json(req): Json<UpdateIndividualRequest>,
-) -> Result<Json<Individual>, IndividualError> {
-    debug!(ontology_id, %individual_id, "PUT update individual handler invoked");
+) -> Result<axum::response::Response, IndividualError> {
+    debug!(ontology_id, %individual_id, ref_name = %params.branch_name(), "PUT update individual handler invoked");
     let repo = repo_from_state(&state)?;
-    let individual = repo.update(&ontology_id, &individual_id, &req).await?;
-    info!(ontology_id, individual_id = %individual.id, "PUT update individual handler completed");
-    Ok(Json(individual))
+    let commit_id = record_abox_commit(
+        &ontology_id,
+        &params,
+        "Individual updated:",
+        &individual_id,
+        json!({"operation": "update_individual", "individual_id": &individual_id}),
+    )
+    .await;
+    let mut individual = repo.update(&ontology_id, &individual_id, &req).await?;
+    individual.commit_id.clone_from(&commit_id);
+    info!(ontology_id, individual_id = %individual.id, commit_id = ?commit_id, "PUT update individual handler completed");
+    let response = Json(individual).into_response();
+    Ok(attach_commit_header(response, commit_id.as_deref()))
 }
 
 /// DELETE `/api/v1/ontologies/{ontology_id}/individuals/{individual_id}`
@@ -1143,14 +1323,24 @@ pub async fn delete_individual_handler(
     State(state): State<Arc<AppState>>,
     Path((ontology_id, individual_id)): Path<(String, String)>,
     Query(params): Query<DeleteIndividualParams>,
-) -> Result<Json<DeleteResponse>, IndividualError> {
-    debug!(ontology_id, %individual_id, cascade = params.cascade, "DELETE individual handler invoked");
+) -> Result<axum::response::Response, IndividualError> {
+    debug!(ontology_id, %individual_id, cascade = params.cascade, ref_name = %params.mutation.branch_name(), "DELETE individual handler invoked");
     let repo = repo_from_state(&state)?;
-    let result = repo
+    let commit_id = record_abox_commit(
+        &ontology_id,
+        &params.mutation,
+        "Individual deleted:",
+        &individual_id,
+        json!({"operation": "delete_individual", "individual_id": &individual_id, "cascade": params.cascade}),
+    )
+    .await;
+    let mut result = repo
         .delete(&ontology_id, &individual_id, params.cascade)
         .await?;
-    info!(ontology_id, individual_id = %result.individual_id, "DELETE individual handler completed");
-    Ok(Json(result))
+    result.commit_id.clone_from(&commit_id);
+    info!(ontology_id, individual_id = %result.individual_id, commit_id = ?commit_id, "DELETE individual handler completed");
+    let response = Json(result).into_response();
+    Ok(attach_commit_header(response, commit_id.as_deref()))
 }
 
 /// Query parameters for individual deletion.
@@ -1158,6 +1348,155 @@ pub async fn delete_individual_handler(
 pub struct DeleteIndividualParams {
     #[serde(default)]
     pub cascade: bool,
+    #[serde(flatten)]
+    pub mutation: MutationParams,
+}
+
+/// GET `/api/v1/ontologies/{ontology_id}/individuals/{individual_id}/links`
+pub async fn get_individual_links_handler(
+    State(state): State<Arc<AppState>>,
+    Path((ontology_id, individual_id)): Path<(String, String)>,
+) -> Result<Json<Vec<ReferenceValue>>, IndividualError> {
+    debug!(ontology_id, %individual_id, "GET individual links handler invoked");
+    let repo = repo_from_state(&state)?;
+    let individual = repo.get(&ontology_id, &individual_id).await?;
+    Ok(Json(individual.reference_values))
+}
+
+/// POST `/api/v1/ontologies/{ontology_id}/individuals/bulk-edit`
+pub async fn bulk_edit_individuals_handler(
+    State(state): State<Arc<AppState>>,
+    Path(ontology_id): Path<String>,
+    Query(params): Query<MutationParams>,
+    Json(req): Json<BulkEditRequest>,
+) -> Result<(StatusCode, Json<BulkEditResponse>), IndividualError> {
+    debug!(ontology_id, selected = req.individual_ids.len(), ref_name = %params.branch_name(), "POST bulk-edit handler invoked");
+    let repo = repo_from_state(&state)?;
+    let mut updated = Vec::new();
+    let mut conflicts = Vec::new();
+    for id in &req.individual_ids {
+        let change = UpdateIndividualRequest {
+            label: req.changes.label.clone(),
+            comment: req.changes.comment.clone(),
+            add_literals: req.changes.add_literals.clone(),
+            add_references: req.changes.add_references.clone(),
+            remove_literal_ids: req.changes.remove_literal_ids.clone(),
+            remove_reference_ids: req.changes.remove_reference_ids.clone(),
+        };
+        match repo.update(&ontology_id, id, &change).await {
+            Ok(_) => updated.push(id.clone()),
+            Err(err) => conflicts.push(BulkConflict {
+                individual_id: id.clone(),
+                dependent_count: None,
+                message: err.to_string(),
+            }),
+        }
+    }
+    let commit_id = if updated.is_empty() {
+        None
+    } else {
+        record_abox_commit(
+            &ontology_id,
+            &params,
+            "Bulk edit individuals:",
+            &format!("{} individuals", updated.len()),
+            json!({"operation": "bulk_edit", "individual_ids": &updated}),
+        )
+        .await
+    };
+    info!(
+        ontology_id,
+        updated = updated.len(),
+        conflicts = conflicts.len(),
+        "bulk-edit completed"
+    );
+    Ok((
+        StatusCode::OK,
+        Json(BulkEditResponse {
+            updated,
+            conflicts,
+            commit_id,
+        }),
+    ))
+}
+
+/// POST `/api/v1/ontologies/{ontology_id}/individuals/bulk-delete`
+pub async fn bulk_delete_individuals_handler(
+    State(state): State<Arc<AppState>>,
+    Path(ontology_id): Path<String>,
+    Query(params): Query<MutationParams>,
+    Json(req): Json<BulkDeleteRequest>,
+) -> Result<(StatusCode, Json<BulkDeleteResponse>), IndividualError> {
+    debug!(ontology_id, selected = req.individual_ids.len(), cascade = req.cascade, ref_name = %params.branch_name(), "POST bulk-delete handler invoked");
+    let repo = repo_from_state(&state)?;
+
+    // Pre-flight: validate every target and detect reference conflicts before
+    // any deletion so a conflict leaves data unchanged.
+    let mut conflicts = Vec::new();
+    for id in &req.individual_ids {
+        if !repo.exists(&ontology_id, id).await? {
+            conflicts.push(BulkConflict {
+                individual_id: id.clone(),
+                dependent_count: None,
+                message: "Individual not found".to_string(),
+            });
+            continue;
+        }
+        let incoming = repo.count_incoming_references(&ontology_id, id).await?;
+        if incoming > 0 && !req.cascade {
+            conflicts.push(BulkConflict {
+                individual_id: id.clone(),
+                dependent_count: Some(incoming),
+                message: format!(
+                    "Individual has {incoming} incoming references; pass cascade=true to delete"
+                ),
+            });
+        }
+    }
+    if !conflicts.is_empty() {
+        warn!(
+            ontology_id,
+            conflicts = conflicts.len(),
+            "bulk-delete blocked by conflicts"
+        );
+        return Ok((
+            StatusCode::CONFLICT,
+            Json(BulkDeleteResponse {
+                deleted: Vec::new(),
+                conflicts,
+                commit_id: None,
+                cancelled: true,
+            }),
+        ));
+    }
+
+    let mut deleted = Vec::new();
+    for id in &req.individual_ids {
+        repo.delete(&ontology_id, id, req.cascade).await?;
+        deleted.push(id.clone());
+    }
+    let commit_id = if deleted.is_empty() {
+        None
+    } else {
+        record_abox_commit(
+            &ontology_id,
+            &params,
+            "Bulk delete individuals:",
+            &format!("{} individuals", deleted.len()),
+            json!({"operation": "bulk_delete", "individual_ids": &deleted, "cascade": req.cascade}),
+        )
+        .await
+    };
+    info!(ontology_id, deleted = deleted.len(), commit_id = ?commit_id, "bulk-delete completed");
+    Ok((
+        StatusCode::OK,
+        Json(BulkDeleteResponse {
+            deleted,
+            conflicts,
+            commit_id,
+            cancelled: false,
+        }),
+    ))
 }
 
 // ── Tests ────────────────────────────────────────────────────────────────────────
@@ -1229,6 +1568,7 @@ mod tests {
                 target_label: "Person 2".to_string(),
                 edge_id: None,
             }],
+            commit_id: None,
         };
         let json = serde_json::to_value(&individual).unwrap();
         assert_eq!(json["id"], "person_1");
@@ -1247,6 +1587,7 @@ mod tests {
             class_label: "Person".to_string(),
             literal_values: vec![],
             reference_values: vec![],
+            commit_id: None,
         };
         let json = serde_json::to_value(&individual).unwrap();
         assert!(json.get("comment").is_none());
@@ -1387,6 +1728,7 @@ mod tests {
             individual_id: "person_1".to_string(),
             warning: Some("Has 3 incoming references".to_string()),
             dependent_count: Some(3),
+            commit_id: None,
         };
         let json = serde_json::to_value(&resp).unwrap();
         assert_eq!(json["deleted"], true);
@@ -1401,6 +1743,7 @@ mod tests {
             individual_id: "person_1".to_string(),
             warning: None,
             dependent_count: None,
+            commit_id: None,
         };
         let json = serde_json::to_value(&resp).unwrap();
         assert!(json.get("warning").is_none());

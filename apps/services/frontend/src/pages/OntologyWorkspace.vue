@@ -313,13 +313,108 @@
                 <div class="panel-title">{{ t('ontology_workspace.individuals') }}</div>
                 <div class="panel-tools">
                   <Search :size="14" class="muted" />
-                  <div class="panel-input">{{ t('ontology_workspace.filter_individuals') }}</div>
+                  <input
+                    v-model="individualSearch"
+                    class="panel-search"
+                    data-testid="abox-search-input"
+                    :placeholder="t('ontology_workspace.filter_individuals')"
+                    :aria-label="t('ontology_workspace.filter_individuals')"
+                    @focus="showIndividualSuggestions = true"
+                    @blur="onIndividualSearchBlur"
+                  />
                 </div>
-                <div class="indiv-head"><span class="i-name">{{ t('ontology_workspace.col_name') }}</span><span class="i-type">{{ t('ontology_workspace.col_type') }}</span></div>
-                <div v-for="item in individuals" :key="item.id" class="indiv-row">
-                  <span class="i-name">{{ item.label }}</span>
-                  <span class="i-type i-type--active">{{ item.classLabel }}</span>
+                <ul
+                  v-if="showIndividualSuggestions && individualSearch.trim() && individuals.length > 0"
+                  class="abox-suggestions"
+                  role="listbox"
+                  data-testid="abox-autocomplete"
+                >
+                  <li v-for="item in individuals" :key="`sugg-${item.id}`" role="option">
+                    <button
+                      type="button"
+                      class="abox-suggestions__item"
+                      @mousedown.prevent="onSelectSuggestion(item)"
+                    >
+                      {{ item.label }}
+                    </button>
+                  </li>
+                </ul>
+                <AboxBulkToolbar
+                  :selected-count="selectedIndividualIds.length"
+                  :total-count="individuals.length"
+                  :busy="bulkBusy"
+                  @edit="openBulkEdit"
+                  @delete="openBulkDelete"
+                  @export="showExportDialog = true"
+                  @clear="selectedIndividualIds = []"
+                />
+                <p v-if="individualsLoading" class="panel-state" role="status">
+                  {{ t('ontology_workspace.loading') }}
+                </p>
+                <p v-else-if="individualsError" class="panel-state panel-state--error" role="alert">
+                  {{ individualsError }}
+                </p>
+                <p v-else-if="individuals.length === 0" class="panel-state" data-testid="abox-empty">
+                  {{ t('ontology_workspace.no_individuals') }}
+                </p>
+                <template v-else>
+                  <div class="indiv-head"><span class="i-name">{{ t('ontology_workspace.col_name') }}</span><span class="i-type">{{ t('ontology_workspace.col_type') }}</span></div>
+                  <div
+                    v-for="item in individuals"
+                    :key="item.id"
+                    class="indiv-row"
+                    :class="{ 'indiv-row--selected': selectedIndividualIds.includes(item.id) }"
+                  >
+                    <input
+                      v-model="selectedIndividualIds"
+                      type="checkbox"
+                      :value="item.id"
+                      :aria-label="item.label"
+                      data-testid="abox-row-checkbox"
+                    />
+                    <button
+                      type="button"
+                      class="i-name indiv-row__open"
+                      data-testid="abox-row-open"
+                      @click="openIndividual(item.id)"
+                    >
+                      {{ item.label }}
+                    </button>
+                    <span class="i-type i-type--active">{{ item.classLabel }}</span>
+                  </div>
+                </template>
+                <p v-if="bulkMessage" class="panel-state" role="status" data-testid="abox-bulk-message">
+                  {{ bulkMessage }}
+                </p>
+                <div
+                  v-if="selectedIndividualDetail"
+                  class="abox-detail"
+                  data-testid="abox-individual-detail"
+                >
+                  <div class="abox-detail__header">
+                    <strong>{{ selectedIndividualDetail.label }}</strong>
+                    <span class="muted">{{ selectedIndividualDetail.class_label }}</span>
+                  </div>
+                  <ul v-if="selectedIndividualDetail.literal_values?.length" class="abox-detail__values">
+                    <li v-for="lv in selectedIndividualDetail.literal_values" :key="lv.property_id">
+                      {{ lv.property_label || lv.property_id }}: {{ lv.value }}
+                    </li>
+                  </ul>
+                  <ul v-if="selectedIndividualDetail.reference_values?.length" class="abox-detail__links">
+                    <li v-for="ref in selectedIndividualDetail.reference_values" :key="`${ref.property_id}-${ref.target_id}`">
+                      <span>{{ ref.property_label || ref.property_id }}:</span>
+                      <IndividualReferenceLink
+                        :target-id="ref.target_id"
+                        :label="ref.target_label || ref.target_id"
+                        :missing="linkedMissingId === ref.target_id"
+                        @navigate="openIndividual"
+                      />
+                    </li>
+                  </ul>
                 </div>
+                <p v-if="linkedIndividualError" class="panel-state panel-state--error" role="alert" data-testid="abox-linked-error">
+                  {{ linkedIndividualError }}
+                </p>
                 <AiSuggestionPanel
                   v-if="selectedClassId"
                   :ontology-id="ontologyId"
@@ -361,10 +456,79 @@
         @close="showCreateIndividual = false"
         @created="onIndividualCreated"
       />
+      <IndividualExportDialog
+        :open="showExportDialog"
+        :individuals="exportIndividuals"
+        :available-columns="exportColumns"
+        :exporting="bulkBusy"
+        :error="exportError"
+        @close="showExportDialog = false"
+        @export="onExportIndividuals"
+      />
+      <Dialog
+        :open="showBulkEditDialog"
+        :title="t('abox.bulk_edit_title')"
+        size="md"
+        :modal="true"
+        @close="showBulkEditDialog = false"
+      >
+        <div class="bulk-dialog" data-testid="abox-bulk-edit-dialog">
+          <label class="bulk-dialog__field">
+            <span>{{ t('ontology_workspace.col_name') }}</span>
+            <input v-model="bulkEditLabel" type="text" data-testid="abox-bulk-edit-label" />
+          </label>
+          <label class="bulk-dialog__field">
+            <span>{{ t('ontology_workspace.col_type') }}</span>
+            <input v-model="bulkEditComment" type="text" data-testid="abox-bulk-edit-comment" />
+          </label>
+          <p v-if="bulkError" class="panel-state panel-state--error" role="alert">{{ bulkError }}</p>
+        </div>
+        <template #footer>
+          <GhostButton @click="showBulkEditDialog = false">{{ t('common.cancel') }}</GhostButton>
+          <PrimaryButton :loading="bulkBusy" data-testid="abox-bulk-edit-submit" @click="submitBulkEdit">
+            {{ t('abox.bulk_edit') }}
+          </PrimaryButton>
+        </template>
+      </Dialog>
+      <Dialog
+        :open="showBulkDeleteDialog"
+        :title="t('abox.bulk_delete_title')"
+        size="md"
+        :modal="true"
+        @close="showBulkDeleteDialog = false"
+      >
+        <div class="bulk-dialog" data-testid="abox-bulk-delete-dialog">
+          <p>{{ t('abox.bulk_delete_confirm', { count: String(selectedIndividualIds.length) }) }}</p>
+          <label class="bulk-dialog__check">
+            <input v-model="bulkDeleteCascade" type="checkbox" data-testid="abox-bulk-delete-cascade" />
+            <span>{{ t('abox.bulk_delete_cascade') }}</span>
+          </label>
+          <ul v-if="bulkDeleteConflicts.length" class="bulk-dialog__conflicts" role="alert" data-testid="abox-bulk-delete-conflicts">
+            <li v-for="conflict in bulkDeleteConflicts" :key="conflict.individual_id">
+              {{ conflict.individual_id }} — {{ conflict.message || t('abox.bulk_delete_conflict') }}
+            </li>
+          </ul>
+          <p v-if="bulkError" class="panel-state panel-state--error" role="alert">{{ bulkError }}</p>
+        </div>
+        <template #footer>
+          <GhostButton @click="showBulkDeleteDialog = false">{{ t('common.cancel') }}</GhostButton>
+          <PrimaryButton :loading="bulkBusy" data-testid="abox-bulk-delete-submit" @click="submitBulkDelete">
+            {{ t('abox.bulk_delete') }}
+          </PrimaryButton>
+        </template>
+      </Dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+import {
+	type BulkConflict,
+	type IndividualDetail,
+	bulkDeleteIndividuals,
+	bulkEditIndividuals,
+	exportIndividualsXlsx,
+	getIndividual,
+} from "@/api/abox";
 import AiSuggestionPanel from "@/components/ontology/AiSuggestionPanel.vue";
 import ApplySequenceButton from "@/components/ontology/ApplySequenceButton.vue";
 import BatchUploader from "@/components/ontology/BatchUploader.vue";
@@ -373,11 +537,17 @@ import CreateIndividualDialog from "@/components/ontology/CreateIndividualDialog
 import CreatePropertyDialog from "@/components/ontology/CreatePropertyDialog.vue";
 import DocumentUploader from "@/components/ontology/DocumentUploader.vue";
 import SequencePreview from "@/components/ontology/SequencePreview.vue";
+import AboxBulkToolbar from "@/components/organisms/AboxBulkToolbar.vue";
 import ClassTree from "@/components/organisms/ClassTree.vue";
 import CommitChangesDialog from "@/components/organisms/CommitChangesDialog.vue";
 import GraphVisualization from "@/components/organisms/GraphVisualization.vue";
+import IndividualExportDialog from "@/components/organisms/IndividualExportDialog.vue";
+import IndividualReferenceLink from "@/components/organisms/IndividualReferenceLink.vue";
 import OntologyToolbar from "@/components/organisms/OntologyToolbar.vue";
 import PropertyPanel from "@/components/organisms/PropertyPanel.vue";
+import Dialog from "@/components/ui-kit/Dialog.vue";
+import GhostButton from "@/components/ui-kit/GhostButton.vue";
+import PrimaryButton from "@/components/ui-kit/PrimaryButton.vue";
 import { useDraftState } from "@/composables/useDraftState";
 import { useI18n } from "@/composables/useI18n";
 import { useNavigationState } from "@/composables/useNavigationState";
@@ -1120,11 +1290,20 @@ watch(flatClasses, (classes) => {
 
 // ── Individuals by class ─────────────────────────────────────────────────────────────
 
-const { result: individualsResult, refetch: refetchIndividuals } = useQuery(
+const individualSearch = ref("");
+const showIndividualSuggestions = ref(false);
+
+const {
+	result: individualsResult,
+	refetch: refetchIndividuals,
+	loading: individualsLoading,
+	error: individualsQueryError,
+} = useQuery(
 	LIST_INDIVIDUALS_QUERY,
 	() => ({
 		ontologyId: ontologyId.value,
 		classId: selectedClassId.value || "",
+		q: individualSearch.value.trim() || undefined,
 		page: 0,
 		perPage: 50,
 	}),
@@ -1139,7 +1318,17 @@ type IndividualGraphItem = {
 	label: string;
 	classId?: string;
 	classLabel?: string;
-	referenceValues?: Array<{ targetId: string }>;
+	literalValues?: Array<{
+		propertyId: string;
+		propertyLabel?: string;
+		value: string;
+	}>;
+	referenceValues?: Array<{
+		propertyId?: string;
+		propertyLabel?: string;
+		targetId: string;
+		targetLabel?: string;
+	}>;
 };
 
 const individuals = computed<IndividualGraphItem[]>(
@@ -1148,6 +1337,185 @@ const individuals = computed<IndividualGraphItem[]>(
 			| IndividualGraphItem[]
 			| undefined) || [],
 );
+
+const selectedIndividualIds = ref<string[]>([]);
+const selectedIndividualDetail = ref<IndividualDetail | null>(null);
+const linkedIndividualError = ref<string | null>(null);
+const linkedMissingId = ref<string | null>(null);
+const showBulkEditDialog = ref(false);
+const showBulkDeleteDialog = ref(false);
+const showExportDialog = ref(false);
+const bulkEditLabel = ref("");
+const bulkEditComment = ref("");
+const bulkDeleteCascade = ref(false);
+const bulkDeleteConflicts = ref<BulkConflict[]>([]);
+const bulkBusy = ref(false);
+const bulkMessage = ref<string | null>(null);
+const bulkError = ref<string | null>(null);
+const exportError = ref<string | null>(null);
+
+const individualsError = computed(
+	() => individualsQueryError.value?.message ?? null,
+);
+
+const exportIndividuals = computed(() =>
+	individuals.value
+		.filter((item) => selectedIndividualIds.value.includes(item.id))
+		.map((item) => ({ id: item.id, label: item.label })),
+);
+
+const exportColumns = computed(() => {
+	const columns = [
+		{ id: "label", label: t("ontology_workspace.col_name") },
+		{ id: "class_id", label: t("ontology_workspace.col_type") },
+	];
+	const seen = new Set(columns.map((c) => c.id));
+	for (const item of individuals.value) {
+		if (!selectedIndividualIds.value.includes(item.id)) continue;
+		for (const lv of item.literalValues ?? []) {
+			if (!seen.has(lv.propertyId)) {
+				seen.add(lv.propertyId);
+				columns.push({
+					id: lv.propertyId,
+					label: lv.propertyLabel || lv.propertyId,
+				});
+			}
+		}
+		for (const rv of item.referenceValues ?? []) {
+			if (rv.propertyId && !seen.has(rv.propertyId)) {
+				seen.add(rv.propertyId);
+				columns.push({
+					id: rv.propertyId,
+					label: rv.propertyLabel || rv.propertyId,
+				});
+			}
+		}
+	}
+	return columns;
+});
+
+function onIndividualSearchBlur(): void {
+	setTimeout(() => {
+		showIndividualSuggestions.value = false;
+	}, 150);
+}
+
+function onSelectSuggestion(item: IndividualGraphItem): void {
+	individualSearch.value = item.label;
+	showIndividualSuggestions.value = false;
+	void openIndividual(item.id);
+}
+
+async function openIndividual(individualId: string): Promise<void> {
+	selectedIndividualId.value = individualId;
+	linkedIndividualError.value = null;
+	linkedMissingId.value = null;
+	try {
+		selectedIndividualDetail.value = await getIndividual(
+			ontologyId.value,
+			individualId,
+			currentRef.value || undefined,
+		);
+	} catch (err) {
+		selectedIndividualDetail.value = null;
+		linkedMissingId.value = individualId;
+		linkedIndividualError.value =
+			err instanceof Error ? err.message : t("abox.reference_missing");
+	}
+}
+
+function openBulkEdit(): void {
+	bulkError.value = null;
+	bulkEditLabel.value = "";
+	bulkEditComment.value = "";
+	showBulkEditDialog.value = true;
+}
+
+function openBulkDelete(): void {
+	bulkError.value = null;
+	bulkDeleteConflicts.value = [];
+	bulkDeleteCascade.value = false;
+	showBulkDeleteDialog.value = true;
+}
+
+async function submitBulkEdit(): Promise<void> {
+	if (selectedIndividualIds.value.length === 0) return;
+	bulkBusy.value = true;
+	bulkError.value = null;
+	try {
+		const changes: Record<string, unknown> = {};
+		if (bulkEditLabel.value.trim()) changes.label = bulkEditLabel.value.trim();
+		if (bulkEditComment.value.trim())
+			changes.comment = bulkEditComment.value.trim();
+		const result = await bulkEditIndividuals(
+			ontologyId.value,
+			{ individual_ids: [...selectedIndividualIds.value], changes },
+			currentRef.value || undefined,
+		);
+		bulkMessage.value = t("abox.bulk_edit_done", {
+			count: String(result.updated?.length ?? 0),
+			commit: result.commit_id ?? "—",
+		});
+		showBulkEditDialog.value = false;
+		selectedIndividualIds.value = [];
+		await refetchIndividuals();
+	} catch (err) {
+		bulkError.value = err instanceof Error ? err.message : String(err);
+	} finally {
+		bulkBusy.value = false;
+	}
+}
+
+async function submitBulkDelete(): Promise<void> {
+	if (selectedIndividualIds.value.length === 0) return;
+	bulkBusy.value = true;
+	bulkError.value = null;
+	bulkDeleteConflicts.value = [];
+	try {
+		const result = await bulkDeleteIndividuals(
+			ontologyId.value,
+			{
+				individual_ids: [...selectedIndividualIds.value],
+				cascade: bulkDeleteCascade.value,
+			},
+			currentRef.value || undefined,
+		);
+		if (result.status === 409) {
+			bulkDeleteConflicts.value = result.data.conflicts ?? [];
+			return;
+		}
+		bulkMessage.value = t("abox.bulk_delete_done", {
+			count: String(result.data.deleted?.length ?? 0),
+			commit: result.data.commit_id ?? "—",
+		});
+		showBulkDeleteDialog.value = false;
+		selectedIndividualIds.value = [];
+		await refetchIndividuals();
+	} catch (err) {
+		bulkError.value = err instanceof Error ? err.message : String(err);
+	} finally {
+		bulkBusy.value = false;
+	}
+}
+
+async function onExportIndividuals(payload: {
+	individualIds: string[];
+	columnIds: string[];
+}): Promise<void> {
+	bulkBusy.value = true;
+	exportError.value = null;
+	try {
+		await exportIndividualsXlsx(ontologyId.value, {
+			individual_ids: payload.individualIds,
+			columns: payload.columnIds,
+		});
+		showExportDialog.value = false;
+	} catch (err) {
+		exportError.value = err instanceof Error ? err.message : String(err);
+	} finally {
+		bulkBusy.value = false;
+	}
+}
 
 // ── Selection handling ────────────────────────────────────────────────────────────────
 
@@ -1888,6 +2256,151 @@ watch(selectedClassId, () => {
 
 @keyframes spin {
   to { transform: rotate(360deg); }
+}
+
+.panel-search {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--text-primary);
+  font-family: var(--font-family-mono);
+  font-size: 12px;
+}
+
+.panel-search:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.panel-state {
+  margin: 4px 0;
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
+.panel-state--error {
+  color: var(--status-error);
+}
+
+.abox-suggestions {
+  position: relative;
+  z-index: 5;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  max-height: 180px;
+  overflow: auto;
+}
+
+.abox-suggestions__item {
+  width: 100%;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-primary);
+  text-align: left;
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+}
+
+.abox-suggestions__item:hover,
+.abox-suggestions__item:focus-visible {
+  background: var(--surface-secondary);
+}
+
+.indiv-row--selected {
+  background: var(--surface-secondary);
+}
+
+.indiv-row__open {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.indiv-row__open:hover,
+.indiv-row__open:focus-visible {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.abox-detail {
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.abox-detail__header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--font-size-sm);
+}
+
+.abox-detail__values,
+.abox-detail__links {
+  margin: 0;
+  padding-left: 16px;
+  font-size: var(--font-size-xs);
+}
+
+.abox-detail__links li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.bulk-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bulk-dialog__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
+.bulk-dialog__field input {
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--text-primary);
+}
+
+.bulk-dialog__check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-sm);
+}
+
+.bulk-dialog__conflicts {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--status-error);
+  font-size: var(--font-size-xs);
 }
 
 @media (max-width: 1280px) {

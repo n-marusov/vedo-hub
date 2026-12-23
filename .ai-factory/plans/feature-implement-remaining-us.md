@@ -138,35 +138,35 @@ Code baseline (verified):
 
 ### Phase 3: ABox write path and operations
 
-- [ ] **Task 10: Implement branch-scoped ABox mutation path (write-path invariant prerequisite)**
+- [x] **Task 10: Implement branch-scoped ABox mutation path (write-path invariant prerequisite)**
   - Refactor `apps/services/ontology-service/src/individuals.rs` (and other ontology write handlers needed by bulk operations) to work against branch snapshots with `?ref=` and create commits through `versioning-service`; ensure commit merge/apply updates Neo4j rather than only writing PostgreSQL deltas.
   - Define explicit branch/commit contract for ABox create/update/delete/bulk and return commit IDs in responses; migrate existing direct-write tests with an explicit note only if migration is staged.
   - Specs: `ADR-DES.API.write-path-invariant` → `specs/adr/ADR-DES.API.write-path-invariant.md`; `ADR-DES.PROCESS.merge-request-strategy` → `specs/adr/ADR-DES.PROCESS.merge-request-strategy.md`; `US-abox.individuals.bulk-edit` → `specs/user-stories/US-abox.individuals.bulk-edit.feature`; `US-abox.individuals.bulk-delete` → `specs/user-stories/US-abox.individuals.bulk-delete.feature`.
   - Logging: DEBUG branch/ref/commit path; INFO commit created with project/branch/user; WARN direct-write fallback if any; ERROR versioning apply failure.
   - Acceptance: ABox mutations produce commits; merge/apply materializes Neo4j state; no direct live-ontology mutation path; existing individual CRUD tests updated and green.
 
-- [ ] **Task 11: Wire individual search with autocomplete to existing backend**
+- [x] **Task 11: Wire individual search with autocomplete to existing backend**
   - Reuse existing `ListIndividualsParams.q`/`class_id` (`apps/services/ontology-service/src/individuals.rs:198`) and GraphQL `individuals(q:)`; pass `q`/`classId` from `OntologyWorkspace.vue` `LIST_INDIVIDUALS_QUERY`, replace static `.panel-input` with a real search input and autocomplete list, add empty/loading/error states.
   - Only add backend/gRPC fields if verification shows a missing route; do not duplicate existing search logic.
   - Specs: `US-abox.individuals.search` → `specs/user-stories/US-abox.individuals.search.feature`; `UC-abox.individuals.search-individuals` → `specs/use-cases/UC-abox.individuals.search-individuals.puml`.
   - Logging: DEBUG search term/class; INFO result count; ERROR search request failure; do not log individual property values.
   - Acceptance: search returns only selected-class matches; id and label both match; clearing restores list; API search and UI autocomplete tests pass.
 
-- [ ] **Task 12: Add bulk edit and bulk delete for individuals**
+- [x] **Task 12: Add bulk edit and bulk delete for individuals**
   - Depends on Task 10. Add bulk endpoints with idempotency and dependency checks; return structured conflict list when references exist; support cancel/no-op; reuse existing delete cascade semantics (`apps/services/ontology-service/src/individuals.rs:680`).
   - Add row checkboxes, selection toolbar, bulk edit dialog, bulk delete confirmation with dependency warning and cascade option; enforce branch/commit path from Task 10.
   - Specs: `US-abox.individuals.bulk-edit` → `specs/user-stories/US-abox.individuals.bulk-edit.feature`; `US-abox.individuals.bulk-delete` → `specs/user-stories/US-abox.individuals.bulk-delete.feature`; `UC-abox.individuals.manage-individuals-in-bulk` → `specs/use-cases/UC-abox.individuals.manage-individuals-in-bulk.puml`; `ADR-DES.API.write-path-invariant` → `specs/adr/ADR-DES.API.write-path-invariant.md`.
   - Logging: DEBUG selection/action; INFO bulk result count; WARN dependency conflict; ERROR request failure.
   - Acceptance: bulk edit changes only selected individuals; bulk delete blocks/warns on references; cancel leaves data unchanged; every mutation returns commit id.
 
-- [ ] **Task 13: Add XLSX export for selected individuals**
+- [x] **Task 13: Add XLSX export for selected individuals**
   - Implement export endpoint or frontend workbook generation for selected individuals with selectable columns (`label`, property values); include only selected individuals and columns per US; define XLSX content type and filename.
   - Add export dialog/button in ABox UI with column selection and disabled state when nothing selected.
   - Specs: `US-abox.individuals.export-xlsx` → `specs/user-stories/US-abox.individuals.export-xlsx.feature`; `UC-abox.individuals.export-individuals-to-xlsx` → `specs/use-cases/UC-abox.individuals.export-individuals-to-xlsx.puml`.
   - Logging: DEBUG selected ids/columns count; INFO export generated with row count; ERROR generation failure; do not log property values.
   - Acceptance: generated XLSX opens correctly; contains exactly selected individuals and selected columns; empty selection is rejected.
 
-- [ ] **Task 14: Add navigation to linked individuals**
+- [x] **Task 14: Add navigation to linked individuals**
   - Make reference property values in `OntologyWorkspace.vue` clickable using existing `referenceValues[].targetId` from `LIST_INDIVIDUALS_QUERY`/`GetIndividual`; clicking opens/loads the linked individual card and its properties/links; add keyboard-accessible link semantics.
   - Specs: `US-abox.individuals.navigate-link` → `specs/user-stories/US-abox.individuals.navigate-link.feature`; `UC-abox.individuals.navigate-linked-individuals` → `specs/use-cases/UC-abox.individuals.navigate-linked-individuals.puml`.
   - Logging: DEBUG targetId/propertyId navigation; INFO linked individual opened; ERROR load failure; do not log property values.

@@ -192,18 +192,7 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 	// Query experience (M6/M8): introspection, saved-query library, and
 	// user-scoped query export jobs are implemented below.
 
-	// ABox operations contract (M8): branch-scoped individuals, search,
-	// bulk edit/delete, XLSX export, and linked-individual reads.
-	registerPlannedStub(http.MethodGet, "/projects/:id/abox/individuals", "M8")
-	registerPlannedStub(http.MethodPost, "/projects/:id/abox/individuals", "M8")
-	registerPlannedStub(http.MethodGet, "/projects/:id/abox/search", "M8")
-	registerPlannedStub(http.MethodPost, "/projects/:id/abox/bulk_edit", "M8")
-	registerPlannedStub(http.MethodPost, "/projects/:id/abox/bulk_delete", "M8")
-	registerPlannedStub(http.MethodPost, "/projects/:id/abox/export_xlsx", "M8")
-	registerPlannedStub(http.MethodGet, "/projects/:id/abox/individuals/:individualId", "M8")
-	registerPlannedStub(http.MethodPut, "/projects/:id/abox/individuals/:individualId", "M8")
-	registerPlannedStub(http.MethodDelete, "/projects/:id/abox/individuals/:individualId", "M8")
-	registerPlannedStub(http.MethodGet, "/projects/:id/abox/individuals/:individualId/links", "M8")
+	// ABox operations (M8) are implemented below.
 
 	// Social hub contract (M15).
 	registerPlannedStub(http.MethodGet, "/projects/:id/star", "M15")
@@ -234,6 +223,24 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 	registerPlannedStub(http.MethodGet, "/projects/:id/agent/audit", "M16")
 
 	// MCP audit API (M6/M16) is implemented below.
+
+	// Project-scoped ABox operations (M8) — search, branch/commit writes, bulk
+	// edit/delete, XLSX export and linked-individual reads.
+	aboxHandler := handlers.NewAboxHandler(getEnv("ONTOLOGY_SERVICE_URL", "http://localhost:8082"))
+	api.GET("/projects/:id/abox/individuals", aboxHandler.HandleListIndividuals)
+	api.POST("/projects/:id/abox/individuals", aboxHandler.HandleCreateIndividual)
+	api.GET("/projects/:id/abox/search", aboxHandler.HandleSearchIndividuals)
+	api.POST("/projects/:id/abox/bulk_edit", aboxHandler.HandleBulkEdit)
+	api.POST("/projects/:id/abox/bulk_delete", aboxHandler.HandleBulkDelete)
+	api.POST("/projects/:id/abox/export_xlsx", aboxHandler.HandleExportXlsx)
+	api.GET("/projects/:id/abox/individuals/:individualId", aboxHandler.HandleGetIndividual)
+	api.PUT("/projects/:id/abox/individuals/:individualId", aboxHandler.HandleUpdateIndividual)
+	api.DELETE("/projects/:id/abox/individuals/:individualId", aboxHandler.HandleDeleteIndividual)
+	api.GET("/projects/:id/abox/individuals/:individualId/links", aboxHandler.HandleIndividualLinks)
+	slog.Info("api-gateway planned stubs retired",
+		"paths", "/projects/:id/abox/*",
+		"handler", "abox",
+	)
 
 	// MCP audit API — tenant-admin only, proxied to the MCP server audit store.
 	mcpAuditHandler := handlers.NewMcpAuditHandler(getEnv("MCP_SERVER_URL", "http://localhost:8095"))

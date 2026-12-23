@@ -518,6 +518,7 @@ mod tests {
                 target_label: "Acme".to_string(),
                 edge_id: None,
             }],
+            commit_id: None,
         };
 
         let gql = gql_individual_from_full(ind);
