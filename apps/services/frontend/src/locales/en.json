@@ -748,5 +748,15 @@
 	"agent.policy_allowed": "Allowed scopes",
 	"agent.policy_denied": "Denied scopes",
 	"agent.policy_loading": "Loading audit trail...",
-	"agent.policy_audit_empty": "No audit entries yet."
+	"agent.policy_audit_empty": "No audit entries yet.",
+	"agent.sandbox_page_label": "Agent sandbox page",
+	"agent.sandbox_policy_version": "policy {version}",
+	"agent.gate_button": "Run deterministic gate",
+	"agent.no_proposals": "No proposals in this sandbox yet.",
+	"agent.gate_result_line": "Gate {decision} by {actor}",
+	"agent.accept_button": "Accept draft",
+	"agent.accepted_by": "Accepted by {user}",
+	"agent.gate_completed": "Gate {decision} by {actor} (policy {version})",
+	"agent.policy_page_label": "Agent policy page",
+	"agent.policy_gate_enforced": "enforced"
 }

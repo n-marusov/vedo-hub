@@ -40,15 +40,7 @@ var plannedStubPaths = []struct {
 
 	// Social hub (M15) — proxied to social-service.
 
-	// Agent capabilities (M16)
-	{http.MethodGet, "/api/v1/projects/123/agent/sandboxes"},
-	{http.MethodPost, "/api/v1/projects/123/agent/sandboxes"},
-	{http.MethodGet, "/api/v1/projects/123/agent/sandboxes/sb-1"},
-	{http.MethodPost, "/api/v1/projects/123/agent/sandboxes/sb-1/proposals"},
-	{http.MethodPost, "/api/v1/projects/123/agent/sandboxes/sb-1/gate"},
-	{http.MethodGet, "/api/v1/projects/123/agent/policy"},
-	{http.MethodPut, "/api/v1/projects/123/agent/policy"},
-	{http.MethodGet, "/api/v1/projects/123/agent/audit"},
+	// Agent capabilities (M16) — implemented in the gateway agent handler.
 
 	// MCP audit (M6/M16) — implemented in the gateway audit handler.
 }

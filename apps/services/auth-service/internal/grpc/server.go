@@ -15,6 +15,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"vedo-core/src/services/auth-service/capability"
 	"vedo-core/src/services/auth-service/org"
 	authv1 "vedo-core/src/services/shared/proto/auth/v1"
 )
@@ -26,6 +27,12 @@ import (
 // AuthGrpcServer implements the authv1.AuthServiceServer gRPC interface.
 type AuthGrpcServer struct {
 	authv1.UnimplementedAuthServiceServer
+	caps *capability.Store
+}
+
+// NewAuthGrpcServer creates an AuthGrpcServer with a capability store.
+func NewAuthGrpcServer(store *capability.Store) *AuthGrpcServer {
+	return &AuthGrpcServer{caps: store}
 }
 
 func (s *AuthGrpcServer) TokenIntrospect(ctx context.Context, req *authv1.TokenIntrospectRequest) (*authv1.TokenIntrospectResponse, error) {

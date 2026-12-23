@@ -201,6 +201,19 @@ const routes: RouteRecordRaw[] = [
 		meta: { requiresAuth: true, title: "Versioning" },
 	},
 	{
+		path: "/project/:id/agent",
+		name: "project-agent",
+		alias: "/ontology/:id/agent",
+		component: () => import("@/pages/AgentSandboxPage.vue"),
+		meta: { requiresAuth: true, title: "Agent Sandbox" },
+	},
+	{
+		path: "/organization/agent-policy",
+		name: "agent-policy",
+		component: () => import("@/pages/AgentPolicyPage.vue"),
+		meta: { requiresAuth: true, title: "Agent Policy" },
+	},
+	{
 		path: "/project/:id/issues",
 		name: "project-issues",
 		alias: "/ontology/:id/issues",

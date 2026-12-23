@@ -23,6 +23,7 @@ const (
 	ErrObjectNotFoundOrDenied = "FORBIDDEN_OBJECT_NOT_FOUND_OR_ACCESS_DENIED"
 	ErrUnauthenticated        = "UNAUTHENTICATED"
 	ErrTokenExpired           = "TOKEN_EXPIRED"
+	ErrCapabilityScope        = "FORBIDDEN_CAPABILITY_SCOPE"
 )
 
 // @ctx: role types from glossary AuthRole
@@ -381,6 +382,34 @@ func NewMiddleware(cfg *Config) gin.HandlerFunc {
 			"trace_id", traceID,
 		)
 
+		// @hlv:sec [AUTH_BOUNDARY] — machine principal capability boundary.
+		// Human tokens (no capability claims) keep role-based authorization.
+		if len(rawCapabilities) > 0 {
+			if allowed, reason := machineCapabilityAllowed(method, path, rawCapabilities); !allowed {
+				slog.WarnContext(c.Request.Context(), "auth.capability.denied",
+					"user_id", userID,
+					"path", path,
+					"method", method,
+					"reason", reason,
+					"trace_id", traceID,
+				)
+				writeAudit(cfg, &AuditEvent{
+					Event:             "authorization.denied",
+					Reason:            ErrCapabilityScope,
+					UserID:            userID,
+					TenantIDRequested: extractTenantFromPath(path),
+					ObjectType:        extractObjectType(path),
+					ObjectID:          extractObjectID(path),
+					SourceIP:          sourceIP,
+					Timestamp:         time.Now().UTC().Format(time.RFC3339),
+					TraceID:           traceID,
+				})
+				writeAuthError(c, http.StatusForbidden, ErrCapabilityScope, reason)
+				logDenied(c, path, traceID, ErrCapabilityScope, start)
+				return
+			}
+		}
+
 		// @hlv:sec [AUTH_BOUNDARY] — tenant context validation (BOLA enforcement)
 		requestedTenantID := extractTenantFromPath(path)
 		if reason := validateTenant(requestedTenantID, tenantID); reason != "" {
@@ -401,8 +430,11 @@ func NewMiddleware(cfg *Config) gin.HandlerFunc {
 		}
 
 		// @hlv:sec [AUTH_BOUNDARY] — BFLA: function-level role sufficiency check
+		// Machine principals are governed by capability scopes instead of human
+		// role weights, except for admin-only surfaces (e.g. audit logs).
 		requiredLevel := methodRequiredLevel(method, path, cfg.RequiredRoleLevel)
-		if effectiveRole < requiredLevel {
+		roleCheckApplies := len(rawCapabilities) == 0 || isAdminEndpoint(path)
+		if roleCheckApplies && effectiveRole < requiredLevel {
 			if isAdminEndpoint(path) {
 				writeAuthError(c, http.StatusForbidden, ErrAdminOnly, "Admin access required")
 				writeAudit(cfg, &AuditEvent{
@@ -574,6 +606,50 @@ func methodRequiredLevel(method string, path string, overrides map[string]int) i
 		return 2
 	default:
 		return 0
+	}
+}
+
+// machineCapabilityAllowed enforces the agent autonomy boundary for machine
+// principals (ADR-DES.SECURITY.agent-autonomy-boundary): read-only scopes for
+// model fragments/queries, propose-only sandbox writes, and MR creation.
+// Direct writes, self-merge, public publish, and human acceptance are denied.
+func machineCapabilityAllowed(method, path string, raw []string) (bool, string) {
+	if denied, ok := FindDeniedCapability(raw); ok {
+		return false, "capability scope '" + denied + "' is explicitly denied for machine principals"
+	}
+	effective := EffectiveCapabilities(raw)
+	if strings.HasSuffix(path, "/accept") {
+		return false, "human acceptance is required outside the agent sandbox"
+	}
+	switch method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+		if HasCapability(effective, CapabilityRead) {
+			return true, ""
+		}
+		return false, "capability scope 'read' is required for read operations"
+	case http.MethodPost:
+		switch {
+		case path == "/api/v1/sparql" || path == "/api/v1/cypher" || path == "/api/v1/graphql":
+			if HasCapability(effective, CapabilityRead) {
+				return true, ""
+			}
+			return false, "capability scope 'read' is required for queries"
+		case matchPathPattern("/api/v1/projects/*/merge_requests", path):
+			if HasCapability(effective, CapabilityMRCreate) {
+				return true, ""
+			}
+			return false, "capability scope 'mr:create' is required to open merge requests"
+		case matchPathPattern("/api/v1/projects/*/agent/sandboxes", path) ||
+			matchPathPattern("/api/v1/projects/*/agent/sandboxes/*", path):
+			if HasCapability(effective, CapabilityProposeABox) || HasCapability(effective, CapabilityProposeTBox) {
+				return true, ""
+			}
+			return false, "capability scope 'propose:abox' or 'propose:tbox' is required for agent proposals"
+		default:
+			return false, "machine principals cannot perform direct writes, self-merge, or public publish"
+		}
+	default:
+		return false, "machine principals cannot perform direct writes, self-merge, or public publish"
 	}
 }
 

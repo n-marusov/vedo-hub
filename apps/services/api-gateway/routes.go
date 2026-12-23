@@ -191,17 +191,26 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 
 	// Social hub (M15) and deployments (M11) are proxied below.
 
-	// Agent capabilities contract (M16).
-	registerPlannedStub(http.MethodGet, "/projects/:id/agent/sandboxes", "M16")
-	registerPlannedStub(http.MethodPost, "/projects/:id/agent/sandboxes", "M16")
-	registerPlannedStub(http.MethodGet, "/projects/:id/agent/sandboxes/:sandboxId", "M16")
-	registerPlannedStub(http.MethodPost, "/projects/:id/agent/sandboxes/:sandboxId/proposals", "M16")
-	registerPlannedStub(http.MethodPost, "/projects/:id/agent/sandboxes/:sandboxId/gate", "M16")
-	registerPlannedStub(http.MethodGet, "/projects/:id/agent/policy", "M16")
-	registerPlannedStub(http.MethodPut, "/projects/:id/agent/policy", "M16")
-	registerPlannedStub(http.MethodGet, "/projects/:id/agent/audit", "M16")
+	// Agent capabilities (M16) are implemented below.
 
 	// MCP audit API (M6/M16) is implemented below.
+
+	// Agent sandboxes, create-only proposals, deterministic gate, policy and
+	// audit (M16).
+	agentHandler := handlers.NewAgentHandler()
+	api.GET("/projects/:id/agent/sandboxes", agentHandler.HandleListSandboxes)
+	api.POST("/projects/:id/agent/sandboxes", agentHandler.HandleCreateSandbox)
+	api.GET("/projects/:id/agent/sandboxes/:sandboxId", agentHandler.HandleGetSandbox)
+	api.POST("/projects/:id/agent/sandboxes/:sandboxId/proposals", agentHandler.HandleCreateProposal)
+	api.POST("/projects/:id/agent/sandboxes/:sandboxId/proposals/:proposalId/accept", agentHandler.HandleAcceptProposal)
+	api.POST("/projects/:id/agent/sandboxes/:sandboxId/gate", agentHandler.HandleRunGate)
+	api.GET("/projects/:id/agent/policy", agentHandler.HandleGetPolicy)
+	api.PUT("/projects/:id/agent/policy", agentHandler.HandleUpdatePolicy)
+	api.GET("/projects/:id/agent/audit", agentHandler.HandleAudit)
+	slog.Info("api-gateway planned stubs retired",
+		"paths", "/projects/:id/agent/*",
+		"handler", "agent",
+	)
 
 	// Social Hub (M15) — proxied to social-service. DOI/release storage stays
 	// in publisher-service; social-service owns stars, issues, profiles, etc.

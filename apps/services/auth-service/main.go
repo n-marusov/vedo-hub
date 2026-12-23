@@ -19,6 +19,7 @@ import (
 	"google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/reflection"
 
+	"vedo-core/src/services/auth-service/capability"
 	grpcserver "vedo-core/src/services/auth-service/internal/grpc"
 	"vedo-core/src/services/auth-service/org"
 	authv1 "vedo-core/src/services/shared/proto/auth/v1"
@@ -126,8 +127,8 @@ func main() {
 	grpcOpts := grpcServerOptions()
 	grpcSrv := grpc.NewServer(grpcOpts...)
 
-	// Register AuthService (legacy)
-	authv1.RegisterAuthServiceServer(grpcSrv, &grpcserver.AuthGrpcServer{})
+	// Register AuthService (legacy + machine capability scopes)
+	authv1.RegisterAuthServiceServer(grpcSrv, grpcserver.NewAuthGrpcServer(capability.NewStore()))
 
 	// Register OrgService
 	authv1.RegisterOrgServiceServer(grpcSrv, orgGrpcServer)

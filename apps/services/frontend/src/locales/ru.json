@@ -748,5 +748,15 @@
 	"agent.policy_allowed": "Разрешённые области",
 	"agent.policy_denied": "Запрещённые области",
 	"agent.policy_loading": "Загрузка журнала аудита...",
-	"agent.policy_audit_empty": "Записей аудита пока нет."
+	"agent.policy_audit_empty": "Записей аудита пока нет.",
+	"agent.sandbox_page_label": "Страница песочницы агента",
+	"agent.sandbox_policy_version": "политика {version}",
+	"agent.gate_button": "Запустить детерминированный гейт",
+	"agent.no_proposals": "В этой песочнице пока нет предложений.",
+	"agent.gate_result_line": "Гейт: {decision}, исполнитель {actor}",
+	"agent.accept_button": "Принять черновик",
+	"agent.accepted_by": "Принято пользователем {user}",
+	"agent.gate_completed": "Гейт: {decision}, исполнитель {actor} (политика {version})",
+	"agent.policy_page_label": "Страница политики агента",
+	"agent.policy_gate_enforced": "применяется"
 }

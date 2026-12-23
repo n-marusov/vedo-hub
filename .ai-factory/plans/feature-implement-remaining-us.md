@@ -211,21 +211,21 @@ Code baseline (verified):
 
 ### Phase 5: Agent capabilities (M16)
 
-- [ ] **Task 20: Add capability scopes and boundary enforcement**
+- [x] **Task 20: Add capability scopes and boundary enforcement**
   - Depends on Task 3. Extend auth-service token/membership/service-account model with machine capability scopes (`read`, `propose:abox`, `propose:tbox`, `mr:create`; deny `write:direct`, `merge:self`, `publish:public`); implement scope grant/deny persistence and gRPC/REST checks.
   - Extend gateway `AuthClaims`/middleware to enforce capability scopes in addition to human role levels; add explicit route overrides in `apps/services/api-gateway/main.go` for agent proposal/sandbox endpoints; add audit events for denied operations.
   - Specs: `US-agent.autonomy.define-boundaries` → `specs/user-stories/US-agent.autonomy.define-boundaries.feature`; `REQ-FR-agent.assist.propose-changes` → `specs/fun-req/REQ-FR-agent.assist.propose-changes.yaml`; `ADR-DES.SECURITY.agent-autonomy-boundary` → `specs/adr/ADR-DES.SECURITY.agent-autonomy-boundary.md`; `REQ-NFR-security.security.llm-write-human-approval` → `specs/nonfun-req/REQ-NFR-security.security.llm-write-human-approval.yaml`.
   - Logging: DEBUG scope check; INFO capability grant/deny; WARN forbidden scope; ERROR auth store failure; never log raw tokens.
   - Acceptance: token with only allowed scopes cannot merge/publish/direct-write; denied requests return 403 and audit; Viewer-role human behavior is not regressed.
 
-- [ ] **Task 21: Implement sandbox, proposal flow, deterministic gate, and agent endpoints**
+- [x] **Task 21: Implement sandbox, proposal flow, deterministic gate, and agent endpoints**
   - Depends on Tasks 10 and 20. Add sandbox project creation owned by agent/client, branch namespace `branches/{client}/*`, create-only mutation contract (classes, properties, individuals, annotations, parent/domain/range); expose list/detail/policy/audit endpoints required by Task 22.
   - Create branch → commit → Merge Request record; outside sandbox merge requires human; inside sandbox `deterministic-gate` system actor performs structural validation and merge with identity/policy version/base commit in audit; reject delete/move/rename/constraints/semantic reasoning outside scope.
   - Specs: `US-agent.authoring.propose-changes` → `specs/user-stories/US-agent.authoring.propose-changes.feature`; `US-agent.sandbox.create-draft` → `specs/user-stories/US-agent.sandbox.create-draft.feature`; `US-agent.gate.run-deterministic-gate` → `specs/user-stories/US-agent.gate.run-deterministic-gate.feature`; `REQ-FR-agent.sandbox.create-draft` → `specs/fun-req/REQ-FR-agent.sandbox.create-draft.yaml`; `ADR-DES.DATA.formal-rules-versioning` → `specs/adr/ADR-DES.DATA.formal-rules-versioning.md`; `ADR-DES.API.write-path-invariant` → `specs/adr/ADR-DES.API.write-path-invariant.md`.
   - Logging: DEBUG branch/commit creation; INFO gate decision with policy version/base commit; WARN rejected scope/merge; ERROR gate/versioning failure.
   - Acceptance: agent creates draft in sandbox without human; deterministic gate merges only valid structure; agent merge outside sandbox and publish rejected; audit contains gate identity/policy/base commit; sandbox list/detail/policy/audit APIs exist and tested.
 
-- [ ] **Task 22: Add agent policy and sandbox acceptance UI**
+- [x] **Task 22: Add agent policy and sandbox acceptance UI**
   - Depends on Task 21. Add sandbox list/detail, draft acceptance with semantic diff, autonomy boundary explanation, policy/status views, and audit/status views; human acceptance and publication gates visible; use endpoints from Task 21.
   - Specs: `US-agent.autonomy.define-boundaries` → `specs/user-stories/US-agent.autonomy.define-boundaries.feature`; `US-agent.sandbox.create-draft` → `specs/user-stories/US-agent.sandbox.create-draft.feature`; `UC-agent.autonomy.define-boundaries` → `specs/use-cases/UC-agent.autonomy.define-boundaries.puml`; `UC-agent.sandbox.create-draft` → `specs/use-cases/UC-agent.sandbox.create-draft.puml`.
   - Logging: DEBUG UI actions; INFO acceptance/publication attempt; WARN forbidden action; ERROR API failure.
