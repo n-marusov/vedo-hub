@@ -150,7 +150,9 @@ export async function createSponsorship(
 ): Promise<{ id: string; status: string }> {
 	const response = await api.post(
 		`/authors/${encodeURIComponent(handle)}/sponsorships`,
-		{ tier_id: tierId },
+		{
+			tier_id: tierId,
+		},
 	);
 	return response.data;
 }

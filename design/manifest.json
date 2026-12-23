@@ -34,7 +34,7 @@
     "OnboardingChecklist",
     "ReleaseList"
   ],
-  "componentCount": 138,
+  "componentCount": 143,
   "components": [
     {
       "name": "App",
@@ -1905,7 +1905,10 @@
       "core": false,
       "props": [
         "query",
-        "results"
+        "results",
+        "loading",
+        "error",
+        "showResults"
       ],
       "slots": [],
       "events": [
@@ -1913,7 +1916,10 @@
         "format",
         "export"
       ],
-      "states": [],
+      "states": [
+        "loading",
+        "error"
+      ],
       "testids": []
     },
     {
@@ -1998,6 +2004,38 @@
       "testids": []
     },
     {
+      "name": "AgentPolicyPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/AgentPolicyPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "AgentSandboxPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/AgentSandboxPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": [
+        "`agent-accept-${proposal.id}`",
+        "`agent-proposal-${proposal.id}`",
+        "agent-accepted-by",
+        "agent-gate-result",
+        "agent-page-boundary",
+        "agent-policy-link",
+        "agent-proposal-diff",
+        "agent-run-gate",
+        "agent-sandbox-detail"
+      ]
+    },
+    {
       "name": "AuthCallbackPage",
       "layer": "page",
       "source": "apps/services/frontend/src/pages/AuthCallbackPage.vue",
@@ -2009,6 +2047,20 @@
       "testids": []
     },
     {
+      "name": "AuthorProfilePage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/AuthorProfilePage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": [
+        "author-profile",
+        "sponsorship-result"
+      ]
+    },
+    {
       "name": "CommentsPage",
       "layer": "page",
       "source": "apps/services/frontend/src/pages/CommentsPage.vue",
@@ -2018,6 +2070,19 @@
       "events": [],
       "states": [],
       "testids": []
+    },
+    {
+      "name": "CommissionsPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/CommissionsPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": [
+        "commissions-message"
+      ]
     },
     {
       "name": "CommitsPage",
@@ -2072,7 +2137,9 @@
       "slots": [],
       "events": [],
       "states": [],
-      "testids": []
+      "testids": [
+        "deployments-show-stopped"
+      ]
     },
     {
       "name": "GroupDetailPage",
@@ -2110,6 +2177,20 @@
         "inbox-page",
         "inbox-result-count",
         "inbox-unread-count"
+      ]
+    },
+    {
+      "name": "IssuesPage",
+      "layer": "page",
+      "source": "apps/services/frontend/src/pages/IssuesPage.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": [
+        "issue-detail",
+        "issues-new-button"
       ]
     },
     {
@@ -2221,6 +2302,22 @@
       "events": [],
       "states": [],
       "testids": [
+        "abox-autocomplete",
+        "abox-bulk-delete-cascade",
+        "abox-bulk-delete-conflicts",
+        "abox-bulk-delete-dialog",
+        "abox-bulk-delete-submit",
+        "abox-bulk-edit-comment",
+        "abox-bulk-edit-dialog",
+        "abox-bulk-edit-label",
+        "abox-bulk-edit-submit",
+        "abox-bulk-message",
+        "abox-empty",
+        "abox-individual-detail",
+        "abox-linked-error",
+        "abox-row-checkbox",
+        "abox-row-open",
+        "abox-search-input",
         "ai-tab-document",
         "ai-tab-nl-to-owl",
         "nl-to-owl-generate",
@@ -2310,7 +2407,11 @@
       "slots": [],
       "events": [],
       "states": [],
-      "testids": []
+      "testids": [
+        "spq-branch",
+        "spq-commit",
+        "spq-project-id"
+      ]
     },
     {
       "name": "ValidationPage",

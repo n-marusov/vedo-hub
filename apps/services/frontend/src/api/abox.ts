@@ -69,7 +69,9 @@ export async function bulkEditIndividuals(
 	const response = await api.post(
 		projectPath(projectId, "/bulk_edit"),
 		payload,
-		{ params: ref ? { ref } : undefined },
+		{
+			params: ref ? { ref } : undefined,
+		},
 	);
 	return response.data;
 }
@@ -97,7 +99,9 @@ export async function exportIndividualsXlsx(
 		const response = await api.post(
 			projectPath(projectId, "/export_xlsx"),
 			payload,
-			{ responseType: "blob" },
+			{
+				responseType: "blob",
+			},
 		);
 		const blob = new Blob([response.data], {
 			type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
