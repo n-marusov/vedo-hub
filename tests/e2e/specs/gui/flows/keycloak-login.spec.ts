@@ -19,7 +19,7 @@
 //   All have password = "password"
 import { test, expect } from '@playwright/test';
 
-const FRONTEND_URL = 'http://localhost:3000';
+const FRONTEND_URL = process.env.E2E_BASE_URL || 'http://localhost:13000';
 const KC_URL = 'http://localhost:8180';
 const KC_REALM = 'vedo-core';
 const KC_CLIENT_ID = 'vedo-core-frontend';

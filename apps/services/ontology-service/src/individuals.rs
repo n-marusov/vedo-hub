@@ -27,10 +27,11 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use tracing::{debug, info, warn};
 
+use crate::mutations::{
+    self, individual_triples, CommitDelta, MutationParams, TripleRef, RDF_TYPE,
+};
 use crate::neo4j::Neo4jPool;
-use crate::versioning_client::VersioningClient;
 use crate::AppState;
-use serde_json::json;
 
 // ── Helpers ──────────────────────────────────────────────────────────────────────
 
@@ -201,34 +202,7 @@ pub struct DeleteResponse {
     pub commit_id: Option<String>,
 }
 
-/// Query parameters for branch/commit-scoped mutations.
-#[derive(Debug, Deserialize, Default)]
-pub struct MutationParams {
-    /// Branch or ref binding (default: "main").
-    #[serde(default, rename = "ref")]
-    pub ref_name: String,
-    /// Branch alias used by the gateway.
-    #[serde(default)]
-    pub branch: String,
-    /// Author identifier recorded in the commit.
-    #[serde(default)]
-    pub author_id: String,
-    /// Author display name recorded in the commit.
-    #[serde(default)]
-    pub author_name: String,
-}
-
-impl MutationParams {
-    pub fn branch_name(&self) -> String {
-        if !self.ref_name.is_empty() {
-            self.ref_name.clone()
-        } else if !self.branch.is_empty() {
-            self.branch.clone()
-        } else {
-            "main".to_string()
-        }
-    }
-}
+// MutationParams is shared with class/property mutation handlers.
 
 /// Bulk edit changes applied to each selected individual.
 #[derive(Debug, Deserialize, Default)]
@@ -345,6 +319,9 @@ pub enum IndividualError {
 
     #[error("Invalid filter format: {0} (expected property_id:operator:value)")]
     InvalidFilter(String),
+
+    #[error("Versioning service unavailable; mutation was not applied: {0}")]
+    VersioningUnavailable(String),
 }
 
 impl axum::response::IntoResponse for IndividualError {
@@ -383,6 +360,10 @@ impl axum::response::IntoResponse for IndividualError {
             IndividualError::InvalidFilter(_) => {
                 (StatusCode::BAD_REQUEST, "ONT-INDIVIDUAL-INVALID-FILTER")
             }
+            IndividualError::VersioningUnavailable(_) => (
+                StatusCode::SERVICE_UNAVAILABLE,
+                "ONT-VERSIONING-UNAVAILABLE",
+            ),
         };
         let detail = match &self {
             IndividualError::Database(msg) => {
@@ -1191,48 +1172,106 @@ impl IndividualRepository {
 // ── Handlers ─────────────────────────────────────────────────────────────────────
 
 /// Records an ABox mutation through the versioning service.
-/// Falls back to a WARN-logged direct write only when versioning is unavailable
-/// so legacy deployments keep working during migration.
+///
+/// No Neo4j write happens here: the committed delta is materialized into
+/// Neo4j only when versioning-service merges or checks out the branch.
 async fn record_abox_commit(
+    state: &AppState,
     ontology_id: &str,
     params: &MutationParams,
     operation: &str,
     subject: &str,
-    delta: serde_json::Value,
-) -> Option<String> {
-    let client = VersioningClient::new();
-    let author_id = if params.author_id.is_empty() {
-        "system"
-    } else {
-        params.author_id.as_str()
-    };
-    let author_name = if params.author_name.is_empty() {
-        author_id
-    } else {
-        params.author_name.as_str()
-    };
-    let branch = params.branch_name();
-    let message = format!("{operation} {subject}");
-    match client
-        .record_commit(
-            ontology_id,
-            &branch,
-            author_id,
-            author_name,
-            &message,
-            delta,
-        )
-        .await
-    {
-        Ok(commit) => {
-            info!(ontology_id, branch = %commit.branch_name, commit_id = %commit.commit_id, "ABox commit recorded");
-            Some(commit.commit_id)
-        }
-        Err(error) => {
-            warn!(ontology_id, branch = %branch, error = %error, "Versioning commit failed; direct-write fallback");
-            None
-        }
+    delta: &CommitDelta,
+) -> Result<String, IndividualError> {
+    mutations::record_commit(
+        &state.versioning,
+        ontology_id,
+        params,
+        operation,
+        subject,
+        delta,
+    )
+    .await
+    .map_err(IndividualError::VersioningUnavailable)
+}
+
+fn literal_triples(individual: &Individual) -> Vec<TripleRef> {
+    let mut triples = individual_triples(
+        &individual.id,
+        &individual.label,
+        individual.comment.as_deref(),
+        &individual.class_id,
+        &individual
+            .literal_values
+            .iter()
+            .map(|lv| {
+                (
+                    lv.property_id.clone(),
+                    lv.value.clone(),
+                    lv.xsd_type.clone(),
+                )
+            })
+            .collect::<Vec<_>>(),
+        &individual
+            .reference_values
+            .iter()
+            .map(|rv| (rv.property_id.clone(), rv.target_id.clone()))
+            .collect::<Vec<_>>(),
+    );
+    triples.retain(|t| t.p != RDF_TYPE || !t.o.is_empty());
+    triples
+}
+
+fn remove_individual_delta(delta: &mut CommitDelta, individual: &Individual) {
+    for triple in literal_triples(individual) {
+        delta.remove(triple);
     }
+}
+
+fn add_individual_delta(delta: &mut CommitDelta, individual: &Individual) {
+    for triple in literal_triples(individual) {
+        delta.add(triple);
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn apply_individual_update(existing: &Individual, req: &UpdateIndividualRequest) -> Individual {
+    let mut next = existing.clone();
+    if let Some(label) = &req.label {
+        next.label.clone_from(label);
+    }
+    if let Some(comment) = &req.comment {
+        next.comment = Some(comment.clone());
+    }
+    next.literal_values.retain(|lv| {
+        !lv.value_id
+            .as_ref()
+            .is_some_and(|id| req.remove_literal_ids.contains(id))
+    });
+    next.reference_values.retain(|rv| {
+        !rv.edge_id
+            .as_ref()
+            .is_some_and(|id| req.remove_reference_ids.contains(id))
+    });
+    for lv in &req.add_literals {
+        next.literal_values.push(LiteralValue {
+            property_id: lv.property_id.clone(),
+            property_label: String::new(),
+            value: lv.value.clone(),
+            xsd_type: lv.xsd_type.clone(),
+            value_id: None,
+        });
+    }
+    for rv in &req.add_references {
+        next.reference_values.push(ReferenceValue {
+            property_id: rv.property_id.clone(),
+            property_label: String::new(),
+            target_id: rv.target_id.clone(),
+            target_label: String::new(),
+            edge_id: None,
+        });
+    }
+    next
 }
 
 fn attach_commit_header(
@@ -1256,19 +1295,67 @@ pub async fn create_individual_handler(
 ) -> Result<axum::response::Response, IndividualError> {
     debug!(ontology_id, label = %req.label, class_id = %req.class_id, ref_name = %params.branch_name(), "POST create individual handler invoked");
     let repo = repo_from_state(&state)?;
+    if !repo.class_exists(&ontology_id, &req.class_id).await? {
+        return Err(IndividualError::ClassNotFound(req.class_id.clone()));
+    }
+    let individual_id = req
+        .id
+        .clone()
+        .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
+    if repo.exists(&ontology_id, &individual_id).await? {
+        return Err(IndividualError::AlreadyExists(individual_id));
+    }
+    for rv in &req.reference_values {
+        if !repo.exists(&ontology_id, &rv.target_id).await? {
+            return Err(IndividualError::TargetNotFound(rv.target_id.clone()));
+        }
+    }
+    let individual = Individual {
+        id: individual_id,
+        label: req.label.clone(),
+        comment: req.comment.clone(),
+        class_id: req.class_id.clone(),
+        class_label: req.class_id.clone(),
+        literal_values: req
+            .literal_values
+            .iter()
+            .map(|lv| LiteralValue {
+                property_id: lv.property_id.clone(),
+                property_label: String::new(),
+                value: lv.value.clone(),
+                xsd_type: lv.xsd_type.clone(),
+                value_id: None,
+            })
+            .collect(),
+        reference_values: req
+            .reference_values
+            .iter()
+            .map(|rv| ReferenceValue {
+                property_id: rv.property_id.clone(),
+                property_label: String::new(),
+                target_id: rv.target_id.clone(),
+                target_label: String::new(),
+                edge_id: None,
+            })
+            .collect(),
+        commit_id: None,
+    };
+    let mut delta = CommitDelta::default();
+    add_individual_delta(&mut delta, &individual);
     let commit_id = record_abox_commit(
+        &state,
         &ontology_id,
         &params,
         "Individual created:",
         &req.label,
-        json!({"operation": "create_individual", "class_id": &req.class_id, "label": &req.label}),
+        &delta,
     )
-    .await;
-    let mut individual = repo.create(&ontology_id, &req).await?;
-    individual.commit_id.clone_from(&commit_id);
-    info!(ontology_id, individual_id = %individual.id, commit_id = ?commit_id, "POST create individual handler completed");
+    .await?;
+    let mut individual = individual;
+    individual.commit_id = Some(commit_id.clone());
+    info!(ontology_id, individual_id = %individual.id, commit_id = %commit_id, "POST create individual handler completed");
     let response = (StatusCode::CREATED, Json(individual)).into_response();
-    Ok(attach_commit_header(response, commit_id.as_deref()))
+    Ok(attach_commit_header(response, Some(&commit_id)))
 }
 
 /// GET `/api/v1/ontologies/{ontology_id}/individuals`
@@ -1303,19 +1390,25 @@ pub async fn update_individual_handler(
 ) -> Result<axum::response::Response, IndividualError> {
     debug!(ontology_id, %individual_id, ref_name = %params.branch_name(), "PUT update individual handler invoked");
     let repo = repo_from_state(&state)?;
+    let existing = repo.get(&ontology_id, &individual_id).await?;
+    let next = apply_individual_update(&existing, &req);
+    let mut delta = CommitDelta::default();
+    remove_individual_delta(&mut delta, &existing);
+    add_individual_delta(&mut delta, &next);
     let commit_id = record_abox_commit(
+        &state,
         &ontology_id,
         &params,
         "Individual updated:",
         &individual_id,
-        json!({"operation": "update_individual", "individual_id": &individual_id}),
+        &delta,
     )
-    .await;
-    let mut individual = repo.update(&ontology_id, &individual_id, &req).await?;
-    individual.commit_id.clone_from(&commit_id);
-    info!(ontology_id, individual_id = %individual.id, commit_id = ?commit_id, "PUT update individual handler completed");
+    .await?;
+    let mut individual = next;
+    individual.commit_id = Some(commit_id.clone());
+    info!(ontology_id, individual_id = %individual.id, commit_id = %commit_id, "PUT update individual handler completed");
     let response = Json(individual).into_response();
-    Ok(attach_commit_header(response, commit_id.as_deref()))
+    Ok(attach_commit_header(response, Some(&commit_id)))
 }
 
 /// DELETE `/api/v1/ontologies/{ontology_id}/individuals/{individual_id}`
@@ -1326,21 +1419,36 @@ pub async fn delete_individual_handler(
 ) -> Result<axum::response::Response, IndividualError> {
     debug!(ontology_id, %individual_id, cascade = params.cascade, ref_name = %params.mutation.branch_name(), "DELETE individual handler invoked");
     let repo = repo_from_state(&state)?;
+    let existing = repo.get(&ontology_id, &individual_id).await?;
+    let incoming_count = repo
+        .count_incoming_references(&ontology_id, &individual_id)
+        .await?;
+    if incoming_count > 0 && !params.cascade {
+        return Err(IndividualError::HasIncomingReferences(incoming_count));
+    }
+    let mut delta = CommitDelta::default();
+    remove_individual_delta(&mut delta, &existing);
     let commit_id = record_abox_commit(
+        &state,
         &ontology_id,
         &params.mutation,
         "Individual deleted:",
         &individual_id,
-        json!({"operation": "delete_individual", "individual_id": &individual_id, "cascade": params.cascade}),
+        &delta,
     )
-    .await;
-    let mut result = repo
-        .delete(&ontology_id, &individual_id, params.cascade)
-        .await?;
-    result.commit_id.clone_from(&commit_id);
-    info!(ontology_id, individual_id = %result.individual_id, commit_id = ?commit_id, "DELETE individual handler completed");
+    .await?;
+    let result = DeleteResponse {
+        deleted: true,
+        individual_id,
+        warning: (incoming_count > 0).then(|| {
+            format!("Deleted with cascade — {incoming_count} incoming references removed")
+        }),
+        dependent_count: (incoming_count > 0).then_some(incoming_count),
+        commit_id: Some(commit_id.clone()),
+    };
+    info!(ontology_id, individual_id = %result.individual_id, commit_id = %commit_id, "DELETE individual handler completed");
     let response = Json(result).into_response();
-    Ok(attach_commit_header(response, commit_id.as_deref()))
+    Ok(attach_commit_header(response, Some(&commit_id)))
 }
 
 /// Query parameters for individual deletion.
@@ -1372,19 +1480,25 @@ pub async fn bulk_edit_individuals_handler(
 ) -> Result<(StatusCode, Json<BulkEditResponse>), IndividualError> {
     debug!(ontology_id, selected = req.individual_ids.len(), ref_name = %params.branch_name(), "POST bulk-edit handler invoked");
     let repo = repo_from_state(&state)?;
+    let change = UpdateIndividualRequest {
+        label: req.changes.label.clone(),
+        comment: req.changes.comment.clone(),
+        add_literals: req.changes.add_literals.clone(),
+        add_references: req.changes.add_references.clone(),
+        remove_literal_ids: req.changes.remove_literal_ids.clone(),
+        remove_reference_ids: req.changes.remove_reference_ids.clone(),
+    };
     let mut updated = Vec::new();
     let mut conflicts = Vec::new();
+    let mut delta = CommitDelta::default();
     for id in &req.individual_ids {
-        let change = UpdateIndividualRequest {
-            label: req.changes.label.clone(),
-            comment: req.changes.comment.clone(),
-            add_literals: req.changes.add_literals.clone(),
-            add_references: req.changes.add_references.clone(),
-            remove_literal_ids: req.changes.remove_literal_ids.clone(),
-            remove_reference_ids: req.changes.remove_reference_ids.clone(),
-        };
-        match repo.update(&ontology_id, id, &change).await {
-            Ok(_) => updated.push(id.clone()),
+        match repo.get(&ontology_id, id).await {
+            Ok(existing) => {
+                let next = apply_individual_update(&existing, &change);
+                remove_individual_delta(&mut delta, &existing);
+                add_individual_delta(&mut delta, &next);
+                updated.push(id.clone());
+            }
             Err(err) => conflicts.push(BulkConflict {
                 individual_id: id.clone(),
                 dependent_count: None,
@@ -1392,22 +1506,27 @@ pub async fn bulk_edit_individuals_handler(
             }),
         }
     }
+    // One commit for the whole bulk operation (ADR-DES.API.write-path-invariant).
     let commit_id = if updated.is_empty() {
         None
     } else {
-        record_abox_commit(
-            &ontology_id,
-            &params,
-            "Bulk edit individuals:",
-            &format!("{} individuals", updated.len()),
-            json!({"operation": "bulk_edit", "individual_ids": &updated}),
+        Some(
+            record_abox_commit(
+                &state,
+                &ontology_id,
+                &params,
+                "Bulk edit individuals:",
+                &format!("{} individuals", updated.len()),
+                &delta,
+            )
+            .await?,
         )
-        .await
     };
     info!(
         ontology_id,
         updated = updated.len(),
         conflicts = conflicts.len(),
+        commit_id = ?commit_id,
         "bulk-edit completed"
     );
     Ok((
@@ -1471,21 +1590,27 @@ pub async fn bulk_delete_individuals_handler(
     }
 
     let mut deleted = Vec::new();
+    let mut delta = CommitDelta::default();
     for id in &req.individual_ids {
-        repo.delete(&ontology_id, id, req.cascade).await?;
+        let existing = repo.get(&ontology_id, id).await?;
+        remove_individual_delta(&mut delta, &existing);
         deleted.push(id.clone());
     }
+    // One commit for the whole bulk delete operation.
     let commit_id = if deleted.is_empty() {
         None
     } else {
-        record_abox_commit(
-            &ontology_id,
-            &params,
-            "Bulk delete individuals:",
-            &format!("{} individuals", deleted.len()),
-            json!({"operation": "bulk_delete", "individual_ids": &deleted, "cascade": req.cascade}),
+        Some(
+            record_abox_commit(
+                &state,
+                &ontology_id,
+                &params,
+                "Bulk delete individuals:",
+                &format!("{} individuals", deleted.len()),
+                &delta,
+            )
+            .await?,
         )
-        .await
     };
     info!(ontology_id, deleted = deleted.len(), commit_id = ?commit_id, "bulk-delete completed");
     Ok((
@@ -1512,6 +1637,7 @@ mod tests {
         Arc::new(AppState {
             neo4j: None,
             auth_client: AuthClient::new(None),
+            versioning: crate::versioning_client::VersioningClient::new(),
         })
     }
 

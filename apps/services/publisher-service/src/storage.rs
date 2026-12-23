@@ -227,7 +227,8 @@ impl SnapshotStore {
 
     /// Creates a deployment record for a project. A missing commit produces a
     /// failed deployment with an explicit failure reason; the previous active
-    /// deployment remains available.
+    /// deployment remains available. Existing deployment for the same
+    /// `(project_id, commit_id)` is returned unchanged (dedupe).
     pub async fn create_deployment(
         &self,
         project_id: &str,
@@ -237,6 +238,22 @@ impl SnapshotStore {
         deployed_by: &str,
     ) -> Deployment {
         let mut guard = self.deployments.write().await;
+        let commit_key = commit_id.unwrap_or_default().trim().to_string();
+        // Deduplicate release publication + push triggers for the same commit.
+        if !commit_key.is_empty() {
+            if let Some(existing) = guard
+                .values()
+                .find(|d| d.project_id == project_id && d.commit_id == commit_key)
+            {
+                info!(
+                    project_id = %project_id,
+                    deployment_id = %existing.id,
+                    commit = %commit_key,
+                    "Deployment already exists for commit — reusing"
+                );
+                return existing.clone();
+            }
+        }
         let mut previous: Vec<&Deployment> = guard
             .values()
             .filter(|d| d.project_id == project_id && d.status == "active")
@@ -244,7 +261,7 @@ impl SnapshotStore {
         previous.sort_by_key(|d| d.deployed_at);
         let previous_version = previous.last().map(|d| d.version.clone());
         let previous_available = previous_version.is_some();
-        let commit = commit_id.unwrap_or_default().trim().to_string();
+        let commit = commit_key;
         let version = tag_name
             .map(str::to_string)
             .filter(|v| !v.is_empty())
@@ -378,5 +395,119 @@ impl SnapshotStore {
 impl Default for SnapshotStore {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Validates: US-social.cicd.deploy-on-push
+    #[tokio::test]
+    async fn should_create_deployment_when_release_is_published() {
+        let store = SnapshotStore::new();
+        let release = store
+            .create_release(
+                "proj-1",
+                &CreateReleaseRequest {
+                    tag_name: "v1.0.0".to_string(),
+                    name: Some("First".to_string()),
+                    description: None,
+                    commit_id: Some("commit-1".to_string()),
+                    visibility: Some("public".to_string()),
+                    changelog: vec![],
+                },
+                "alice",
+            )
+            .await
+            .expect("release should publish");
+
+        let deployments = store.list_project_deployments("proj-1", true).await;
+        assert_eq!(deployments.len(), 1);
+        assert_eq!(deployments[0].commit_id, release.commit_id);
+        assert_eq!(deployments[0].version, "v1.0.0");
+        assert_eq!(deployments[0].status, "active");
+    }
+
+    /// Validates: US-social.cicd.deploy-on-push
+    #[tokio::test]
+    async fn should_deduplicate_deployment_when_push_and_release_share_commit() {
+        let store = SnapshotStore::new();
+        let _ = store
+            .create_release(
+                "proj-1",
+                &CreateReleaseRequest {
+                    tag_name: "v1.0.0".to_string(),
+                    name: None,
+                    description: None,
+                    commit_id: Some("commit-1".to_string()),
+                    visibility: Some("public".to_string()),
+                    changelog: vec![],
+                },
+                "alice",
+            )
+            .await
+            .unwrap();
+        let pushed = store
+            .create_deployment(
+                "proj-1",
+                Some("main"),
+                Some("commit-1"),
+                Some("v1.0.0"),
+                "ci",
+            )
+            .await;
+        assert_eq!(pushed.commit_id, "commit-1");
+        assert_eq!(
+            store.list_project_deployments("proj-1", true).await.len(),
+            1
+        );
+    }
+
+    /// Validates: US-social.cicd.deploy-on-push
+    #[tokio::test]
+    async fn should_keep_previous_version_when_deployment_fails() {
+        let store = SnapshotStore::new();
+        let first = store
+            .create_deployment("proj-1", Some("main"), Some("commit-1"), Some("v1"), "ci")
+            .await;
+        assert_eq!(first.status, "active");
+
+        let failed = store
+            .create_deployment("proj-1", Some("main"), Some(""), None, "ci")
+            .await;
+        assert_eq!(failed.status, "failed");
+        assert!(failed.failure_reason.is_some());
+        assert!(failed.previous_available);
+        assert_eq!(failed.previous_version.as_deref(), Some("v1"));
+        let active = store.list_project_deployments("proj-1", true).await;
+        assert!(active
+            .iter()
+            .any(|d| d.id == first.id && d.status == "active"));
+    }
+
+    /// Validates: US-social.cicd.deploy-on-push
+    #[tokio::test]
+    async fn should_filter_stopped_deployments_when_not_requested() {
+        let store = SnapshotStore::new();
+        let stopped = store
+            .create_deployment("proj-1", Some("main"), Some("commit-1"), None, "ci")
+            .await;
+        store
+            .deployments
+            .write()
+            .await
+            .get_mut(&stopped.id)
+            .unwrap()
+            .status = "stopped".to_string();
+
+        assert!(store
+            .list_project_deployments("proj-1", false)
+            .await
+            .is_empty());
+        assert_eq!(
+            store.list_project_deployments("proj-1", true).await.len(),
+            1
+        );
     }
 }

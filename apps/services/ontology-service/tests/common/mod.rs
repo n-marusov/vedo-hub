@@ -9,12 +9,124 @@
 
 #![allow(dead_code)]
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
+use axum::{routing::get, routing::post, Json, Router};
 use neo4rs;
 use ontology_service::clients::auth_client::AuthClient;
 use ontology_service::neo4j::{self, Neo4jPool};
+use ontology_service::versioning_client::VersioningClient;
 use ontology_service::{build_app, AppState};
+use serde_json::{json, Value};
+use tower::ServiceExt;
+
+/// Captured commits + base URL of the in-process mock versioning service.
+#[derive(Clone)]
+pub struct TestVersioning {
+    pub base_url: String,
+    commits: Arc<Mutex<Vec<Value>>>,
+}
+
+impl TestVersioning {
+    /// Returns commits captured from ontology-service mutation handlers.
+    pub fn commits(&self) -> Vec<Value> {
+        self.commits.lock().unwrap().clone()
+    }
+
+    /// Computes the materialized state from all recorded deltas.
+    pub fn state_triples(&self) -> Vec<Value> {
+        let mut state: Vec<(String, String, String)> = Vec::new();
+        for commit in self.commits() {
+            let delta = &commit["delta"];
+            if let Some(added) = delta["added_triples"].as_array() {
+                for t in added {
+                    let key = (
+                        t["s"].as_str().unwrap_or_default().to_string(),
+                        t["p"].as_str().unwrap_or_default().to_string(),
+                        t["o"].as_str().unwrap_or_default().to_string(),
+                    );
+                    if !state.contains(&key) {
+                        state.push(key);
+                    }
+                }
+            }
+            if let Some(removed) = delta["removed_triples"].as_array() {
+                for t in removed {
+                    let key = (
+                        t["s"].as_str().unwrap_or_default().to_string(),
+                        t["p"].as_str().unwrap_or_default().to_string(),
+                        t["o"].as_str().unwrap_or_default().to_string(),
+                    );
+                    state.retain(|existing| existing != &key);
+                }
+            }
+        }
+        state
+            .into_iter()
+            .map(|(s, p, o)| json!({"s": s, "p": p, "o": o}))
+            .collect()
+    }
+
+    /// Simulates versioning merge/checkout by pushing materialized state to
+    /// the ontology-service internal endpoint (the only Neo4j apply path).
+    pub async fn materialize(&self, app: &Router, ontology_id: &str) {
+        let body = json!({
+            "ontology_id": ontology_id,
+            "triples": self.state_triples(),
+        });
+        let req = axum::http::Request::builder()
+            .method(axum::http::Method::POST)
+            .uri(format!("/api/v1/internal/ontologies/{ontology_id}/state"))
+            .header("Content-Type", "application/json")
+            .body(axum::body::Body::from(body.to_string()))
+            .unwrap();
+        let resp = app.clone().oneshot(req).await.unwrap();
+        assert!(
+            resp.status().is_success(),
+            "materialize state failed: {}",
+            resp.status()
+        );
+    }
+}
+
+async fn start_mock_versioning() -> TestVersioning {
+    let commits = Arc::new(Mutex::new(Vec::<Value>::new()));
+    let commits_clone = commits.clone();
+    let app = Router::new()
+        .route(
+            "/api/v1/versioning/branches",
+            post(|| async {
+                Json(json!({"id": "11111111-1111-1111-1111-111111111111", "name": "main"}))
+            }),
+        )
+        .route(
+            "/api/v1/projects/:pid/repository/branches/:name",
+            get(|| async {
+                Json(json!({"id": "11111111-1111-1111-1111-111111111111", "name": "main"}))
+            }),
+        )
+        .route(
+            "/api/v1/versioning/commits",
+            post(move |Json(body): Json<Value>| {
+                let commits = commits_clone.clone();
+                async move {
+                    let mut guard = commits.lock().unwrap();
+                    guard.push(body);
+                    let id = format!("commit-{}", guard.len());
+                    Json(json!({"id": id}))
+                }
+            }),
+        );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    TestVersioning {
+        base_url: format!("http://{addr}"),
+        commits,
+    }
+}
 
 /// Executes a Cypher query and consumes the RowStream to ensure the
 /// transaction is committed. `neo4rs 0.7` requires consuming the stream
@@ -96,14 +208,22 @@ pub async fn connect_to_neo4j() -> Neo4jPool {
 /// This allows tests to send HTTP requests to the service and verify
 /// the state directly in Neo4j.
 pub async fn create_test_app() -> (axum::Router, Neo4jPool) {
+    let (app, pool, _versioning) = create_test_app_with_versioning().await;
+    (app, pool)
+}
+
+/// Creates a test app wired to an in-process mock versioning service.
+pub async fn create_test_app_with_versioning() -> (axum::Router, Neo4jPool, TestVersioning) {
     init_tracing();
     let pool = connect_to_neo4j().await;
+    let versioning_harness = start_mock_versioning().await;
     let state = Arc::new(AppState {
         neo4j: Some(pool.clone()),
         auth_client: AuthClient::new(None),
+        versioning: VersioningClient::with_base_url(versioning_harness.base_url.clone()),
     });
     let app = build_app(state);
-    (app, pool)
+    (app, pool, versioning_harness)
 }
 
 /// Creates a unique test ontology ID for isolation.

@@ -30,7 +30,7 @@ import { test, expect } from '@playwright/test'
 
 import { OWNER_JWT } from '../../jwt-tokens'
 
-const BASE = 'http://localhost:3000/api/v1'
+const BASE = `${process.env.E2E_BASE_URL || 'http://localhost:13000'}/api/v1`
 const AUTH = { Authorization: `Bearer ${OWNER_JWT}`, 'Content-Type': 'application/json' }
 
 // Standard GraphQL introspection query — fetches the schema's type system.

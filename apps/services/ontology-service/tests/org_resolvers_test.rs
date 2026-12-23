@@ -20,6 +20,7 @@ fn test_app_state_no_db_construction() {
     let state = Arc::new(AppState {
         neo4j: None,
         auth_client: AuthClient::new(None),
+        versioning: ontology_service::versioning_client::VersioningClient::new(),
     });
     let app = build_app(state);
     // build_app returns a Router; just verify it's created without panic.

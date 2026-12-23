@@ -1,6 +1,7 @@
 //! Service layer for versioning service — business logic and orchestration.
 
 pub mod delta_service;
+pub mod deployment_trigger;
 pub mod merge_service;
 pub mod semantic_diff;
 pub mod state_service;

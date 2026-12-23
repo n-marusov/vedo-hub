@@ -12,6 +12,7 @@
 use axum::{
     extract::{Path, Query, State},
     http::StatusCode,
+    response::IntoResponse,
     Json,
 };
 use serde::{Deserialize, Serialize};
@@ -19,6 +20,7 @@ use std::sync::Arc;
 use thiserror::Error;
 use tracing::{debug, error, info, warn};
 
+use crate::mutations::{self, class_triples, CommitDelta, MutationParams};
 use crate::neo4j::Neo4jPool;
 use crate::AppState;
 
@@ -142,6 +144,9 @@ pub enum ClassError {
 
     #[error("Neo4j database is not configured")]
     Neo4jNotConfigured,
+
+    #[error("Versioning service unavailable; mutation was not applied: {0}")]
+    VersioningUnavailable(String),
 }
 
 impl axum::response::IntoResponse for ClassError {
@@ -161,6 +166,10 @@ impl axum::response::IntoResponse for ClassError {
             ClassError::Neo4jNotConfigured => {
                 (StatusCode::SERVICE_UNAVAILABLE, "ONT-NEO4J-NOT-CONFIGURED")
             }
+            ClassError::VersioningUnavailable(_) => (
+                StatusCode::SERVICE_UNAVAILABLE,
+                "ONT-VERSIONING-UNAVAILABLE",
+            ),
         };
         let detail = match &self {
             ClassError::Database(msg) => {
@@ -1137,17 +1146,86 @@ pub struct OwlClassSummary {
 
 // ── Axum Handlers ───────────────────────────────────────────────────────────────
 
+async fn record_class_commit(
+    state: &AppState,
+    ontology_id: &str,
+    params: &MutationParams,
+    operation: &str,
+    subject: &str,
+    delta: &CommitDelta,
+) -> Result<String, ClassError> {
+    mutations::record_commit(
+        &state.versioning,
+        ontology_id,
+        params,
+        operation,
+        subject,
+        delta,
+    )
+    .await
+    .map_err(ClassError::VersioningUnavailable)
+}
+
+fn add_class_triples(delta: &mut CommitDelta, class: &OwlClass) {
+    for triple in class_triples(
+        &class.id,
+        &class.label,
+        class.comment.as_deref(),
+        &class.parents,
+    ) {
+        delta.add(triple);
+    }
+}
+
+fn remove_class_triples(delta: &mut CommitDelta, class: &OwlClass) {
+    for triple in class_triples(
+        &class.id,
+        &class.label,
+        class.comment.as_deref(),
+        &class.parents,
+    ) {
+        delta.remove(triple);
+    }
+}
+
 /// POST `/api/v1/ontologies/{ontology_id}/classes`
 pub async fn create_class_handler(
     State(state): State<Arc<AppState>>,
     Path(ontology_id): Path<String>,
+    Query(params): Query<MutationParams>,
     Json(req): Json<CreateClassRequest>,
-) -> Result<(StatusCode, Json<OwlClass>), ClassError> {
-    debug!(ontology_id, class_id = %req.id, "POST create class handler invoked");
+) -> Result<axum::response::Response, ClassError> {
+    debug!(ontology_id, class_id = %req.id, ref_name = %params.branch_name(), "POST create class handler invoked");
     let repo = repo_from_state(&state)?;
-    let class = repo.create(&ontology_id, &req).await?;
-    info!(ontology_id, class_id = %class.id, "POST create class handler completed");
-    Ok((StatusCode::CREATED, Json(class)))
+    if repo.exists(&ontology_id, &req.id).await? {
+        return Err(ClassError::AlreadyExists(req.id.clone()));
+    }
+    for parent in &req.parents {
+        if !repo.exists(&ontology_id, parent).await? {
+            return Err(ClassError::ParentNotFound(parent.clone()));
+        }
+    }
+    let class = OwlClass {
+        id: req.id.clone(),
+        label: req.label.clone(),
+        comment: req.comment.clone(),
+        parents: req.parents.clone(),
+        children: Vec::new(),
+    };
+    let mut delta = CommitDelta::default();
+    add_class_triples(&mut delta, &class);
+    let commit_id = record_class_commit(
+        &state,
+        &ontology_id,
+        &params,
+        "Class created:",
+        &req.id,
+        &delta,
+    )
+    .await?;
+    info!(ontology_id, class_id = %class.id, commit_id = %commit_id, "POST create class handler completed");
+    let response = (StatusCode::CREATED, Json(class)).into_response();
+    Ok(mutations::attach_commit_header(response, &commit_id))
 }
 
 /// GET `/api/v1/ontologies/{ontology_id}/classes`
@@ -1201,13 +1279,44 @@ pub async fn get_class_children_handler(
 pub async fn update_class_handler(
     State(state): State<Arc<AppState>>,
     Path((ontology_id, class_id)): Path<(String, String)>,
+    Query(params): Query<MutationParams>,
     Json(req): Json<UpdateClassRequest>,
-) -> Result<Json<OwlClass>, ClassError> {
-    debug!(ontology_id, %class_id, "PUT update class handler invoked");
+) -> Result<axum::response::Response, ClassError> {
+    debug!(ontology_id, %class_id, ref_name = %params.branch_name(), "PUT update class handler invoked");
     let repo = repo_from_state(&state)?;
-    let class = repo.update(&ontology_id, &class_id, &req).await?;
-    info!(ontology_id, class_id = %class.id, "PUT update class handler completed");
-    Ok(Json(class))
+    let existing = repo.get(&ontology_id, &class_id).await?;
+    for parent in &req.parents {
+        if parent == &class_id {
+            return Err(ClassError::CascadeError(
+                "A class cannot be its own parent".to_string(),
+            ));
+        }
+        if !repo.exists(&ontology_id, parent).await? {
+            return Err(ClassError::ParentNotFound(parent.clone()));
+        }
+    }
+    let next = OwlClass {
+        id: class_id.clone(),
+        label: req.label.clone(),
+        comment: req.comment.clone(),
+        parents: req.parents.clone(),
+        children: Vec::new(),
+    };
+    let mut delta = CommitDelta::default();
+    remove_class_triples(&mut delta, &existing);
+    add_class_triples(&mut delta, &next);
+    let commit_id = record_class_commit(
+        &state,
+        &ontology_id,
+        &params,
+        "Class updated:",
+        &class_id,
+        &delta,
+    )
+    .await?;
+    info!(ontology_id, class_id = %next.id, commit_id = %commit_id, "PUT update class handler completed");
+    let response = Json(next).into_response();
+    Ok(mutations::attach_commit_header(response, &commit_id))
 }
 
 /// DELETE `/api/v1/ontologies/{ontology_id}/classes/{class_id}`
@@ -1215,12 +1324,42 @@ pub async fn delete_class_handler(
     State(state): State<Arc<AppState>>,
     Path((ontology_id, class_id)): Path<(String, String)>,
     Query(params): Query<DeleteClassParams>,
-) -> Result<Json<DeleteResponse>, ClassError> {
-    debug!(ontology_id, %class_id, cascade = params.cascade, "DELETE class handler invoked");
+) -> Result<axum::response::Response, ClassError> {
+    debug!(ontology_id, %class_id, cascade = params.cascade, ref_name = %params.mutation.branch_name(), "DELETE class handler invoked");
     let repo = repo_from_state(&state)?;
-    let result = repo.delete(&ontology_id, &class_id, params.cascade).await?;
-    info!(ontology_id, class_id = %result.class_id, "DELETE class handler completed");
-    Ok(Json(result))
+    let (dependent_count, property_count) = repo.find_dependents(&ontology_id, &class_id).await?;
+    if !params.cascade && (dependent_count > 0 || property_count > 0) {
+        return Err(ClassError::HasDependents {
+            class_id,
+            dependent_count,
+            property_count,
+        });
+    }
+    let existing = repo.get(&ontology_id, &class_id).await?;
+    let mut delta = CommitDelta::default();
+    remove_class_triples(&mut delta, &existing);
+    let commit_id = record_class_commit(
+        &state,
+        &ontology_id,
+        &params.mutation,
+        "Class deleted:",
+        &class_id,
+        &delta,
+    )
+    .await?;
+    let result = DeleteResponse {
+        deleted: true,
+        class_id: class_id.clone(),
+        warning: (params.cascade && dependent_count > 0).then(|| {
+            format!(
+                "Deleted with cascade: {dependent_count} dependent classes and {property_count} referencing properties were affected"
+            )
+        }),
+        dependent_count: params.cascade.then_some(dependent_count),
+    };
+    info!(ontology_id, %class_id, commit_id = %commit_id, "DELETE class handler completed");
+    let response = Json(result).into_response();
+    Ok(mutations::attach_commit_header(response, &commit_id))
 }
 
 /// Query parameters for class deletion.
@@ -1228,6 +1367,8 @@ pub async fn delete_class_handler(
 pub struct DeleteClassParams {
     #[serde(default)]
     pub cascade: bool,
+    #[serde(flatten)]
+    pub mutation: MutationParams,
 }
 
 /// A node in the hierarchical class tree.
@@ -1493,6 +1634,7 @@ mod tests {
         let state = AppState {
             neo4j: None,
             auth_client: AuthClient::new(None),
+            versioning: crate::versioning_client::VersioningClient::new(),
         };
         let result = repo_from_state(&state);
         assert!(result.is_err());

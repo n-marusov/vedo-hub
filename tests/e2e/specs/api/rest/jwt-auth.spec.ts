@@ -9,7 +9,7 @@ import { test, expect } from '@playwright/test'
 
 import { OWNER_JWT, VIEWER_JWT, EDITOR_JWT } from '../../jwt-tokens'
 
-const BASE = 'http://localhost:3000/api/v1'
+const BASE = `${process.env.E2E_BASE_URL || 'http://localhost:13000'}/api/v1`
 const AUTH_OWNER = { Authorization: `Bearer ${OWNER_JWT}` }
 const AUTH_VIEWER = { Authorization: `Bearer ${VIEWER_JWT}` }
 const AUTH_EDITOR = { Authorization: `Bearer ${EDITOR_JWT}` }

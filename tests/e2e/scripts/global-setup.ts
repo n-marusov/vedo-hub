@@ -18,7 +18,7 @@ const jwt = require('jsonwebtoken');
 
 const KEY_PATH = resolve(__dirname, 'test-jwt-key.pem');
 const OUTPUT_PATH = resolve(__dirname, '..', 'specs', 'jwt-tokens.ts');
-const API_BASE = 'http://localhost:3000/api/v1';
+const API_BASE = `${process.env.E2E_BASE_URL || 'http://localhost:13000'}/api/v1`;
 
 // Names of org rows created by E2E tests across runs. Anything matching these
 // is deleted during global setup so the suite is repeatable.

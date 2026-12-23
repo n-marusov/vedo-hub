@@ -7,7 +7,7 @@ export default defineConfig({
   retries: 2,
   reporter: [['html'], ['json', { outputFile: '../test-results/results.json' }]],
   use: {
-    baseURL: 'http://localhost:3000',
+    baseURL: process.env.E2E_BASE_URL || 'http://localhost:13000',
     trace: 'retain-on-failure',
     video: 'retain-on-failure',
     screenshot: 'only-on-failure'
@@ -18,9 +18,9 @@ export default defineConfig({
     { name: 'webkit', use: { ...devices['Desktop Safari'] } }
   ],
   webServer: {
-    command: 'docker compose -f ../../../deploy/docker-compose.test.yml up -d --wait --wait-timeout 120',
-    url: 'http://localhost:3000/health',
-    reuseExistingServer: true,
+    command: 'docker compose --env-file ../../../config/.env.test -f ../../../deploy/docker-compose.test.yml up -d --build --wait --wait-timeout 240',
+    url: 'http://localhost:13000/health',
+    reuseExistingServer: process.env.E2E_REUSE_EXISTING === '1',
     timeout: 600_000
   }
 });

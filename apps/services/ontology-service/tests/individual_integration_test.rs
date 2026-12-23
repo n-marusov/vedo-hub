@@ -52,7 +52,7 @@ async fn seed_class(pool: &ontology_service::neo4j::Neo4jPool, oid: &str, cid: &
 
 #[tokio::test]
 async fn test_create_individual_stores_in_neo4j() {
-    let (app, pool) = common::create_test_app().await;
+    let (app, pool, versioning) = common::create_test_app_with_versioning().await;
     let oid = common::test_ontology_id("create_indiv");
     seed_class(&pool, &oid, "Person").await;
 
@@ -65,6 +65,13 @@ async fn test_create_individual_stores_in_neo4j() {
         .await
         .unwrap();
     assert_eq!(resp.status(), StatusCode::CREATED);
+    assert!(resp.headers().contains_key("x-commit-id"));
+    assert_eq!(
+        versioning.commits().len(),
+        1,
+        "create must create one commit"
+    );
+    versioning.materialize(&app, &oid).await;
 
     let mut result = pool
         .graph()
@@ -102,13 +109,16 @@ async fn test_get_individual_returns_data() {
 
 #[tokio::test]
 async fn test_update_individual_changes_label() {
-    let (app, pool) = common::create_test_app().await;
+    let (app, pool, versioning) = common::create_test_app_with_versioning().await;
     let oid = common::test_ontology_id("update_indiv");
     seed_class(&pool, &oid, "Person").await;
     common::execute_query(
         &pool,
-        neo4rs::query("CREATE (i:Individual {ontology_id:$id,id:'bob',label:'Bob'})")
-            .param("id", oid.clone()),
+        neo4rs::query(
+            "MATCH (c:Class {ontology_id:$id, id:'Person'}) \
+             CREATE (i:Individual {ontology_id:$id, id:'bob', label:'Bob'})-[:INSTANCE_OF]->(c)",
+        )
+        .param("id", oid.clone()),
     )
     .await;
 
@@ -121,6 +131,12 @@ async fn test_update_individual_changes_label() {
         .await
         .unwrap();
     assert_eq!(resp.status(), StatusCode::OK);
+    assert_eq!(
+        versioning.commits().len(),
+        1,
+        "update must create one commit"
+    );
+    versioning.materialize(&app, &oid).await;
 
     let mut result = pool
         .graph()
@@ -171,7 +187,7 @@ async fn test_list_individuals_returns_data() {
 
 #[tokio::test]
 async fn test_delete_individual_removes_from_neo4j() {
-    let (app, pool) = common::create_test_app().await;
+    let (app, pool, versioning) = common::create_test_app_with_versioning().await;
     let oid = common::test_ontology_id("delete_indiv");
     seed_class(&pool, &oid, "Person").await;
     common::execute_query(
@@ -189,6 +205,12 @@ async fn test_delete_individual_removes_from_neo4j() {
         .await
         .unwrap();
     assert!(resp.status().is_success());
+    assert_eq!(
+        versioning.commits().len(),
+        1,
+        "delete must create one commit"
+    );
+    versioning.materialize(&app, &oid).await;
 
     let mut result = pool
         .graph()
@@ -221,25 +243,30 @@ async fn test_delete_individual_removes_from_neo4j() {
 /// property values. Verifies the individual is linked to the class via
 /// INSTANCE_OF and the LiteralValue node via HAS_VALUE.
 async fn test_create_individual_with_property_values() {
-    let (app, pool) = common::create_test_app().await;
+    let (app, pool, versioning) = common::create_test_app_with_versioning().await;
     let oid = common::test_ontology_id("indiv_props");
-    seed_class(&pool, &oid, "Person").await;
 
-    // Seed a datatype property "hasName" via Neo4j directly
-    let _ = pool
-        .graph()
-        .execute(
-            neo4rs::query(
-                r#"CREATE (p:Property {ontology_id:$id, id:$pid, label:$label, property_type:$ptype, domain:$domain, range:$range})"#,
-            )
-            .param("id", oid.clone())
-            .param("pid", "hasName".to_string())
-            .param("label", "has name".to_string())
-            .param("ptype", "datatype".to_string())
-            .param("domain", "Person".to_string())
-            .param("range", "xsd:string".to_string()),
-        )
-        .await;
+    // Create class through the commit-only HTTP path
+    let class_resp = app
+        .clone()
+        .oneshot(post_json(
+            &format!("/api/v1/ontologies/{oid}/classes"),
+            r#"{"id":"Person","label":"Person"}"#,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(class_resp.status(), StatusCode::CREATED);
+
+    // Create datatype property through the commit-only HTTP path
+    let prop_resp = app
+        .clone()
+        .oneshot(post_json(
+            &format!("/api/v1/ontologies/{oid}/properties"),
+            r#"{"id":"hasName","label":"has name","property_type":"datatype","domains":["Person"],"xsd_type":"string"}"#,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(prop_resp.status(), StatusCode::CREATED);
 
     // Create individual with literal property values
     let resp = app
@@ -255,6 +282,12 @@ async fn test_create_individual_with_property_values() {
         "create individual should succeed, got {}",
         resp.status()
     );
+    assert_eq!(
+        versioning.commits().len(),
+        3,
+        "class + property + individual commits"
+    );
+    versioning.materialize(&app, &oid).await;
 
     // Verify INSTANCE_OF relationship
     let mut r1 = pool

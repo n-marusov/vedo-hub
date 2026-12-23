@@ -16,7 +16,7 @@ export default defineConfig({
   maxFailures: 1,        // stop entire run after 1 failure
   reporter: [['list'], ['html'], ['json', { outputFile: '../test-results/gui-results.json' }]],
   use: {
-    baseURL: 'http://localhost:3000',
+    baseURL: process.env.E2E_BASE_URL || 'http://localhost:13000',
     trace: 'retain-on-failure',
     video: 'retain-on-failure',
     screenshot: 'only-on-failure'
@@ -25,9 +25,11 @@ export default defineConfig({
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
   ],
   webServer: {
-    command: 'docker compose -f ../../../deploy/docker-compose.test.yml up -d --wait --wait-timeout 120',
-    url: 'http://localhost:3000/health',
-    reuseExistingServer: true,
+    // Rebuild the frontend so route/component changes reach the test stack.
+    command: 'docker compose --env-file ../../../config/.env.test -f ../../../deploy/docker-compose.test.yml up -d --build --wait --wait-timeout 240',
+    url: 'http://localhost:13000/health',
+    // Fail fast if a stale dev stack is already bound to the test port.
+    reuseExistingServer: process.env.E2E_REUSE_EXISTING === '1',
     timeout: 600_000
   }
 });

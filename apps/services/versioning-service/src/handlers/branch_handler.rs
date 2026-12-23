@@ -157,6 +157,35 @@ pub async fn merge_branches_handler(
     let repo = repo_from_state(&state)?;
     let response = repo.merge_branches(&req).await?;
 
+    // Materialize the merged state into Neo4j via the sync client.
+    if let Some(pg) = state.pg.as_ref() {
+        let ontology_url = std::env::var("ONTOLOGY_SERVICE_URL").ok();
+        let sync_client = crate::services::sync_client::SyncClient::new(ontology_url);
+        let state_service =
+            crate::services::state_service::StateService::new(pg.pool().clone(), Some(sync_client));
+        if let Err(error) = state_service
+            .checkout(req.target_branch_id, Some(response.merge_commit_id))
+            .await
+        {
+            tracing::warn!(
+                merge_commit_id = %response.merge_commit_id,
+                error = %error,
+                "Merge state materialization failed"
+            );
+        }
+    }
+
+    // Deploy-on-push for a merge onto the configured target branch.
+    if let Ok(target) = repo.get_by_id(req.target_branch_id).await {
+        crate::services::deployment_trigger::trigger_deploy_on_push(
+            target.ontology_id,
+            &target.name,
+            response.merge_commit_id,
+            &req.author_id,
+        )
+        .await;
+    }
+
     info!(
         merge_commit_id = %response.merge_commit_id,
         "Branches merged successfully"

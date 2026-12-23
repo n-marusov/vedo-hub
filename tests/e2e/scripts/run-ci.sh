@@ -17,6 +17,10 @@ cd "$ROOT_DIR"
 pnpm install --frozen-lockfile
 pnpm exec playwright install chromium
 
+# The CI job starts the fresh test stack before invoking this script.
+export E2E_REUSE_EXISTING=1
+export E2E_BASE_URL="${E2E_BASE_URL:-http://localhost:13000}"
+
 # ── Phase 1: API tests (fast) ──────────────────────────────────────────────
 echo ""
 echo "=== Phase 1/2: API tests ==="

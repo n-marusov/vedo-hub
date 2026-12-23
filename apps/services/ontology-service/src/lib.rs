@@ -25,6 +25,7 @@ pub mod versioning_client;
 use std::sync::Arc;
 
 use crate::clients::auth_client::AuthClient;
+use crate::versioning_client::VersioningClient;
 use axum::{
     extract::State,
     routing::{get, post},
@@ -34,6 +35,8 @@ use graphql::schema::build_schema;
 use serde::Serialize;
 use tower_http::trace::TraceLayer;
 
+pub mod mutations;
+
 pub const SERVICE_NAME: &str = "ontology-service";
 pub const DEFAULT_PORT: &str = "8082";
 
@@ -42,6 +45,8 @@ pub const DEFAULT_PORT: &str = "8082";
 pub struct AppState {
     pub neo4j: Option<neo4j::Neo4jPool>,
     pub auth_client: AuthClient,
+    /// Client used to record every mutation as a versioning commit.
+    pub versioning: VersioningClient,
 }
 
 #[derive(Serialize)]
@@ -211,6 +216,14 @@ pub fn build_app(state: Arc<AppState>) -> Router {
     );
     let app = app.merge(import_routes.with_state(state.clone()));
 
+    // Internal materialization route — called by versioning-service on
+    // merge/checkout to apply committed deltas to Neo4j.
+    let internal_routes = Router::new().route(
+        "/api/v1/internal/ontologies/:ontology_id/state",
+        post(handlers::state_handler::materialize_state_handler),
+    );
+    let app = app.merge(internal_routes.with_state(state.clone()));
+
     // Validation route — SHACL-style ontology validation
     let validation_routes = Router::new().route(
         "/api/v1/ontologies/:ontology_id/validate",
@@ -280,6 +293,7 @@ mod tests {
         Arc::new(AppState {
             neo4j: None,
             auth_client: AuthClient::new(None),
+            versioning: VersioningClient::new(),
         })
     }
 

@@ -28,6 +28,12 @@ impl VersioningClient {
     pub fn new() -> Self {
         let base_url = std::env::var("VERSIONING_SERVICE_URL")
             .unwrap_or_else(|_| "http://versioning-service:8083".to_string());
+        Self::with_base_url(base_url)
+    }
+
+    /// Creates a client targeting an explicit versioning-service base URL.
+    pub fn with_base_url(base_url: impl Into<String>) -> Self {
+        let base_url = base_url.into();
         Self {
             client: Client::builder()
                 .timeout(Duration::from_secs(10))

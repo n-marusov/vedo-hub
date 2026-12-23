@@ -24,6 +24,7 @@ async fn main() {
     let state = Arc::new(AppState {
         neo4j: neo4j_pool,
         auth_client,
+        versioning: ontology_service::versioning_client::VersioningClient::new(),
     });
 
     // Clone state for gRPC server

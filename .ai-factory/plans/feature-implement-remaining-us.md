@@ -282,41 +282,41 @@ Code baseline (verified):
 
 ### Phase 8: Acceptance closure
 
-- [ ] **Task 29: Enforce commit-only ABox write path**
+- [x] **Task 29: Enforce commit-only ABox write path**
   - Depends on Task 10. Remove direct Neo4j mutations and the `direct-write fallback` from `apps/services/ontology-service/src/individuals.rs`; create/update/delete and bulk edit/bulk delete must write a single commit delta through `versioning-service` and return `commit_id`/`x-commit-id`, failing the request when versioning is unavailable instead of mutating Neo4j.
   - Apply committed state to Neo4j only through versioning merge/checkout (`apps/services/versioning-service/src/services/state_service.rs`, `sync_client.rs`); add contract/unit tests asserting no Neo4j mutation before merge, one commit per bulk operation, and explicit errors on versioning failure.
   - Specs: `ADR-DES.API.write-path-invariant` → `specs/adr/ADR-DES.API.write-path-invariant.md`; `ADR-DES.PROCESS.merge-request-strategy` → `specs/adr/ADR-DES.PROCESS.merge-request-strategy.md`; `US-abox.individuals.bulk-edit` → `specs/user-stories/US-abox.individuals.bulk-edit.feature`; `US-abox.individuals.bulk-delete` → `specs/user-stories/US-abox.individuals.bulk-delete.feature`.
   - Logging: DEBUG branch/commit resolution; INFO commit created with ontology/branch/actor; WARN rejected direct-write attempt; ERROR versioning failure; never log full payloads.
   - Acceptance: ABox create/update/delete/bulk produce commits and return commit IDs; no direct-write fallback or live Neo4j mutation path remains; existing ABox tests updated and green.
 
-- [ ] **Task 30: Remove remaining direct ontology writes**
+- [x] **Task 30: Remove remaining direct ontology writes**
   - Depends on Task 29. Route mutation handlers in `apps/services/ontology-service/src/classes.rs`, `properties.rs`, and `handlers/import_handler.rs` through the same branch/commit service; keep read/query paths direct; materialize Neo4j only on merge/checkout.
   - Add a guard test or static check that HTTP mutation handlers do not call Neo4j write methods directly; update existing class/property/import tests to assert commit creation and materialization after merge.
   - Specs: `ADR-DES.API.write-path-invariant` → `specs/adr/ADR-DES.API.write-path-invariant.md`; `US-editor.classes.create-parents` → `specs/user-stories/US-editor.classes.create-parents.feature`; `US-editor.classes.edit` → `specs/user-stories/US-editor.classes.edit.feature`; `US-editor.properties.edit-delete` → `specs/user-stories/US-editor.properties.edit-delete.feature`; `US-io.import.turtle` → `specs/user-stories/US-io.import.turtle.feature`.
   - Logging: DEBUG mutation route and branch; INFO commit/materialization events; WARN rejected direct-write; ERROR versioning/materialization failure; never log raw ontology payloads.
   - Acceptance: no HTTP mutation handler writes Neo4j directly; class/property/import mutations create commits; merge/apply materializes state; tests green.
 
-- [ ] **Task 31: Trigger deployment on push to target branch**
+- [x] **Task 31: Trigger deployment on push to target branch**
   - Depends on Task 30. Add a configurable target-branch deploy trigger in the versioning/publisher flow: a commit or merge pushed to the configured target branch (default `main`) calls `POST /api/v1/projects/{id}/deployments` with branch, commit, and release tag when available; keep failure status/reason and previous-version availability; deduplicate so release publication and push do not create duplicate deployments for the same commit.
   - Cover push-to-main success, non-target branch no-op, failure with previous version, stopped filter, and DeploymentsPage/API wiring in publisher/versioning tests.
   - Specs: `US-social.cicd.deploy-on-push` → `specs/user-stories/US-social.cicd.deploy-on-push.feature`; `REQ-FR-ui.experience.release-publishing` → `specs/fun-req/REQ-FR-ui.experience.release-publishing.yaml`; `ADR-DES.INFRA.ontology-publishing` → `specs/adr/ADR-DES.INFRA.ontology-publishing.md`.
   - Logging: INFO deploy start/finish with project/branch/commit/trace_id; WARN deploy failure; ERROR publisher/deploy failure.
   - Acceptance: push/merge to target branch creates exactly one deployment; failure displays reason and previous published version remains reachable.
 
-- [ ] **Task 32: Add missing E2E coverage and make Playwright test stack deterministic**
+- [x] **Task 32: Add missing E2E coverage and make Playwright test stack deterministic**
   - Depends on Task 28. Add Playwright specs for `US-platform.landing.first-visit` (no-auth landing, Keycloak CTA, demo cards, demo viewer, unavailable fallback, role cards using `landing-login`, `landing-register`, `demo-unavailable`, `demo-signup`, `role-*`), `US-abox.individuals.export-xlsx` (`abox-bulk-export`, `individual-export-dialog`, `individual-export-submit`, disabled empty selection), and `US-abox.individuals.navigate-link` (`individual-ref-*`, linked detail, `abox-linked-error` for missing target).
   - Fix test harness: align `config/.env.test` ports (`13000`/`18080`/`13002`) with `tests/e2e/config/playwright.gui.config.ts`, `playwright.api.config.ts`, `tests/gates/test_security_integration.sh`, and `Makefile` test-stack targets; rebuild the frontend in test compose (`up -d --build --wait`), and prevent `reuseExistingServer` from silently reusing a stale dev stack (fail fast or use an explicit test-stack flag). Re-run `remaining-us-gui.spec.ts` and fix the `/project/p1/agent` 404.
   - Specs: `US-platform.landing.first-visit` → `specs/user-stories/US-platform.landing.first-visit.feature`; `US-abox.individuals.export-xlsx` → `specs/user-stories/US-abox.individuals.export-xlsx.feature`; `US-abox.individuals.navigate-link` → `specs/user-stories/US-abox.individuals.navigate-link.feature`; `US-browse.search.construct-sparql-query` → `specs/user-stories/US-browse.search.construct-sparql-query.feature`.
   - Logging: DEBUG test step/scenario id; no credentials in artifacts.
   - Acceptance: landing/export-xlsx/navigate-link specs exist and pass against a fresh test compose; all new GUI specs pass; existing query/fork specs stay green.
 
-- [ ] **Task 33: Make security negative tests strict and prove denials/audit**
+- [x] **Task 33: Make security negative tests strict and prove denials/audit**
   - Depends on Task 32. Replace permissive `assertStatus`/`assertBodyContains` calls in `tests/security/authorization/remaining_us_boundaries_test.go` with strict helpers that call `t.Fatalf`; ensure wrong status/body fails, verify no mutation after denial, and assert audit event creation (recording `AuditWriter` unit test or audit query). Run via `tests/gates/test_security_integration.sh` against the seeded test compose.
   - Specs: `ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate` → `specs/adr/ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md`; `ADR-DES.SECURITY.agent-autonomy-boundary` → `specs/adr/ADR-DES.SECURITY.agent-autonomy-boundary.md`; `ADR-DES.DATA.mcp-audit-strategy` → `specs/adr/ADR-DES.DATA.mcp-audit-strategy.md`.
   - Logging: log request/correlation id; assert audit event created on denial; never log tokens.
   - Acceptance: all negative cases return 403/404 per policy and leave no mutation; audit API access denied to non-admin; any violation fails the suite.
 
-- [ ] **Task 34: Add acceptance verification gate and align test environment**
+- [x] **Task 34: Add acceptance verification gate and align test environment**
   - Depends on Tasks 29-33. Add `make verify-remaining-us` (or `tools/scripts/verify-acceptance.sh`) and a CI job that run Go tests for touched services, Rust tests via `make test-integration-rust-fast`/`make test-versioning-fast` (with required env), frontend and publish-browse-ui vitest, security integration, API/GUI Playwright on a fresh test compose, `design:validate`, `specs-validate --fast`, OpenAPI drift, proto lint, and Keycloak validation.
   - Normalize env/ports across Makefile, CI, Playwright, and security scripts; include release-triggered and push-triggered deployment tests and `should_create_deployment_when_release_is_published`; regenerate traceability/manifest/index after new tests.
   - Specs: `ADR-DES.API.rest-gitlab-alignment` → `specs/adr/ADR-DES.API.rest-gitlab-alignment.md`; `REQ-FR-ui.experience.release-publishing` → `specs/fun-req/REQ-FR-ui.experience.release-publishing.yaml`; `US-social.cicd.deploy-on-push` → `specs/user-stories/US-social.cicd.deploy-on-push.feature`; `US-platform.landing.first-visit` → `specs/user-stories/US-platform.landing.first-visit.feature`; `US-abox.individuals.export-xlsx` → `specs/user-stories/US-abox.individuals.export-xlsx.feature`; `US-abox.individuals.navigate-link` → `specs/user-stories/US-abox.individuals.navigate-link.feature`.
@@ -330,7 +330,7 @@ Code baseline (verified):
 - [ ] All requested US have implemented UI/API surfaces and passing E2E or API tests, including `US-platform.landing.first-visit`, `US-abox.individuals.export-xlsx`, and `US-abox.individuals.navigate-link`.
 - [x] `US-browse.search.construct-sparql-query`, `execute`, `export`, and `US-query.results.unified-response` remain green after the visual-builder/unified-result changes.
 - [ ] Project-scoped releases API works through gateway and is used by ReleasesPage, DOI registration, and deploy-on-push; planned release stub/test retired.
-- [ ] ABox mutations follow branch/commit write path; bulk edit/delete return commit ids and no direct live-ontology writes remain.
+- [x] ABox mutations follow branch/commit write path; bulk edit/delete return commit ids and no direct live-ontology writes remain.
 - [x] MCP read/query tools enforce capability scopes and every call produces audit rows; audit API is admin-only.
 - [x] Capability scopes exist in proto, Keycloak/service-account config, auth-service, and gateway claims; viewer social actions and agent scope denials are covered by tests.
 - [ ] All tests pass: `go test ./...` (touched Go services), `cargo test` (touched Rust services), `pnpm exec vitest run` (frontend), `pnpm exec playwright test --config=config/playwright.gui.config.ts`, `pnpm exec playwright test --config=config/playwright.api.config.ts`.

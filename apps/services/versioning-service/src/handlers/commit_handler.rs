@@ -17,6 +17,7 @@ use crate::models::{
     CommitDeltaPreview, CommitDetailResponse, CommitSummary, CreateCommitRequest,
     ListCommitsParams, PaginatedResponse,
 };
+use crate::repositories::branch_repo::BranchRepositoryTrait;
 use crate::repositories::{CommitRepository, CommitRepositoryTrait};
 use crate::services::delta_service::DeltaReplayEngine;
 use crate::services::semantic_diff::SemanticDiff;
@@ -59,6 +60,18 @@ pub async fn create_commit_handler(
     let repo = repo_from_state(&state)?;
     let commit = repo.create(&req).await?;
 
+    // Deploy-on-push: a commit on the configured target branch triggers a
+    // deployment record (deduplicated with release publication).
+    if let Ok(branch) = load_branch(&state, req.branch_id).await {
+        crate::services::deployment_trigger::trigger_deploy_on_push(
+            branch.ontology_id,
+            &branch.name,
+            commit.id,
+            &req.author_id,
+        )
+        .await;
+    }
+
     // Best-effort state snapshot creation (every 50 commits)
     let pg = state.pg.as_ref().ok_or(VersionError::PgNotConfigured)?;
     let engine = DeltaReplayEngine::new(pg.pool().clone());
@@ -75,6 +88,19 @@ pub async fn create_commit_handler(
         StatusCode::CREATED,
         Json(CommitDetailResponse::from(commit)),
     ))
+}
+
+async fn load_branch(
+    state: &AppState,
+    branch_id: Uuid,
+) -> Result<crate::models::Branch, VersionError> {
+    if let Some(repo) = &state.branch_repo {
+        return repo.get_by_id(branch_id).await;
+    }
+    let pg = state.pg.as_ref().ok_or(VersionError::PgNotConfigured)?;
+    crate::repositories::BranchRepository::new(pg.pool().clone())
+        .get_by_id(branch_id)
+        .await
 }
 
 /// GET /api/v1/versioning/commits/{id} — Get commit details.

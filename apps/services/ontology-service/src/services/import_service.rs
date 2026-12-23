@@ -30,6 +30,9 @@ use rio_xml::RdfXmlParser;
 use serde::Serialize;
 use tracing::{debug, info, warn};
 
+use crate::mutations::{
+    class_triples, individual_triples, property_triples, CommitDelta, TripleRef,
+};
 use crate::neo4j::Neo4jPool;
 
 // ── Raw triple types ────────────────────────────────────────────────────────
@@ -258,6 +261,251 @@ impl ImportService {
         ));
 
         Ok(report)
+    }
+
+    /// Builds a commit delta for the import without mutating Neo4j.
+    ///
+    /// The versioning-service records the returned delta and Neo4j is
+    /// materialized only when the branch is merged or checked out
+    /// (ADR-DES.API.write-path-invariant).
+    pub async fn build_import_delta(
+        &self,
+        ontology_id: &str,
+        content: &str,
+        format: &str,
+        strategy: &str,
+    ) -> Result<(ImportReport, CommitDelta), ImportError> {
+        let base_iri = format!("http://vedo.dev/ontology/{ontology_id}#");
+        let triples = match format {
+            "turtle" => parse_turtle(content, &base_iri)?,
+            "rdf-xml" | "owl-xml" => parse_rdf_xml(content, &base_iri)?,
+            other => {
+                return Err(ImportError::ParseError(format!(
+                    "Unsupported format: {other}"
+                )));
+            }
+        };
+        let triple_count = triples.len() as u64;
+        let model = classify_triples(ontology_id, &triples);
+        let mut warnings = self.validate_model(ontology_id, &model).await;
+        let strategy = ImportStrategy::from_str(strategy);
+        let replace = strategy == ImportStrategy::Replace;
+
+        let mut delta = CommitDelta::default();
+        let mut report = ImportReport {
+            entities_created: 0,
+            entities_updated: 0,
+            entities_skipped: 0,
+            warnings: Vec::new(),
+            errors: Vec::new(),
+            triple_count,
+        };
+
+        if replace {
+            for triple in self.collect_existing_triples(ontology_id).await? {
+                delta.remove(triple);
+            }
+        }
+
+        for cls in &model.classes {
+            if !replace && self.class_exists(ontology_id, &cls.id).await? {
+                report.entities_skipped += 1;
+                continue;
+            }
+            let label = cls.label.as_deref().unwrap_or(&cls.id);
+            for t in class_triples(&cls.id, label, cls.comment.as_deref(), &cls.parents) {
+                delta.add(t);
+            }
+            report.entities_created += 1;
+        }
+        for prop in &model.properties {
+            if !replace && self.property_exists(ontology_id, &prop.id).await? {
+                report.entities_skipped += 1;
+                continue;
+            }
+            let label = prop.label.as_deref().unwrap_or(&prop.id);
+            let characteristics = serde_json::json!({
+                "functional": prop.functional,
+                "inverse_functional": prop.inverse_functional,
+                "transitive": prop.transitive,
+                "symmetric": prop.symmetric,
+            })
+            .to_string();
+            for t in property_triples(
+                &prop.id,
+                label,
+                prop.comment.as_deref(),
+                if prop.is_datatype {
+                    "datatype"
+                } else {
+                    "object"
+                },
+                &prop.domain_ids,
+                &prop.range_ids,
+                prop.xsd_type.as_deref(),
+                Some(&characteristics),
+                &[],
+            ) {
+                delta.add(t);
+            }
+            report.entities_created += 1;
+        }
+        for ind in &model.individuals {
+            if !replace && self.individual_exists(ontology_id, &ind.id).await? {
+                report.entities_skipped += 1;
+                continue;
+            }
+            let label = ind.label.as_deref().unwrap_or(&ind.id);
+            let literals: Vec<(String, String, Option<String>)> = ind
+                .literal_values
+                .iter()
+                .map(|lv| {
+                    (
+                        lv.property_id.clone(),
+                        lv.value.clone(),
+                        lv.xsd_type.clone(),
+                    )
+                })
+                .collect();
+            let references: Vec<(String, String)> = ind
+                .reference_values
+                .iter()
+                .map(|rv| (rv.property_id.clone(), rv.target_id.clone()))
+                .collect();
+            for t in individual_triples(
+                &ind.id,
+                label,
+                ind.comment.as_deref(),
+                &ind.class_id,
+                &literals,
+                &references,
+            ) {
+                delta.add(t);
+            }
+            report.entities_created += 1;
+        }
+
+        warnings.push(format!(
+            "Import strategy: {} (commit deferred to versioning merge)",
+            match strategy {
+                ImportStrategy::Replace => "replace",
+                ImportStrategy::Merge => "merge",
+                ImportStrategy::Version => "version",
+            }
+        ));
+        report.warnings = warnings;
+        debug!(
+            ontology_id,
+            added = delta.added_triples.len(),
+            removed = delta.removed_triples.len(),
+            "Import delta built without Neo4j writes"
+        );
+        Ok((report, delta))
+    }
+
+    /// Reads the current ontology state as triples (used for replace strategy).
+    async fn collect_existing_triples(
+        &self,
+        ontology_id: &str,
+    ) -> Result<Vec<TripleRef>, ImportError> {
+        let mut out = Vec::new();
+        let ids_query = |label: &str| {
+            format!("MATCH (n:{label} {{ontology_id: $ontology_id}}) RETURN collect(n.id) AS ids")
+        };
+        let class_ids = self.collect_ids(&ids_query("Class"), ontology_id).await?;
+        let class_repo = crate::classes::ClassRepository::new(self.pool.clone());
+        for id in class_ids {
+            if let Ok(class) = class_repo.get(ontology_id, &id).await {
+                out.extend(class_triples(
+                    &class.id,
+                    &class.label,
+                    class.comment.as_deref(),
+                    &class.parents,
+                ));
+            }
+        }
+        let property_ids = self
+            .collect_ids(&ids_query("Property"), ontology_id)
+            .await?;
+        let property_repo = crate::properties::PropertyRepository::new(self.pool.clone());
+        for id in property_ids {
+            if let Ok(prop) = property_repo.get(ontology_id, &id).await {
+                let characteristics = serde_json::to_string(&prop.characteristics).ok();
+                let annotations: Vec<(String, String)> = prop
+                    .annotations
+                    .iter()
+                    .map(|a| (a.property_iri.clone(), a.value.clone()))
+                    .collect();
+                let ptype = match prop.property_type {
+                    crate::properties::PropertyType::Object => "object",
+                    crate::properties::PropertyType::Datatype => "datatype",
+                    crate::properties::PropertyType::Annotation => "annotation",
+                };
+                out.extend(property_triples(
+                    &prop.id,
+                    &prop.label,
+                    prop.comment.as_deref(),
+                    ptype,
+                    &prop.domains,
+                    &prop.ranges,
+                    prop.xsd_type.as_deref(),
+                    characteristics.as_deref(),
+                    &annotations,
+                ));
+            }
+        }
+        let individual_ids = self
+            .collect_ids(&ids_query("Individual"), ontology_id)
+            .await?;
+        let individual_repo = crate::individuals::IndividualRepository::new(self.pool.clone());
+        for id in individual_ids {
+            if let Ok(ind) = individual_repo.get(ontology_id, &id).await {
+                let literals: Vec<(String, String, Option<String>)> = ind
+                    .literal_values
+                    .iter()
+                    .map(|lv| {
+                        (
+                            lv.property_id.clone(),
+                            lv.value.clone(),
+                            lv.xsd_type.clone(),
+                        )
+                    })
+                    .collect();
+                let references: Vec<(String, String)> = ind
+                    .reference_values
+                    .iter()
+                    .map(|rv| (rv.property_id.clone(), rv.target_id.clone()))
+                    .collect();
+                out.extend(individual_triples(
+                    &ind.id,
+                    &ind.label,
+                    ind.comment.as_deref(),
+                    &ind.class_id,
+                    &literals,
+                    &references,
+                ));
+            }
+        }
+        Ok(out)
+    }
+
+    async fn collect_ids(
+        &self,
+        query: &str,
+        ontology_id: &str,
+    ) -> Result<Vec<String>, ImportError> {
+        let q = neo4rs::Query::new(query.to_string()).param("ontology_id", ontology_id);
+        let mut result = self
+            .pool
+            .graph()
+            .execute(q)
+            .await
+            .map_err(|e| ImportError::Database(format!("COLLECT ids: {e}")))?;
+        if let Ok(Some(row)) = result.next().await {
+            Ok(row.get("ids").unwrap_or_default())
+        } else {
+            Ok(Vec::new())
+        }
     }
 
     /// Deletes all ontology data (classes, properties, individuals) for the given ontology.

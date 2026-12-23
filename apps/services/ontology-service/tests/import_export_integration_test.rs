@@ -108,3 +108,64 @@ async fn test_import_invalid_format_returns_error() {
         .unwrap();
     assert!(resp.status().is_client_error());
 }
+
+#[tokio::test]
+async fn test_import_creates_commit_and_materializes_after_merge() {
+    let (app, pool, versioning) = common::create_test_app_with_versioning().await;
+    let oid = common::test_ontology_id("import_commit");
+    let turtle = format!(
+        "@prefix ex: <http://vedo.dev/ontology/{oid}#> .\n\
+         @prefix owl: <http://www.w3.org/2002/07/owl#> .\n\
+         @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n\
+         ex:Person a owl:Class ; rdfs:label \"Person\" .\n"
+    );
+
+    let resp = app
+        .clone()
+        .oneshot(post_body(
+            &format!("/api/v1/ontologies/{oid}/import?format=turtle"),
+            "text/turtle",
+            &turtle,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let body = String::from_utf8_lossy(
+        &axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .unwrap(),
+    )
+    .to_string();
+    assert!(body.contains("commit_id"));
+    assert_eq!(
+        versioning.commits().len(),
+        1,
+        "import must create one commit"
+    );
+
+    // Not in Neo4j before merge/checkout.
+    let mut before = pool
+        .graph()
+        .execute(
+            neo4rs::query("MATCH (c:Class {ontology_id:$id,id:'Person'}) RETURN count(c) AS cnt")
+                .param("id", oid.clone()),
+        )
+        .await
+        .unwrap();
+    let before_row = before.next().await.unwrap().unwrap();
+    assert_eq!(before_row.get::<i64>("cnt").unwrap(), 0);
+
+    versioning.materialize(&app, &oid).await;
+
+    let mut after = pool
+        .graph()
+        .execute(
+            neo4rs::query("MATCH (c:Class {ontology_id:$id,id:'Person'}) RETURN count(c) AS cnt")
+                .param("id", oid.clone()),
+        )
+        .await
+        .unwrap();
+    let after_row = after.next().await.unwrap().unwrap();
+    assert_eq!(after_row.get::<i64>("cnt").unwrap(), 1);
+    common::clean_ontology(&pool, &oid).await;
+}

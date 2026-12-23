@@ -628,7 +628,9 @@ test-versioning-fast: ## Versioning integration — fail-fast (auto-starts Postg
 	fi; \
 	PG_PORT="$${PG_PORT:-$${PG_TEST_PORT:-$$(grep -E '^POSTGRES_PORT=' "$(ROOT)/config/.env.test" 2>/dev/null | tail -1 | cut -d= -f2 | tr -d '\r[:space:]')}}"; \
 	PG_PORT="$${PG_PORT:-5432}"; \
+	PG_USER="$${PG_USER:-$$(grep -E '^POSTGRES_USER=' "$(ROOT)/config/.env.test" 2>/dev/null | tail -1 | cut -d= -f2 | tr -d '\r[:space:]')}"; \
 	PG_USER="$${PG_USER:-postgres}"; \
+	PG_PASSWORD="$${PG_PASSWORD:-$$(grep -E '^POSTGRES_PASSWORD=' "$(ROOT)/config/.env.test" 2>/dev/null | tail -1 | cut -d= -f2 | tr -d '\r[:space:]')}"; \
 	PG_PASSWORD="$${PG_PASSWORD:-password}"; \
 	PG_DB="vedo_versioning_test"; \
 	PG_COMPOSE="$(ROOT)/deploy/docker-compose.test.yml"; \
@@ -690,7 +692,9 @@ test-versioning-full: ## Versioning integration — full statistics (collect all
 	fi; \
 	PG_PORT="$${PG_PORT:-$${PG_TEST_PORT:-$$(grep -E '^POSTGRES_PORT=' "$(ROOT)/config/.env.test" 2>/dev/null | tail -1 | cut -d= -f2 | tr -d '\r[:space:]')}}"; \
 	PG_PORT="$${PG_PORT:-5432}"; \
+	PG_USER="$${PG_USER:-$$(grep -E '^POSTGRES_USER=' "$(ROOT)/config/.env.test" 2>/dev/null | tail -1 | cut -d= -f2 | tr -d '\r[:space:]')}"; \
 	PG_USER="$${PG_USER:-postgres}"; \
+	PG_PASSWORD="$${PG_PASSWORD:-$$(grep -E '^POSTGRES_PASSWORD=' "$(ROOT)/config/.env.test" 2>/dev/null | tail -1 | cut -d= -f2 | tr -d '\r[:space:]')}"; \
 	PG_PASSWORD="$${PG_PASSWORD:-password}"; \
 	PG_DB="vedo_versioning_test"; \
 	PG_COMPOSE="$(ROOT)/deploy/docker-compose.test.yml"; \
@@ -760,6 +764,10 @@ test-e2e-full: ## E2E — full statistics (API + GUI)
 		exit 1; \
 	fi; \
 	printf "$(C_GREEN)[PASS]$(C_RESET) All E2E tests passed\n"
+
+.PHONY: verify-remaining-us
+verify-remaining-us: ## Acceptance gate for remaining US (static + Go/Rust/vitest + security + Playwright on fresh test stack)
+	@bash $(ROOT)/tools/scripts/verify-acceptance.sh
 
 .PHONY: test-e2e-api-fast test-e2e-api-full
 test-e2e-api-fast: ## E2E API tests — fail-fast (max-failures=1)
@@ -866,7 +874,7 @@ test-gates-full: ## Gate tests — full statistics (unit + static, collect all f
 test-gates-security-fast: ## Security integration tests — fail-fast (requires Docker test stack, auto-starts if missing)
 		@printf "$(C_CYAN)[Security]$(C_RESET) checking Docker test stack availability...\n"
 		@rm -f /tmp/vedo-test-stack
-		@if curl -sf http://localhost:8080/api/v1/health >/dev/null 2>&1; then \
+		@if curl -sf http://localhost:18080/api/v1/health >/dev/null 2>&1; then \
 			printf "$(C_GREEN)[Security]$(C_RESET) API Gateway is available\n"; \
 		else \
 			printf "$(C_YELLOW)[Security]$(C_RESET) API Gateway not available — starting Docker test stack...\n"; \
@@ -875,7 +883,7 @@ test-gates-security-fast: ## Security integration tests — fail-fast (requires 
 			printf "$(C_YELLOW)[Security]$(C_RESET) Waiting for API Gateway readiness...\n"; \
 			i=0; \
 			while [ $$i -lt 120 ]; do \
-				if curl -sf http://localhost:8080/api/v1/health >/dev/null 2>&1; then \
+				if curl -sf http://localhost:18080/api/v1/health >/dev/null 2>&1; then \
 					printf "$(C_GREEN)[Security]$(C_RESET) API Gateway is ready!\n"; \
 					break; \
 				fi; \
@@ -904,7 +912,7 @@ test-gates-security-fast: ## Security integration tests — fail-fast (requires 
 test-gates-security-full: ## Security integration tests — full statistics (requires Docker test stack, auto-starts if missing)
 		@printf "$(C_CYAN)[Security]$(C_RESET) checking Docker test stack availability...\n"
 		@rm -f /tmp/vedo-test-stack
-		@if curl -sf http://localhost:8080/api/v1/health >/dev/null 2>&1; then \
+		@if curl -sf http://localhost:18080/api/v1/health >/dev/null 2>&1; then \
 			printf "$(C_GREEN)[Security]$(C_RESET) API Gateway is available\n"; \
 		else \
 			printf "$(C_YELLOW)[Security]$(C_RESET) API Gateway not available — starting Docker test stack...\n"; \
@@ -913,7 +921,7 @@ test-gates-security-full: ## Security integration tests — full statistics (req
 			printf "$(C_YELLOW)[Security]$(C_RESET) Waiting for API Gateway readiness...\n"; \
 			i=0; \
 			while [ $$i -lt 120 ]; do \
-				if curl -sf http://localhost:8080/api/v1/health >/dev/null 2>&1; then \
+				if curl -sf http://localhost:18080/api/v1/health >/dev/null 2>&1; then \
 					printf "$(C_GREEN)[Security]$(C_RESET) API Gateway is ready!\n"; \
 					break; \
 				fi; \

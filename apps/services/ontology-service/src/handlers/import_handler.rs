@@ -16,6 +16,7 @@ use axum::{
 use serde::Deserialize;
 use tracing::{debug, warn};
 
+use crate::mutations::{self, MutationParams};
 use crate::services::import_service::{ImportError, ImportService};
 use crate::AppState;
 
@@ -32,6 +33,8 @@ pub struct ImportParams {
     /// - version: import to a new branch
     #[serde(default = "default_strategy")]
     pub strategy: String,
+    #[serde(flatten)]
+    pub mutation: MutationParams,
 }
 
 fn default_strategy() -> String {
@@ -49,7 +52,7 @@ pub async fn import_ontology_handler(
     Query(params): Query<ImportParams>,
     headers: axum::http::HeaderMap,
     body: String,
-) -> impl IntoResponse {
+) -> axum::response::Response {
     debug!(ontology_id, body_bytes = body.len(), "Import requested");
 
     let pool = if let Some(pool) = &state.neo4j {
@@ -63,7 +66,8 @@ pub async fn import_ontology_handler(
                 "error": "NEO4J_NOT_CONFIGURED",
                 "detail": "Neo4j database is not configured",
             })),
-        );
+        )
+            .into_response();
     };
 
     // Determine format: query param > Content-Type header
@@ -98,23 +102,9 @@ pub async fn import_ontology_handler(
         "Import with strategy"
     );
 
-    let result = match (format.as_str(), params.strategy.as_str()) {
-        ("turtle", _) => {
-            service
-                .import_with_strategy(&ontology_id, &body, "turtle", &params.strategy)
-                .await
-        }
-        ("rdf-xml", _) => {
-            service
-                .import_with_strategy(&ontology_id, &body, "rdf-xml", &params.strategy)
-                .await
-        }
-        ("owl-xml", _) => {
-            service
-                .import_with_strategy(&ontology_id, &body, "owl-xml", &params.strategy)
-                .await
-        }
-        (other, _) => {
+    let format = match format.as_str() {
+        "turtle" | "rdf-xml" | "owl-xml" => format,
+        other => {
             warn!(format = %other, "Unsupported import format");
             return (
                 StatusCode::BAD_REQUEST,
@@ -125,33 +115,54 @@ pub async fn import_ontology_handler(
                         "Unsupported import format: {other}. Supported values: turtle, rdf-xml, owl-xml"
                     ),
                 })),
-            );
+            )
+                .into_response();
         }
     };
+    let result = service
+        .build_import_delta(&ontology_id, &body, &format, &params.strategy)
+        .await;
 
     match result {
-        Ok(report) => {
+        Ok((report, delta)) => {
+            let commit_id = match mutations::record_commit(
+                &state.versioning,
+                &ontology_id,
+                &params.mutation,
+                "Ontology import:",
+                &format!("{} entities", report.entities_created),
+                &delta,
+            )
+            .await
+            {
+                Ok(commit_id) => commit_id,
+                Err(error) => {
+                    return (
+                        StatusCode::SERVICE_UNAVAILABLE,
+                        [(header::CONTENT_TYPE, "application/json")],
+                        Json(serde_json::json!({
+                            "error": "VERSIONING_UNAVAILABLE",
+                            "detail": format!("Import was not applied: {error}"),
+                        })),
+                    )
+                        .into_response();
+                }
+            };
             debug!(
                 ontology_id,
+                commit_id = %commit_id,
                 created = report.entities_created,
                 skipped = report.entities_skipped,
                 errors = report.errors.len(),
-                "Import completed successfully"
+                "Import committed (Neo4j materialization deferred to merge)"
             );
-
             let has_errors = !report.errors.is_empty();
-            let status = if has_errors {
-                StatusCode::OK // Partial success
-            } else {
-                StatusCode::OK
-            };
-
-            // Return report as JSON
-            (
-                status,
+            let response = (
+                StatusCode::OK,
                 [(header::CONTENT_TYPE, "application/json")],
                 Json(serde_json::json!({
                     "status": if has_errors { "partial" } else { "success" },
+                    "commit_id": commit_id,
                     "entities_created": report.entities_created,
                     "entities_updated": report.entities_updated,
                     "entities_skipped": report.entities_skipped,
@@ -160,6 +171,8 @@ pub async fn import_ontology_handler(
                     "errors": report.errors,
                 })),
             )
+                .into_response();
+            mutations::attach_commit_header(response, &commit_id)
         }
         Err(e) => {
             let (status, code) = match &e {
@@ -167,11 +180,7 @@ pub async fn import_ontology_handler(
                 ImportError::Database(_) => (StatusCode::INTERNAL_SERVER_ERROR, "DATABASE_ERROR"),
             };
 
-            warn!(
-                ontology_id,
-                error = %e,
-                "Import failed"
-            );
+            warn!(ontology_id, error = %e, "Import failed");
 
             (
                 status,
@@ -181,6 +190,7 @@ pub async fn import_ontology_handler(
                     "detail": e.to_string(),
                 })),
             )
+                .into_response()
         }
     }
 }

@@ -33,6 +33,7 @@
 use axum::{
     extract::{Path, Query, State},
     http::StatusCode,
+    response::IntoResponse,
     Json,
 };
 use serde::{Deserialize, Serialize};
@@ -40,6 +41,7 @@ use std::sync::Arc;
 use thiserror::Error;
 use tracing::{debug, error, info, warn};
 
+use crate::mutations::{self, property_triples, CommitDelta, MutationParams};
 use crate::neo4j::Neo4jPool;
 use crate::AppState;
 
@@ -306,6 +308,9 @@ pub enum PropertyError {
 
     #[error("Neo4j database is not configured")]
     Neo4jNotConfigured,
+
+    #[error("Versioning service unavailable; mutation was not applied: {0}")]
+    VersioningUnavailable(String),
 }
 
 impl axum::response::IntoResponse for PropertyError {
@@ -352,6 +357,10 @@ impl axum::response::IntoResponse for PropertyError {
             PropertyError::Neo4jNotConfigured => {
                 (StatusCode::SERVICE_UNAVAILABLE, "ONT-NEO4J-NOT-CONFIGURED")
             }
+            PropertyError::VersioningUnavailable(_) => (
+                StatusCode::SERVICE_UNAVAILABLE,
+                "ONT-VERSIONING-UNAVAILABLE",
+            ),
         };
         let detail = match &self {
             PropertyError::Database(msg) => {
@@ -1129,17 +1138,137 @@ impl PropertyRepository {
 
 // ── Axum Handlers ───────────────────────────────────────────────────────────
 
+async fn record_property_commit(
+    state: &AppState,
+    ontology_id: &str,
+    params: &MutationParams,
+    operation: &str,
+    subject: &str,
+    delta: &CommitDelta,
+) -> Result<String, PropertyError> {
+    mutations::record_commit(
+        &state.versioning,
+        ontology_id,
+        params,
+        operation,
+        subject,
+        delta,
+    )
+    .await
+    .map_err(PropertyError::VersioningUnavailable)
+}
+
+fn property_entity_triples(property: &Property) -> Vec<crate::mutations::TripleRef> {
+    let characteristics = serde_json::to_string(&property.characteristics).ok();
+    let annotations: Vec<(String, String)> = property
+        .annotations
+        .iter()
+        .map(|a| (a.property_iri.clone(), a.value.clone()))
+        .collect();
+    property_triples(
+        &property.id,
+        &property.label,
+        property.comment.as_deref(),
+        property.property_type.as_str(),
+        &property.domains,
+        &property.ranges,
+        property.xsd_type.as_deref(),
+        characteristics.as_deref(),
+        &annotations,
+    )
+}
+
+fn add_property_triples(delta: &mut CommitDelta, property: &Property) {
+    for triple in property_entity_triples(property) {
+        delta.add(triple);
+    }
+}
+
+fn remove_property_triples(delta: &mut CommitDelta, property: &Property) {
+    for triple in property_entity_triples(property) {
+        delta.remove(triple);
+    }
+}
+
 /// POST `/api/v1/ontologies/{ontology_id}/properties`
 pub async fn create_property_handler(
     State(state): State<Arc<AppState>>,
     Path(ontology_id): Path<String>,
+    Query(params): Query<MutationParams>,
     Json(req): Json<CreatePropertyRequest>,
-) -> Result<(StatusCode, Json<Property>), PropertyError> {
-    debug!(ontology_id, property_id = %req.id, "POST create property handler invoked");
+) -> Result<axum::response::Response, PropertyError> {
+    debug!(ontology_id, property_id = %req.id, ref_name = %params.branch_name(), "POST create property handler invoked");
     let repo = repo_from_state(&state)?;
-    let property = repo.create(&ontology_id, &req).await?;
-    info!(ontology_id, property_id = %property.id, "POST create property handler completed");
-    Ok((StatusCode::CREATED, Json(property)))
+    if req.domains.is_empty() {
+        return Err(PropertyError::MissingDomain);
+    }
+    let (xsd_type, ranges) = match req.property_type {
+        PropertyType::Object => {
+            if req.ranges.is_empty() {
+                return Err(PropertyError::MissingRange);
+            }
+            (None, req.ranges.clone())
+        }
+        PropertyType::Datatype => {
+            let raw = req.xsd_type.as_deref().unwrap_or("");
+            if raw.is_empty() {
+                return Err(PropertyError::InvalidXsdType("(empty)".to_string()));
+            }
+            let normalized = normalize_xsd_type(raw)
+                .ok_or_else(|| PropertyError::InvalidXsdType(raw.to_string()))?;
+            (Some(normalized.to_string()), Vec::new())
+        }
+        PropertyType::Annotation => (None, Vec::new()),
+    };
+    if repo.exists(&ontology_id, &req.id).await? {
+        return Err(PropertyError::AlreadyExists(req.id.clone()));
+    }
+    for class_id in &req.domains {
+        if !repo.class_exists(&ontology_id, class_id).await? {
+            return Err(PropertyError::DomainClassNotFound(class_id.clone()));
+        }
+    }
+    for class_id in &ranges {
+        if !repo.class_exists(&ontology_id, class_id).await? {
+            return Err(PropertyError::RangeClassNotFound(class_id.clone()));
+        }
+    }
+    let property = Property {
+        id: req.id.clone(),
+        label: req.label.clone(),
+        comment: req.comment.clone(),
+        property_type: req.property_type,
+        domains: req.domains.clone(),
+        ranges: if req.property_type == PropertyType::Object {
+            ranges
+        } else {
+            Vec::new()
+        },
+        xsd_type: xsd_type.clone(),
+        characteristics: req.characteristics.clone(),
+        annotations: req
+            .annotations
+            .iter()
+            .map(|a| Annotation {
+                property_iri: a.property_iri.clone(),
+                value: a.value.clone(),
+            })
+            .collect(),
+    };
+    let mut delta = CommitDelta::default();
+    add_property_triples(&mut delta, &property);
+    let commit_id = record_property_commit(
+        &state,
+        &ontology_id,
+        &params,
+        "Property created:",
+        &req.id,
+        &delta,
+    )
+    .await?;
+    info!(ontology_id, property_id = %property.id, commit_id = %commit_id, "POST create property handler completed");
+    let response = (StatusCode::CREATED, Json(property)).into_response();
+    Ok(mutations::attach_commit_header(response, &commit_id))
 }
 
 /// GET `/api/v1/ontologies/{ontology_id}/properties`
@@ -1169,13 +1298,87 @@ pub async fn get_property_handler(
 pub async fn update_property_handler(
     State(state): State<Arc<AppState>>,
     Path((ontology_id, property_id)): Path<(String, String)>,
+    Query(params): Query<MutationParams>,
     Json(req): Json<UpdatePropertyRequest>,
-) -> Result<Json<Property>, PropertyError> {
-    debug!(ontology_id, %property_id, "PUT update property handler invoked");
+) -> Result<axum::response::Response, PropertyError> {
+    debug!(ontology_id, %property_id, ref_name = %params.branch_name(), "PUT update property handler invoked");
     let repo = repo_from_state(&state)?;
-    let property = repo.update(&ontology_id, &property_id, &req).await?;
-    info!(ontology_id, property_id = %property.id, "PUT update property handler completed");
-    Ok(Json(property))
+    let existing = repo.get(&ontology_id, &property_id).await?;
+    let property_type = existing.property_type;
+    if property_type == PropertyType::Object && req.domains.is_empty() {
+        return Err(PropertyError::MissingDomain);
+    }
+    if property_type == PropertyType::Object && req.ranges.is_empty() {
+        return Err(PropertyError::MissingRange);
+    }
+    if property_type == PropertyType::Datatype {
+        let raw = req.xsd_type.as_deref().unwrap_or("");
+        if raw.is_empty() {
+            return Err(PropertyError::InvalidXsdType("(empty)".to_string()));
+        }
+        let _ = normalize_xsd_type(raw)
+            .ok_or_else(|| PropertyError::InvalidXsdType(raw.to_string()))?;
+    }
+    for class_id in &req.domains {
+        if !repo.class_exists(&ontology_id, class_id).await? {
+            return Err(PropertyError::DomainClassNotFound(class_id.clone()));
+        }
+    }
+    if property_type == PropertyType::Object {
+        for class_id in &req.ranges {
+            if !repo.class_exists(&ontology_id, class_id).await? {
+                return Err(PropertyError::RangeClassNotFound(class_id.clone()));
+            }
+        }
+    }
+    let characteristics =
+        if property_type == PropertyType::Datatype || property_type == PropertyType::Annotation {
+            PropertyCharacteristics::default()
+        } else {
+            req.characteristics.clone()
+        };
+    let xsd_normalized = if property_type == PropertyType::Datatype {
+        req.xsd_type.as_deref().and_then(normalize_xsd_type)
+    } else {
+        None
+    };
+    let next = Property {
+        id: property_id.clone(),
+        label: req.label.clone(),
+        comment: req.comment.clone(),
+        property_type,
+        domains: req.domains.clone(),
+        ranges: if property_type == PropertyType::Object {
+            req.ranges.clone()
+        } else {
+            Vec::new()
+        },
+        xsd_type: xsd_normalized.map(std::string::ToString::to_string),
+        characteristics,
+        annotations: req
+            .annotations
+            .iter()
+            .map(|a| Annotation {
+                property_iri: a.property_iri.clone(),
+                value: a.value.clone(),
+            })
+            .collect(),
+    };
+    let mut delta = CommitDelta::default();
+    remove_property_triples(&mut delta, &existing);
+    add_property_triples(&mut delta, &next);
+    let commit_id = record_property_commit(
+        &state,
+        &ontology_id,
+        &params,
+        "Property updated:",
+        &property_id,
+        &delta,
+    )
+    .await?;
+    info!(ontology_id, property_id = %next.id, commit_id = %commit_id, "PUT update property handler completed");
+    let response = Json(next).into_response();
+    Ok(mutations::attach_commit_header(response, &commit_id))
 }
 
 /// DELETE `/api/v1/ontologies/{ontology_id}/properties/{property_id}`
@@ -1183,14 +1386,41 @@ pub async fn delete_property_handler(
     State(state): State<Arc<AppState>>,
     Path((ontology_id, property_id)): Path<(String, String)>,
     Query(params): Query<DeletePropertyParams>,
-) -> Result<Json<DeleteResponse>, PropertyError> {
-    debug!(ontology_id, %property_id, cascade = params.cascade, "DELETE property handler invoked");
+) -> Result<axum::response::Response, PropertyError> {
+    debug!(ontology_id, %property_id, cascade = params.cascade, ref_name = %params.mutation.branch_name(), "DELETE property handler invoked");
     let repo = repo_from_state(&state)?;
-    let result = repo
-        .delete(&ontology_id, &property_id, params.cascade)
+    let inverse_count = repo
+        .count_inverse_references(&ontology_id, &property_id)
         .await?;
-    info!(ontology_id, property_id = %result.property_id, "DELETE property handler completed");
-    Ok(Json(result))
+    if !params.cascade && inverse_count > 0 {
+        return Err(PropertyError::HasDependents {
+            property_id,
+            dependent_count: inverse_count,
+        });
+    }
+    let existing = repo.get(&ontology_id, &property_id).await?;
+    let mut delta = CommitDelta::default();
+    remove_property_triples(&mut delta, &existing);
+    let commit_id = record_property_commit(
+        &state,
+        &ontology_id,
+        &params.mutation,
+        "Property deleted:",
+        &property_id,
+        &delta,
+    )
+    .await?;
+    let result = DeleteResponse {
+        deleted: true,
+        property_id: property_id.clone(),
+        warning: (params.cascade && inverse_count > 0).then(|| {
+            format!("Deleted with cascade: {inverse_count} inverse property references detached")
+        }),
+        dependent_count: params.cascade.then_some(inverse_count),
+    };
+    info!(ontology_id, property_id = %result.property_id, commit_id = %commit_id, "DELETE property handler completed");
+    let response = Json(result).into_response();
+    Ok(mutations::attach_commit_header(response, &commit_id))
 }
 
 /// Query parameters for property deletion.
@@ -1198,6 +1428,8 @@ pub async fn delete_property_handler(
 pub struct DeletePropertyParams {
     #[serde(default)]
     pub cascade: bool,
+    #[serde(flatten)]
+    pub mutation: MutationParams,
 }
 
 // ── Tests ───────────────────────────────────────────────────────────────────
@@ -1540,6 +1772,7 @@ mod tests {
         let state = AppState {
             neo4j: None,
             auth_client: AuthClient::new(None),
+            versioning: crate::versioning_client::VersioningClient::new(),
         };
         let result = repo_from_state(&state);
         assert!(result.is_err());

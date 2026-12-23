@@ -32,6 +32,7 @@ fn app_no_db() -> axum::Router {
     let state = Arc::new(AppState {
         neo4j: None,
         auth_client: AuthClient::new(None),
+        versioning: ontology_service::versioning_client::VersioningClient::new(),
     });
     build_app(state)
 }

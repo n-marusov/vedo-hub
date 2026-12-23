@@ -46,7 +46,7 @@ fn oid_url(oid: &str, path: &str) -> String {
 
 #[tokio::test]
 async fn test_create_object_property_stores_in_neo4j() {
-    let (app, pool) = common::create_test_app().await;
+    let (app, pool, versioning) = common::create_test_app_with_versioning().await;
     let oid = common::test_ontology_id("create_obj_prop");
 
     // Create class first: handler validates domain/range classes exist
@@ -68,6 +68,12 @@ async fn test_create_object_property_stores_in_neo4j() {
         .await
         .unwrap();
     assert_eq!(resp.status(), StatusCode::CREATED);
+    assert_eq!(
+        versioning.commits().len(),
+        1,
+        "create must create one commit"
+    );
+    versioning.materialize(&app, &oid).await;
 
     let mut result = pool
         .graph()
@@ -88,7 +94,7 @@ async fn test_create_object_property_stores_in_neo4j() {
 
 #[tokio::test]
 async fn test_create_datatype_property_stores_in_neo4j() {
-    let (app, pool) = common::create_test_app().await;
+    let (app, pool, versioning) = common::create_test_app_with_versioning().await;
     let oid = common::test_ontology_id("create_dt_prop");
 
     // Create class first: handler validates domain class exists
@@ -110,6 +116,12 @@ async fn test_create_datatype_property_stores_in_neo4j() {
         .await
         .unwrap();
     assert_eq!(resp.status(), StatusCode::CREATED);
+    assert_eq!(
+        versioning.commits().len(),
+        1,
+        "create must create one commit"
+    );
+    versioning.materialize(&app, &oid).await;
 
     let mut result = pool
         .graph()
@@ -213,7 +225,7 @@ async fn test_list_properties_returns_data() {
 
 #[tokio::test]
 async fn test_delete_property_removes_from_neo4j() {
-    let (app, pool) = common::create_test_app().await;
+    let (app, pool, versioning) = common::create_test_app_with_versioning().await;
     let oid = common::test_ontology_id("delete_prop");
 
     common::execute_query(
@@ -229,6 +241,12 @@ async fn test_delete_property_removes_from_neo4j() {
         .await
         .unwrap();
     assert!(resp.status().is_success());
+    assert_eq!(
+        versioning.commits().len(),
+        1,
+        "delete must create one commit"
+    );
+    versioning.materialize(&app, &oid).await;
 
     let mut result = pool
         .graph()

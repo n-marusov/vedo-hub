@@ -66,7 +66,7 @@ fn ontology_url(o: &str) -> String {
 
 #[tokio::test]
 async fn test_create_class_creates_node_in_neo4j() {
-    let (app, pool) = common::create_test_app().await;
+    let (app, pool, versioning) = common::create_test_app_with_versioning().await;
     let oid = common::test_ontology_id("create_class");
 
     let resp = app
@@ -82,6 +82,30 @@ async fn test_create_class_creates_node_in_neo4j() {
         StatusCode::CREATED,
         "create class should return 201"
     );
+    assert!(resp.headers().contains_key("x-commit-id"));
+    assert_eq!(
+        versioning.commits().len(),
+        1,
+        "create must create one commit"
+    );
+
+    // Committed delta is not applied to Neo4j until merge/checkout.
+    let mut before_merge = pool
+        .graph()
+        .execute(
+            neo4rs::query("MATCH (c:Class {ontology_id:$id,id:'Person'}) RETURN count(c) AS cnt")
+                .param("id", oid.clone()),
+        )
+        .await
+        .unwrap();
+    let before_row = before_merge.next().await.unwrap().unwrap();
+    assert_eq!(
+        before_row.get::<i64>("cnt").unwrap(),
+        0,
+        "commit must not mutate Neo4j before merge/checkout"
+    );
+
+    versioning.materialize(&app, &oid).await;
 
     let mut result = pool
         .graph()
@@ -132,7 +156,7 @@ async fn test_get_class_returns_correct_data() {
 
 #[tokio::test]
 async fn test_update_class_modifies_node_in_neo4j() {
-    let (app, pool) = common::create_test_app().await;
+    let (app, pool, versioning) = common::create_test_app_with_versioning().await;
     let oid = common::test_ontology_id("update_class");
 
     common::execute_query(
@@ -156,6 +180,12 @@ async fn test_update_class_modifies_node_in_neo4j() {
         .await
         .unwrap();
     assert_eq!(resp.status(), StatusCode::OK);
+    assert_eq!(
+        versioning.commits().len(),
+        1,
+        "update must create one commit"
+    );
+    versioning.materialize(&app, &oid).await;
 
     let mut result = pool
         .graph()
@@ -176,7 +206,7 @@ async fn test_update_class_modifies_node_in_neo4j() {
 
 #[tokio::test]
 async fn test_delete_class_removes_node_from_neo4j() {
-    let (app, pool) = common::create_test_app().await;
+    let (app, pool, versioning) = common::create_test_app_with_versioning().await;
     let oid = common::test_ontology_id("delete_class");
 
     common::execute_query(
@@ -196,6 +226,12 @@ async fn test_delete_class_removes_node_from_neo4j() {
         .await
         .unwrap();
     assert!(resp.status().is_success());
+    assert_eq!(
+        versioning.commits().len(),
+        1,
+        "delete must create one commit"
+    );
+    versioning.materialize(&app, &oid).await;
 
     let mut result = pool
         .graph()
@@ -302,7 +338,7 @@ async fn test_create_class_missing_fields_returns_error() {
 /// Creates a parent class, then creates a child class referencing the parent,
 /// and verifies the CHILD_OF relationship exists in Neo4j.
 async fn test_create_class_with_parent_creates_hierarchy() {
-    let (app, pool) = common::create_test_app().await;
+    let (app, pool, versioning) = common::create_test_app_with_versioning().await;
     let oid = common::test_ontology_id("hierarchy");
 
     // Create parent class "Person"
@@ -334,6 +370,9 @@ async fn test_create_class_with_parent_creates_hierarchy() {
         "create child should succeed, got {}",
         resp.status()
     );
+
+    assert_eq!(versioning.commits().len(), 2);
+    versioning.materialize(&app, &oid).await;
 
     // Verify CHILD_OF relationship in Neo4j
     let mut result = pool
