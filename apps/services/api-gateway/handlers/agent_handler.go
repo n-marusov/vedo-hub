@@ -12,9 +12,19 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promauto"
 
 	"vedo-core/src/services/api-gateway/auth"
 	"vedo-core/src/services/api-gateway/models"
+)
+
+var agentGateDecisionsTotal = promauto.NewCounterVec(
+	prometheus.CounterOpts{
+		Name: "vedo_agent_gate_decisions_total",
+		Help: "Total deterministic gate decisions for agent sandboxes",
+	},
+	[]string{"decision"},
 )
 
 const (
@@ -451,6 +461,7 @@ func (h *AgentHandler) HandleRunGate(c *gin.Context) {
 	if rejected > 0 {
 		overall = "rejected"
 	}
+	agentGateDecisionsTotal.WithLabelValues(overall).Inc()
 	h.audit(projectID, "gate.executed", overall, deterministicGateActor, policyVersion, baseCommit, map[string]any{
 		"sandbox_id": sandbox.ID, "passed": passed, "rejected": rejected, "reasons": reasons,
 	})

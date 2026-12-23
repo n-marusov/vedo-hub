@@ -1,0 +1,69 @@
+= Agent Capabilities and MCP Integration
+
+== Machine Capability Scopes
+
+Agent and service-account tokens carry capability scopes in the
+`vedo_capabilities` claim:
+
+* Allowed: `read`, `propose:abox`, `propose:tbox`, `mr:create`.
+* Denied: `write:direct`, `merge:self`, `publish:public`.
+
+The API Gateway enforces scopes for machine principals in addition to human
+role levels. Denied operations return `403 FORBIDDEN_CAPABILITY_SCOPE` and are
+written to the audit log. Machine principals bypass human role weight checks
+only for non-admin endpoints; admin-only surfaces such as `/api/v1/audit/mcp`
+still require an admin role.
+
+The auth service stores machine principals and their grants
+(`GrantCapability`, `GetMachinePrincipal`, `CheckCapability` gRPC RPCs) and
+rejects attempts to grant denied scopes.
+
+== Agent Sandbox API
+
+[source,http]
+----
+GET  /api/v1/projects/{id}/agent/sandboxes
+POST /api/v1/projects/{id}/agent/sandboxes
+GET  /api/v1/projects/{id}/agent/sandboxes/{sandboxId}
+POST /api/v1/projects/{id}/agent/sandboxes/{sandboxId}/proposals
+POST /api/v1/projects/{id}/agent/sandboxes/{sandboxId}/gate
+POST /api/v1/projects/{id}/agent/sandboxes/{sandboxId}/proposals/{proposalId}/accept
+GET  /api/v1/projects/{id}/agent/policy
+PUT  /api/v1/projects/{id}/agent/policy
+GET  /api/v1/projects/{id}/agent/audit
+----
+
+Proposals are create-only (classes, properties, individuals, annotations).
+Delete, move, rename, constraints, merge, and semantic reasoning are rejected
+with `422`. The deterministic gate (`gate_actor = deterministic-gate`) validates
+structure, records the policy version and base commit, and merges only inside
+the sandbox. Human acceptance is required for the draft to become accepted.
+
+== MCP Server Setup
+
+The MCP server is an internal service (`mcp-server:8095`) exposing read/query
+and proposal tools to LLM clients. It calls the API Gateway with the caller's
+capability-scoped token and never performs direct writes, merges, or publishes.
+
+Configuration:
+
+* `API_GATEWAY_URL` — gateway base URL used for tool calls.
+* `SUPPORT_SERVICE_URL` — audit log persistence.
+* `VEDO_FEATURE_MCP` — rollout flag (default `false` in production, `true` in
+  test).
+
+Every MCP tool call produces an audit row with caller, tool, scope decision,
+and timestamp. Administrators query the audit trail through
+`GET /api/v1/audit/mcp` (admin-only) and export it with
+`POST /api/v1/audit/mcp/export`. Non-admin access returns `403
+FORBIDDEN_ADMIN_ONLY`.
+
+== Metrics
+
+The gateway and shared Rust libraries expose rollout metrics:
+
+* `vedo_query_export_jobs_total{outcome}` — query export jobs created.
+* `vedo_agent_gate_decisions_total{decision}` — deterministic gate outcomes.
+* `vedo_releases_published_total` — successful release publishes.
+* `vedo_deployment_failures_total` — failed deployments.
+* `mcp_audit_calls_total{action,status}` — MCP audit API calls.

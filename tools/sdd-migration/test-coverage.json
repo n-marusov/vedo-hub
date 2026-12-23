@@ -37,6 +37,10 @@
       "tests/e2e/specs/api/rest/api-gateway-full.spec.ts",
       "tests/security/authorization/fork_bola_test.go"
     ],
+    "REQ-NFR-security.security.llm-write-human-approval": [
+      "apps/services/api-gateway/auth/capability_test.go",
+      "tests/security/authorization/p0_llm_security_placeholder_test.go"
+    ],
     "REQ-NFR-stack.functional-suitability.publishing-extension": [
       "apps/services/api-gateway/auth/role_weight_publish_test.go"
     ],
@@ -54,6 +58,18 @@
       "tests/e2e/specs/api/rest/api-gateway-full.spec.ts",
       "tests/e2e/specs/api/rest/api-gateway-full.spec.ts",
       "tests/e2e/specs/api/rest/org-api.spec.ts"
+    ],
+    "REQ-FR-agent.model.retrieve": [
+      "apps/services/api-gateway/handlers/introspection_handler_test.go",
+      "apps/services/mcp-server/server_test.go"
+    ],
+    "REQ-FR-integration.boundary.audit-api": [
+      "apps/services/api-gateway/handlers/mcp_audit_handler_test.go"
+    ],
+    "REQ-FR-integration.boundary.audit-log-content": [
+      "apps/services/api-gateway/handlers/mcp_audit_handler_test.go",
+      "apps/services/mcp-server/server_test.go",
+      "apps/vedo-cli/internal/audit/audit_log_test.go"
     ],
     "REQ-FR-api.contract.class-hierarchy-accuracy": [
       "apps/services/api-gateway/handlers/nl_to_owl_handler_test.go",
@@ -74,6 +90,16 @@
       "apps/services/api-gateway/handlers/org_handler_test.go",
       "apps/services/auth-service/org/org_project_creation_test.go",
       "apps/services/frontend/src/__tests__/CreateProjectPage.spec.ts"
+    ],
+    "REQ-FR-api.contract.query-export-api": [
+      "apps/services/api-gateway/handlers/query_library_handler_test.go",
+      "apps/services/api-gateway/planned_stubs_test.go"
+    ],
+    "REQ-FR-data.model.query-export-format": [
+      "apps/services/api-gateway/handlers/query_library_handler_test.go"
+    ],
+    "REQ-FR-data.model.query-export-content": [
+      "apps/services/api-gateway/handlers/query_library_handler_test.go"
     ],
     "REQ-FR-api.contract.iterative-refinement-context": [
       "apps/services/api-gateway/handlers/refinement_handler_test.go",
@@ -427,9 +453,6 @@
     "REQ-FR-integration.boundary.audit-integration": [
       "apps/vedo-cli/internal/audit/audit_log_test.go"
     ],
-    "REQ-FR-integration.boundary.audit-log-content": [
-      "apps/vedo-cli/internal/audit/audit_log_test.go"
-    ],
     "REQ-FR-process.workflow.e2e-testing": [
       "tests/e2e/specs/api/rest/api-gateway-full.spec.ts",
       "tests/e2e/specs/api/rest/jwt-auth.spec.ts",
@@ -460,9 +483,6 @@
     ],
     "REQ-NFR-security.functional-suitability.security-requirements": [
       "tests/e2e/specs/gui/flows/keycloak-login.spec.ts"
-    ],
-    "REQ-NFR-security.security.llm-write-human-approval": [
-      "tests/security/authorization/p0_llm_security_placeholder_test.go"
     ],
     "REQ-NFR-security.security.prompt-audit": [
       "tests/security/authorization/p0_llm_security_placeholder_test.go"

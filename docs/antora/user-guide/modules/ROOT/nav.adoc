@@ -2,3 +2,4 @@
 * xref:quick-start.adoc[Quick Start]
 * xref:ontology-editing.adoc[Ontology Editing]
 * xref:versioning.adoc[Versioning]
+* xref:query-abox-and-collaboration.adoc[Query, ABox, Releases, and Collaboration]

@@ -233,7 +233,7 @@ Code baseline (verified):
 
 ### Phase 6: Tests and traceability
 
-- [ ] **Task 23: Add API/integration tests for all new endpoints**
+- [x] **Task 23: Add API/integration tests for all new endpoints**
   - Read each handler source first and derive status codes, response shapes, route patterns before writing assertions; replicate all handler-created relationships in direct DB seeding where used.
   - Cover query/introspection/saved-query/export/MCP/audit, ABox search/bulk/XLSX/navigate, releases/landing public data, social endpoints, deployment status, agent scope/sandbox/gate/audit.
   - Files: `tests/e2e/specs/api/rest/*.spec.ts`, `tests/e2e/specs/api/graphql/*.spec.ts`, Go tests beside handlers, `tests/integration/*`; MCP protocol/auth tests belong here, not in GUI E2E.
@@ -242,7 +242,7 @@ Code baseline (verified):
   - Logging: test setup logs scenario/ID; assertions include request/response on failure; no secrets.
   - Acceptance: every new route has success + validation + auth/ownership negative coverage; MCP tools tested over transport; audit rows verified.
 
-- [ ] **Task 24: Add GUI E2E tests for remaining US (UI only)**
+- [x] **Task 24: Add GUI E2E tests for remaining US (UI only)**
   - Add Playwright specs for: saved SPARQL query/visual builder/unified results/export; ABox search/bulk edit/bulk delete/XLSX export/navigate-link; public landing first-visit and demo viewer; social star/issues/profile/DOI citation/sponsorship/commissions/deployments; agent sandbox/policy/draft acceptance.
   - Use existing route-mocked `fixtures`/page-object patterns; no real external payment/DOI/Keycloak or MCP services in GUI tests; update page objects (`tests/e2e/pages/*.page.ts`) where needed.
   - Files: `tests/e2e/specs/gui/flows/*.spec.ts`, `tests/e2e/specs/gui/smoke/*.spec.ts`, `tests/e2e/pages/*`.
@@ -251,13 +251,13 @@ Code baseline (verified):
   - Logging: DEBUG test step context on failure; no credentials in artifacts.
   - Acceptance: all new GUI E2E specs pass under `pnpm exec playwright test --config=config/playwright.gui.config.ts`; no `test.skip`/TODO stubs; existing query/fork tests stay green.
 
-- [ ] **Task 25: Add security negative tests for agent/social/MCP boundaries**
+- [x] **Task 25: Add security negative tests for agent/social/MCP boundaries**
   - Real HTTP tests in `tests/security/authorization/` for: agent direct write/merge/publish denied; cross-tenant sandbox access denied; MCP scope violation denied; social owner/visibility BOLA/BFLA; DOI on unpublished release denied; commission payout IDOR denied; viewer social write allowed only where specified; audit API admin-only.
   - Specs: `ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate` → `specs/adr/ADR-IMPL.SECURITY.bola-bfla-negative-tests-mandate.md`; `ADR-DES.SECURITY.agent-autonomy-boundary` → `specs/adr/ADR-DES.SECURITY.agent-autonomy-boundary.md`; `ADR-DES.DATA.mcp-audit-strategy` → `specs/adr/ADR-DES.DATA.mcp-audit-strategy.md`; `US-agent.gate.run-deterministic-gate` → `specs/user-stories/US-agent.gate.run-deterministic-gate.feature`.
   - Logging: test request/correlation id; assert audit event created on denial; never log tokens.
   - Acceptance: all negative cases return 403/404 per policy and leave no mutation; audit API access denied to non-admin.
 
-- [ ] **Task 26: Update traceability, manifest, and index**
+- [x] **Task 26: Update traceability, manifest, and index**
   - Add `vdo:TestSuite`/`vdo:validates` entries for new test files and `// Validates:` annotations; remove stale entries for deleted/renamed tests and retired planned stubs.
   - Run `python tools/sdd-migration/build_traceability.py`, `python scripts/ci/build_manifest.py`, `python scripts/ci/build_index.py`, `python tools/sdd-migration/check_ids.py --check`, `SPECS_PYTHON=python bash tools/scripts/specs-validate.sh --fast`.
   - Specs: every US/REQ modified in tasks 5-24.
@@ -266,13 +266,13 @@ Code baseline (verified):
 
 ### Phase 7: Documentation and rollout
 
-- [ ] **Task 27: Update OpenAPI and Antora documentation**
+- [x] **Task 27: Update OpenAPI and Antora documentation**
   - Update `apps/services/api-gateway/docs/openapi.json` for all new in-scope endpoints; update Antora integrator/user/admin guides for query UX, ABox bulk/export/navigation, releases/landing, Social Hub, agent sandbox/autonomy, MCP setup and MCP audit.
   - Specs: `ADR-DES.API.rest-gitlab-alignment` → `specs/adr/ADR-DES.API.rest-gitlab-alignment.md`; `ADR-DES.INTEGRATION.mcp-server-query-adoption` → `specs/adr/ADR-DES.INTEGRATION.mcp-server-query-adoption.md`; `ADR-DES.DATA.mcp-audit-strategy` → `specs/adr/ADR-DES.DATA.mcp-audit-strategy.md`; `US-query.mcp.query-graph` → `specs/user-stories/US-query.mcp.query-graph.feature`.
   - Logging: docs build warnings; no runtime changes.
   - Acceptance: OpenAPI renders and matches new routes; Antora build passes; docs describe MCP auth/audit and release/DOI ownership.
 
-- [ ] **Task 28: Enable rollout flags, monitoring, and E2E gate**
+- [x] **Task 28: Enable rollout flags, monitoring, and E2E gate**
   - Add feature flags for social/agent/MCP/landing rollout; emit metrics for query export, MCP audit, deterministic gate decisions, release publishing, deployment failures; include new services in health/monitoring and compose test profile.
   - Update `deploy/ci/gitlab-ci.yml` to run API/GUI E2E gate after services are available; ensure publish-browse-ui port/route is reachable by E2E and `run-ci.sh` covers the new specs.
   - Specs: `REQ-NFR-ops.maintainability.llm-agent-observability` → `specs/nonfun-req/REQ-NFR-ops.maintainability.llm-agent-observability.yaml`; `ADR-DES.DATA.mcp-audit-strategy` → `specs/adr/ADR-DES.DATA.mcp-audit-strategy.md`; `REQ-FR-ui.experience.release-publishing` → `specs/fun-req/REQ-FR-ui.experience.release-publishing.yaml`.

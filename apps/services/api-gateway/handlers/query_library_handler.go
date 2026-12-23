@@ -21,9 +21,19 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promauto"
 
 	"vedo-core/src/services/api-gateway/auth"
 	"vedo-core/src/services/api-gateway/models"
+)
+
+var queryExportJobsTotal = promauto.NewCounterVec(
+	prometheus.CounterOpts{
+		Name: "vedo_query_export_jobs_total",
+		Help: "Total query export jobs by outcome",
+	},
+	[]string{"outcome"},
 )
 
 const (
@@ -430,6 +440,7 @@ func (h *QueryLibraryHandler) HandleCreateExport(c *gin.Context) {
 		"queries", manifest.QueryCount,
 		"bytes", len(archive),
 	)
+	queryExportJobsTotal.WithLabelValues("created").Inc()
 	c.JSON(http.StatusAccepted, gin.H{
 		"job_id":       jobID,
 		"status":       job.Status,

@@ -2,3 +2,4 @@
 * xref:api-reference.adoc[API Reference]
 * xref:authentication.adoc[Authentication]
 * xref:integration-config.adoc[Integration Configuration]
+* xref:agent-and-mcp.adoc[Agent Capabilities and MCP Integration]

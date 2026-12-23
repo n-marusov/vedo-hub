@@ -444,6 +444,36 @@ integration-tests:
     - contract-tests-go
     - contract-tests-python
 
+e2e-playwright:
+  stage: integration
+  image: mcr.microsoft.com/playwright:v1.53.0-jammy
+  services:
+    - name: docker:27-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+    DOCKER_DRIVER: overlay2
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq docker.io docker-compose-v2
+    - npm install -g pnpm@11
+  script:
+    - docker compose -f deploy/docker-compose.test.yml up -d --wait --wait-timeout 600
+    - cd tests/e2e
+    - pnpm install --frozen-lockfile
+    - bash scripts/run-ci.sh
+  after_script:
+    - docker compose -f deploy/docker-compose.test.yml down -v || true
+  artifacts:
+    when: always
+    paths:
+      - tests/e2e/test-results/
+      - tests/e2e/playwright-report/
+    expire_in: 7 days
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "main"
+
 property-based-tests:
   stage: integration
   image: rust:1.77-slim-bookworm

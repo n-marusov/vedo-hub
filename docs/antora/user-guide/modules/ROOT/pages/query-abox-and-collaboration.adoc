@@ -1,0 +1,55 @@
+= Query, ABox, Releases, and Collaboration
+
+== Query Library and Introspection
+
+The SPARQL page (`/project/:id/query`) loads a scoped schema fragment from
+`GET /api/v1/projects/{id}/introspection` and feeds the visual query builder.
+Use the *Saved queries* panel to store private or project-visible SPARQL/CYPHER
+queries (`/projects/{id}/saved_queries`). Running a query returns the unified
+column/row result set with table/graph views and client-side CSV, JSON, or
+Turtle export. Bulk export of saved queries is available through the
+user-scoped export job API (`/user/queries/export`).
+
+== ABox Search, Bulk Edit, and Navigation
+
+The workspace ABox view supports:
+
+* Server-side search (`GET /projects/{id}/abox/search?q=...`) with
+  class filtering and autocomplete.
+* Multi-select bulk edit and delete (`/projects/{id}/abox/bulk_edit`,
+  `/projects/{id}/abox/bulk_delete`), which route through the branch/commit
+  write path and return the resulting commit id.
+* XLSX export of selected individuals (`/projects/{id}/abox/export_xlsx`).
+* Linked-individual navigation from an individual detail to related entities.
+
+== Releases, DOI, and Deployments
+
+Releases are stored per project by the publisher service:
+
+* `POST /api/v1/projects/{id}/releases` publishes an immutable snapshot and
+  requires the maintainer role or higher.
+* `POST /api/v1/projects/{id}/releases/{releaseId}/doi` registers a DOI for an
+  existing release; the Releases page shows the DOI and copyable citation.
+* Deployments are listed and created through `/api/v1/projects/{id}/deployments`
+  and tracked by id through `/api/v1/deployments/{deploymentId}`.
+
+== Social Hub
+
+* Stars: `GET/POST/DELETE /api/v1/projects/{id}/star`.
+* Issues: `GET/POST /api/v1/projects/{id}/issues` and issue detail.
+* Public profiles: `GET /api/v1/public/profiles/{handle}` and the author's
+  published ontologies; public profiles do not require authentication.
+* Sponsorships: `GET /api/v1/authors/{handle}/sponsorship_tiers` and
+  `POST /api/v1/authors/{handle}/sponsorships`.
+* Commissions: `GET /api/v1/commissions` lists only the caller's commissions;
+  `POST /api/v1/commissions/{commissionId}/payout` is owner-only.
+
+== Agent Sandboxes and Human Acceptance
+
+The agent page (`/project/:id/agent`) lists sandboxes owned by the agent client,
+shows create-only draft proposals with a semantic diff, and runs the
+deterministic gate (`POST .../gate`). Gate-merged drafts are accepted by a
+human through `POST .../proposals/{proposalId}/accept`; the acceptance records
+the responsible user. The autonomy policy page
+(`/organization/agent-policy?project=<id>`) shows allowed and denied scopes and
+the project audit trail. Agents cannot merge outside the sandbox or publish.

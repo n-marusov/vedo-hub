@@ -26,9 +26,10 @@ import (
 // testUserSpec maps a test user alias to the JWT claims required by the
 // RBAC scenario (role ladder + tenant boundary).
 type testUserSpec struct {
-	userID   string
-	roles    []string
-	tenantID string
+	userID       string
+	roles        []string
+	tenantID     string
+	capabilities []string
 }
 
 // userSpecs defines the claim shape for every alias used by the suite.
@@ -99,6 +100,9 @@ func mintJWT(spec testUserSpec, ttl time.Duration) (string, error) {
 		},
 		"iat": now.Unix(),
 		"exp": now.Add(ttl).Unix(),
+	}
+	if len(spec.capabilities) > 0 {
+		claims["vedo_capabilities"] = spec.capabilities
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
 	return token.SignedString(key)

@@ -21,6 +21,10 @@ include:
 services:
   api-gateway:
     environment:
+      VEDO_FEATURE_SOCIAL: "true"
+      VEDO_FEATURE_AGENT: "true"
+      VEDO_FEATURE_MCP: "true"
+      VEDO_FEATURE_LANDING: "true"
       JWT_DEV_PUBLIC_KEY_PEM: |
         -----BEGIN PUBLIC KEY-----
         MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmmscOz8ovHi1a7WzwJdZ
@@ -41,3 +45,15 @@ services:
         BUILD_PROFILE: e2e
     environment:
       VEDO_SKIP_AUTH: "true"
+
+  social-service:
+    environment:
+      VEDO_FEATURE_SOCIAL: "true"
+
+  mcp-server:
+    environment:
+      VEDO_FEATURE_MCP: "true"
+
+  publish-browse-ui:
+    environment:
+      VEDO_FEATURE_LANDING: "true"

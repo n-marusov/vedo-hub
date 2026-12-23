@@ -1434,6 +1434,21 @@
           "403": {"$ref": "#/components/responses/403Response"},
           "404": {"$ref": "#/components/responses/404Response"}
         }
+      },
+      "post": {
+        "summary": "Create a deployment for a project (maintainer+)",
+        "operationId": "createProjectDeployment",
+        "tags": ["Publishing"],
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}
+        ],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "properties": {"branch": {"type": "string"}, "commit_id": {"type": "string"}, "tag_name": {"type": "string"}}}}}},
+        "responses": {
+          "201": {"description": "Deployment created", "content": {"application/json": {"schema": {"type": "object"}}}},
+          "401": {"$ref": "#/components/responses/401Response"},
+          "403": {"$ref": "#/components/responses/403Response"},
+          "422": {"description": "Deployment rejected"}
+        }
       }
     },
     "/projects/{id}/agent/sandboxes": {
@@ -1500,6 +1515,25 @@
           "401": {"$ref": "#/components/responses/401Response"},
           "403": {"$ref": "#/components/responses/403Response"},
           "404": {"$ref": "#/components/responses/404Response"}
+        }
+      }
+    },
+    "/projects/{id}/agent/sandboxes/{sandboxId}/proposals/{proposalId}/accept": {
+      "post": {
+        "summary": "Human acceptance of a gate-merged agent draft",
+        "operationId": "acceptAgentProposal",
+        "tags": ["Agent"],
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "sandboxId", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "proposalId", "in": "path", "required": true, "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "200": {"description": "Proposal accepted by a human", "content": {"application/json": {"schema": {"type": "object"}}}},
+          "401": {"$ref": "#/components/responses/401Response"},
+          "403": {"$ref": "#/components/responses/403Response"},
+          "404": {"$ref": "#/components/responses/404Response"},
+          "409": {"$ref": "#/components/responses/409Response"}
         }
       }
     },

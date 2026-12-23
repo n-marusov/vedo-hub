@@ -321,7 +321,11 @@ pub async fn create_project_release_handler(
         .create_release(&project_id, &req, &published_by)
         .await
     {
-        Ok(release) => Ok((StatusCode::CREATED, Json(release))),
+        Ok(release) => {
+            vedo_shared::increment_release_publish_count();
+            info!(project_id = %project_id, release_id = %release.id, "Release published");
+            Ok((StatusCode::CREATED, Json(release)))
+        }
         Err(err) => {
             let (code, message) = match err.split_once(':') {
                 Some((c, m)) => (c.trim(), m.trim()),
@@ -541,6 +545,8 @@ pub async fn create_project_deployment_handler(
         )
         .await;
     let status = if deployment.status == "failed" {
+        vedo_shared::increment_deployment_failure_count();
+        warn!(project_id = %project_id, deployment_id = %deployment.id, "Deployment failed");
         StatusCode::UNPROCESSABLE_ENTITY
     } else {
         StatusCode::CREATED
