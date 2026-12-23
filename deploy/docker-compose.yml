@@ -530,6 +530,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./postgres/init:/docker-entrypoint-initdb.d
+      - ../apps/services/auth-service/migrations:/docker-entrypoint-initdb.d/migrations:ro
     networks:
       - vedo-network
     healthcheck:

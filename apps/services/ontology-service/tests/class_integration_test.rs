@@ -355,6 +355,8 @@ async fn test_create_class_with_parent_creates_hierarchy() {
         "create parent should succeed, got {}",
         resp.status()
     );
+    // Parent validation reads materialized Neo4j state.
+    versioning.materialize(&app, &oid).await;
 
     // Create child class "Student" with Person as parent
     let resp = app

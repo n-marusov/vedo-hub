@@ -214,7 +214,7 @@
     {
       "clientId": "vedo-agent-client",
       "name": "VEDO Core Agent (machine principal)",
-      "description": "Service-account client for external agents. Machine tokens carry capability scopes: read, propose:abox, propose:tbox, mr:create. Denied scopes (never granted): write:direct, merge:self, publish:public. Issued via client_credentials grant at /realms/vedo-core/protocol/openid-connect/token.",
+      "description": "Service-account client for external agents. Machine tokens carry capability scopes: read, propose:abox, propose:tbox, mr:create. Denied: write:direct, merge:self, publish:public.",
       "enabled": true,
       "publicClient": false,
       "secret": "vedo-agent-client-secret",

@@ -29,8 +29,9 @@ ARG SERVICE_DIR
 # resolve to the correct absolute paths.
 WORKDIR /vedo-core/apps/services/${BINARY_NAME}
 
-# Copy dependency files first for layer caching
-COPY ${SERVICE_DIR}/${BINARY_NAME}/go.mod ${SERVICE_DIR}/${BINARY_NAME}/go.sum ./
+# Copy dependency files first for layer caching. go.sum is optional (services
+# without external dependencies, e.g. social-service, have no go.sum).
+COPY ${SERVICE_DIR}/${BINARY_NAME}/go.mod ./
 
 # Copy shared/ modules required by replace ../shared/* directives
 # (absolute destination matches module path resolution)
@@ -39,15 +40,12 @@ COPY apps/shared /vedo-core/apps/shared/
 # Copy ticket-api (needed by ticket-telemetry-listener's replace ../ticket-api)
 COPY apps/services/ticket-api /vedo-core/apps/services/ticket-api/
 
-# Copy vendor directory if it exists (for offline builds — checked before go mod download)
-# The --link flag is omitted because COPY --link with optional sources fails silently
-COPY ${SERVICE_DIR}/${BINARY_NAME}/vendor/ ./vendor/
+# Copy all source code for the specific service (includes optional go.sum and
+# vendor/ when present; vendor/ is optional for offline builds).
+COPY ${SERVICE_DIR}/${BINARY_NAME}/ ./
 
 # Download dependencies when vendor is not available (network required)
-RUN if [ ! -d vendor ] || [ ! -f vendor/modules.txt ]; then go mod download; fi
-
-# Copy all source code for the specific service
-COPY ${SERVICE_DIR}/${BINARY_NAME}/ ./
+RUN if [ ! -f vendor/modules.txt ]; then go mod download; fi
 
 # Build: use vendored deps when vendor is populated, otherwise use module cache
 # go mod tidy is only needed for non-vendor builds (vendor builds are pre-synced)

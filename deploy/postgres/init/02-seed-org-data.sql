@@ -4,6 +4,20 @@
 
 \connect vedo_org
 
+-- Apply the org schema migrations before seeding fresh databases.
+\i /docker-entrypoint-initdb.d/migrations/001_create_scopes.sql
+\i /docker-entrypoint-initdb.d/migrations/002_create_memberships.sql
+\i /docker-entrypoint-initdb.d/migrations/003_create_policies.sql
+\i /docker-entrypoint-initdb.d/migrations/004_create_audit_events.sql
+\i /docker-entrypoint-initdb.d/migrations/005_add_constraints.sql
+\i /docker-entrypoint-initdb.d/migrations/006_add_mvp_roles.sql
+\i /docker-entrypoint-initdb.d/migrations/007_rename_ontology_scope_to_project.sql
+\i /docker-entrypoint-initdb.d/migrations/008_create_ontologies_table.sql
+\i /docker-entrypoint-initdb.d/migrations/009_seed_ontologies_from_legacy.sql
+\i /docker-entrypoint-initdb.d/migrations/010_add_upstream_project_id.sql
+\i /docker-entrypoint-initdb.d/migrations/011_add_slug_to_scopes.sql
+\i /docker-entrypoint-initdb.d/migrations/012_machine_capability_scopes.sql
+
 -- Demo groups (Engineering with a Data Science subgroup, Research)
 INSERT INTO scopes (id, type, parent_id, visibility, tenant_id, name, slug, description)
 SELECT '11111111-1111-4111-8111-111111111111', 'group', NULL, 'Private', '', 'Engineering', 'engineering', 'Engineering team'

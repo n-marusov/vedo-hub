@@ -38,6 +38,17 @@ impl TestVersioning {
         let mut state: Vec<(String, String, String)> = Vec::new();
         for commit in self.commits() {
             let delta = &commit["delta"];
+            // Match versioning-service apply_delta_to_state: removals first, then additions.
+            if let Some(removed) = delta["removed_triples"].as_array() {
+                for t in removed {
+                    let key = (
+                        t["s"].as_str().unwrap_or_default().to_string(),
+                        t["p"].as_str().unwrap_or_default().to_string(),
+                        t["o"].as_str().unwrap_or_default().to_string(),
+                    );
+                    state.retain(|existing| existing != &key);
+                }
+            }
             if let Some(added) = delta["added_triples"].as_array() {
                 for t in added {
                     let key = (
@@ -48,16 +59,6 @@ impl TestVersioning {
                     if !state.contains(&key) {
                         state.push(key);
                     }
-                }
-            }
-            if let Some(removed) = delta["removed_triples"].as_array() {
-                for t in removed {
-                    let key = (
-                        t["s"].as_str().unwrap_or_default().to_string(),
-                        t["p"].as_str().unwrap_or_default().to_string(),
-                        t["o"].as_str().unwrap_or_default().to_string(),
-                    );
-                    state.retain(|existing| existing != &key);
                 }
             }
         }
