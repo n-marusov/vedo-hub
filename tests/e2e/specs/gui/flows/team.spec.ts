@@ -1,6 +1,6 @@
 // Validates: US-team.comments.visibility
 // Validates: US-team.reviews.approve
-// Validates: US-projects.fork
+// Validates: US-projects.lifecycle.fork
 import { test, expect } from '@playwright/test';
 
 // @skip — Feature not implemented in MVP: merge request review/approval workflow and
@@ -16,7 +16,7 @@ test.describe.skip('Team & Projects — collaboration and project management', (
     // TODO: Open MR → review changes → approve → verify MR status
   });
 
-  test('US-projects.fork: fork an ontology project', async ({ page }) => {
+  test('US-projects.lifecycle.fork: fork an ontology project', async ({ page }) => {
     // TODO: Open project → fork → verify new fork appears in user projects
   });
 });

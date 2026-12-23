@@ -10,6 +10,7 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: '../specs/gui',
   testIgnore: '**/*-wired.spec.ts',
+  globalSetup: '../scripts/global-setup',
   timeout: 30_000,
   retries: 0,           // no retries — first failure stops the run
   maxFailures: 1,        // stop entire run after 1 failure

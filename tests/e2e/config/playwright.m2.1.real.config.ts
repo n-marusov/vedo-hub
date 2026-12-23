@@ -12,6 +12,7 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig({
   testDir: '../specs',
+  globalSetup: '../scripts/global-setup',
   timeout: 30_000,
   retries: 0,
   reporter: [['list']],
@@ -36,7 +37,7 @@ export default defineConfig({
       port: 3000,
       reuseExistingServer: true,
       timeout: 15_000,
-      cwd: '../../../src/services/frontend',
+      cwd: '../../../apps/services/frontend',
     },
   ],
   projects: [

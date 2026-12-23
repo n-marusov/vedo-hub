@@ -2,7 +2,7 @@ import { test, expect } from '../../fixtures';
 import { DocumentUploadPage } from '../../../pages/document-upload.page';
 import path from 'path';
 
-// E2E-document.batch-extract — Batch document extraction with deduplication and conflict resolution (P1)
+// E2E-document.batch-extract — Batch document extraction with deduplication and conflict resolution (P2)
 // Covers US: US-io.document.batch-extract
 //
 // Tests:

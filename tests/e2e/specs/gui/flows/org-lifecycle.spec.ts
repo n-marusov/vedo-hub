@@ -10,8 +10,8 @@ test.describe('Org Lifecycle User Stories', () => {
   // locale so heading/button text matches regardless of the runner's locale.
   test.use({ locale: 'ru-RU' });
 
-  // US-org.create-group: Owner creates a group via REST → appears in groups list
-  test('US-org.create-group: group created via REST appears in list', async ({ page }) => {
+  // US-org.groups.create: Owner creates a group via REST → appears in groups list
+  test('US-org.groups.create: group created via REST appears in list', async ({ page }) => {
     const res = await page.request.post(`${API}/groups`, {
       data: { label: 'US-CreateGroup', description: 'Created via REST' },
       headers: { Authorization: `Bearer ${OWNER_JWT}` },
@@ -33,9 +33,9 @@ test.describe('Org Lifecycle User Stories', () => {
     });
   });
 
-  // US-org.create-project: Owner creates project via REST → appears in projects list
+  // US-org.projects.create: Owner creates project via REST → appears in projects list
   // group_id is optional; omitted to keep the test independent of group membership.
-  test('US-org.create-project: project created via REST appears in list', async ({ page }) => {
+  test('US-org.projects.create: project created via REST appears in list', async ({ page }) => {
     const res = await page.request.post(`${API}/projects`, {
       data: { name: 'US-CreateProject', description: 'Created via REST' },
       headers: { Authorization: `Bearer ${OWNER_JWT}` },

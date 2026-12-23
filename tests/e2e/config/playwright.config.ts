@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: '../specs',
+  globalSetup: '../scripts/global-setup',
   timeout: 30_000,
   retries: 2,
   reporter: [['html'], ['json', { outputFile: '../test-results/results.json' }]],

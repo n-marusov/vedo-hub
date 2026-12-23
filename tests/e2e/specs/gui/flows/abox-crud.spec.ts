@@ -1,8 +1,7 @@
 // Validates: US-abox.individuals.create
-// Validates: US-abox.individuals.read
-// Validates: US-abox.individuals.update
+// Validates: US-abox.individuals.edit-property-values
 // Validates: US-abox.individuals.delete
-// Validates: US-abox.individuals.list-by-class
+// Validates: US-browse.individuals.list-by-class
 //
 // M5: Minimal ABox CRUD — GUI e2e coverage for create/read/update/delete
 // individuals, list by class. REST CRUD exists (POST/PUT/DELETE /individuals),
@@ -222,7 +221,7 @@ test.describe('ABox CRUD — Minimal individuals management', () => {
   });
 
   test('should list individuals by class in ABox view', async ({ page }) => {
-    // US-abox.individuals.list-by-class: ABox view shows individuals of selected class
+    // US-browse.individuals.list-by-class: ABox view shows individuals of selected class
     const testIndividuals = [
       { label: 'Alice', classLabel: 'Person' },
       { label: 'Bob', classLabel: 'Person' },
@@ -260,7 +259,7 @@ test.describe('ABox CRUD — Minimal individuals management', () => {
   });
 
   test('should update individual label and show new label in ABox view', async ({ page }) => {
-    // US-abox.individuals.update: Update individual → new label shown
+    // US-abox.individuals.edit-property-values: Update individual → new label shown
     await workspace.injectABoxIndividuals([
       { label: 'Alice', classLabel: 'Person' },
     ]);

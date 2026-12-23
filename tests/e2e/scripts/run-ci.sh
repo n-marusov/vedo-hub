@@ -3,7 +3,7 @@
 # Stops at first phase failure. GUI tests halt on first test failure.
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 
 fail() { echo "[E2E] $1"; exit 1; }
 
@@ -20,12 +20,12 @@ pnpm exec playwright install chromium
 # ── Phase 1: API tests (fast) ──────────────────────────────────────────────
 echo ""
 echo "=== Phase 1/2: API tests ==="
-pnpm exec playwright test --config=playwright.api.config.ts || fail "API tests failed"
+pnpm exec playwright test --config=config/playwright.api.config.ts || fail "API tests failed"
 
 # ── Phase 2: GUI tests (slow, stop on first failure) ────────────────────────
 echo ""
 echo "=== Phase 2/2: GUI tests ==="
-pnpm exec playwright test --config=playwright.gui.config.ts || fail "GUI tests failed"
+pnpm exec playwright test --config=config/playwright.gui.config.ts || fail "GUI tests failed"
 
 echo ""
 echo "=== All E2E tests passed ==="

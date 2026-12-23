@@ -12,16 +12,16 @@ import { DocumentUploadPage } from '../../../pages/document-upload.page';
 // - Edit generated steps → modify label → apply → verify entities in ontology
 // - Enter ambiguous NL → verify error prompt (frontend surfaces backend error)
 //
-// Mocked routes (match the real API contract in src/services/frontend/src/api/ai.ts
-// and src/services/frontend/src/api/extraction.ts):
+// Mocked routes (match the real API contract in apps/services/frontend/src/api/ai.ts
+// and apps/services/frontend/src/api/extraction.ts):
 //   POST /api/v1/ontologies/:id/generate-from-text — NL → AiGenerationResult
 //   POST /api/v1/documents/apply — applies sequence → ApplyResult
 
 test.describe('NL→OWL Generation', () => {
   let uploadPage: DocumentUploadPage;
 
-  // AiGenerationResult shape per src/services/frontend/src/api/ai.ts.
-  // SequenceStep fields per src/services/frontend/src/types/extraction.ts:
+  // AiGenerationResult shape per apps/services/frontend/src/api/ai.ts.
+  // SequenceStep fields per apps/services/frontend/src/types/extraction.ts:
   //   id, operation, entityId, label, parentId?, domain?, range?, included.
   const MOCK_NL_GENERATE = {
     id: 'gen-test-001',
@@ -38,7 +38,7 @@ test.describe('NL→OWL Generation', () => {
     tokenUsage: { prompt: 45, completion: 128, total: 173 },
   };
 
-  // ApplyResult shape per src/services/frontend/src/types/extraction.ts.
+  // ApplyResult shape per apps/services/frontend/src/types/extraction.ts.
   const MOCK_APPLY = {
     success: true,
     appliedCount: 7,
@@ -52,7 +52,7 @@ test.describe('NL→OWL Generation', () => {
     uploadPage = new DocumentUploadPage(page);
 
     // Real endpoint: POST /api/v1/ontologies/:id/generate-from-text
-    // (see src/services/frontend/src/api/ai.ts → generateFromText)
+    // (see apps/services/frontend/src/api/ai.ts → generateFromText)
     await page.route('**/api/v1/ontologies/*/generate-from-text', async (route) => {
       if (route.request().method() === 'POST') {
         await route.fulfill({
@@ -66,7 +66,7 @@ test.describe('NL→OWL Generation', () => {
     });
 
     // Real endpoint: POST /api/v1/documents/apply
-    // (see src/services/frontend/src/api/extraction.ts → applySequence)
+    // (see apps/services/frontend/src/api/extraction.ts → applySequence)
     await page.route('**/api/v1/documents/apply', async (route) => {
       if (route.request().method() === 'POST') {
         await route.fulfill({

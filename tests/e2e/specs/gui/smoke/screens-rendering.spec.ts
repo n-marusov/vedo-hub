@@ -1,8 +1,6 @@
 // Playwright tests for screen rendering with mock data per GUI contracts
 import { test, expect } from '@playwright/test'
-
-// JWT with sub=user-123, name=Alice, roles=[Editor], signed with test-jwt-key.pem
-const ALICE_JWT = 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyLTEyMyIsInVzZXJfaWQiOiJ1c2VyLTEyMyIsIm5hbWUiOiJBbGljZSIsInByZWZlcnJlZF91c2VybmFtZSI6ImFsaWNlIiwidGVuYW50X2lkIjoiZGVmYXVsdCIsIm9yZ2FuaXphdGlvbl9pZCI6Im9yZy0wMDEiLCJyb2xlcyI6WyJFZGl0b3IiXSwiaWF0IjoxNzg0NTQ0ODMzLCJleHAiOjE3ODQ2MzEyMzN9.qZ8vf0F_B3o_Kc3ArBYpRnCKPajvPqZ5Cvno2-y4NEM8IGqxySJysAOn6_Vq-jbI84LZASf9yUzGezhCFuggWomxNuFXxZ7JF0vhptyWfDFd2hc7Qdl8TSht7EehZoNNOiMQesJImFTIhvxTQRccVjvBZLtxyQnXAnEVXx0BcFb28Wt5hlUCWXEODpSlysLP_QVxyyAtFkV7034_1EQVCa2mvm7inxOcQK9PkwFZxCfsIjzVh-b91u31rVi8oSEPrXeycGp8yas6PERkBbBvIuNWMOv9YSE6y74Q1HpKiTvve7dnNKvqSPRfQ2NpvWo1TNAxSZAcbznShOZANrBVbw'
+import { ALICE_JWT } from '../../jwt-tokens'
 
 // Helper: set up auth session + JWT in the page, mock GraphQL dashboard data
 async function setupAuth(page) {

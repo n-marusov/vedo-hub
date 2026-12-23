@@ -1,5 +1,5 @@
 // @ctx: Keycloak OIDC authorization code + PKCE flow — end-to-end login test
-// Validates: US-auth.keycloak-login
+// Validates: US-auth.login.keycloak-login
 // Validates: US-api.auth.jwt
 // Validates: US-a11y.auth.authentication
 // Validates: REQ-NFR.SECURITY.security-requirements

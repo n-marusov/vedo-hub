@@ -3,7 +3,7 @@ import { DocumentUploadPage } from '../../../pages/document-upload.page';
 import { UNIVERSITY_ONTOLOGY } from '../../ontology-test-data';
 
 // Validates: US-io.ontology.iterative-refinement
-// Validates: REQ-FUN.API.iterative-refinement-context
+// Validates: REQ-FR-api.contract.iterative-refinement-context
 //
 // E2E-ai.refinement.iterative — Iterative refinement of generated ontologies (P1)
 // Covers US: US-io.ontology.iterative-refinement
@@ -157,7 +157,7 @@ test.describe('Iterative Refinement', () => {
   });
 
   test('refinement preserves previously generated elements', async ({ page }) => {
-    // REQ-FUN.API.iterative-refinement-context: context preservation
+    // REQ-FR-api.contract.iterative-refinement-context: context preservation
     await uploadPage.openNLToOWLImport(UNIVERSITY_ONTOLOGY.name);
 
     await uploadPage.nlInput().fill('a system with people and events');
@@ -184,7 +184,7 @@ test.describe('Iterative Refinement', () => {
   });
 
   test('refinement round indicator is shown after refinement', async ({ page }) => {
-    // REQ-FUN.API.iterative-refinement-context: round display
+    // REQ-FR-api.contract.iterative-refinement-context: round display
     await uploadPage.openNLToOWLImport(UNIVERSITY_ONTOLOGY.name);
 
     await uploadPage.nlInput().fill('a system with people and events');

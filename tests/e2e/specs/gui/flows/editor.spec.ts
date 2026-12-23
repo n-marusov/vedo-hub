@@ -8,9 +8,6 @@
 // Validates: US-editor.properties.edit-delete
 // Validates: US-editor.rules.create-visual
 // Validates: US-editor.rules.deduplicate
-// Validates: US-abox.individuals.batch-delete
-// Validates: US-abox.individuals.create-multi
-// Validates: US-abox.properties.add-inline
 import { test, expect } from '@playwright/test';
 
 // @skip — Feature not implemented in MVP: SHACL visual builder / validation gates are
@@ -55,17 +52,5 @@ test.describe.skip('TBox / ABox Editor — ontology editing workflows', () => {
 
   test('US-editor.rules.deduplicate: deduplicate SHACL rules across ontology', async ({ page }) => {
     // TODO: Open rule management → run deduplication → verify results
-  });
-
-  test('US-abox.individuals.batch-delete: batch delete individuals from ABox', async ({ page }) => {
-    // TODO: Select multiple individuals → delete → confirm → verify removal
-  });
-
-  test('US-abox.individuals.create-multi: create multiple individuals at once', async ({ page }) => {
-    // TODO: Open batch individual creation → define list → submit → verify all created
-  });
-
-  test('US-abox.properties.add-inline: add property values inline without opening dialog', async ({ page }) => {
-    // TODO: Click inline edit → type value → blur → verify value saved
   });
 });
