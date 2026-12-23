@@ -1,15 +1,11 @@
-// @ctx: telemetry event classifier — Python client stub with deterministic Go fallback
+// @ctx: deterministic telemetry event classifier — maps event type/source to ticket category
 // @hlv:sec [INPUT_VALIDATION] — classification determines ticket category
 
 package main
 
 import (
-	"context"
-	"fmt"
 	"log/slog"
-	"net/http"
 	"strings"
-	"time"
 
 	"vedo-core/src/services/ticket-api/ticketapi"
 )
@@ -19,55 +15,26 @@ type ClassifyResult struct {
 	Source   string
 }
 
-type PythonClassifierClient struct {
-	URL    string
-	Client *http.Client
+type RuleClassifier struct{}
+
+func NewRuleClassifier() *RuleClassifier {
+	return &RuleClassifier{}
 }
 
-type GoFallbackClassifier struct{}
-
-func NewPythonClassifierClient(url string) *PythonClassifierClient {
-	return &PythonClassifierClient{
-		URL:    url,
-		Client: &http.Client{Timeout: 5 * time.Second},
-	}
-}
-
-func (p *PythonClassifierClient) Classify(_ TelemetryEvent) (*ClassifyResult, error) {
-	url := fmt.Sprintf("%s/classify", strings.TrimRight(p.URL, "/"))
-	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, url, nil)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create request: %w", err)
-	}
-	resp, err := p.Client.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("python classifier unavailable: %w", err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("python classifier returned status %d", resp.StatusCode)
-	}
-	return nil, fmt.Errorf("python classifier stub: not implemented")
-}
-
-func NewGoFallbackClassifier() *GoFallbackClassifier {
-	return &GoFallbackClassifier{}
-}
-
-func (g *GoFallbackClassifier) Classify(event TelemetryEvent) *ClassifyResult {
-	category := g.determineCategory(event)
-	slog.Info("classifier.go_fallback",
+func (r *RuleClassifier) Classify(event TelemetryEvent) *ClassifyResult {
+	category := r.determineCategory(event)
+	slog.Info("classifier.rules",
 		"event_type", event.EventType,
 		"source", event.Source,
 		"category", category,
 	)
 	return &ClassifyResult{
 		Category: category,
-		Source:   "go_fallback",
+		Source:   "rules",
 	}
 }
 
-func (g *GoFallbackClassifier) determineCategory(event TelemetryEvent) ticketapi.TicketCategory {
+func (r *RuleClassifier) determineCategory(event TelemetryEvent) ticketapi.TicketCategory {
 	switch event.EventType {
 	case "alert":
 		if isSourceRelated(event.Source, []string{"sparql", "api", "gateway", "endpoint", "service"}) {

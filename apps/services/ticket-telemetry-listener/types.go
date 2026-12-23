@@ -34,12 +34,11 @@ type ErrorResponse struct {
 }
 
 const (
-	ErrAutoTicketInvalidEvent      = "AUTO-TICKET-INVALID-EVENT"
-	ErrAutoTicketDuplicate         = "AUTO-TICKET-DUPLICATE"
-	ErrAutoTicketClassifierUnavail = "AUTO-TICKET-CLASSIFIER-UNAVAILABLE"
-	ErrAutoTicketInvalidDedupSig   = "AUTO-TICKET-INVALID-DEDUP-SIGNATURE"
-	ErrAutoTicketMetadataTooLarge  = "AUTO-TICKET-METADATA-TOO-LARGE"
-	ErrAutoTicketTraceIDInvalid    = "AUTO-TICKET-TRACE-ID-INVALID"
+	ErrAutoTicketInvalidEvent     = "AUTO-TICKET-INVALID-EVENT"
+	ErrAutoTicketDuplicate        = "AUTO-TICKET-DUPLICATE"
+	ErrAutoTicketInvalidDedupSig  = "AUTO-TICKET-INVALID-DEDUP-SIGNATURE"
+	ErrAutoTicketMetadataTooLarge = "AUTO-TICKET-METADATA-TOO-LARGE"
+	ErrAutoTicketTraceIDInvalid   = "AUTO-TICKET-TRACE-ID-INVALID"
 )
 
 const MaxMetadataSize = 10 * 1024

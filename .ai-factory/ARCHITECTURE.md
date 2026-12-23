@@ -28,9 +28,6 @@ vedo-core/
 │   │   ├── public-browse-api/    # Rust — Public read-only API
 │   │   ├── commenting-service/   # Go — Comments & collaboration
 │   │   ├── ticket-api/           # Go — Ticket management CRUD
-│   │   ├── ticket-classifier/    # Python — Auto-classification ML
-│   │   ├── ticket-notifier/      # Go — Email/WebSocket notifications
-│   │   ├── ticket-sync/          # Go — External system sync
 │   │   ├── ticket-telemetry-listener/ # Go — Telemetry ingestion
 │   │   ├── support-service/      # Go — Support operations
 │   │   ├── frontend/             # Vue 3 — Main web UI (BFF pattern)

@@ -116,9 +116,7 @@ docker compose \
 | Publisher Service | — (internal) | 8086 / 9005 | REST / gRPC |
 | Public Browse API | — (internal) | 8087 / 9011 | REST / gRPC |
 | Ticket API | — (internal) | 8088 / 9010 | HTTP / gRPC |
-| Ticket Classifier | — (internal) | 8089 | HTTP |
 | Ticket Telemetry Listener | — (internal) | 8090 | HTTP |
-| Ticket Notifier | — (internal) | 8091 | HTTP |
 | Document Extractor | — (internal) | 8092 / 9013 | HTTP / gRPC |
 | AI Orchestration | — (internal) | 8093 / 9014 | HTTP / gRPC |
 

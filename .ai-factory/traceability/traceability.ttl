@@ -362,24 +362,6 @@ base:service/publish-browse-ui a vdo:Service ;
     vdo:language "TypeScript" ;
     vdo:filePath "src/services/publish-browse-ui/" .
 
-base:service/ticket-classifier a vdo:Service ;
-    rdfs:label "Ticket Classifier"@en ;
-    rdfs:comment "Auto-classification of tickets using ML"@en ;
-    vdo:language "Python" ;
-    vdo:filePath "src/services/ticket-classifier/" .
-
-base:service/ticket-notifier a vdo:Service ;
-    rdfs:label "Ticket Notifier"@en ;
-    rdfs:comment "Email and WebSocket ticket notifications"@en ;
-    vdo:language "Go" ;
-    vdo:filePath "src/services/ticket-notifier/" .
-
-base:service/ticket-sync a vdo:Service ;
-    rdfs:label "Ticket Sync"@en ;
-    rdfs:comment "External system synchronization for tickets"@en ;
-    vdo:language "Go" ;
-    vdo:filePath "src/services/ticket-sync/" .
-
 base:service/ticket-telemetry-listener a vdo:Service ;
     rdfs:label "Ticket Telemetry Listener"@en ;
     rdfs:comment "Telemetry ingestion from external sources"@en ;
@@ -3716,27 +3698,6 @@ base:ts/publisher-service.tests.publish_integration a vdo:TestSuite ;
     rdfs:comment "Integration tests for ontology publishing pipeline"@en ;
     vdo:filePath "src/services/publisher-service/tests/publish_integration_test.rs" .
 
-# --- Ticket Classifier Tests ---
-
-base:ts/ticket-classifier.test_main a vdo:TestSuite ;
-    rdfs:label "TICKET CLASSIFIER MAIN TESTS"@en ;
-    rdfs:comment "Tests for ticket classification ML pipeline"@en ;
-    vdo:filePath "src/services/ticket-classifier/test_main.py" .
-
-# --- Ticket Notifier Tests ---
-
-base:ts/ticket-notifier.handler a vdo:TestSuite ;
-    rdfs:label "TICKET NOTIFIER HANDLER TESTS"@en ;
-    rdfs:comment "Tests for ticket notification handler"@en ;
-    vdo:filePath "src/services/ticket-notifier/handler_test.go" .
-
-# --- Ticket Sync Tests ---
-
-base:ts/ticket-sync.handler a vdo:TestSuite ;
-    rdfs:label "TICKET SYNC HANDLER TESTS"@en ;
-    rdfs:comment "Tests for ticket synchronization handler"@en ;
-    vdo:filePath "src/services/ticket-sync/handler_test.go" .
-
 # --- Ticket Telemetry Listener Tests ---
 
 base:ts/ticket-telemetry-listener.handler a vdo:TestSuite ;
@@ -4155,10 +4116,7 @@ base:ts/ticket-api.ticketapi.handlers vdo:validates base:req/REQ-FUN.INTEGRATION
 base:ts/ticket-api.ticketapi.store vdo:validates base:req/REQ-FUN.INTEGRATION.ticket-management .
 
 # --- Ticket services validation links ---
-base:ts/ticket-notifier.handler vdo:validates base:req/REQ-FUN.INTEGRATION.ticket-management .
-base:ts/ticket-sync.handler vdo:validates base:req/REQ-FUN.INTEGRATION.ticket-management .
 base:ts/ticket-telemetry-listener.handler vdo:validates base:req/REQ-FUN.INTEGRATION.ticket-management .
-base:ts/ticket-classifier.test_main vdo:validates base:req/REQ-FUN.INTEGRATION.ticket-management .
 
 # --- Metrics-service validation links ---
 base:ts/metrics-service.test_analytics vdo:validates base:req/REQ-FUN.INTEGRATION.collaboration-quality-metrics .

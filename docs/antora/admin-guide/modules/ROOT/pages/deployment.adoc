@@ -123,23 +123,11 @@ All host ports are configurable via environment variables in `config/.env.dev`, 
 |29010
 |Ticket management gRPC
 
-|Ticket Classifier
-|8089
-|18089
-|28089
-|Auto-classification ML
-
 |Ticket Telemetry Listener
 |8090
 |18090
 |28090
 |Telemetry ingestion
-
-|Ticket Notifier
-|8091
-|18091
-|28091
-|Email/WebSocket notifications
 
 |Document Extractor (gRPC)
 |9013

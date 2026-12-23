@@ -19,9 +19,7 @@ services=(
   "publisher-service:8086"
   "public-browse-api:8087"
   "ticket-api:8088"
-  "ticket-classifier:8089"
   "ticket-telemetry-listener:8090"
-  "ticket-notifier:8091"
 )
 
 docker compose -f deploy/docker-compose.yml up -d --build

@@ -22,7 +22,7 @@ Use `make docker-build` when you want images without starting containers (CI, re
 make docker-build                 # All service images
 make docker-build-rust            # Rust: ontology, versioning, publisher, public-browse
 make docker-build-go              # Go: api-gateway, auth, commenting, tickets, AI
-make docker-build-python          # Python: metrics, classifier, document-extractor
+make docker-build-python          # Python: metrics, document-extractor
 make docker-build-typescript      # TypeScript: frontend, publish-browse-ui
 make docker-build-api-gateway     # Single service via compose
 ----

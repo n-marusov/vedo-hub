@@ -114,7 +114,7 @@ cd apps/services/frontend && pnpm run lint  # Node/pnpm works
 | Phase | ⏱ Est. | Services |
 |-------|--------|----------|
 | **0 — Infra** | ~210s | `neo4j`, `postgres`, `redis`, `rabbitmq`, `minio`, `keycloak` |
-| **1 — Core** | ~60s | `ontology-service`, `versioning-service`, `auth-service`, `metrics-service`, `publisher-service`, `commenting-service`, `ticket-api`, `ticket-notifier`, `ticket-classifier`, `ai-orchestration-service` |
+| **1 — Core** | ~60s | `ontology-service`, `versioning-service`, `auth-service`, `metrics-service`, `publisher-service`, `commenting-service`, `ticket-api`, `ai-orchestration-service` |
 | **2 — Dependent** | ~30s | `document-extractor`, `ticket-telemetry-listener`, `public-browse-api` |
 | **3 — Gateway** | ~30s | `api-gateway` |
 | **4 — Frontends** | ~25s | `frontend`, `publish-browse-ui` |

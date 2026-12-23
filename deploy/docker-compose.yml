@@ -417,25 +417,6 @@ services:
       <<: *healthcheck-defaults
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:${TICKET_API_CONTAINER_REST_PORT:-8088}/health"]
 
-  # ── Ticket Classifier — Python ─────────────────────────
-  ticket-classifier:
-    build:
-      context: ..
-      dockerfile: tools/dockerfiles/Dockerfile.python
-      args:
-        SERVICE_DIR: apps/services/ticket-classifier
-    expose:
-      - "${TICKET_CLASSIFIER_CONTAINER_PORT:-8089}"
-    environment:
-      - HOST=${TICKET_CLASSIFIER_HOST:-0.0.0.0}
-      - SERVICE_PORT=${TICKET_CLASSIFIER_CONTAINER_PORT:-8089}
-      - SERVICE_VERSION=${SERVICE_VERSION:-dev}
-    networks:
-      - vedo-network
-    healthcheck:
-      <<: *healthcheck-defaults
-      test: ["CMD-SHELL", "/bin/bash -ec 'exec 3<>/dev/tcp/127.0.0.1/${TICKET_CLASSIFIER_CONTAINER_PORT:-8089}; printf \"GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n\" >&3; grep -q \"200 OK\" <&3'"]
-
   # ── Ticket Telemetry Listener — Go ─────────────────────
   ticket-telemetry-listener:
     build:
@@ -449,10 +430,6 @@ services:
     environment:
       - STUB_PORT=${TICKET_TELEMETRY_CONTAINER_STUB_PORT:-8090}
       - SERVICE_VERSION=${SERVICE_VERSION:-dev}
-      - CLASSIFIER_URL=${CLASSIFIER_URL:-http://ticket-classifier:${TICKET_CLASSIFIER_CONTAINER_PORT:-8089}}
-    depends_on:
-      ticket-classifier:
-        condition: service_healthy
     networks:
       - vedo-network
     healthcheck:
@@ -518,25 +495,6 @@ services:
     healthcheck:
       <<: *healthcheck-defaults
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:${AI_ORCH_HEALTH_PORT:-8093}/health"]
-
-  # ── Ticket Notifier — Go ───────────────────────────────
-  ticket-notifier:
-    build:
-      context: ..
-      dockerfile: tools/dockerfiles/Dockerfile.go
-      args:
-        SERVICE_DIR: apps/services
-        BINARY_NAME: ticket-notifier
-    expose:
-      - "${TICKET_NOTIFIER_CONTAINER_STUB_PORT:-8091}"
-    environment:
-      - STUB_PORT=${TICKET_NOTIFIER_CONTAINER_STUB_PORT:-8091}
-      - SERVICE_VERSION=${SERVICE_VERSION:-dev}
-    networks:
-      - vedo-network
-    healthcheck:
-      <<: *healthcheck-defaults
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:${TICKET_NOTIFIER_CONTAINER_STUB_PORT:-8091}/health"]
 
   # ═══════════════════════════════════════════════════════
   # ── Data Stores ──────────────────────────────────────

@@ -1,6 +1,6 @@
 // Package main provides notification wiring for the commenting service.
 // Supports in-process SSE streaming for real-time comment delivery and
-// structured event logging for downstream integration (ticket-notifier, etc.).
+// structured event logging for downstream integration (log aggregator, etc.).
 package main
 
 import (
@@ -104,7 +104,7 @@ func (eb *EventBus) Publish(event CommentEvent) {
 }
 
 // emitStructuredEvent logs a structured JSON event for downstream consumers
-// (e.g., ticket-notifier, log aggregator). In future iterations, this will
+// (e.g., log aggregator). In future iterations, this will
 // publish to a RabbitMQ exchange.
 func emitStructuredEvent(event CommentEvent) {
 	payload, err := json.Marshal(event)

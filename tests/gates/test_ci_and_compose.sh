@@ -34,7 +34,7 @@ test_compose_has_28_services() {
     assert_file "$COMPOSE_OBS_FILE"
     assert_file "$COMPOSE_DOCS_FILE"
     local core_services
-    core_services='frontend publish-browse-ui api-gateway auth-service ontology-service versioning-service metrics-service commenting-service publisher-service public-browse-api ticket-api ticket-classifier ticket-telemetry-listener ticket-notifier keycloak postgres neo4j redis rabbitmq minio'
+    core_services='frontend publish-browse-ui api-gateway auth-service ontology-service versioning-service metrics-service commenting-service publisher-service public-browse-api ticket-api ticket-telemetry-listener keycloak postgres neo4j redis rabbitmq minio'
     local observability_services
     observability_services='prometheus loki tempo grafana otel-collector'
     local docs_services
@@ -59,7 +59,7 @@ test_compose_ports_match_contract() {
     assert_file "$COMPOSE_OBS_FILE"
     assert_file "$COMPOSE_DOCS_FILE"
     local mappings
-    mappings='8080:8080 8081:8081 8082:8082 8083:8083 8084:8084 8085:8085 8086:8086 8087:8087 8088:8088 8089:8089 8090:8090 8091:8091 5432:5432 7687:7687 7474:7474 6379:6379 5672:5672 15672:15672 9000:9000 9001:9001 8443:8443 9090:9090 3100:3100 4318:4318 4317:4317 5000:5000 5001:5001 5002:5002 5003:5003 3000:3000 3001:3000 3002:3002'
+    mappings='8080:8080 8081:8081 8082:8082 8083:8083 8084:8084 8085:8085 8086:8086 8087:8087 8088:8088 8090:8090 5432:5432 7687:7687 7474:7474 6379:6379 5672:5672 15672:15672 9000:9000 9001:9001 8443:8443 9090:9090 3100:3100 4318:4318 4317:4317 5000:5000 5001:5001 5002:5002 5003:5003 3000:3000 3001:3000 3002:3002'
     for mapping in $mappings; do
         grep -q "\"${mapping}\"" "$COMPOSE_FILE" || grep -q "\"${mapping}\"" "$COMPOSE_OBS_FILE" || grep -q "\"${mapping}\"" "$COMPOSE_DOCS_FILE"
     done

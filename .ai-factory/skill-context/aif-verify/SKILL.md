@@ -48,8 +48,6 @@ Run from each Go module directory:
 - `src/services/auth-service`
 - `src/services/commenting-service`
 - `src/services/ticket-api`
-- `src/services/ticket-notifier`
-- `src/services/ticket-sync`
 - `src/services/ticket-telemetry-listener`
 - `src/services/support-service`
 - `src/services/ai-orchestration-service`
@@ -96,7 +94,6 @@ Run on each Python service:
 
 - `src/services/document-extractor`
 - `src/services/metrics-service`
-- `src/services/ticket-classifier`
 
 Commands:
 

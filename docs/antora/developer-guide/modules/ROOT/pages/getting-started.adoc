@@ -11,7 +11,7 @@
 |Make |any |Build orchestrator (`src/Makefile`)
 |Go |1.21+ |Go services, `vedo-cli`
 |Rust |1.75+ |Rust services (ontology, versioning, publisher)
-|Python |3.11+ |Python services (metrics, classifier)
+|Python |3.11+ |Python services (metrics, document-extractor)
 |Node.js |20+ |Frontend services
 |pnpm |8+ |Frontend package manager
 |===

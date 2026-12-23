@@ -15,7 +15,6 @@ import (
 
 const serviceName = "ticket-telemetry-listener"
 const defaultPort = "8090"
-const defaultClassifierURL = "http://ticket-classifier:8000"
 const appVersion = "1.5.0"
 
 func main() {
@@ -24,16 +23,10 @@ func main() {
 		port = defaultPort
 	}
 
-	classifierURL := os.Getenv("CLASSIFIER_URL")
-	if classifierURL == "" {
-		classifierURL = defaultClassifierURL
-	}
-
 	store := ticketapi.NewTicketStore()
 	dedup := NewDedupStore()
-	pyClient := NewPythonClassifierClient(classifierURL)
-	goClass := NewGoFallbackClassifier()
-	handler := NewAutoTicketHandler(store, dedup, pyClient, goClass, appVersion)
+	classifier := NewRuleClassifier()
+	handler := NewAutoTicketHandler(store, dedup, classifier, appVersion)
 
 	router := gin.New()
 	router.Use(TraceMiddleware())

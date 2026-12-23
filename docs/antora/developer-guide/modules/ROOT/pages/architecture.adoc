@@ -23,9 +23,6 @@ vedo-core/
 │   │   ├── public-browse-api/    # Rust — Public read-only API
 │   │   ├── commenting-service/   # Go — Comments & collaboration
 │   │   ├── ticket-api/            # Go — Ticket management CRUD
-│   │   ├── ticket-classifier/    # Python — Auto-classification (ML)
-│   │   ├── ticket-notifier/      # Go — Email / WebSocket notifications
-│   │   ├── ticket-sync/          # Go — External system sync
 │   │   ├── ticket-telemetry-listener/ # Go — Telemetry ingestion
 │   │   ├── support-service/      # Go — Support operations
 │   │   ├── frontend/             # Vue 3 — Main web UI (BFF pattern)
@@ -60,8 +57,6 @@ vedo-core/
 |`ai-orchestration-service` |— |LLM orchestration, policy enforcement, audit logging, prompt templates
 |`commenting-service` |— |Comments, node locking, real-time collaboration
 |`ticket-api` |— |Ticket management CRUD
-|`ticket-notifier` |— |Email / WebSocket notifications
-|`ticket-sync` |— |External system synchronization
 |`ticket-telemetry-listener` |— |Telemetry ingestion
 |`support-service` |— |Support operations
 |===
@@ -84,7 +79,6 @@ vedo-core/
 
 |`document-extractor` |— |AI document extraction, NL to OWL conversion
 |`metrics-service` |8086 |Analytics, aggregation (RabbitMQ consumer)
-|`ticket-classifier` |— |Auto-classification using ML
 |===
 
 === Frontend Services
@@ -127,7 +121,7 @@ Frontend ──(GraphQL/REST)──> API Gateway ──(REST/gRPC)──> Backen
                                    ├─> ai-orchestration-service ──> LLM providers
                                    └─> ...
                                WebSocket ──> commenting-service
-                               RabbitMQ ──> metrics-service, ticket-classifier
+                               RabbitMQ ──> metrics-service
 ----
 
 == Key Patterns

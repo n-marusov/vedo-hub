@@ -6,7 +6,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 SERVICES_DIR="$ROOT_DIR/apps/services"
 MAKEFILE="$ROOT_DIR/Makefile"
 
-SERVICES="api-gateway auth-service ontology-service versioning-service metrics-service publisher-service public-browse-api commenting-service ticket-api ticket-classifier ticket-telemetry-listener ticket-notifier frontend publish-browse-ui"
+SERVICES="api-gateway auth-service ontology-service versioning-service metrics-service publisher-service public-browse-api commenting-service ticket-api ticket-telemetry-listener frontend publish-browse-ui"
 
 test_service_directories_and_dockerfiles() {
   for svc in $SERVICES; do

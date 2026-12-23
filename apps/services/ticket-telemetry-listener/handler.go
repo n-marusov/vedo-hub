@@ -22,26 +22,23 @@ var (
 )
 
 type AutoTicketHandler struct {
-	store    *ticketapi.TicketStore
-	dedup    *DedupStore
-	pyClient *PythonClassifierClient
-	goClass  *GoFallbackClassifier
-	appVer   string
+	store      *ticketapi.TicketStore
+	dedup      *DedupStore
+	classifier *RuleClassifier
+	appVer     string
 }
 
 func NewAutoTicketHandler(
 	store *ticketapi.TicketStore,
 	dedup *DedupStore,
-	pyClient *PythonClassifierClient,
-	goClass *GoFallbackClassifier,
+	classifier *RuleClassifier,
 	appVer string,
 ) *AutoTicketHandler {
 	return &AutoTicketHandler{
-		store:    store,
-		dedup:    dedup,
-		pyClient: pyClient,
-		goClass:  goClass,
-		appVer:   appVer,
+		store:      store,
+		dedup:      dedup,
+		classifier: classifier,
+		appVer:     appVer,
 	}
 }
 
@@ -214,26 +211,10 @@ func (h *AutoTicketHandler) classify(event TelemetryEvent, traceID string) ticke
 		}
 	}
 
-	if h.pyClient != nil {
-		result, err := h.pyClient.Classify(event)
-		if err == nil && result != nil {
-			slog.Info("handler.auto_ticket.classified",
-				"trace_id", traceID,
-				"source", "python",
-				"category", result.Category,
-			)
-			return result.Category
-		}
-		slog.Warn("handler.auto_ticket.classifier_unavailable",
-			"trace_id", traceID,
-			"error", err.Error(),
-		)
-	}
-
-	result := h.goClass.Classify(event)
+	result := h.classifier.Classify(event)
 	slog.Info("handler.auto_ticket.classified",
 		"trace_id", traceID,
-		"source", "go_fallback",
+		"source", result.Source,
 		"category", result.Category,
 	)
 	return result.Category

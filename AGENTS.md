@@ -110,9 +110,6 @@ See `.ai-factory/DESCRIPTION.md` for detailed project specification.
 │   │   │   └── src/             #   Rust shared library (health, metrics, tracing, protos)
 │   │   ├── support-service/     # Go — Support operations
 │   │   ├── ticket-api/          # Go — Ticket management API
-│   │   ├── ticket-classifier/   # Python — Ticket auto-classification
-│   │   ├── ticket-notifier/     # Go — Ticket notifications
-│   │   ├── ticket-sync/         # Go — Ticket synchronization
 │   │   ├── ticket-telemetry-listener/ # Go — Telemetry ingestion
 │   │   └── versioning-service/  # Rust — Git-like versioning engine
 │   └── vedo-cli/         #   vedo-cli Go module (operator CLI tool)

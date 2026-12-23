@@ -6,9 +6,9 @@ ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 SERVICES_DIR="$ROOT_DIR/apps/services"
 DOCKERFILES_DIR="$ROOT_DIR/tools/dockerfiles"
 
-go_services=(api-gateway auth-service commenting-service ticket-api ticket-telemetry-listener ticket-notifier)
+go_services=(api-gateway auth-service commenting-service ticket-api ticket-telemetry-listener)
 rust_services=(ontology-service versioning-service publisher-service public-browse-api)
-python_services=(metrics-service ticket-classifier document-extractor)
+python_services=(metrics-service document-extractor)
 ts_services=(frontend publish-browse-ui)
 
 failures=0
@@ -100,7 +100,7 @@ check_compose_python_services_have_manifests() {
 
   # Use fd 3 to avoid nested read conflicts
   while IFS= read -r line <&3; do
-    # Capture service name line (e.g. "  ticket-classifier:")
+    # Capture service name line (e.g. "  metrics-service:")
     if echo "$line" | grep -qP '^  [a-zA-Z0-9_-]+:$'; then
       current_svc=$(echo "$line" | sed 's/^  \(.*\):$/\1/')
     fi

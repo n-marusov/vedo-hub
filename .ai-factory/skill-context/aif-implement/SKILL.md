@@ -42,8 +42,6 @@ Select the ecosystem from the files changed by the task:
 - `src/services/auth-service`
 - `src/services/commenting-service`
 - `src/services/ticket-api`
-- `src/services/ticket-notifier`
-- `src/services/ticket-sync`
 - `src/services/ticket-telemetry-listener`
 - `src/services/support-service`
 - `src/services/ai-orchestration-service`
@@ -61,7 +59,6 @@ Select the ecosystem from the files changed by the task:
 **Python services:**
 - `src/services/document-extractor`
 - `src/services/metrics-service`
-- `src/services/ticket-classifier`
 
 **TypeScript/Vue services:**
 - `src/services/frontend`

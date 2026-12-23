@@ -133,33 +133,6 @@ scrape_configs:
     metrics_path: /metrics
     scheme: http
 
-  - job_name: vedo-ticket-classifier
-    static_configs:
-      - targets: ["ticket-classifier:8089"]
-        labels:
-          service: ticket-classifier
-          team: platform-team
-    metrics_path: /metrics
-    scheme: http
-
-  - job_name: vedo-ticket-notifier
-    static_configs:
-      - targets: ["ticket-notifier:8090"]
-        labels:
-          service: ticket-notifier
-          team: platform-team
-    metrics_path: /metrics
-    scheme: http
-
-  - job_name: vedo-ticket-sync
-    static_configs:
-      - targets: ["ticket-sync:8091"]
-        labels:
-          service: ticket-sync
-          team: platform-team
-    metrics_path: /metrics
-    scheme: http
-
   - job_name: vedo-ticket-telemetry-listener
     static_configs:
       - targets: ["ticket-telemetry-listener:8092"]

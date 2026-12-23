@@ -22,7 +22,7 @@ GO_CMD=$(detect_go) || true
 if [ -n "$GO_CMD" ]; then
   echo "=== Running Go contract tests with $GO_CMD ==="
   # each Go module has its own go.mod — run from module root
-  for mod in "$ROOT/apps/services/api-gateway" "$ROOT/apps/vedo-cli" "$ROOT/apps/services/auth-service" "$ROOT/apps/services/auth-service/org" "$ROOT/apps/services/ticket-api" "$ROOT/apps/services/ticket-telemetry-listener" "$ROOT/apps/services/ticket-notifier" "$ROOT/apps/services/ticket-sync"; do
+  for mod in "$ROOT/apps/services/api-gateway" "$ROOT/apps/vedo-cli" "$ROOT/apps/services/auth-service" "$ROOT/apps/services/auth-service/org" "$ROOT/apps/services/ticket-api" "$ROOT/apps/services/ticket-telemetry-listener"; do
     echo "  testing: $mod"
     (cd "$mod" && "$GO_CMD" test ./... -count=1)
   done

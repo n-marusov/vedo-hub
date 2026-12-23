@@ -44,7 +44,7 @@ test_compose_services_listed() {
     local expected_services=(
         api-gateway auth-service ontology-service versioning-service
         metrics-service commenting-service publisher-service public-browse-api
-        ticket-api ticket-classifier ticket-telemetry-listener ticket-notifier
+        ticket-api ticket-telemetry-listener
         frontend publish-browse-ui document-extractor ai-orchestration-service
         neo4j postgres redis rabbitmq minio keycloak
     )

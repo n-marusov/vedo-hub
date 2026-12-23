@@ -90,8 +90,8 @@ When ANY file in a service is changed, run the full check on the ENTIRE service 
 - `gofmt -l .` — format check (MANDATORY)
 - `golangci-lint run ./...` — advanced lint (MANDATORY, requires `.golangci.yml`)
 - `go mod tidy && git diff --exit-code go.mod go.sum` — dependency drift check (MANDATORY)
-- Services: `api-gateway`, `auth-service`, `commenting-service`, `ticket-api`, `ticket-notifier`,
-  `ticket-sync`, `ticket-telemetry-listener`, `support-service`, `ai-orchestration-service`,
+- Services: `api-gateway`, `auth-service`, `commenting-service`, `ticket-api`,
+  `ticket-telemetry-listener`, `support-service`, `ai-orchestration-service`,
   `shared/llm`, `shared/proto`, `cli`
 
 **Rust (compilation → lint → format):**
@@ -104,7 +104,7 @@ When ANY file in a service is changed, run the full check on the ENTIRE service 
 **Python (lint → type-check):**
 - `ruff check .` — lint + format (MANDATORY)
 - `basedpyright .` — strict type checking (MANDATORY, catches type errors, import resolution, implicit imports)
-- Services: `document-extractor`, `metrics-service`, `ticket-classifier`
+- Services: `document-extractor`, `metrics-service`
 
 ### Failure Handling
 - If any check fails, the verification report MUST list specific errors with file:line references.

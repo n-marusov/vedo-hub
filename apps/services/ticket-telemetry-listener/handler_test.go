@@ -22,9 +22,8 @@ func setupTestHandler() (*gin.Engine, *AutoTicketHandler) {
 	gin.SetMode(gin.TestMode)
 	store := ticketapi.NewTicketStore()
 	dedup := NewDedupStore()
-	pyClient := NewPythonClassifierClient("http://localhost:9999")
-	goClass := NewGoFallbackClassifier()
-	handler := NewAutoTicketHandler(store, dedup, pyClient, goClass, "1.5.0")
+	classifier := NewRuleClassifier()
+	handler := NewAutoTicketHandler(store, dedup, classifier, "1.5.0")
 
 	router := gin.New()
 	router.Use(TraceMiddleware())
@@ -282,10 +281,8 @@ func TestCT_AutoTicket_Deduplication(t *testing.T) {
 }
 
 // @hlv CT-TICKET-AUTO-001-005
-func TestCT_AutoTicket_ClassifierFallback(t *testing.T) {
-	router, handler := setupTestHandler()
-	// Set pyClient to nil to force Go fallback
-	handler.pyClient = nil
+func TestCT_AutoTicket_RuleClassifier(t *testing.T) {
+	router, _ := setupTestHandler()
 
 	body := `{
 		"event_type": "alert",
@@ -314,10 +311,9 @@ func TestCT_AutoTicket_ClassifierFallback(t *testing.T) {
 		t.Fatalf("failed to parse response: %v", err)
 	}
 
-	// @hlv classifier_fallback
-	// @hlv go_fallback_classifier
+	// @hlv rule_classifier
 	if resp.Category != ticketapi.TicketCategoryAccess {
-		t.Errorf("expected category=access from Go fallback, got %s", resp.Category)
+		t.Errorf("expected category=access from rule classifier, got %s", resp.Category)
 	}
 	// @hlv priority_derivation
 	if resp.SystemPriority != ticketapi.TicketPriorityP2 {

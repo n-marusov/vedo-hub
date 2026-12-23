@@ -437,8 +437,6 @@
       "apps/services/support-service/worm_test.go",
       "apps/services/ticket-api/ticketapi/handlers_test.go",
       "apps/services/ticket-api/ticketapi/store_test.go",
-      "apps/services/ticket-notifier/handler_test.go",
-      "apps/services/ticket-sync/handler_test.go",
       "apps/services/ticket-telemetry-listener/handler_test.go"
     ],
     "REQ-FR-data.model.versioning": [
