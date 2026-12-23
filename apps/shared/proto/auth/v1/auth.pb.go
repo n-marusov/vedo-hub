@@ -489,6 +489,458 @@ func (x *ListPermissionsResponse) GetError() *v1.ErrorDetail {
 	return nil
 }
 
+type MachinePrincipal struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	ClientId         string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
+	ServiceAccountId string                 `protobuf:"bytes,2,opt,name=service_account_id,json=serviceAccountId,proto3" json:"service_account_id,omitempty"`
+	TenantId         string                 `protobuf:"bytes,3,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	ProjectId        string                 `protobuf:"bytes,4,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	Scopes           []string               `protobuf:"bytes,5,rep,name=scopes,proto3" json:"scopes,omitempty"`
+	Active           bool                   `protobuf:"varint,6,opt,name=active,proto3" json:"active,omitempty"`
+	CreatedAt        string                 `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt        string                 `protobuf:"bytes,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *MachinePrincipal) Reset() {
+	*x = MachinePrincipal{}
+	mi := &file_auth_v1_auth_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MachinePrincipal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MachinePrincipal) ProtoMessage() {}
+
+func (x *MachinePrincipal) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MachinePrincipal.ProtoReflect.Descriptor instead.
+func (*MachinePrincipal) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *MachinePrincipal) GetClientId() string {
+	if x != nil {
+		return x.ClientId
+	}
+	return ""
+}
+
+func (x *MachinePrincipal) GetServiceAccountId() string {
+	if x != nil {
+		return x.ServiceAccountId
+	}
+	return ""
+}
+
+func (x *MachinePrincipal) GetTenantId() string {
+	if x != nil {
+		return x.TenantId
+	}
+	return ""
+}
+
+func (x *MachinePrincipal) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *MachinePrincipal) GetScopes() []string {
+	if x != nil {
+		return x.Scopes
+	}
+	return nil
+}
+
+func (x *MachinePrincipal) GetActive() bool {
+	if x != nil {
+		return x.Active
+	}
+	return false
+}
+
+func (x *MachinePrincipal) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
+func (x *MachinePrincipal) GetUpdatedAt() string {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return ""
+}
+
+type GetMachinePrincipalRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ClientId       string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
+	OrganizationId string                 `protobuf:"bytes,2,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *GetMachinePrincipalRequest) Reset() {
+	*x = GetMachinePrincipalRequest{}
+	mi := &file_auth_v1_auth_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMachinePrincipalRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMachinePrincipalRequest) ProtoMessage() {}
+
+func (x *GetMachinePrincipalRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMachinePrincipalRequest.ProtoReflect.Descriptor instead.
+func (*GetMachinePrincipalRequest) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *GetMachinePrincipalRequest) GetClientId() string {
+	if x != nil {
+		return x.ClientId
+	}
+	return ""
+}
+
+func (x *GetMachinePrincipalRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+type GetMachinePrincipalResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Principal     *MachinePrincipal      `protobuf:"bytes,1,opt,name=principal,proto3" json:"principal,omitempty"`
+	Error         *v1.ErrorDetail        `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMachinePrincipalResponse) Reset() {
+	*x = GetMachinePrincipalResponse{}
+	mi := &file_auth_v1_auth_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMachinePrincipalResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMachinePrincipalResponse) ProtoMessage() {}
+
+func (x *GetMachinePrincipalResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMachinePrincipalResponse.ProtoReflect.Descriptor instead.
+func (*GetMachinePrincipalResponse) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *GetMachinePrincipalResponse) GetPrincipal() *MachinePrincipal {
+	if x != nil {
+		return x.Principal
+	}
+	return nil
+}
+
+func (x *GetMachinePrincipalResponse) GetError() *v1.ErrorDetail {
+	if x != nil {
+		return x.Error
+	}
+	return nil
+}
+
+type GrantCapabilityScopeRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ClientId       string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
+	ProjectId      string                 `protobuf:"bytes,2,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	Scopes         []string               `protobuf:"bytes,3,rep,name=scopes,proto3" json:"scopes,omitempty"`
+	OrganizationId string                 `protobuf:"bytes,4,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *GrantCapabilityScopeRequest) Reset() {
+	*x = GrantCapabilityScopeRequest{}
+	mi := &file_auth_v1_auth_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GrantCapabilityScopeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GrantCapabilityScopeRequest) ProtoMessage() {}
+
+func (x *GrantCapabilityScopeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GrantCapabilityScopeRequest.ProtoReflect.Descriptor instead.
+func (*GrantCapabilityScopeRequest) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *GrantCapabilityScopeRequest) GetClientId() string {
+	if x != nil {
+		return x.ClientId
+	}
+	return ""
+}
+
+func (x *GrantCapabilityScopeRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *GrantCapabilityScopeRequest) GetScopes() []string {
+	if x != nil {
+		return x.Scopes
+	}
+	return nil
+}
+
+func (x *GrantCapabilityScopeRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+type GrantCapabilityScopeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Principal     *MachinePrincipal      `protobuf:"bytes,1,opt,name=principal,proto3" json:"principal,omitempty"`
+	Error         *v1.ErrorDetail        `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GrantCapabilityScopeResponse) Reset() {
+	*x = GrantCapabilityScopeResponse{}
+	mi := &file_auth_v1_auth_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GrantCapabilityScopeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GrantCapabilityScopeResponse) ProtoMessage() {}
+
+func (x *GrantCapabilityScopeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GrantCapabilityScopeResponse.ProtoReflect.Descriptor instead.
+func (*GrantCapabilityScopeResponse) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *GrantCapabilityScopeResponse) GetPrincipal() *MachinePrincipal {
+	if x != nil {
+		return x.Principal
+	}
+	return nil
+}
+
+func (x *GrantCapabilityScopeResponse) GetError() *v1.ErrorDetail {
+	if x != nil {
+		return x.Error
+	}
+	return nil
+}
+
+type CheckCapabilityRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Subject        string                 `protobuf:"bytes,1,opt,name=subject,proto3" json:"subject,omitempty"`
+	Scope          string                 `protobuf:"bytes,2,opt,name=scope,proto3" json:"scope,omitempty"`
+	ProjectId      string                 `protobuf:"bytes,3,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	OrganizationId string                 `protobuf:"bytes,4,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *CheckCapabilityRequest) Reset() {
+	*x = CheckCapabilityRequest{}
+	mi := &file_auth_v1_auth_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CheckCapabilityRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CheckCapabilityRequest) ProtoMessage() {}
+
+func (x *CheckCapabilityRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CheckCapabilityRequest.ProtoReflect.Descriptor instead.
+func (*CheckCapabilityRequest) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *CheckCapabilityRequest) GetSubject() string {
+	if x != nil {
+		return x.Subject
+	}
+	return ""
+}
+
+func (x *CheckCapabilityRequest) GetScope() string {
+	if x != nil {
+		return x.Scope
+	}
+	return ""
+}
+
+func (x *CheckCapabilityRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *CheckCapabilityRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+type CheckCapabilityResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Allowed       bool                   `protobuf:"varint,1,opt,name=allowed,proto3" json:"allowed,omitempty"`
+	Reason        string                 `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	Error         *v1.ErrorDetail        `protobuf:"bytes,3,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CheckCapabilityResponse) Reset() {
+	*x = CheckCapabilityResponse{}
+	mi := &file_auth_v1_auth_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CheckCapabilityResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CheckCapabilityResponse) ProtoMessage() {}
+
+func (x *CheckCapabilityResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CheckCapabilityResponse.ProtoReflect.Descriptor instead.
+func (*CheckCapabilityResponse) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *CheckCapabilityResponse) GetAllowed() bool {
+	if x != nil {
+		return x.Allowed
+	}
+	return false
+}
+
+func (x *CheckCapabilityResponse) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *CheckCapabilityResponse) GetError() *v1.ErrorDetail {
+	if x != nil {
+		return x.Error
+	}
+	return nil
+}
+
 var File_auth_v1_auth_proto protoreflect.FileDescriptor
 
 const file_auth_v1_auth_proto_rawDesc = "" +
@@ -527,12 +979,52 @@ const file_auth_v1_auth_proto_rawDesc = "" +
 	"\x0forganization_id\x18\x02 \x01(\tR\x0eorganizationId\"n\n" +
 	"\x17ListPermissionsResponse\x12 \n" +
 	"\vpermissions\x18\x01 \x03(\tR\vpermissions\x121\n" +
-	"\x05error\x18\x02 \x01(\v2\x1b.vedo.common.v1.ErrorDetailR\x05error2\x84\x03\n" +
+	"\x05error\x18\x02 \x01(\v2\x1b.vedo.common.v1.ErrorDetailR\x05error\"\x87\x02\n" +
+	"\x10MachinePrincipal\x12\x1b\n" +
+	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12,\n" +
+	"\x12service_account_id\x18\x02 \x01(\tR\x10serviceAccountId\x12\x1b\n" +
+	"\ttenant_id\x18\x03 \x01(\tR\btenantId\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x04 \x01(\tR\tprojectId\x12\x16\n" +
+	"\x06scopes\x18\x05 \x03(\tR\x06scopes\x12\x16\n" +
+	"\x06active\x18\x06 \x01(\bR\x06active\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\a \x01(\tR\tcreatedAt\x12\x1d\n" +
+	"\n" +
+	"updated_at\x18\b \x01(\tR\tupdatedAt\"b\n" +
+	"\x1aGetMachinePrincipalRequest\x12\x1b\n" +
+	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12'\n" +
+	"\x0forganization_id\x18\x02 \x01(\tR\x0eorganizationId\"\x8e\x01\n" +
+	"\x1bGetMachinePrincipalResponse\x12<\n" +
+	"\tprincipal\x18\x01 \x01(\v2\x1e.vedo.auth.v1.MachinePrincipalR\tprincipal\x121\n" +
+	"\x05error\x18\x02 \x01(\v2\x1b.vedo.common.v1.ErrorDetailR\x05error\"\x9a\x01\n" +
+	"\x1bGrantCapabilityScopeRequest\x12\x1b\n" +
+	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x02 \x01(\tR\tprojectId\x12\x16\n" +
+	"\x06scopes\x18\x03 \x03(\tR\x06scopes\x12'\n" +
+	"\x0forganization_id\x18\x04 \x01(\tR\x0eorganizationId\"\x8f\x01\n" +
+	"\x1cGrantCapabilityScopeResponse\x12<\n" +
+	"\tprincipal\x18\x01 \x01(\v2\x1e.vedo.auth.v1.MachinePrincipalR\tprincipal\x121\n" +
+	"\x05error\x18\x02 \x01(\v2\x1b.vedo.common.v1.ErrorDetailR\x05error\"\x90\x01\n" +
+	"\x16CheckCapabilityRequest\x12\x18\n" +
+	"\asubject\x18\x01 \x01(\tR\asubject\x12\x14\n" +
+	"\x05scope\x18\x02 \x01(\tR\x05scope\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x03 \x01(\tR\tprojectId\x12'\n" +
+	"\x0forganization_id\x18\x04 \x01(\tR\x0eorganizationId\"~\n" +
+	"\x17CheckCapabilityResponse\x12\x18\n" +
+	"\aallowed\x18\x01 \x01(\bR\aallowed\x12\x16\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\x121\n" +
+	"\x05error\x18\x03 \x01(\v2\x1b.vedo.common.v1.ErrorDetailR\x05error2\xbf\x05\n" +
 	"\vAuthService\x12^\n" +
 	"\x0fTokenIntrospect\x12$.vedo.auth.v1.TokenIntrospectRequest\x1a%.vedo.auth.v1.TokenIntrospectResponse\x12^\n" +
 	"\x0fCheckPermission\x12$.vedo.auth.v1.CheckPermissionRequest\x1a%.vedo.auth.v1.CheckPermissionResponse\x12U\n" +
 	"\fGetUserRoles\x12!.vedo.auth.v1.GetUserRolesRequest\x1a\".vedo.auth.v1.GetUserRolesResponse\x12^\n" +
-	"\x0fListPermissions\x12$.vedo.auth.v1.ListPermissionsRequest\x1a%.vedo.auth.v1.ListPermissionsResponseBH\n" +
+	"\x0fListPermissions\x12$.vedo.auth.v1.ListPermissionsRequest\x1a%.vedo.auth.v1.ListPermissionsResponse\x12j\n" +
+	"\x13GetMachinePrincipal\x12(.vedo.auth.v1.GetMachinePrincipalRequest\x1a).vedo.auth.v1.GetMachinePrincipalResponse\x12m\n" +
+	"\x14GrantCapabilityScope\x12).vedo.auth.v1.GrantCapabilityScopeRequest\x1a*.vedo.auth.v1.GrantCapabilityScopeResponse\x12^\n" +
+	"\x0fCheckCapability\x12$.vedo.auth.v1.CheckCapabilityRequest\x1a%.vedo.auth.v1.CheckCapabilityResponseBH\n" +
 	"\x10com.vedo.auth.v1P\x01Z2vedo-core/src/services/shared/proto/auth/v1;authv1b\x06proto3"
 
 var (
@@ -547,38 +1039,56 @@ func file_auth_v1_auth_proto_rawDescGZIP() []byte {
 	return file_auth_v1_auth_proto_rawDescData
 }
 
-var file_auth_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_auth_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_auth_v1_auth_proto_goTypes = []any{
-	(*TokenIntrospectRequest)(nil),  // 0: vedo.auth.v1.TokenIntrospectRequest
-	(*TokenIntrospectResponse)(nil), // 1: vedo.auth.v1.TokenIntrospectResponse
-	(*CheckPermissionRequest)(nil),  // 2: vedo.auth.v1.CheckPermissionRequest
-	(*CheckPermissionResponse)(nil), // 3: vedo.auth.v1.CheckPermissionResponse
-	(*GetUserRolesRequest)(nil),     // 4: vedo.auth.v1.GetUserRolesRequest
-	(*GetUserRolesResponse)(nil),    // 5: vedo.auth.v1.GetUserRolesResponse
-	(*ListPermissionsRequest)(nil),  // 6: vedo.auth.v1.ListPermissionsRequest
-	(*ListPermissionsResponse)(nil), // 7: vedo.auth.v1.ListPermissionsResponse
-	nil,                             // 8: vedo.auth.v1.TokenIntrospectResponse.ClaimsEntry
-	(*v1.ErrorDetail)(nil),          // 9: vedo.common.v1.ErrorDetail
+	(*TokenIntrospectRequest)(nil),       // 0: vedo.auth.v1.TokenIntrospectRequest
+	(*TokenIntrospectResponse)(nil),      // 1: vedo.auth.v1.TokenIntrospectResponse
+	(*CheckPermissionRequest)(nil),       // 2: vedo.auth.v1.CheckPermissionRequest
+	(*CheckPermissionResponse)(nil),      // 3: vedo.auth.v1.CheckPermissionResponse
+	(*GetUserRolesRequest)(nil),          // 4: vedo.auth.v1.GetUserRolesRequest
+	(*GetUserRolesResponse)(nil),         // 5: vedo.auth.v1.GetUserRolesResponse
+	(*ListPermissionsRequest)(nil),       // 6: vedo.auth.v1.ListPermissionsRequest
+	(*ListPermissionsResponse)(nil),      // 7: vedo.auth.v1.ListPermissionsResponse
+	(*MachinePrincipal)(nil),             // 8: vedo.auth.v1.MachinePrincipal
+	(*GetMachinePrincipalRequest)(nil),   // 9: vedo.auth.v1.GetMachinePrincipalRequest
+	(*GetMachinePrincipalResponse)(nil),  // 10: vedo.auth.v1.GetMachinePrincipalResponse
+	(*GrantCapabilityScopeRequest)(nil),  // 11: vedo.auth.v1.GrantCapabilityScopeRequest
+	(*GrantCapabilityScopeResponse)(nil), // 12: vedo.auth.v1.GrantCapabilityScopeResponse
+	(*CheckCapabilityRequest)(nil),       // 13: vedo.auth.v1.CheckCapabilityRequest
+	(*CheckCapabilityResponse)(nil),      // 14: vedo.auth.v1.CheckCapabilityResponse
+	nil,                                  // 15: vedo.auth.v1.TokenIntrospectResponse.ClaimsEntry
+	(*v1.ErrorDetail)(nil),               // 16: vedo.common.v1.ErrorDetail
 }
 var file_auth_v1_auth_proto_depIdxs = []int32{
-	8, // 0: vedo.auth.v1.TokenIntrospectResponse.claims:type_name -> vedo.auth.v1.TokenIntrospectResponse.ClaimsEntry
-	9, // 1: vedo.auth.v1.TokenIntrospectResponse.error:type_name -> vedo.common.v1.ErrorDetail
-	9, // 2: vedo.auth.v1.CheckPermissionResponse.error:type_name -> vedo.common.v1.ErrorDetail
-	9, // 3: vedo.auth.v1.GetUserRolesResponse.error:type_name -> vedo.common.v1.ErrorDetail
-	9, // 4: vedo.auth.v1.ListPermissionsResponse.error:type_name -> vedo.common.v1.ErrorDetail
-	0, // 5: vedo.auth.v1.AuthService.TokenIntrospect:input_type -> vedo.auth.v1.TokenIntrospectRequest
-	2, // 6: vedo.auth.v1.AuthService.CheckPermission:input_type -> vedo.auth.v1.CheckPermissionRequest
-	4, // 7: vedo.auth.v1.AuthService.GetUserRoles:input_type -> vedo.auth.v1.GetUserRolesRequest
-	6, // 8: vedo.auth.v1.AuthService.ListPermissions:input_type -> vedo.auth.v1.ListPermissionsRequest
-	1, // 9: vedo.auth.v1.AuthService.TokenIntrospect:output_type -> vedo.auth.v1.TokenIntrospectResponse
-	3, // 10: vedo.auth.v1.AuthService.CheckPermission:output_type -> vedo.auth.v1.CheckPermissionResponse
-	5, // 11: vedo.auth.v1.AuthService.GetUserRoles:output_type -> vedo.auth.v1.GetUserRolesResponse
-	7, // 12: vedo.auth.v1.AuthService.ListPermissions:output_type -> vedo.auth.v1.ListPermissionsResponse
-	9, // [9:13] is the sub-list for method output_type
-	5, // [5:9] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	15, // 0: vedo.auth.v1.TokenIntrospectResponse.claims:type_name -> vedo.auth.v1.TokenIntrospectResponse.ClaimsEntry
+	16, // 1: vedo.auth.v1.TokenIntrospectResponse.error:type_name -> vedo.common.v1.ErrorDetail
+	16, // 2: vedo.auth.v1.CheckPermissionResponse.error:type_name -> vedo.common.v1.ErrorDetail
+	16, // 3: vedo.auth.v1.GetUserRolesResponse.error:type_name -> vedo.common.v1.ErrorDetail
+	16, // 4: vedo.auth.v1.ListPermissionsResponse.error:type_name -> vedo.common.v1.ErrorDetail
+	8,  // 5: vedo.auth.v1.GetMachinePrincipalResponse.principal:type_name -> vedo.auth.v1.MachinePrincipal
+	16, // 6: vedo.auth.v1.GetMachinePrincipalResponse.error:type_name -> vedo.common.v1.ErrorDetail
+	8,  // 7: vedo.auth.v1.GrantCapabilityScopeResponse.principal:type_name -> vedo.auth.v1.MachinePrincipal
+	16, // 8: vedo.auth.v1.GrantCapabilityScopeResponse.error:type_name -> vedo.common.v1.ErrorDetail
+	16, // 9: vedo.auth.v1.CheckCapabilityResponse.error:type_name -> vedo.common.v1.ErrorDetail
+	0,  // 10: vedo.auth.v1.AuthService.TokenIntrospect:input_type -> vedo.auth.v1.TokenIntrospectRequest
+	2,  // 11: vedo.auth.v1.AuthService.CheckPermission:input_type -> vedo.auth.v1.CheckPermissionRequest
+	4,  // 12: vedo.auth.v1.AuthService.GetUserRoles:input_type -> vedo.auth.v1.GetUserRolesRequest
+	6,  // 13: vedo.auth.v1.AuthService.ListPermissions:input_type -> vedo.auth.v1.ListPermissionsRequest
+	9,  // 14: vedo.auth.v1.AuthService.GetMachinePrincipal:input_type -> vedo.auth.v1.GetMachinePrincipalRequest
+	11, // 15: vedo.auth.v1.AuthService.GrantCapabilityScope:input_type -> vedo.auth.v1.GrantCapabilityScopeRequest
+	13, // 16: vedo.auth.v1.AuthService.CheckCapability:input_type -> vedo.auth.v1.CheckCapabilityRequest
+	1,  // 17: vedo.auth.v1.AuthService.TokenIntrospect:output_type -> vedo.auth.v1.TokenIntrospectResponse
+	3,  // 18: vedo.auth.v1.AuthService.CheckPermission:output_type -> vedo.auth.v1.CheckPermissionResponse
+	5,  // 19: vedo.auth.v1.AuthService.GetUserRoles:output_type -> vedo.auth.v1.GetUserRolesResponse
+	7,  // 20: vedo.auth.v1.AuthService.ListPermissions:output_type -> vedo.auth.v1.ListPermissionsResponse
+	10, // 21: vedo.auth.v1.AuthService.GetMachinePrincipal:output_type -> vedo.auth.v1.GetMachinePrincipalResponse
+	12, // 22: vedo.auth.v1.AuthService.GrantCapabilityScope:output_type -> vedo.auth.v1.GrantCapabilityScopeResponse
+	14, // 23: vedo.auth.v1.AuthService.CheckCapability:output_type -> vedo.auth.v1.CheckCapabilityResponse
+	17, // [17:24] is the sub-list for method output_type
+	10, // [10:17] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_auth_v1_auth_proto_init() }
@@ -592,7 +1102,7 @@ func file_auth_v1_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_auth_v1_auth_proto_rawDesc), len(file_auth_v1_auth_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

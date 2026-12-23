@@ -42,6 +42,28 @@ gui:
       children:
         - '404 + "Go to Dashboard"'
 
+    - page: LandingPage
+      app: publish-browse-ui
+      route: /
+      shell: false
+      contract: design/manifest.json
+      # Specs: US-platform.landing.first-visit, ADR-DES.UI.public-landing-architecture
+      children:
+        - above-the-fold primary CTA (login/registration via Keycloak) and secondary CTA
+        - demo showcase of five public projects (DemoOntologyView links)
+        - role sections: business analyst, scientist catalog, developer OpenAPI
+        - unavailable fallback message and CTA when demo data is missing
+
+    - page: DemoOntologyView
+      app: publish-browse-ui
+      route: /demo/:id
+      shell: false
+      contract: design/manifest.json
+      # Specs: US-platform.landing.first-visit
+      children:
+        - read-only public ontology viewer without auth
+        - unavailable fallback message and CTA
+
   shell:
     header:
       height: 56px
@@ -282,22 +304,93 @@ gui:
                       - tabs: Properties | Restrictions | Usage | Annotations | Metadata
                       - individuals: Name | Type | Actions
 
-      - page: QueryPage
+      - page: SPARQLPage
         route: /project/:id/query
         alias: /ontology/:id/query
+        contract: design/manifest.json
+        # Specs: US-browse.search.construct-sparql-query, US-browse.search.execute-sparql-query,
+        # US-browse.search.export-sparql-results, US-browse.search.save-sparql-query,
+        # US-query.results.unified-response, REQ-FR-ui.experience.sparql-gui-search
         children:
           - 'title + BadgeInfo "Read-only queries only"'
-          - context_bar: ProductOntology | main branch
+          - context_bar: project | branch | commit from route state
+          - SparqlBuilder:
+              - subject class select
+              - property chips (domain-gated, drag-n-drop)
+              - object class select
+              - filter property + value
+              - generated read-only query (synchronized with editor)
+          - SavedQueryLibrary:
+              - saved query list (load/delete)
+              - save current query form
+              - loading / empty / error states
           - SPARQLQueryEditor:
               - query_input (syntax highlighting)
               - microphone button
-              - Run / Format buttons
-              - results_table
-          - CYPHERQueryEditor:
-              - query_input (syntax highlighting)
-              - microphone button
-              - Run / Format buttons
-              - results_table
+              - Run / Format / Export buttons
+              - result format selector (table | json | csv | turtle)
+          - QueryResultView:
+              - table / graph toggle
+              - CSV / JSON / Turtle export
+              - loading / empty / error states
+
+      - page: DeploymentsPage
+        route: /dashboard/deployments
+        contract: design/manifest.json
+        # Specs: US-social.cicd.deploy-on-push, REQ-FR-ui.experience.release-publishing
+        children:
+          - title + stopped filter
+          - Deployments / DeploymentCard:
+              - deployment status, commit/tag, version, environment URL
+              - failure reason and previous published version availability
+              - loading / error / retry states
+
+      - page: IssuesPage
+        route: /project/:id/issues
+        alias: /ontology/:id/issues
+        contract: design/manifest.json
+        # Specs: US-social.issues.create-issue
+        children:
+          - IssueList: issue rows with status, author, date, template
+          - IssueForm: template select, title, body, validation
+          - loading / empty / error / retry states
+
+      - page: AuthorProfilePage
+        route: /authors/:handle
+        shell: false
+        contract: design/manifest.json
+        # Specs: US-social.profiles.view-author-profile
+        children:
+          - public author header (rating, contribution graph, fork count)
+          - list of published ontologies
+          - Sponsor action -> SponsorshipPanel
+          - private fields hidden; accessible without auth
+
+      - page: CommissionsPage
+        route: /commissions
+        contract: design/manifest.json
+        # Specs: US-social.commissions.earn-commission
+        children:
+          - CommissionsPanel: earned commissions, payout request
+          - unavailable / empty / loading / error states
+
+      - page: AgentSandboxPage
+        route: /project/:id/agent
+        alias: /ontology/:id/agent
+        contract: design/manifest.json
+        # Specs: US-agent.sandbox.create-draft, US-agent.authoring.propose-changes
+        children:
+          - AgentSandboxPanel: sandbox list, branch namespace, create/open
+          - draft acceptance with SemanticDiffView
+          - human acceptance and publication gates visible
+
+      - page: AgentPolicyPage
+        route: /organization/agent-policy
+        contract: design/manifest.json
+        # Specs: US-agent.autonomy.define-boundaries, US-agent.gate.run-deterministic-gate
+        children:
+          - AgentPolicyView: allowed/denied scopes, deterministic gate status, audit trail
+          - human acceptance and publication boundary explanation
 
       - page: MetricsPage
         route: /metrics
@@ -472,6 +565,20 @@ gui:
     - EntityHistoryPanel     # история/blame сущности
     - OnboardingChecklist    # чек-лист онбординга проекта
     - ReleaseList            # список релизов
+    - SparqlBuilder          # визуальный построитель SPARQL (drag-n-drop, domain/range)
+    - SavedQueryLibrary      # библиотека сохранённых запросов
+    - QueryResultView        # унифицированный просмотр результатов (table/graph, export)
+    - AboxBulkToolbar        # панель массовых действий над индивидами
+    - IndividualExportDialog # диалог экспорта индивидов в XLSX
+    - IndividualReferenceLink # переход к связанному индивиду
+    - StarButton             # отметка онтологии (idempotent toggle)
+    - IssueList              # список проблем проекта
+    - IssueForm              # форма создания проблемы с шаблонами
+    - DoiCitationCard        # карточка DOI и цитирования релиза
+    - SponsorshipPanel       # панель спонсорства автора
+    - CommissionsPanel       # панель комиссий и выплат
+    - AgentSandboxPanel      # список песочниц агента
+    - AgentPolicyView        # политика автономии, deterministic gate, аудит
     - OntologyMetadata   # метаданные онтологии
     - ClassTree          # дерево классов
     - PropertyPanel      # панель свойств с вкладками

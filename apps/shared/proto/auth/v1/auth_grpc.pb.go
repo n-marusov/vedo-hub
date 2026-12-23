@@ -22,10 +22,13 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AuthService_TokenIntrospect_FullMethodName = "/vedo.auth.v1.AuthService/TokenIntrospect"
-	AuthService_CheckPermission_FullMethodName = "/vedo.auth.v1.AuthService/CheckPermission"
-	AuthService_GetUserRoles_FullMethodName    = "/vedo.auth.v1.AuthService/GetUserRoles"
-	AuthService_ListPermissions_FullMethodName = "/vedo.auth.v1.AuthService/ListPermissions"
+	AuthService_TokenIntrospect_FullMethodName      = "/vedo.auth.v1.AuthService/TokenIntrospect"
+	AuthService_CheckPermission_FullMethodName      = "/vedo.auth.v1.AuthService/CheckPermission"
+	AuthService_GetUserRoles_FullMethodName         = "/vedo.auth.v1.AuthService/GetUserRoles"
+	AuthService_ListPermissions_FullMethodName      = "/vedo.auth.v1.AuthService/ListPermissions"
+	AuthService_GetMachinePrincipal_FullMethodName  = "/vedo.auth.v1.AuthService/GetMachinePrincipal"
+	AuthService_GrantCapabilityScope_FullMethodName = "/vedo.auth.v1.AuthService/GrantCapabilityScope"
+	AuthService_CheckCapability_FullMethodName      = "/vedo.auth.v1.AuthService/CheckCapability"
 )
 
 // AuthServiceClient is the client API for AuthService service.
@@ -36,6 +39,10 @@ type AuthServiceClient interface {
 	CheckPermission(ctx context.Context, in *CheckPermissionRequest, opts ...grpc.CallOption) (*CheckPermissionResponse, error)
 	GetUserRoles(ctx context.Context, in *GetUserRolesRequest, opts ...grpc.CallOption) (*GetUserRolesResponse, error)
 	ListPermissions(ctx context.Context, in *ListPermissionsRequest, opts ...grpc.CallOption) (*ListPermissionsResponse, error)
+	// Machine principal capability scopes (agent autonomy boundary)
+	GetMachinePrincipal(ctx context.Context, in *GetMachinePrincipalRequest, opts ...grpc.CallOption) (*GetMachinePrincipalResponse, error)
+	GrantCapabilityScope(ctx context.Context, in *GrantCapabilityScopeRequest, opts ...grpc.CallOption) (*GrantCapabilityScopeResponse, error)
+	CheckCapability(ctx context.Context, in *CheckCapabilityRequest, opts ...grpc.CallOption) (*CheckCapabilityResponse, error)
 }
 
 type authServiceClient struct {
@@ -86,6 +93,36 @@ func (c *authServiceClient) ListPermissions(ctx context.Context, in *ListPermiss
 	return out, nil
 }
 
+func (c *authServiceClient) GetMachinePrincipal(ctx context.Context, in *GetMachinePrincipalRequest, opts ...grpc.CallOption) (*GetMachinePrincipalResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetMachinePrincipalResponse)
+	err := c.cc.Invoke(ctx, AuthService_GetMachinePrincipal_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authServiceClient) GrantCapabilityScope(ctx context.Context, in *GrantCapabilityScopeRequest, opts ...grpc.CallOption) (*GrantCapabilityScopeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GrantCapabilityScopeResponse)
+	err := c.cc.Invoke(ctx, AuthService_GrantCapabilityScope_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authServiceClient) CheckCapability(ctx context.Context, in *CheckCapabilityRequest, opts ...grpc.CallOption) (*CheckCapabilityResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CheckCapabilityResponse)
+	err := c.cc.Invoke(ctx, AuthService_CheckCapability_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AuthServiceServer is the server API for AuthService service.
 // All implementations must embed UnimplementedAuthServiceServer
 // for forward compatibility.
@@ -94,6 +131,10 @@ type AuthServiceServer interface {
 	CheckPermission(context.Context, *CheckPermissionRequest) (*CheckPermissionResponse, error)
 	GetUserRoles(context.Context, *GetUserRolesRequest) (*GetUserRolesResponse, error)
 	ListPermissions(context.Context, *ListPermissionsRequest) (*ListPermissionsResponse, error)
+	// Machine principal capability scopes (agent autonomy boundary)
+	GetMachinePrincipal(context.Context, *GetMachinePrincipalRequest) (*GetMachinePrincipalResponse, error)
+	GrantCapabilityScope(context.Context, *GrantCapabilityScopeRequest) (*GrantCapabilityScopeResponse, error)
+	CheckCapability(context.Context, *CheckCapabilityRequest) (*CheckCapabilityResponse, error)
 	mustEmbedUnimplementedAuthServiceServer()
 }
 
@@ -115,6 +156,15 @@ func (UnimplementedAuthServiceServer) GetUserRoles(context.Context, *GetUserRole
 }
 func (UnimplementedAuthServiceServer) ListPermissions(context.Context, *ListPermissionsRequest) (*ListPermissionsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListPermissions not implemented")
+}
+func (UnimplementedAuthServiceServer) GetMachinePrincipal(context.Context, *GetMachinePrincipalRequest) (*GetMachinePrincipalResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetMachinePrincipal not implemented")
+}
+func (UnimplementedAuthServiceServer) GrantCapabilityScope(context.Context, *GrantCapabilityScopeRequest) (*GrantCapabilityScopeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GrantCapabilityScope not implemented")
+}
+func (UnimplementedAuthServiceServer) CheckCapability(context.Context, *CheckCapabilityRequest) (*CheckCapabilityResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CheckCapability not implemented")
 }
 func (UnimplementedAuthServiceServer) mustEmbedUnimplementedAuthServiceServer() {}
 func (UnimplementedAuthServiceServer) testEmbeddedByValue()                     {}
@@ -209,6 +259,60 @@ func _AuthService_ListPermissions_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AuthService_GetMachinePrincipal_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetMachinePrincipalRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).GetMachinePrincipal(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_GetMachinePrincipal_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).GetMachinePrincipal(ctx, req.(*GetMachinePrincipalRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthService_GrantCapabilityScope_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GrantCapabilityScopeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).GrantCapabilityScope(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_GrantCapabilityScope_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).GrantCapabilityScope(ctx, req.(*GrantCapabilityScopeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthService_CheckCapability_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CheckCapabilityRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).CheckCapability(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_CheckCapability_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).CheckCapability(ctx, req.(*CheckCapabilityRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AuthService_ServiceDesc is the grpc.ServiceDesc for AuthService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -231,6 +335,18 @@ var AuthService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListPermissions",
 			Handler:    _AuthService_ListPermissions_Handler,
+		},
+		{
+			MethodName: "GetMachinePrincipal",
+			Handler:    _AuthService_GetMachinePrincipal_Handler,
+		},
+		{
+			MethodName: "GrantCapabilityScope",
+			Handler:    _AuthService_GrantCapabilityScope_Handler,
+		},
+		{
+			MethodName: "CheckCapability",
+			Handler:    _AuthService_CheckCapability_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -54,7 +54,7 @@ Code baseline (verified):
 
 ### Phase 1: Contracts and shared foundations
 
-- [ ] **Task 1: Update design contract for the new UI surfaces**
+- [x] **Task 1: Update design contract for the new UI surfaces**
   - Update `design/tokens.json` only if new tokens are required, then run `pnpm --dir apps/services/frontend tokens:generate`.
   - Update `design/manifest.json` for new components: visual SPARQL builder, saved-query library, unified result view, ABox bulk toolbar, individual export dialog, reference-link navigation, star button, issue list/form, author profile, DOI/release citation card, sponsorship/commissions panels, landing/demo views, agent sandbox/policy views; run `pnpm --dir apps/services/frontend manifest:generate`.
   - Update `design/gui-tree.yaml` for new routes/pages and align the existing `QueryPage`/`SPARQLPage` naming with `apps/services/frontend/src/router/index.ts`; run `pnpm --dir apps/services/frontend design:validate`.
@@ -62,7 +62,7 @@ Code baseline (verified):
   - Logging: `pnpm design:validate` output; log validation errors at ERROR; no runtime logs.
   - Acceptance: `pnpm --dir apps/services/frontend design:validate` passes; manifest contains all new components/routes; `gui-tree.yaml` page names match router names.
 
-- [ ] **Task 2: Define the REST/OpenAPI contract for remaining endpoints**
+- [x] **Task 2: Define the REST/OpenAPI contract for remaining endpoints**
   - Extend `apps/services/api-gateway/docs/openapi.json` and route registration in `apps/services/api-gateway/routes.go` for:
     - query: `GET /api/v1/projects/{pid}/introspection`, saved-query CRUD, query export jobs;
     - ABox: individual search query param + bulk edit/delete + XLSX export + linked-individual reads;
@@ -74,7 +74,7 @@ Code baseline (verified):
   - Logging: DEBUG route registration with path/status; INFO planned-stub registration and retirement; ERROR on route conflict.
   - Acceptance: OpenAPI validates and contains every new in-scope route; every planned stub removed in a later task also removes its 501 test expectation; legacy `/ontologies/*` OpenAPI gaps are tracked separately, not silently included in this acceptance.
 
-- [ ] **Task 3: Update proto and Keycloak contracts for capability scopes and releases**
+- [x] **Task 3: Update proto and Keycloak contracts for capability scopes and releases**
   - Update `apps/shared/proto/auth/v1/org.proto` (or the auth proto) with machine principal/capability scope fields/RPCs needed for `read`, `propose:abox`, `propose:tbox`, `mr:create` and explicit denial of `write:direct`, `merge:self`, `publish:public`.
   - Update `apps/shared/proto/publisher/v1/publisher.proto` for project-scoped release RPCs and DOI/visibility metadata; update generated Go/Rust stubs via `make proto-lint proto-generate`.
   - Update `deploy/keycloak/vedo-core-realm.json` with service-account/client scopes or document the machine-token issuance path; update `apps/services/api-gateway/auth/auth.go` claims to parse capability scopes without losing human role semantics.
@@ -82,7 +82,7 @@ Code baseline (verified):
   - Logging: DEBUG proto regeneration and claim parsing; INFO capability scope grant/deny config; ERROR proto/client mismatch; never log raw tokens.
   - Acceptance: `make proto-lint` and `make proto-generate` pass; gateway builds with new claims; generated stubs exist in Go/Rust; Keycloak config validates.
 
-- [ ] **Task 4: Add migrations and configuration for new persistence/services**
+- [x] **Task 4: Add migrations and configuration for new persistence/services**
   - Add migrations in the owning service directories:
     - saved queries + `query_exports` in existing PostgreSQL (per `ADR-DES.DATA.query-export-strategy`);
     - `mcp_audit_logs` / `mcp_audit_access_log` in Support DB;

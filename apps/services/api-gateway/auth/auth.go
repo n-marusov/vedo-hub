@@ -65,6 +65,61 @@ var roleWeight = map[AuthRole]int{
 // constant documents the gate for consumers and future enforcement code.
 const RoleWeightPublish = 2
 
+// Machine capability scopes (ADR-DES.SECURITY.agent-autonomy-boundary).
+// Capability scopes apply only to machine principals; human role semantics
+// remain governed by roleWeight.
+const (
+	CapabilityRead        = "read"
+	CapabilityProposeABox = "propose:abox"
+	CapabilityProposeTBox = "propose:tbox"
+	CapabilityMRCreate    = "mr:create"
+
+	CapabilityWriteDirect   = "write:direct"
+	CapabilityMergeSelf     = "merge:self"
+	CapabilityPublishPublic = "publish:public"
+)
+
+// AllowedCapabilityScopes returns the grantable machine capability scopes.
+func AllowedCapabilityScopes() []string {
+	return []string{
+		CapabilityRead,
+		CapabilityProposeABox,
+		CapabilityProposeTBox,
+		CapabilityMRCreate,
+	}
+}
+
+// DeniedCapabilityScopes returns scopes that must never be effective for a
+// machine principal, even if present in a token.
+func DeniedCapabilityScopes() []string {
+	return []string{
+		CapabilityWriteDirect,
+		CapabilityMergeSelf,
+		CapabilityPublishPublic,
+	}
+}
+
+// IsCapabilityAllowed reports whether a scope is grantable to a machine
+// principal.
+func IsCapabilityAllowed(scope string) bool {
+	for _, allowed := range AllowedCapabilityScopes() {
+		if allowed == scope {
+			return true
+		}
+	}
+	return false
+}
+
+// IsCapabilityDenied reports whether a scope is explicitly denied.
+func IsCapabilityDenied(scope string) bool {
+	for _, denied := range DeniedCapabilityScopes() {
+		if denied == scope {
+			return true
+		}
+	}
+	return false
+}
+
 // @hlv:sec [AUTH_BOUNDARY] — JWT claims parsed from auth header
 // Keycloak OIDC places roles inside realm_access.roles (standard OIDC shape)
 // rather than a top-level `roles` claim. The UserID field falls back to the
@@ -77,6 +132,71 @@ type AuthClaims struct {
 	RealmAccess struct {
 		Roles []string `json:"roles"`
 	} `json:"realm_access"`
+	// Capabilities is the machine-principal capability scope claim emitted by
+	// Keycloak client scopes / protocol mappers (vedo_capabilities).
+	Capabilities []string `json:"vedo_capabilities"`
+	// Scope is the standard OAuth2 space-delimited scope claim. Capability
+	// scopes may also arrive here depending on the token profile.
+	Scope string `json:"scope"`
+}
+
+// ExtractCapabilities merges vedo_capabilities and the space-delimited scope
+// claim into a deduplicated list. Denied scopes are kept in the returned raw
+// list so callers can reject tokens that attempt to carry them; use
+// EffectiveCapabilities for the grantable subset.
+func ExtractCapabilities(claims *AuthClaims) []string {
+	if claims == nil {
+		return nil
+	}
+	seen := make(map[string]bool)
+	out := make([]string, 0, len(claims.Capabilities))
+	add := func(raw string) {
+		scope := strings.TrimSpace(raw)
+		if scope == "" || seen[scope] {
+			return
+		}
+		seen[scope] = true
+		out = append(out, scope)
+	}
+	for _, cap := range claims.Capabilities {
+		add(cap)
+	}
+	for _, scope := range strings.Fields(claims.Scope) {
+		add(scope)
+	}
+	return out
+}
+
+// EffectiveCapabilities returns only grantable capability scopes. Denied
+// scopes are never effective for machine principals.
+func EffectiveCapabilities(raw []string) []string {
+	out := make([]string, 0, len(raw))
+	for _, scope := range raw {
+		if IsCapabilityAllowed(scope) {
+			out = append(out, scope)
+		}
+	}
+	return out
+}
+
+// FindDeniedCapability returns the first denied scope present in raw, if any.
+func FindDeniedCapability(raw []string) (string, bool) {
+	for _, scope := range raw {
+		if IsCapabilityDenied(scope) {
+			return scope, true
+		}
+	}
+	return "", false
+}
+
+// HasCapability reports whether the effective capability list contains scope.
+func HasCapability(effective []string, scope string) bool {
+	for _, candidate := range effective {
+		if candidate == scope {
+			return true
+		}
+	}
+	return false
 }
 
 // @ctx: middleware configuration
@@ -129,12 +249,13 @@ func (s *SlogAuditWriter) WriteAuditEvent(ctx context.Context, event *AuditEvent
 type contextKey string
 
 const (
-	CtxKeyUserID     contextKey = "auth_user_id"
-	CtxKeyTenantID   contextKey = "auth_tenant_id"
-	CtxKeyRoles      contextKey = "auth_roles"
-	CtxKeyAuthorized contextKey = "auth_authorized"
-	CtxKeyTraceID    contextKey = "auth_trace_id"
-	CtxKeyJWTToken   contextKey = "auth_jwt_token"
+	CtxKeyUserID       contextKey = "auth_user_id"
+	CtxKeyTenantID     contextKey = "auth_tenant_id"
+	CtxKeyRoles        contextKey = "auth_roles"
+	CtxKeyCapabilities contextKey = "auth_capabilities"
+	CtxKeyAuthorized   contextKey = "auth_authorized"
+	CtxKeyTraceID      contextKey = "auth_trace_id"
+	CtxKeyJWTToken     contextKey = "auth_jwt_token"
 )
 
 // @hlv:structured_logging_only
@@ -240,6 +361,26 @@ func NewMiddleware(cfg *Config) gin.HandlerFunc {
 		effectiveRole := resolveEffectiveRole(roles)
 		_ = tokenHash
 
+		// Machine capability scopes (ADR-DES.SECURITY.agent-autonomy-boundary).
+		// Parsed for every token; human tokens simply carry none. Denied
+		// scopes are excluded from the effective list and flagged in logs.
+		rawCapabilities := ExtractCapabilities(claims)
+		capabilities := EffectiveCapabilities(rawCapabilities)
+		if denied, ok := FindDeniedCapability(rawCapabilities); ok {
+			slog.WarnContext(c.Request.Context(), "auth.capability.denied_scope_present",
+				"user_id", userID,
+				"denied_scope", denied,
+				"path", path,
+				"trace_id", traceID,
+			)
+		}
+		slog.DebugContext(c.Request.Context(), "auth.capability.parsed",
+			"user_id", userID,
+			"raw_count", len(rawCapabilities),
+			"effective_count", len(capabilities),
+			"trace_id", traceID,
+		)
+
 		// @hlv:sec [AUTH_BOUNDARY] — tenant context validation (BOLA enforcement)
 		requestedTenantID := extractTenantFromPath(path)
 		if reason := validateTenant(requestedTenantID, tenantID); reason != "" {
@@ -298,6 +439,7 @@ func NewMiddleware(cfg *Config) gin.HandlerFunc {
 		c.Set(string(CtxKeyUserID), userID)
 		c.Set(string(CtxKeyTenantID), tenantID)
 		c.Set(string(CtxKeyRoles), roles)
+		c.Set(string(CtxKeyCapabilities), capabilities)
 		c.Set(string(CtxKeyAuthorized), true)
 		c.Set(string(CtxKeyTraceID), traceID)
 
@@ -306,6 +448,9 @@ func NewMiddleware(cfg *Config) gin.HandlerFunc {
 		// so we must set them here (not just in Gin context).
 		c.Request.Header.Set("X-User-Id", userID)
 		c.Request.Header.Set("X-User-Roles", strings.Join(roles, ","))
+		if len(capabilities) > 0 {
+			c.Request.Header.Set("X-User-Capabilities", strings.Join(capabilities, ","))
+		}
 
 		// Store the raw JWT token in the request context for gRPC auth propagation.
 		// The gRPC client interceptor reads this to add authorization metadata

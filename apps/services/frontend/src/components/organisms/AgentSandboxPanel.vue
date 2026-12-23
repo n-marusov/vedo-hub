@@ -1,0 +1,167 @@
+<!-- @ctx: Agent sandbox list — sandboxes, branch namespace, create/open actions -->
+<template>
+	<section
+		class="agent-sandbox-panel"
+		data-testid="agent-sandbox-panel"
+		:aria-label="t('agent.sandbox_label')"
+	>
+		<header class="agent-sandbox-panel__header">
+			<h2 class="agent-sandbox-panel__title">{{ t("agent.sandbox_title") }}</h2>
+			<button
+				type="button"
+				class="agent-sandbox-panel__create"
+				data-testid="agent-sandbox-create"
+				:disabled="disabled || creating"
+				@click="$emit('create')"
+			>
+				{{ creating ? t("agent.sandbox_creating") : t("agent.sandbox_create") }}
+			</button>
+		</header>
+
+		<p v-if="loading" class="agent-sandbox-panel__state" role="status">{{ t("agent.sandbox_loading") }}</p>
+		<div v-else-if="error" class="agent-sandbox-panel__state agent-sandbox-panel__state--error" role="alert">
+			<span>{{ error }}</span>
+			<button type="button" class="agent-sandbox-panel__retry" @click="$emit('retry')">
+				{{ t("common.retry") }}
+			</button>
+		</div>
+		<p v-else-if="sandboxes.length === 0" class="agent-sandbox-panel__state" data-testid="agent-sandbox-empty">
+			{{ t("agent.sandbox_empty") }}
+		</p>
+		<ul v-else class="agent-sandbox-panel__items">
+			<li
+				v-for="sandbox in sandboxes"
+				:key="sandbox.id"
+				class="agent-sandbox-panel__item"
+				:data-testid="`agent-sandbox-${sandbox.id}`"
+			>
+				<button type="button" class="agent-sandbox-panel__open" @click="$emit('open', sandbox.id)">
+					<span class="agent-sandbox-panel__name">{{ sandbox.name }}</span>
+					<span class="agent-sandbox-panel__meta">
+						{{ sandbox.branch }} · {{ sandbox.status }} · {{ sandbox.updatedAt || "—" }}
+					</span>
+				</button>
+			</li>
+		</ul>
+	</section>
+</template>
+
+<script setup lang="ts">
+import { useI18n } from "@/composables/useI18n";
+
+export interface SandboxSummary {
+	id: string;
+	name: string;
+	branch: string;
+	status: string;
+	updatedAt?: string;
+}
+
+withDefaults(
+	defineProps<{
+		sandboxes?: SandboxSummary[];
+		loading?: boolean;
+		error?: string | null;
+		disabled?: boolean;
+		creating?: boolean;
+	}>(),
+	{
+		sandboxes: () => [],
+		loading: false,
+		error: null,
+		disabled: false,
+		creating: false,
+	},
+);
+
+defineEmits<{
+	open: [id: string];
+	create: [];
+	retry: [];
+}>();
+
+const { t } = useI18n();
+</script>
+
+<style scoped>
+.agent-sandbox-panel {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-2);
+	padding: var(--spacing-3);
+	border: 1px solid var(--border-default);
+	border-radius: var(--radius-md);
+}
+
+.agent-sandbox-panel__header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.agent-sandbox-panel__title {
+	margin: 0;
+	font-size: var(--font-size-base);
+	font-weight: var(--font-weight-semibold);
+}
+
+.agent-sandbox-panel__create,
+.agent-sandbox-panel__retry {
+	padding: var(--spacing-1) var(--spacing-2);
+	border: 1px solid var(--border-default);
+	border-radius: var(--radius-sm);
+	background-color: var(--primary);
+	color: var(--text-inverse);
+	font-size: var(--font-size-xs);
+	cursor: pointer;
+}
+
+.agent-sandbox-panel__create:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.agent-sandbox-panel__state {
+	margin: 0;
+	font-size: var(--font-size-sm);
+	color: var(--text-muted);
+}
+
+.agent-sandbox-panel__state--error {
+	color: var(--status-error);
+}
+
+.agent-sandbox-panel__items {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-1);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.agent-sandbox-panel__open {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--spacing-1);
+	width: 100%;
+	padding: var(--spacing-2);
+	border: 1px solid var(--border-default);
+	border-radius: var(--radius-sm);
+	background-color: var(--card);
+	color: var(--text-primary);
+	text-align: left;
+	cursor: pointer;
+}
+
+.agent-sandbox-panel__name {
+	font-size: var(--font-size-sm);
+	font-weight: var(--font-weight-medium);
+}
+
+.agent-sandbox-panel__meta {
+	font-size: var(--font-size-xs);
+	color: var(--text-muted);
+}
+</style>

@@ -22,10 +22,15 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	PublisherService_PublishSnapshot_FullMethodName   = "/vedo.publisher.v1.PublisherService/PublishSnapshot"
-	PublisherService_GetPublished_FullMethodName      = "/vedo.publisher.v1.PublisherService/GetPublished"
-	PublisherService_ListPublished_FullMethodName     = "/vedo.publisher.v1.PublisherService/ListPublished"
-	PublisherService_UnpublishSnapshot_FullMethodName = "/vedo.publisher.v1.PublisherService/UnpublishSnapshot"
+	PublisherService_PublishSnapshot_FullMethodName       = "/vedo.publisher.v1.PublisherService/PublishSnapshot"
+	PublisherService_GetPublished_FullMethodName          = "/vedo.publisher.v1.PublisherService/GetPublished"
+	PublisherService_ListPublished_FullMethodName         = "/vedo.publisher.v1.PublisherService/ListPublished"
+	PublisherService_UnpublishSnapshot_FullMethodName     = "/vedo.publisher.v1.PublisherService/UnpublishSnapshot"
+	PublisherService_ListProjectReleases_FullMethodName   = "/vedo.publisher.v1.PublisherService/ListProjectReleases"
+	PublisherService_CreateProjectRelease_FullMethodName  = "/vedo.publisher.v1.PublisherService/CreateProjectRelease"
+	PublisherService_GetProjectRelease_FullMethodName     = "/vedo.publisher.v1.PublisherService/GetProjectRelease"
+	PublisherService_GetProjectReleaseDiff_FullMethodName = "/vedo.publisher.v1.PublisherService/GetProjectReleaseDiff"
+	PublisherService_RegisterReleaseDoi_FullMethodName    = "/vedo.publisher.v1.PublisherService/RegisterReleaseDoi"
 )
 
 // PublisherServiceClient is the client API for PublisherService service.
@@ -36,6 +41,12 @@ type PublisherServiceClient interface {
 	GetPublished(ctx context.Context, in *GetPublishedRequest, opts ...grpc.CallOption) (*GetPublishedResponse, error)
 	ListPublished(ctx context.Context, in *ListPublishedRequest, opts ...grpc.CallOption) (*ListPublishedResponse, error)
 	UnpublishSnapshot(ctx context.Context, in *UnpublishSnapshotRequest, opts ...grpc.CallOption) (*UnpublishSnapshotResponse, error)
+	// Project-scoped releases and DOI (M11/M15)
+	ListProjectReleases(ctx context.Context, in *ListProjectReleasesRequest, opts ...grpc.CallOption) (*ListProjectReleasesResponse, error)
+	CreateProjectRelease(ctx context.Context, in *CreateProjectReleaseRequest, opts ...grpc.CallOption) (*CreateProjectReleaseResponse, error)
+	GetProjectRelease(ctx context.Context, in *GetProjectReleaseRequest, opts ...grpc.CallOption) (*GetProjectReleaseResponse, error)
+	GetProjectReleaseDiff(ctx context.Context, in *GetProjectReleaseDiffRequest, opts ...grpc.CallOption) (*GetProjectReleaseDiffResponse, error)
+	RegisterReleaseDoi(ctx context.Context, in *RegisterReleaseDoiRequest, opts ...grpc.CallOption) (*RegisterReleaseDoiResponse, error)
 }
 
 type publisherServiceClient struct {
@@ -86,6 +97,56 @@ func (c *publisherServiceClient) UnpublishSnapshot(ctx context.Context, in *Unpu
 	return out, nil
 }
 
+func (c *publisherServiceClient) ListProjectReleases(ctx context.Context, in *ListProjectReleasesRequest, opts ...grpc.CallOption) (*ListProjectReleasesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListProjectReleasesResponse)
+	err := c.cc.Invoke(ctx, PublisherService_ListProjectReleases_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *publisherServiceClient) CreateProjectRelease(ctx context.Context, in *CreateProjectReleaseRequest, opts ...grpc.CallOption) (*CreateProjectReleaseResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateProjectReleaseResponse)
+	err := c.cc.Invoke(ctx, PublisherService_CreateProjectRelease_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *publisherServiceClient) GetProjectRelease(ctx context.Context, in *GetProjectReleaseRequest, opts ...grpc.CallOption) (*GetProjectReleaseResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetProjectReleaseResponse)
+	err := c.cc.Invoke(ctx, PublisherService_GetProjectRelease_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *publisherServiceClient) GetProjectReleaseDiff(ctx context.Context, in *GetProjectReleaseDiffRequest, opts ...grpc.CallOption) (*GetProjectReleaseDiffResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetProjectReleaseDiffResponse)
+	err := c.cc.Invoke(ctx, PublisherService_GetProjectReleaseDiff_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *publisherServiceClient) RegisterReleaseDoi(ctx context.Context, in *RegisterReleaseDoiRequest, opts ...grpc.CallOption) (*RegisterReleaseDoiResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RegisterReleaseDoiResponse)
+	err := c.cc.Invoke(ctx, PublisherService_RegisterReleaseDoi_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PublisherServiceServer is the server API for PublisherService service.
 // All implementations must embed UnimplementedPublisherServiceServer
 // for forward compatibility.
@@ -94,6 +155,12 @@ type PublisherServiceServer interface {
 	GetPublished(context.Context, *GetPublishedRequest) (*GetPublishedResponse, error)
 	ListPublished(context.Context, *ListPublishedRequest) (*ListPublishedResponse, error)
 	UnpublishSnapshot(context.Context, *UnpublishSnapshotRequest) (*UnpublishSnapshotResponse, error)
+	// Project-scoped releases and DOI (M11/M15)
+	ListProjectReleases(context.Context, *ListProjectReleasesRequest) (*ListProjectReleasesResponse, error)
+	CreateProjectRelease(context.Context, *CreateProjectReleaseRequest) (*CreateProjectReleaseResponse, error)
+	GetProjectRelease(context.Context, *GetProjectReleaseRequest) (*GetProjectReleaseResponse, error)
+	GetProjectReleaseDiff(context.Context, *GetProjectReleaseDiffRequest) (*GetProjectReleaseDiffResponse, error)
+	RegisterReleaseDoi(context.Context, *RegisterReleaseDoiRequest) (*RegisterReleaseDoiResponse, error)
 	mustEmbedUnimplementedPublisherServiceServer()
 }
 
@@ -115,6 +182,21 @@ func (UnimplementedPublisherServiceServer) ListPublished(context.Context, *ListP
 }
 func (UnimplementedPublisherServiceServer) UnpublishSnapshot(context.Context, *UnpublishSnapshotRequest) (*UnpublishSnapshotResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UnpublishSnapshot not implemented")
+}
+func (UnimplementedPublisherServiceServer) ListProjectReleases(context.Context, *ListProjectReleasesRequest) (*ListProjectReleasesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListProjectReleases not implemented")
+}
+func (UnimplementedPublisherServiceServer) CreateProjectRelease(context.Context, *CreateProjectReleaseRequest) (*CreateProjectReleaseResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateProjectRelease not implemented")
+}
+func (UnimplementedPublisherServiceServer) GetProjectRelease(context.Context, *GetProjectReleaseRequest) (*GetProjectReleaseResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetProjectRelease not implemented")
+}
+func (UnimplementedPublisherServiceServer) GetProjectReleaseDiff(context.Context, *GetProjectReleaseDiffRequest) (*GetProjectReleaseDiffResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetProjectReleaseDiff not implemented")
+}
+func (UnimplementedPublisherServiceServer) RegisterReleaseDoi(context.Context, *RegisterReleaseDoiRequest) (*RegisterReleaseDoiResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RegisterReleaseDoi not implemented")
 }
 func (UnimplementedPublisherServiceServer) mustEmbedUnimplementedPublisherServiceServer() {}
 func (UnimplementedPublisherServiceServer) testEmbeddedByValue()                          {}
@@ -209,6 +291,96 @@ func _PublisherService_UnpublishSnapshot_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PublisherService_ListProjectReleases_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListProjectReleasesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PublisherServiceServer).ListProjectReleases(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PublisherService_ListProjectReleases_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PublisherServiceServer).ListProjectReleases(ctx, req.(*ListProjectReleasesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PublisherService_CreateProjectRelease_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateProjectReleaseRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PublisherServiceServer).CreateProjectRelease(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PublisherService_CreateProjectRelease_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PublisherServiceServer).CreateProjectRelease(ctx, req.(*CreateProjectReleaseRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PublisherService_GetProjectRelease_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetProjectReleaseRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PublisherServiceServer).GetProjectRelease(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PublisherService_GetProjectRelease_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PublisherServiceServer).GetProjectRelease(ctx, req.(*GetProjectReleaseRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PublisherService_GetProjectReleaseDiff_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetProjectReleaseDiffRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PublisherServiceServer).GetProjectReleaseDiff(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PublisherService_GetProjectReleaseDiff_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PublisherServiceServer).GetProjectReleaseDiff(ctx, req.(*GetProjectReleaseDiffRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PublisherService_RegisterReleaseDoi_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RegisterReleaseDoiRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PublisherServiceServer).RegisterReleaseDoi(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PublisherService_RegisterReleaseDoi_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PublisherServiceServer).RegisterReleaseDoi(ctx, req.(*RegisterReleaseDoiRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // PublisherService_ServiceDesc is the grpc.ServiceDesc for PublisherService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -231,6 +403,26 @@ var PublisherService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UnpublishSnapshot",
 			Handler:    _PublisherService_UnpublishSnapshot_Handler,
+		},
+		{
+			MethodName: "ListProjectReleases",
+			Handler:    _PublisherService_ListProjectReleases_Handler,
+		},
+		{
+			MethodName: "CreateProjectRelease",
+			Handler:    _PublisherService_CreateProjectRelease_Handler,
+		},
+		{
+			MethodName: "GetProjectRelease",
+			Handler:    _PublisherService_GetProjectRelease_Handler,
+		},
+		{
+			MethodName: "GetProjectReleaseDiff",
+			Handler:    _PublisherService_GetProjectReleaseDiff_Handler,
+		},
+		{
+			MethodName: "RegisterReleaseDoi",
+			Handler:    _PublisherService_RegisterReleaseDoi_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

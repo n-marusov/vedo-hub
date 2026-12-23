@@ -45,4 +45,49 @@ impl PublisherService for PublisherGrpcServer {
             "publisher-service not yet fully implemented",
         ))
     }
+    async fn list_project_releases(
+        &self,
+        _req: Request<publisher::ListProjectReleasesRequest>,
+    ) -> Result<Response<publisher::ListProjectReleasesResponse>, Status> {
+        info!("gRPC ListProjectReleases called (stub)");
+        Err(Status::unimplemented(
+            "publisher-service project releases not yet fully implemented",
+        ))
+    }
+    async fn create_project_release(
+        &self,
+        _req: Request<publisher::CreateProjectReleaseRequest>,
+    ) -> Result<Response<publisher::CreateProjectReleaseResponse>, Status> {
+        info!("gRPC CreateProjectRelease called (stub)");
+        Err(Status::unimplemented(
+            "publisher-service project releases not yet fully implemented",
+        ))
+    }
+    async fn get_project_release(
+        &self,
+        _req: Request<publisher::GetProjectReleaseRequest>,
+    ) -> Result<Response<publisher::GetProjectReleaseResponse>, Status> {
+        info!("gRPC GetProjectRelease called (stub)");
+        Err(Status::unimplemented(
+            "publisher-service project releases not yet fully implemented",
+        ))
+    }
+    async fn get_project_release_diff(
+        &self,
+        _req: Request<publisher::GetProjectReleaseDiffRequest>,
+    ) -> Result<Response<publisher::GetProjectReleaseDiffResponse>, Status> {
+        info!("gRPC GetProjectReleaseDiff called (stub)");
+        Err(Status::unimplemented(
+            "publisher-service project releases not yet fully implemented",
+        ))
+    }
+    async fn register_release_doi(
+        &self,
+        _req: Request<publisher::RegisterReleaseDoiRequest>,
+    ) -> Result<Response<publisher::RegisterReleaseDoiResponse>, Status> {
+        info!("gRPC RegisterReleaseDoi called (stub)");
+        Err(Status::unimplemented(
+            "publisher-service DOI registration not yet fully implemented",
+        ))
+    }
 }

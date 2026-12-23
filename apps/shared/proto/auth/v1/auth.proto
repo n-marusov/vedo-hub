@@ -69,6 +69,75 @@ message ListPermissionsResponse {
 }
 
 // =============================================================================
+// Machine Principals & Capability Scopes
+// =============================================================================
+//
+// External agents and machine clients authenticate as machine principals with
+// an explicit, least-privilege capability scope set. Human role semantics
+// (Viewer/Editor/Maintainer/Owner) are unaffected; capability scopes apply
+// only to machine principals.
+//
+// Allowed scopes:
+//   - read            : read-only model fragments and query execution
+//   - propose:abox    : create-only ABox drafts inside an agent sandbox
+//   - propose:tbox    : create-only TBox drafts inside an agent sandbox
+//   - mr:create       : open a Merge Request from a proposal branch
+//
+// Explicitly denied scopes (never grantable to machine principals):
+//   - write:direct    : direct live-ontology writes
+//   - merge:self      : self-merge outside a sandbox
+//   - publish:public  : public release publication
+//
+// These constants are duplicated in the gateway capability middleware and the
+// auth-service capability store; keep the three lists in sync.
+
+message MachinePrincipal {
+  string client_id = 1;
+  string service_account_id = 2;
+  string tenant_id = 3;
+  string project_id = 4;
+  repeated string scopes = 5;
+  bool active = 6;
+  string created_at = 7;
+  string updated_at = 8;
+}
+
+message GetMachinePrincipalRequest {
+  string client_id = 1;
+  string organization_id = 2;
+}
+
+message GetMachinePrincipalResponse {
+  MachinePrincipal principal = 1;
+  vedo.common.v1.ErrorDetail error = 2;
+}
+
+message GrantCapabilityScopeRequest {
+  string client_id = 1;
+  string project_id = 2;
+  repeated string scopes = 3;
+  string organization_id = 4;
+}
+
+message GrantCapabilityScopeResponse {
+  MachinePrincipal principal = 1;
+  vedo.common.v1.ErrorDetail error = 2;
+}
+
+message CheckCapabilityRequest {
+  string subject = 1;
+  string scope = 2;
+  string project_id = 3;
+  string organization_id = 4;
+}
+
+message CheckCapabilityResponse {
+  bool allowed = 1;
+  string reason = 2;
+  vedo.common.v1.ErrorDetail error = 3;
+}
+
+// =============================================================================
 // Auth Service
 // =============================================================================
 
@@ -77,4 +146,9 @@ service AuthService {
   rpc CheckPermission(CheckPermissionRequest) returns (CheckPermissionResponse);
   rpc GetUserRoles(GetUserRolesRequest) returns (GetUserRolesResponse);
   rpc ListPermissions(ListPermissionsRequest) returns (ListPermissionsResponse);
+
+  // Machine principal capability scopes (agent autonomy boundary)
+  rpc GetMachinePrincipal(GetMachinePrincipalRequest) returns (GetMachinePrincipalResponse);
+  rpc GrantCapabilityScope(GrantCapabilityScopeRequest) returns (GrantCapabilityScopeResponse);
+  rpc CheckCapability(CheckCapabilityRequest) returns (CheckCapabilityResponse);
 }

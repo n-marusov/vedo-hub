@@ -152,18 +152,100 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 			api.GET(path, plannedStub(milestone))
 		case http.MethodPost:
 			api.POST(path, plannedStub(milestone))
+		case http.MethodPut:
+			api.PUT(path, plannedStub(milestone))
+		case http.MethodPatch:
+			api.PATCH(path, plannedStub(milestone))
+		case http.MethodDelete:
+			api.DELETE(path, plannedStub(milestone))
+		default:
+			slog.Error("api-gateway planned stub registration failed",
+				"path", path,
+				"method", method,
+				"reason", "unsupported method",
+			)
+			return
 		}
+		slog.Debug("api-gateway route registered",
+			"path", path,
+			"method", method,
+			"status_code", http.StatusNotImplemented,
+		)
 		slog.Info("api-gateway planned stub registered",
 			"path", path,
+			"method", method,
 			"milestone", milestone,
 			"status_code", http.StatusNotImplemented,
 		)
 	}
 	registerPlannedStub(http.MethodGet, "/projects/:id/releases", "M11")
+	registerPlannedStub(http.MethodPost, "/projects/:id/releases", "M11")
+	registerPlannedStub(http.MethodGet, "/projects/:id/releases/:releaseId", "M11")
+	registerPlannedStub(http.MethodGet, "/projects/:id/releases/:releaseId/diff", "M11")
+	registerPlannedStub(http.MethodPost, "/projects/:id/releases/:releaseId/doi", "M11")
+	registerPlannedStub(http.MethodGet, "/projects/:id/releases/:releaseId/citation", "M11")
 	registerPlannedStub(http.MethodGet, "/projects/:id/merge_requests", "M10")
 	registerPlannedStub(http.MethodPost, "/projects/:id/merge_requests", "M10")
 	registerPlannedStub(http.MethodGet, "/projects/:id/protected_branches", "M10")
 	registerPlannedStub(http.MethodPost, "/projects/:id/protected_branches", "M10")
+
+	// Query experience contract (M6/M8): introspection, saved-query library,
+	// and user-scoped query export jobs.
+	registerPlannedStub(http.MethodGet, "/projects/:id/introspection", "M8")
+	registerPlannedStub(http.MethodGet, "/projects/:id/saved_queries", "M8")
+	registerPlannedStub(http.MethodPost, "/projects/:id/saved_queries", "M8")
+	registerPlannedStub(http.MethodGet, "/projects/:id/saved_queries/:queryId", "M8")
+	registerPlannedStub(http.MethodPut, "/projects/:id/saved_queries/:queryId", "M8")
+	registerPlannedStub(http.MethodDelete, "/projects/:id/saved_queries/:queryId", "M8")
+	registerPlannedStub(http.MethodPost, "/user/queries/export", "M8")
+	registerPlannedStub(http.MethodGet, "/user/queries/export/:jobId", "M8")
+	registerPlannedStub(http.MethodGet, "/user/queries/export/:jobId/download", "M8")
+
+	// ABox operations contract (M8): branch-scoped individuals, search,
+	// bulk edit/delete, XLSX export, and linked-individual reads.
+	registerPlannedStub(http.MethodGet, "/projects/:id/abox/individuals", "M8")
+	registerPlannedStub(http.MethodPost, "/projects/:id/abox/individuals", "M8")
+	registerPlannedStub(http.MethodGet, "/projects/:id/abox/search", "M8")
+	registerPlannedStub(http.MethodPost, "/projects/:id/abox/bulk_edit", "M8")
+	registerPlannedStub(http.MethodPost, "/projects/:id/abox/bulk_delete", "M8")
+	registerPlannedStub(http.MethodPost, "/projects/:id/abox/export_xlsx", "M8")
+	registerPlannedStub(http.MethodGet, "/projects/:id/abox/individuals/:individualId", "M8")
+	registerPlannedStub(http.MethodPut, "/projects/:id/abox/individuals/:individualId", "M8")
+	registerPlannedStub(http.MethodDelete, "/projects/:id/abox/individuals/:individualId", "M8")
+	registerPlannedStub(http.MethodGet, "/projects/:id/abox/individuals/:individualId/links", "M8")
+
+	// Social hub contract (M15).
+	registerPlannedStub(http.MethodGet, "/projects/:id/star", "M15")
+	registerPlannedStub(http.MethodPost, "/projects/:id/star", "M15")
+	registerPlannedStub(http.MethodDelete, "/projects/:id/star", "M15")
+	registerPlannedStub(http.MethodGet, "/projects/:id/issues", "M15")
+	registerPlannedStub(http.MethodPost, "/projects/:id/issues", "M15")
+	registerPlannedStub(http.MethodGet, "/projects/:id/issues/:issueId", "M15")
+	registerPlannedStub(http.MethodGet, "/projects/:id/issue_templates", "M15")
+	registerPlannedStub(http.MethodGet, "/public/profiles/:handle", "M15")
+	registerPlannedStub(http.MethodGet, "/public/profiles/:handle/ontologies", "M15")
+	registerPlannedStub(http.MethodGet, "/authors/:handle/sponsorship_tiers", "M15")
+	registerPlannedStub(http.MethodPost, "/authors/:handle/sponsorships", "M15")
+	registerPlannedStub(http.MethodGet, "/commissions", "M15")
+	registerPlannedStub(http.MethodPost, "/commissions/:commissionId/payout", "M15")
+	registerPlannedStub(http.MethodGet, "/deployments", "M11")
+	registerPlannedStub(http.MethodGet, "/deployments/:deploymentId", "M11")
+	registerPlannedStub(http.MethodGet, "/projects/:id/deployments", "M11")
+
+	// Agent capabilities contract (M16).
+	registerPlannedStub(http.MethodGet, "/projects/:id/agent/sandboxes", "M16")
+	registerPlannedStub(http.MethodPost, "/projects/:id/agent/sandboxes", "M16")
+	registerPlannedStub(http.MethodGet, "/projects/:id/agent/sandboxes/:sandboxId", "M16")
+	registerPlannedStub(http.MethodPost, "/projects/:id/agent/sandboxes/:sandboxId/proposals", "M16")
+	registerPlannedStub(http.MethodPost, "/projects/:id/agent/sandboxes/:sandboxId/gate", "M16")
+	registerPlannedStub(http.MethodGet, "/projects/:id/agent/policy", "M16")
+	registerPlannedStub(http.MethodPut, "/projects/:id/agent/policy", "M16")
+	registerPlannedStub(http.MethodGet, "/projects/:id/agent/audit", "M16")
+
+	// MCP audit contract (M6/M16).
+	registerPlannedStub(http.MethodGet, "/audit/mcp", "M6")
+	registerPlannedStub(http.MethodGet, "/audit/mcp/:auditId", "M6")
+	registerPlannedStub(http.MethodPost, "/audit/mcp/export", "M6")
 
 	// Ontology REST read handlers — use gRPC.
 	// Deprecated per ADR-DES.API.rest-gitlab-alignment: the flat

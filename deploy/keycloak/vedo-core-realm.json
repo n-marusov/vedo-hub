@@ -95,6 +95,93 @@
     }
   ],
 
+  "clientScopes": [
+    {
+      "name": "vedo-capability-read",
+      "description": "Machine capability scope: read-only model fragments and query execution",
+      "protocol": "openid-connect",
+      "attributes": {"include.in.token.scope": "true", "display.on.consent.screen": "false"},
+      "protocolMappers": [
+        {
+          "name": "capability-read-claim",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {
+            "claim.name": "vedo_capabilities",
+            "claim.value": "read",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "jsonType.label": "String",
+            "multivalued": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "vedo-capability-propose-abox",
+      "description": "Machine capability scope: create-only ABox drafts inside an agent sandbox",
+      "protocol": "openid-connect",
+      "attributes": {"include.in.token.scope": "true", "display.on.consent.screen": "false"},
+      "protocolMappers": [
+        {
+          "name": "capability-propose-abox-claim",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {
+            "claim.name": "vedo_capabilities",
+            "claim.value": "propose:abox",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "jsonType.label": "String",
+            "multivalued": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "vedo-capability-propose-tbox",
+      "description": "Machine capability scope: create-only TBox drafts inside an agent sandbox",
+      "protocol": "openid-connect",
+      "attributes": {"include.in.token.scope": "true", "display.on.consent.screen": "false"},
+      "protocolMappers": [
+        {
+          "name": "capability-propose-tbox-claim",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {
+            "claim.name": "vedo_capabilities",
+            "claim.value": "propose:tbox",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "jsonType.label": "String",
+            "multivalued": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "vedo-capability-mr-create",
+      "description": "Machine capability scope: open a Merge Request from a proposal branch",
+      "protocol": "openid-connect",
+      "attributes": {"include.in.token.scope": "true", "display.on.consent.screen": "false"},
+      "protocolMappers": [
+        {
+          "name": "capability-mr-create-claim",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {
+            "claim.name": "vedo_capabilities",
+            "claim.value": "mr:create",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "jsonType.label": "String",
+            "multivalued": "true"
+          }
+        }
+      ]
+    }
+  ],
+
   "clients": [
     {
       "clientId": "vedo-core-api",
@@ -120,6 +207,43 @@
             "id.token.claim": true,
             "claim.name": "realm_access.roles",
             "jsonType.label": "String"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "vedo-agent-client",
+      "name": "VEDO Core Agent (machine principal)",
+      "description": "Service-account client for external agents. Machine tokens carry capability scopes: read, propose:abox, propose:tbox, mr:create. Denied scopes (never granted): write:direct, merge:self, publish:public. Issued via client_credentials grant at /realms/vedo-core/protocol/openid-connect/token.",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "vedo-agent-client-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "attributes": {
+        "vedo.capability.scopes": "read,propose:abox,propose:tbox,mr:create",
+        "vedo.capability.denied": "write:direct,merge:self,publish:public"
+      },
+      "defaultClientScopes": ["vedo-capability-read"],
+      "optionalClientScopes": [
+        "vedo-capability-propose-abox",
+        "vedo-capability-propose-tbox",
+        "vedo-capability-mr-create"
+      ],
+      "protocolMappers": [
+        {
+          "name": "capability scopes",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-client-role-mapper",
+          "config": {
+            "multivalued": true,
+            "claim.name": "vedo_capabilities",
+            "access.token.claim": true,
+            "id.token.claim": true,
+            "jsonType.label": "String",
+            "usermodel.clientRoleMapping.clientId": "vedo-agent-client"
           }
         }
       ]

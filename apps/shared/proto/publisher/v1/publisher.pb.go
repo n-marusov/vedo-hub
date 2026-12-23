@@ -31,10 +31,15 @@ type PublishedSnapshot struct {
 	OntologyId    string                 `protobuf:"bytes,2,opt,name=ontology_id,json=ontologyId,proto3" json:"ontology_id,omitempty"`
 	VersionTag    string                 `protobuf:"bytes,3,opt,name=version_tag,json=versionTag,proto3" json:"version_tag,omitempty"` // e.g., "v1.0.0"
 	CommitId      string                 `protobuf:"bytes,4,opt,name=commit_id,json=commitId,proto3" json:"commit_id,omitempty"`       // source commit hash
-	Doi           string                 `protobuf:"bytes,5,opt,name=doi,proto3" json:"doi,omitempty"`                                 // optional DOI
+	Doi           string                 `protobuf:"bytes,5,opt,name=doi,proto3" json:"doi,omitempty"`                                 // optional DOI — single source of truth for release DOI
 	IsLatest      bool                   `protobuf:"varint,6,opt,name=is_latest,json=isLatest,proto3" json:"is_latest,omitempty"`
 	CreatedAt     string                 `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	PublishedBy   string                 `protobuf:"bytes,8,opt,name=published_by,json=publishedBy,proto3" json:"published_by,omitempty"`
+	ProjectId     string                 `protobuf:"bytes,9,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"` // project-scoped release owner
+	Visibility    string                 `protobuf:"bytes,10,opt,name=visibility,proto3" json:"visibility,omitempty"`               // "public" | "private"
+	Name          string                 `protobuf:"bytes,11,opt,name=name,proto3" json:"name,omitempty"`
+	Description   string                 `protobuf:"bytes,12,opt,name=description,proto3" json:"description,omitempty"`
+	Changelog     []string               `protobuf:"bytes,13,rep,name=changelog,proto3" json:"changelog,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -123,6 +128,41 @@ func (x *PublishedSnapshot) GetPublishedBy() string {
 		return x.PublishedBy
 	}
 	return ""
+}
+
+func (x *PublishedSnapshot) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *PublishedSnapshot) GetVisibility() string {
+	if x != nil {
+		return x.Visibility
+	}
+	return ""
+}
+
+func (x *PublishedSnapshot) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *PublishedSnapshot) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *PublishedSnapshot) GetChangelog() []string {
+	if x != nil {
+		return x.Changelog
+	}
+	return nil
 }
 
 type PublishSnapshotRequest struct {
@@ -573,11 +613,827 @@ func (x *UnpublishSnapshotResponse) GetError() *v1.ErrorDetail {
 	return nil
 }
 
+type ProjectRelease struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	ProjectId     string                 `protobuf:"bytes,2,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	TagName       string                 `protobuf:"bytes,3,opt,name=tag_name,json=tagName,proto3" json:"tag_name,omitempty"`
+	Name          string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+	Description   string                 `protobuf:"bytes,5,opt,name=description,proto3" json:"description,omitempty"`
+	CommitId      string                 `protobuf:"bytes,6,opt,name=commit_id,json=commitId,proto3" json:"commit_id,omitempty"`
+	Visibility    string                 `protobuf:"bytes,7,opt,name=visibility,proto3" json:"visibility,omitempty"` // "public" | "private"
+	Doi           string                 `protobuf:"bytes,8,opt,name=doi,proto3" json:"doi,omitempty"`               // attached to the immutable published snapshot
+	PublishedBy   string                 `protobuf:"bytes,9,opt,name=published_by,json=publishedBy,proto3" json:"published_by,omitempty"`
+	CreatedAt     string                 `protobuf:"bytes,10,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	Changelog     []string               `protobuf:"bytes,11,rep,name=changelog,proto3" json:"changelog,omitempty"`
+	PreviousTag   string                 `protobuf:"bytes,12,opt,name=previous_tag,json=previousTag,proto3" json:"previous_tag,omitempty"`
+	PublicUrl     string                 `protobuf:"bytes,13,opt,name=public_url,json=publicUrl,proto3" json:"public_url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProjectRelease) Reset() {
+	*x = ProjectRelease{}
+	mi := &file_publisher_v1_publisher_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProjectRelease) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProjectRelease) ProtoMessage() {}
+
+func (x *ProjectRelease) ProtoReflect() protoreflect.Message {
+	mi := &file_publisher_v1_publisher_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProjectRelease.ProtoReflect.Descriptor instead.
+func (*ProjectRelease) Descriptor() ([]byte, []int) {
+	return file_publisher_v1_publisher_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ProjectRelease) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ProjectRelease) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *ProjectRelease) GetTagName() string {
+	if x != nil {
+		return x.TagName
+	}
+	return ""
+}
+
+func (x *ProjectRelease) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ProjectRelease) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *ProjectRelease) GetCommitId() string {
+	if x != nil {
+		return x.CommitId
+	}
+	return ""
+}
+
+func (x *ProjectRelease) GetVisibility() string {
+	if x != nil {
+		return x.Visibility
+	}
+	return ""
+}
+
+func (x *ProjectRelease) GetDoi() string {
+	if x != nil {
+		return x.Doi
+	}
+	return ""
+}
+
+func (x *ProjectRelease) GetPublishedBy() string {
+	if x != nil {
+		return x.PublishedBy
+	}
+	return ""
+}
+
+func (x *ProjectRelease) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
+func (x *ProjectRelease) GetChangelog() []string {
+	if x != nil {
+		return x.Changelog
+	}
+	return nil
+}
+
+func (x *ProjectRelease) GetPreviousTag() string {
+	if x != nil {
+		return x.PreviousTag
+	}
+	return ""
+}
+
+func (x *ProjectRelease) GetPublicUrl() string {
+	if x != nil {
+		return x.PublicUrl
+	}
+	return ""
+}
+
+type ListProjectReleasesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId     string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	Pagination    *v1.PaginationRequest  `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListProjectReleasesRequest) Reset() {
+	*x = ListProjectReleasesRequest{}
+	mi := &file_publisher_v1_publisher_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListProjectReleasesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListProjectReleasesRequest) ProtoMessage() {}
+
+func (x *ListProjectReleasesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publisher_v1_publisher_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListProjectReleasesRequest.ProtoReflect.Descriptor instead.
+func (*ListProjectReleasesRequest) Descriptor() ([]byte, []int) {
+	return file_publisher_v1_publisher_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *ListProjectReleasesRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *ListProjectReleasesRequest) GetPagination() *v1.PaginationRequest {
+	if x != nil {
+		return x.Pagination
+	}
+	return nil
+}
+
+type ListProjectReleasesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Releases      []*ProjectRelease      `protobuf:"bytes,1,rep,name=releases,proto3" json:"releases,omitempty"`
+	Pagination    *v1.PaginationResponse `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
+	Error         *v1.ErrorDetail        `protobuf:"bytes,3,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListProjectReleasesResponse) Reset() {
+	*x = ListProjectReleasesResponse{}
+	mi := &file_publisher_v1_publisher_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListProjectReleasesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListProjectReleasesResponse) ProtoMessage() {}
+
+func (x *ListProjectReleasesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publisher_v1_publisher_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListProjectReleasesResponse.ProtoReflect.Descriptor instead.
+func (*ListProjectReleasesResponse) Descriptor() ([]byte, []int) {
+	return file_publisher_v1_publisher_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *ListProjectReleasesResponse) GetReleases() []*ProjectRelease {
+	if x != nil {
+		return x.Releases
+	}
+	return nil
+}
+
+func (x *ListProjectReleasesResponse) GetPagination() *v1.PaginationResponse {
+	if x != nil {
+		return x.Pagination
+	}
+	return nil
+}
+
+func (x *ListProjectReleasesResponse) GetError() *v1.ErrorDetail {
+	if x != nil {
+		return x.Error
+	}
+	return nil
+}
+
+type CreateProjectReleaseRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId     string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	TagName       string                 `protobuf:"bytes,2,opt,name=tag_name,json=tagName,proto3" json:"tag_name,omitempty"`
+	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Description   string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
+	CommitId      string                 `protobuf:"bytes,5,opt,name=commit_id,json=commitId,proto3" json:"commit_id,omitempty"`
+	Visibility    string                 `protobuf:"bytes,6,opt,name=visibility,proto3" json:"visibility,omitempty"` // "public" | "private"
+	Changelog     []string               `protobuf:"bytes,7,rep,name=changelog,proto3" json:"changelog,omitempty"`
+	PublishedBy   string                 `protobuf:"bytes,8,opt,name=published_by,json=publishedBy,proto3" json:"published_by,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateProjectReleaseRequest) Reset() {
+	*x = CreateProjectReleaseRequest{}
+	mi := &file_publisher_v1_publisher_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateProjectReleaseRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateProjectReleaseRequest) ProtoMessage() {}
+
+func (x *CreateProjectReleaseRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publisher_v1_publisher_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateProjectReleaseRequest.ProtoReflect.Descriptor instead.
+func (*CreateProjectReleaseRequest) Descriptor() ([]byte, []int) {
+	return file_publisher_v1_publisher_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *CreateProjectReleaseRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *CreateProjectReleaseRequest) GetTagName() string {
+	if x != nil {
+		return x.TagName
+	}
+	return ""
+}
+
+func (x *CreateProjectReleaseRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CreateProjectReleaseRequest) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *CreateProjectReleaseRequest) GetCommitId() string {
+	if x != nil {
+		return x.CommitId
+	}
+	return ""
+}
+
+func (x *CreateProjectReleaseRequest) GetVisibility() string {
+	if x != nil {
+		return x.Visibility
+	}
+	return ""
+}
+
+func (x *CreateProjectReleaseRequest) GetChangelog() []string {
+	if x != nil {
+		return x.Changelog
+	}
+	return nil
+}
+
+func (x *CreateProjectReleaseRequest) GetPublishedBy() string {
+	if x != nil {
+		return x.PublishedBy
+	}
+	return ""
+}
+
+type CreateProjectReleaseResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Release       *ProjectRelease        `protobuf:"bytes,1,opt,name=release,proto3" json:"release,omitempty"`
+	Error         *v1.ErrorDetail        `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateProjectReleaseResponse) Reset() {
+	*x = CreateProjectReleaseResponse{}
+	mi := &file_publisher_v1_publisher_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateProjectReleaseResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateProjectReleaseResponse) ProtoMessage() {}
+
+func (x *CreateProjectReleaseResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publisher_v1_publisher_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateProjectReleaseResponse.ProtoReflect.Descriptor instead.
+func (*CreateProjectReleaseResponse) Descriptor() ([]byte, []int) {
+	return file_publisher_v1_publisher_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *CreateProjectReleaseResponse) GetRelease() *ProjectRelease {
+	if x != nil {
+		return x.Release
+	}
+	return nil
+}
+
+func (x *CreateProjectReleaseResponse) GetError() *v1.ErrorDetail {
+	if x != nil {
+		return x.Error
+	}
+	return nil
+}
+
+type GetProjectReleaseRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId     string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	ReleaseId     string                 `protobuf:"bytes,2,opt,name=release_id,json=releaseId,proto3" json:"release_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetProjectReleaseRequest) Reset() {
+	*x = GetProjectReleaseRequest{}
+	mi := &file_publisher_v1_publisher_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetProjectReleaseRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetProjectReleaseRequest) ProtoMessage() {}
+
+func (x *GetProjectReleaseRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publisher_v1_publisher_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetProjectReleaseRequest.ProtoReflect.Descriptor instead.
+func (*GetProjectReleaseRequest) Descriptor() ([]byte, []int) {
+	return file_publisher_v1_publisher_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *GetProjectReleaseRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *GetProjectReleaseRequest) GetReleaseId() string {
+	if x != nil {
+		return x.ReleaseId
+	}
+	return ""
+}
+
+type GetProjectReleaseResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Release       *ProjectRelease        `protobuf:"bytes,1,opt,name=release,proto3" json:"release,omitempty"`
+	Error         *v1.ErrorDetail        `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetProjectReleaseResponse) Reset() {
+	*x = GetProjectReleaseResponse{}
+	mi := &file_publisher_v1_publisher_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetProjectReleaseResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetProjectReleaseResponse) ProtoMessage() {}
+
+func (x *GetProjectReleaseResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publisher_v1_publisher_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetProjectReleaseResponse.ProtoReflect.Descriptor instead.
+func (*GetProjectReleaseResponse) Descriptor() ([]byte, []int) {
+	return file_publisher_v1_publisher_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *GetProjectReleaseResponse) GetRelease() *ProjectRelease {
+	if x != nil {
+		return x.Release
+	}
+	return nil
+}
+
+func (x *GetProjectReleaseResponse) GetError() *v1.ErrorDetail {
+	if x != nil {
+		return x.Error
+	}
+	return nil
+}
+
+type GetProjectReleaseDiffRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId     string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	ReleaseId     string                 `protobuf:"bytes,2,opt,name=release_id,json=releaseId,proto3" json:"release_id,omitempty"`
+	PreviousTag   string                 `protobuf:"bytes,3,opt,name=previous_tag,json=previousTag,proto3" json:"previous_tag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetProjectReleaseDiffRequest) Reset() {
+	*x = GetProjectReleaseDiffRequest{}
+	mi := &file_publisher_v1_publisher_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetProjectReleaseDiffRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetProjectReleaseDiffRequest) ProtoMessage() {}
+
+func (x *GetProjectReleaseDiffRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publisher_v1_publisher_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetProjectReleaseDiffRequest.ProtoReflect.Descriptor instead.
+func (*GetProjectReleaseDiffRequest) Descriptor() ([]byte, []int) {
+	return file_publisher_v1_publisher_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *GetProjectReleaseDiffRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *GetProjectReleaseDiffRequest) GetReleaseId() string {
+	if x != nil {
+		return x.ReleaseId
+	}
+	return ""
+}
+
+func (x *GetProjectReleaseDiffRequest) GetPreviousTag() string {
+	if x != nil {
+		return x.PreviousTag
+	}
+	return ""
+}
+
+type ReleaseDiffEntry struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	EntityType    string                 `protobuf:"bytes,1,opt,name=entity_type,json=entityType,proto3" json:"entity_type,omitempty"`
+	EntityId      string                 `protobuf:"bytes,2,opt,name=entity_id,json=entityId,proto3" json:"entity_id,omitempty"`
+	ChangeType    string                 `protobuf:"bytes,3,opt,name=change_type,json=changeType,proto3" json:"change_type,omitempty"`
+	Summary       string                 `protobuf:"bytes,4,opt,name=summary,proto3" json:"summary,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReleaseDiffEntry) Reset() {
+	*x = ReleaseDiffEntry{}
+	mi := &file_publisher_v1_publisher_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReleaseDiffEntry) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReleaseDiffEntry) ProtoMessage() {}
+
+func (x *ReleaseDiffEntry) ProtoReflect() protoreflect.Message {
+	mi := &file_publisher_v1_publisher_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReleaseDiffEntry.ProtoReflect.Descriptor instead.
+func (*ReleaseDiffEntry) Descriptor() ([]byte, []int) {
+	return file_publisher_v1_publisher_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ReleaseDiffEntry) GetEntityType() string {
+	if x != nil {
+		return x.EntityType
+	}
+	return ""
+}
+
+func (x *ReleaseDiffEntry) GetEntityId() string {
+	if x != nil {
+		return x.EntityId
+	}
+	return ""
+}
+
+func (x *ReleaseDiffEntry) GetChangeType() string {
+	if x != nil {
+		return x.ChangeType
+	}
+	return ""
+}
+
+func (x *ReleaseDiffEntry) GetSummary() string {
+	if x != nil {
+		return x.Summary
+	}
+	return ""
+}
+
+type GetProjectReleaseDiffResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	FromCommit    string                 `protobuf:"bytes,1,opt,name=from_commit,json=fromCommit,proto3" json:"from_commit,omitempty"`
+	ToCommit      string                 `protobuf:"bytes,2,opt,name=to_commit,json=toCommit,proto3" json:"to_commit,omitempty"`
+	Entries       []*ReleaseDiffEntry    `protobuf:"bytes,3,rep,name=entries,proto3" json:"entries,omitempty"`
+	Error         *v1.ErrorDetail        `protobuf:"bytes,4,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetProjectReleaseDiffResponse) Reset() {
+	*x = GetProjectReleaseDiffResponse{}
+	mi := &file_publisher_v1_publisher_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetProjectReleaseDiffResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetProjectReleaseDiffResponse) ProtoMessage() {}
+
+func (x *GetProjectReleaseDiffResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publisher_v1_publisher_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetProjectReleaseDiffResponse.ProtoReflect.Descriptor instead.
+func (*GetProjectReleaseDiffResponse) Descriptor() ([]byte, []int) {
+	return file_publisher_v1_publisher_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *GetProjectReleaseDiffResponse) GetFromCommit() string {
+	if x != nil {
+		return x.FromCommit
+	}
+	return ""
+}
+
+func (x *GetProjectReleaseDiffResponse) GetToCommit() string {
+	if x != nil {
+		return x.ToCommit
+	}
+	return ""
+}
+
+func (x *GetProjectReleaseDiffResponse) GetEntries() []*ReleaseDiffEntry {
+	if x != nil {
+		return x.Entries
+	}
+	return nil
+}
+
+func (x *GetProjectReleaseDiffResponse) GetError() *v1.ErrorDetail {
+	if x != nil {
+		return x.Error
+	}
+	return nil
+}
+
+type RegisterReleaseDoiRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId     string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	ReleaseId     string                 `protobuf:"bytes,2,opt,name=release_id,json=releaseId,proto3" json:"release_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RegisterReleaseDoiRequest) Reset() {
+	*x = RegisterReleaseDoiRequest{}
+	mi := &file_publisher_v1_publisher_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RegisterReleaseDoiRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RegisterReleaseDoiRequest) ProtoMessage() {}
+
+func (x *RegisterReleaseDoiRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publisher_v1_publisher_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RegisterReleaseDoiRequest.ProtoReflect.Descriptor instead.
+func (*RegisterReleaseDoiRequest) Descriptor() ([]byte, []int) {
+	return file_publisher_v1_publisher_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *RegisterReleaseDoiRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *RegisterReleaseDoiRequest) GetReleaseId() string {
+	if x != nil {
+		return x.ReleaseId
+	}
+	return ""
+}
+
+type RegisterReleaseDoiResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Doi           string                 `protobuf:"bytes,1,opt,name=doi,proto3" json:"doi,omitempty"`
+	Release       *ProjectRelease        `protobuf:"bytes,2,opt,name=release,proto3" json:"release,omitempty"`
+	Error         *v1.ErrorDetail        `protobuf:"bytes,3,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RegisterReleaseDoiResponse) Reset() {
+	*x = RegisterReleaseDoiResponse{}
+	mi := &file_publisher_v1_publisher_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RegisterReleaseDoiResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RegisterReleaseDoiResponse) ProtoMessage() {}
+
+func (x *RegisterReleaseDoiResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publisher_v1_publisher_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RegisterReleaseDoiResponse.ProtoReflect.Descriptor instead.
+func (*RegisterReleaseDoiResponse) Descriptor() ([]byte, []int) {
+	return file_publisher_v1_publisher_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *RegisterReleaseDoiResponse) GetDoi() string {
+	if x != nil {
+		return x.Doi
+	}
+	return ""
+}
+
+func (x *RegisterReleaseDoiResponse) GetRelease() *ProjectRelease {
+	if x != nil {
+		return x.Release
+	}
+	return nil
+}
+
+func (x *RegisterReleaseDoiResponse) GetError() *v1.ErrorDetail {
+	if x != nil {
+		return x.Error
+	}
+	return nil
+}
+
 var File_publisher_v1_publisher_proto protoreflect.FileDescriptor
 
 const file_publisher_v1_publisher_proto_rawDesc = "" +
 	"\n" +
-	"\x1cpublisher/v1/publisher.proto\x12\x11vedo.publisher.v1\x1a\x16common/v1/common.proto\"\xf3\x01\n" +
+	"\x1cpublisher/v1/publisher.proto\x12\x11vedo.publisher.v1\x1a\x16common/v1/common.proto\"\x86\x03\n" +
 	"\x11PublishedSnapshot\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
 	"\vontology_id\x18\x02 \x01(\tR\n" +
@@ -589,7 +1445,16 @@ const file_publisher_v1_publisher_proto_rawDesc = "" +
 	"\tis_latest\x18\x06 \x01(\bR\bisLatest\x12\x1d\n" +
 	"\n" +
 	"created_at\x18\a \x01(\tR\tcreatedAt\x12!\n" +
-	"\fpublished_by\x18\b \x01(\tR\vpublishedBy\"\x9a\x01\n" +
+	"\fpublished_by\x18\b \x01(\tR\vpublishedBy\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\t \x01(\tR\tprojectId\x12\x1e\n" +
+	"\n" +
+	"visibility\x18\n" +
+	" \x01(\tR\n" +
+	"visibility\x12\x12\n" +
+	"\x04name\x18\v \x01(\tR\x04name\x12 \n" +
+	"\vdescription\x18\f \x01(\tR\vdescription\x12\x1c\n" +
+	"\tchangelog\x18\r \x03(\tR\tchangelog\"\x9a\x01\n" +
 	"\x16PublishSnapshotRequest\x12\x1f\n" +
 	"\vontology_id\x18\x01 \x01(\tR\n" +
 	"ontologyId\x12\x1b\n" +
@@ -628,12 +1493,100 @@ const file_publisher_v1_publisher_proto_rawDesc = "" +
 	"snapshotId\"h\n" +
 	"\x19UnpublishSnapshotResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x121\n" +
-	"\x05error\x18\x02 \x01(\v2\x1b.vedo.common.v1.ErrorDetailR\x05error2\xb1\x03\n" +
+	"\x05error\x18\x02 \x01(\v2\x1b.vedo.common.v1.ErrorDetailR\x05error\"\x81\x03\n" +
+	"\x0eProjectRelease\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x02 \x01(\tR\tprojectId\x12\x19\n" +
+	"\btag_name\x18\x03 \x01(\tR\atagName\x12\x12\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\x12 \n" +
+	"\vdescription\x18\x05 \x01(\tR\vdescription\x12\x1b\n" +
+	"\tcommit_id\x18\x06 \x01(\tR\bcommitId\x12\x1e\n" +
+	"\n" +
+	"visibility\x18\a \x01(\tR\n" +
+	"visibility\x12\x10\n" +
+	"\x03doi\x18\b \x01(\tR\x03doi\x12!\n" +
+	"\fpublished_by\x18\t \x01(\tR\vpublishedBy\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\n" +
+	" \x01(\tR\tcreatedAt\x12\x1c\n" +
+	"\tchangelog\x18\v \x03(\tR\tchangelog\x12!\n" +
+	"\fprevious_tag\x18\f \x01(\tR\vpreviousTag\x12\x1d\n" +
+	"\n" +
+	"public_url\x18\r \x01(\tR\tpublicUrl\"~\n" +
+	"\x1aListProjectReleasesRequest\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\x12A\n" +
+	"\n" +
+	"pagination\x18\x02 \x01(\v2!.vedo.common.v1.PaginationRequestR\n" +
+	"pagination\"\xd3\x01\n" +
+	"\x1bListProjectReleasesResponse\x12=\n" +
+	"\breleases\x18\x01 \x03(\v2!.vedo.publisher.v1.ProjectReleaseR\breleases\x12B\n" +
+	"\n" +
+	"pagination\x18\x02 \x01(\v2\".vedo.common.v1.PaginationResponseR\n" +
+	"pagination\x121\n" +
+	"\x05error\x18\x03 \x01(\v2\x1b.vedo.common.v1.ErrorDetailR\x05error\"\x8b\x02\n" +
+	"\x1bCreateProjectReleaseRequest\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\x12\x19\n" +
+	"\btag_name\x18\x02 \x01(\tR\atagName\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12 \n" +
+	"\vdescription\x18\x04 \x01(\tR\vdescription\x12\x1b\n" +
+	"\tcommit_id\x18\x05 \x01(\tR\bcommitId\x12\x1e\n" +
+	"\n" +
+	"visibility\x18\x06 \x01(\tR\n" +
+	"visibility\x12\x1c\n" +
+	"\tchangelog\x18\a \x03(\tR\tchangelog\x12!\n" +
+	"\fpublished_by\x18\b \x01(\tR\vpublishedBy\"\x8e\x01\n" +
+	"\x1cCreateProjectReleaseResponse\x12;\n" +
+	"\arelease\x18\x01 \x01(\v2!.vedo.publisher.v1.ProjectReleaseR\arelease\x121\n" +
+	"\x05error\x18\x02 \x01(\v2\x1b.vedo.common.v1.ErrorDetailR\x05error\"X\n" +
+	"\x18GetProjectReleaseRequest\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\x12\x1d\n" +
+	"\n" +
+	"release_id\x18\x02 \x01(\tR\treleaseId\"\x8b\x01\n" +
+	"\x19GetProjectReleaseResponse\x12;\n" +
+	"\arelease\x18\x01 \x01(\v2!.vedo.publisher.v1.ProjectReleaseR\arelease\x121\n" +
+	"\x05error\x18\x02 \x01(\v2\x1b.vedo.common.v1.ErrorDetailR\x05error\"\x7f\n" +
+	"\x1cGetProjectReleaseDiffRequest\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\x12\x1d\n" +
+	"\n" +
+	"release_id\x18\x02 \x01(\tR\treleaseId\x12!\n" +
+	"\fprevious_tag\x18\x03 \x01(\tR\vpreviousTag\"\x8b\x01\n" +
+	"\x10ReleaseDiffEntry\x12\x1f\n" +
+	"\ventity_type\x18\x01 \x01(\tR\n" +
+	"entityType\x12\x1b\n" +
+	"\tentity_id\x18\x02 \x01(\tR\bentityId\x12\x1f\n" +
+	"\vchange_type\x18\x03 \x01(\tR\n" +
+	"changeType\x12\x18\n" +
+	"\asummary\x18\x04 \x01(\tR\asummary\"\xcf\x01\n" +
+	"\x1dGetProjectReleaseDiffResponse\x12\x1f\n" +
+	"\vfrom_commit\x18\x01 \x01(\tR\n" +
+	"fromCommit\x12\x1b\n" +
+	"\tto_commit\x18\x02 \x01(\tR\btoCommit\x12=\n" +
+	"\aentries\x18\x03 \x03(\v2#.vedo.publisher.v1.ReleaseDiffEntryR\aentries\x121\n" +
+	"\x05error\x18\x04 \x01(\v2\x1b.vedo.common.v1.ErrorDetailR\x05error\"Y\n" +
+	"\x19RegisterReleaseDoiRequest\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\x12\x1d\n" +
+	"\n" +
+	"release_id\x18\x02 \x01(\tR\treleaseId\"\x9e\x01\n" +
+	"\x1aRegisterReleaseDoiResponse\x12\x10\n" +
+	"\x03doi\x18\x01 \x01(\tR\x03doi\x12;\n" +
+	"\arelease\x18\x02 \x01(\v2!.vedo.publisher.v1.ProjectReleaseR\arelease\x121\n" +
+	"\x05error\x18\x03 \x01(\v2\x1b.vedo.common.v1.ErrorDetailR\x05error2\xff\a\n" +
 	"\x10PublisherService\x12h\n" +
 	"\x0fPublishSnapshot\x12).vedo.publisher.v1.PublishSnapshotRequest\x1a*.vedo.publisher.v1.PublishSnapshotResponse\x12_\n" +
 	"\fGetPublished\x12&.vedo.publisher.v1.GetPublishedRequest\x1a'.vedo.publisher.v1.GetPublishedResponse\x12b\n" +
 	"\rListPublished\x12'.vedo.publisher.v1.ListPublishedRequest\x1a(.vedo.publisher.v1.ListPublishedResponse\x12n\n" +
-	"\x11UnpublishSnapshot\x12+.vedo.publisher.v1.UnpublishSnapshotRequest\x1a,.vedo.publisher.v1.UnpublishSnapshotResponseBW\n" +
+	"\x11UnpublishSnapshot\x12+.vedo.publisher.v1.UnpublishSnapshotRequest\x1a,.vedo.publisher.v1.UnpublishSnapshotResponse\x12t\n" +
+	"\x13ListProjectReleases\x12-.vedo.publisher.v1.ListProjectReleasesRequest\x1a..vedo.publisher.v1.ListProjectReleasesResponse\x12w\n" +
+	"\x14CreateProjectRelease\x12..vedo.publisher.v1.CreateProjectReleaseRequest\x1a/.vedo.publisher.v1.CreateProjectReleaseResponse\x12n\n" +
+	"\x11GetProjectRelease\x12+.vedo.publisher.v1.GetProjectReleaseRequest\x1a,.vedo.publisher.v1.GetProjectReleaseResponse\x12z\n" +
+	"\x15GetProjectReleaseDiff\x12/.vedo.publisher.v1.GetProjectReleaseDiffRequest\x1a0.vedo.publisher.v1.GetProjectReleaseDiffResponse\x12q\n" +
+	"\x12RegisterReleaseDoi\x12,.vedo.publisher.v1.RegisterReleaseDoiRequest\x1a-.vedo.publisher.v1.RegisterReleaseDoiResponseBW\n" +
 	"\x15com.vedo.publisher.v1P\x01Z<vedo-core/src/services/shared/proto/publisher/v1;publisherv1b\x06proto3"
 
 var (
@@ -648,44 +1601,78 @@ func file_publisher_v1_publisher_proto_rawDescGZIP() []byte {
 	return file_publisher_v1_publisher_proto_rawDescData
 }
 
-var file_publisher_v1_publisher_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_publisher_v1_publisher_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
 var file_publisher_v1_publisher_proto_goTypes = []any{
-	(*PublishedSnapshot)(nil),         // 0: vedo.publisher.v1.PublishedSnapshot
-	(*PublishSnapshotRequest)(nil),    // 1: vedo.publisher.v1.PublishSnapshotRequest
-	(*PublishSnapshotResponse)(nil),   // 2: vedo.publisher.v1.PublishSnapshotResponse
-	(*GetPublishedRequest)(nil),       // 3: vedo.publisher.v1.GetPublishedRequest
-	(*GetPublishedResponse)(nil),      // 4: vedo.publisher.v1.GetPublishedResponse
-	(*ListPublishedRequest)(nil),      // 5: vedo.publisher.v1.ListPublishedRequest
-	(*ListPublishedResponse)(nil),     // 6: vedo.publisher.v1.ListPublishedResponse
-	(*UnpublishSnapshotRequest)(nil),  // 7: vedo.publisher.v1.UnpublishSnapshotRequest
-	(*UnpublishSnapshotResponse)(nil), // 8: vedo.publisher.v1.UnpublishSnapshotResponse
-	(*v1.ErrorDetail)(nil),            // 9: vedo.common.v1.ErrorDetail
-	(*v1.PaginationRequest)(nil),      // 10: vedo.common.v1.PaginationRequest
-	(*v1.PaginationResponse)(nil),     // 11: vedo.common.v1.PaginationResponse
+	(*PublishedSnapshot)(nil),             // 0: vedo.publisher.v1.PublishedSnapshot
+	(*PublishSnapshotRequest)(nil),        // 1: vedo.publisher.v1.PublishSnapshotRequest
+	(*PublishSnapshotResponse)(nil),       // 2: vedo.publisher.v1.PublishSnapshotResponse
+	(*GetPublishedRequest)(nil),           // 3: vedo.publisher.v1.GetPublishedRequest
+	(*GetPublishedResponse)(nil),          // 4: vedo.publisher.v1.GetPublishedResponse
+	(*ListPublishedRequest)(nil),          // 5: vedo.publisher.v1.ListPublishedRequest
+	(*ListPublishedResponse)(nil),         // 6: vedo.publisher.v1.ListPublishedResponse
+	(*UnpublishSnapshotRequest)(nil),      // 7: vedo.publisher.v1.UnpublishSnapshotRequest
+	(*UnpublishSnapshotResponse)(nil),     // 8: vedo.publisher.v1.UnpublishSnapshotResponse
+	(*ProjectRelease)(nil),                // 9: vedo.publisher.v1.ProjectRelease
+	(*ListProjectReleasesRequest)(nil),    // 10: vedo.publisher.v1.ListProjectReleasesRequest
+	(*ListProjectReleasesResponse)(nil),   // 11: vedo.publisher.v1.ListProjectReleasesResponse
+	(*CreateProjectReleaseRequest)(nil),   // 12: vedo.publisher.v1.CreateProjectReleaseRequest
+	(*CreateProjectReleaseResponse)(nil),  // 13: vedo.publisher.v1.CreateProjectReleaseResponse
+	(*GetProjectReleaseRequest)(nil),      // 14: vedo.publisher.v1.GetProjectReleaseRequest
+	(*GetProjectReleaseResponse)(nil),     // 15: vedo.publisher.v1.GetProjectReleaseResponse
+	(*GetProjectReleaseDiffRequest)(nil),  // 16: vedo.publisher.v1.GetProjectReleaseDiffRequest
+	(*ReleaseDiffEntry)(nil),              // 17: vedo.publisher.v1.ReleaseDiffEntry
+	(*GetProjectReleaseDiffResponse)(nil), // 18: vedo.publisher.v1.GetProjectReleaseDiffResponse
+	(*RegisterReleaseDoiRequest)(nil),     // 19: vedo.publisher.v1.RegisterReleaseDoiRequest
+	(*RegisterReleaseDoiResponse)(nil),    // 20: vedo.publisher.v1.RegisterReleaseDoiResponse
+	(*v1.ErrorDetail)(nil),                // 21: vedo.common.v1.ErrorDetail
+	(*v1.PaginationRequest)(nil),          // 22: vedo.common.v1.PaginationRequest
+	(*v1.PaginationResponse)(nil),         // 23: vedo.common.v1.PaginationResponse
 }
 var file_publisher_v1_publisher_proto_depIdxs = []int32{
 	0,  // 0: vedo.publisher.v1.PublishSnapshotResponse.snapshot:type_name -> vedo.publisher.v1.PublishedSnapshot
-	9,  // 1: vedo.publisher.v1.PublishSnapshotResponse.error:type_name -> vedo.common.v1.ErrorDetail
+	21, // 1: vedo.publisher.v1.PublishSnapshotResponse.error:type_name -> vedo.common.v1.ErrorDetail
 	0,  // 2: vedo.publisher.v1.GetPublishedResponse.snapshot:type_name -> vedo.publisher.v1.PublishedSnapshot
-	9,  // 3: vedo.publisher.v1.GetPublishedResponse.error:type_name -> vedo.common.v1.ErrorDetail
-	10, // 4: vedo.publisher.v1.ListPublishedRequest.pagination:type_name -> vedo.common.v1.PaginationRequest
+	21, // 3: vedo.publisher.v1.GetPublishedResponse.error:type_name -> vedo.common.v1.ErrorDetail
+	22, // 4: vedo.publisher.v1.ListPublishedRequest.pagination:type_name -> vedo.common.v1.PaginationRequest
 	0,  // 5: vedo.publisher.v1.ListPublishedResponse.snapshots:type_name -> vedo.publisher.v1.PublishedSnapshot
-	11, // 6: vedo.publisher.v1.ListPublishedResponse.pagination:type_name -> vedo.common.v1.PaginationResponse
-	9,  // 7: vedo.publisher.v1.ListPublishedResponse.error:type_name -> vedo.common.v1.ErrorDetail
-	9,  // 8: vedo.publisher.v1.UnpublishSnapshotResponse.error:type_name -> vedo.common.v1.ErrorDetail
-	1,  // 9: vedo.publisher.v1.PublisherService.PublishSnapshot:input_type -> vedo.publisher.v1.PublishSnapshotRequest
-	3,  // 10: vedo.publisher.v1.PublisherService.GetPublished:input_type -> vedo.publisher.v1.GetPublishedRequest
-	5,  // 11: vedo.publisher.v1.PublisherService.ListPublished:input_type -> vedo.publisher.v1.ListPublishedRequest
-	7,  // 12: vedo.publisher.v1.PublisherService.UnpublishSnapshot:input_type -> vedo.publisher.v1.UnpublishSnapshotRequest
-	2,  // 13: vedo.publisher.v1.PublisherService.PublishSnapshot:output_type -> vedo.publisher.v1.PublishSnapshotResponse
-	4,  // 14: vedo.publisher.v1.PublisherService.GetPublished:output_type -> vedo.publisher.v1.GetPublishedResponse
-	6,  // 15: vedo.publisher.v1.PublisherService.ListPublished:output_type -> vedo.publisher.v1.ListPublishedResponse
-	8,  // 16: vedo.publisher.v1.PublisherService.UnpublishSnapshot:output_type -> vedo.publisher.v1.UnpublishSnapshotResponse
-	13, // [13:17] is the sub-list for method output_type
-	9,  // [9:13] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	23, // 6: vedo.publisher.v1.ListPublishedResponse.pagination:type_name -> vedo.common.v1.PaginationResponse
+	21, // 7: vedo.publisher.v1.ListPublishedResponse.error:type_name -> vedo.common.v1.ErrorDetail
+	21, // 8: vedo.publisher.v1.UnpublishSnapshotResponse.error:type_name -> vedo.common.v1.ErrorDetail
+	22, // 9: vedo.publisher.v1.ListProjectReleasesRequest.pagination:type_name -> vedo.common.v1.PaginationRequest
+	9,  // 10: vedo.publisher.v1.ListProjectReleasesResponse.releases:type_name -> vedo.publisher.v1.ProjectRelease
+	23, // 11: vedo.publisher.v1.ListProjectReleasesResponse.pagination:type_name -> vedo.common.v1.PaginationResponse
+	21, // 12: vedo.publisher.v1.ListProjectReleasesResponse.error:type_name -> vedo.common.v1.ErrorDetail
+	9,  // 13: vedo.publisher.v1.CreateProjectReleaseResponse.release:type_name -> vedo.publisher.v1.ProjectRelease
+	21, // 14: vedo.publisher.v1.CreateProjectReleaseResponse.error:type_name -> vedo.common.v1.ErrorDetail
+	9,  // 15: vedo.publisher.v1.GetProjectReleaseResponse.release:type_name -> vedo.publisher.v1.ProjectRelease
+	21, // 16: vedo.publisher.v1.GetProjectReleaseResponse.error:type_name -> vedo.common.v1.ErrorDetail
+	17, // 17: vedo.publisher.v1.GetProjectReleaseDiffResponse.entries:type_name -> vedo.publisher.v1.ReleaseDiffEntry
+	21, // 18: vedo.publisher.v1.GetProjectReleaseDiffResponse.error:type_name -> vedo.common.v1.ErrorDetail
+	9,  // 19: vedo.publisher.v1.RegisterReleaseDoiResponse.release:type_name -> vedo.publisher.v1.ProjectRelease
+	21, // 20: vedo.publisher.v1.RegisterReleaseDoiResponse.error:type_name -> vedo.common.v1.ErrorDetail
+	1,  // 21: vedo.publisher.v1.PublisherService.PublishSnapshot:input_type -> vedo.publisher.v1.PublishSnapshotRequest
+	3,  // 22: vedo.publisher.v1.PublisherService.GetPublished:input_type -> vedo.publisher.v1.GetPublishedRequest
+	5,  // 23: vedo.publisher.v1.PublisherService.ListPublished:input_type -> vedo.publisher.v1.ListPublishedRequest
+	7,  // 24: vedo.publisher.v1.PublisherService.UnpublishSnapshot:input_type -> vedo.publisher.v1.UnpublishSnapshotRequest
+	10, // 25: vedo.publisher.v1.PublisherService.ListProjectReleases:input_type -> vedo.publisher.v1.ListProjectReleasesRequest
+	12, // 26: vedo.publisher.v1.PublisherService.CreateProjectRelease:input_type -> vedo.publisher.v1.CreateProjectReleaseRequest
+	14, // 27: vedo.publisher.v1.PublisherService.GetProjectRelease:input_type -> vedo.publisher.v1.GetProjectReleaseRequest
+	16, // 28: vedo.publisher.v1.PublisherService.GetProjectReleaseDiff:input_type -> vedo.publisher.v1.GetProjectReleaseDiffRequest
+	19, // 29: vedo.publisher.v1.PublisherService.RegisterReleaseDoi:input_type -> vedo.publisher.v1.RegisterReleaseDoiRequest
+	2,  // 30: vedo.publisher.v1.PublisherService.PublishSnapshot:output_type -> vedo.publisher.v1.PublishSnapshotResponse
+	4,  // 31: vedo.publisher.v1.PublisherService.GetPublished:output_type -> vedo.publisher.v1.GetPublishedResponse
+	6,  // 32: vedo.publisher.v1.PublisherService.ListPublished:output_type -> vedo.publisher.v1.ListPublishedResponse
+	8,  // 33: vedo.publisher.v1.PublisherService.UnpublishSnapshot:output_type -> vedo.publisher.v1.UnpublishSnapshotResponse
+	11, // 34: vedo.publisher.v1.PublisherService.ListProjectReleases:output_type -> vedo.publisher.v1.ListProjectReleasesResponse
+	13, // 35: vedo.publisher.v1.PublisherService.CreateProjectRelease:output_type -> vedo.publisher.v1.CreateProjectReleaseResponse
+	15, // 36: vedo.publisher.v1.PublisherService.GetProjectRelease:output_type -> vedo.publisher.v1.GetProjectReleaseResponse
+	18, // 37: vedo.publisher.v1.PublisherService.GetProjectReleaseDiff:output_type -> vedo.publisher.v1.GetProjectReleaseDiffResponse
+	20, // 38: vedo.publisher.v1.PublisherService.RegisterReleaseDoi:output_type -> vedo.publisher.v1.RegisterReleaseDoiResponse
+	30, // [30:39] is the sub-list for method output_type
+	21, // [21:30] is the sub-list for method input_type
+	21, // [21:21] is the sub-list for extension type_name
+	21, // [21:21] is the sub-list for extension extendee
+	0,  // [0:21] is the sub-list for field type_name
 }
 
 func init() { file_publisher_v1_publisher_proto_init() }
@@ -699,7 +1686,7 @@ func file_publisher_v1_publisher_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_publisher_v1_publisher_proto_rawDesc), len(file_publisher_v1_publisher_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   21,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -19,10 +19,15 @@ message PublishedSnapshot {
   string ontology_id = 2;
   string version_tag = 3;   // e.g., "v1.0.0"
   string commit_id = 4;     // source commit hash
-  string doi = 5;           // optional DOI
+  string doi = 5;           // optional DOI — single source of truth for release DOI
   bool is_latest = 6;
   string created_at = 7;
   string published_by = 8;
+  string project_id = 9;    // project-scoped release owner
+  string visibility = 10;   // "public" | "private"
+  string name = 11;
+  string description = 12;
+  repeated string changelog = 13;
 }
 
 // =============================================================================
@@ -86,6 +91,99 @@ message UnpublishSnapshotResponse {
 }
 
 // =============================================================================
+// Project-scoped releases
+// =============================================================================
+//
+// Releases are the canonical project-scoped publishing surface. DOI and
+// visibility metadata live on the release/snapshot record owned by this
+// service; the social service stores only display metadata and must not
+// duplicate DOI storage.
+
+message ProjectRelease {
+  string id = 1;
+  string project_id = 2;
+  string tag_name = 3;
+  string name = 4;
+  string description = 5;
+  string commit_id = 6;
+  string visibility = 7;    // "public" | "private"
+  string doi = 8;           // attached to the immutable published snapshot
+  string published_by = 9;
+  string created_at = 10;
+  repeated string changelog = 11;
+  string previous_tag = 12;
+  string public_url = 13;
+}
+
+message ListProjectReleasesRequest {
+  string project_id = 1;
+  vedo.common.v1.PaginationRequest pagination = 2;
+}
+
+message ListProjectReleasesResponse {
+  repeated ProjectRelease releases = 1;
+  vedo.common.v1.PaginationResponse pagination = 2;
+  vedo.common.v1.ErrorDetail error = 3;
+}
+
+message CreateProjectReleaseRequest {
+  string project_id = 1;
+  string tag_name = 2;
+  string name = 3;
+  string description = 4;
+  string commit_id = 5;
+  string visibility = 6;    // "public" | "private"
+  repeated string changelog = 7;
+  string published_by = 8;
+}
+
+message CreateProjectReleaseResponse {
+  ProjectRelease release = 1;
+  vedo.common.v1.ErrorDetail error = 2;
+}
+
+message GetProjectReleaseRequest {
+  string project_id = 1;
+  string release_id = 2;
+}
+
+message GetProjectReleaseResponse {
+  ProjectRelease release = 1;
+  vedo.common.v1.ErrorDetail error = 2;
+}
+
+message GetProjectReleaseDiffRequest {
+  string project_id = 1;
+  string release_id = 2;
+  string previous_tag = 3;
+}
+
+message ReleaseDiffEntry {
+  string entity_type = 1;
+  string entity_id = 2;
+  string change_type = 3;
+  string summary = 4;
+}
+
+message GetProjectReleaseDiffResponse {
+  string from_commit = 1;
+  string to_commit = 2;
+  repeated ReleaseDiffEntry entries = 3;
+  vedo.common.v1.ErrorDetail error = 4;
+}
+
+message RegisterReleaseDoiRequest {
+  string project_id = 1;
+  string release_id = 2;
+}
+
+message RegisterReleaseDoiResponse {
+  string doi = 1;
+  ProjectRelease release = 2;
+  vedo.common.v1.ErrorDetail error = 3;
+}
+
+// =============================================================================
 // Publisher Service
 // =============================================================================
 
@@ -94,4 +192,11 @@ service PublisherService {
   rpc GetPublished(GetPublishedRequest) returns (GetPublishedResponse);
   rpc ListPublished(ListPublishedRequest) returns (ListPublishedResponse);
   rpc UnpublishSnapshot(UnpublishSnapshotRequest) returns (UnpublishSnapshotResponse);
+
+  // Project-scoped releases and DOI (M11/M15)
+  rpc ListProjectReleases(ListProjectReleasesRequest) returns (ListProjectReleasesResponse);
+  rpc CreateProjectRelease(CreateProjectReleaseRequest) returns (CreateProjectReleaseResponse);
+  rpc GetProjectRelease(GetProjectReleaseRequest) returns (GetProjectReleaseResponse);
+  rpc GetProjectReleaseDiff(GetProjectReleaseDiffRequest) returns (GetProjectReleaseDiffResponse);
+  rpc RegisterReleaseDoi(RegisterReleaseDoiRequest) returns (RegisterReleaseDoiResponse);
 }

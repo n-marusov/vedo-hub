@@ -191,6 +191,86 @@ pub mod auth_service_client {
                 .insert(GrpcMethod::new("vedo.auth.v1.AuthService", "ListPermissions"));
             self.inner.unary(req, path, codec).await
         }
+        /** Machine principal capability scopes (agent autonomy boundary)
+*/
+        pub async fn get_machine_principal(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GetMachinePrincipalRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::GetMachinePrincipalResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/vedo.auth.v1.AuthService/GetMachinePrincipal",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("vedo.auth.v1.AuthService", "GetMachinePrincipal"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        ///
+        pub async fn grant_capability_scope(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GrantCapabilityScopeRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::GrantCapabilityScopeResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/vedo.auth.v1.AuthService/GrantCapabilityScope",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("vedo.auth.v1.AuthService", "GrantCapabilityScope"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        ///
+        pub async fn check_capability(
+            &mut self,
+            request: impl tonic::IntoRequest<super::CheckCapabilityRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::CheckCapabilityResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/vedo.auth.v1.AuthService/CheckCapability",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(GrpcMethod::new("vedo.auth.v1.AuthService", "CheckCapability"));
+            self.inner.unary(req, path, codec).await
+        }
     }
 }
 /// Generated server implementations.
@@ -236,6 +316,31 @@ pub mod auth_service_server {
             request: tonic::Request<super::ListPermissionsRequest>,
         ) -> std::result::Result<
             tonic::Response<super::ListPermissionsResponse>,
+            tonic::Status,
+        >;
+        /** Machine principal capability scopes (agent autonomy boundary)
+*/
+        async fn get_machine_principal(
+            &self,
+            request: tonic::Request<super::GetMachinePrincipalRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::GetMachinePrincipalResponse>,
+            tonic::Status,
+        >;
+        ///
+        async fn grant_capability_scope(
+            &self,
+            request: tonic::Request<super::GrantCapabilityScopeRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::GrantCapabilityScopeResponse>,
+            tonic::Status,
+        >;
+        ///
+        async fn check_capability(
+            &self,
+            request: tonic::Request<super::CheckCapabilityRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::CheckCapabilityResponse>,
             tonic::Status,
         >;
     }
@@ -481,6 +586,143 @@ pub mod auth_service_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = ListPermissionsSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/vedo.auth.v1.AuthService/GetMachinePrincipal" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetMachinePrincipalSvc<T: AuthService>(pub Arc<T>);
+                    impl<
+                        T: AuthService,
+                    > tonic::server::UnaryService<super::GetMachinePrincipalRequest>
+                    for GetMachinePrincipalSvc<T> {
+                        type Response = super::GetMachinePrincipalResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::GetMachinePrincipalRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as AuthService>::get_machine_principal(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetMachinePrincipalSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/vedo.auth.v1.AuthService/GrantCapabilityScope" => {
+                    #[allow(non_camel_case_types)]
+                    struct GrantCapabilityScopeSvc<T: AuthService>(pub Arc<T>);
+                    impl<
+                        T: AuthService,
+                    > tonic::server::UnaryService<super::GrantCapabilityScopeRequest>
+                    for GrantCapabilityScopeSvc<T> {
+                        type Response = super::GrantCapabilityScopeResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::GrantCapabilityScopeRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as AuthService>::grant_capability_scope(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GrantCapabilityScopeSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/vedo.auth.v1.AuthService/CheckCapability" => {
+                    #[allow(non_camel_case_types)]
+                    struct CheckCapabilitySvc<T: AuthService>(pub Arc<T>);
+                    impl<
+                        T: AuthService,
+                    > tonic::server::UnaryService<super::CheckCapabilityRequest>
+                    for CheckCapabilitySvc<T> {
+                        type Response = super::CheckCapabilityResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::CheckCapabilityRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as AuthService>::check_capability(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = CheckCapabilitySvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

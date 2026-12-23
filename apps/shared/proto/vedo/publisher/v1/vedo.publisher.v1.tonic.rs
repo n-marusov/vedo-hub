@@ -208,6 +208,157 @@ pub mod publisher_service_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /** Project-scoped releases and DOI (M11/M15)
+*/
+        pub async fn list_project_releases(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ListProjectReleasesRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListProjectReleasesResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/vedo.publisher.v1.PublisherService/ListProjectReleases",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "vedo.publisher.v1.PublisherService",
+                        "ListProjectReleases",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        ///
+        pub async fn create_project_release(
+            &mut self,
+            request: impl tonic::IntoRequest<super::CreateProjectReleaseRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::CreateProjectReleaseResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/vedo.publisher.v1.PublisherService/CreateProjectRelease",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "vedo.publisher.v1.PublisherService",
+                        "CreateProjectRelease",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        ///
+        pub async fn get_project_release(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GetProjectReleaseRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::GetProjectReleaseResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/vedo.publisher.v1.PublisherService/GetProjectRelease",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "vedo.publisher.v1.PublisherService",
+                        "GetProjectRelease",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        ///
+        pub async fn get_project_release_diff(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GetProjectReleaseDiffRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::GetProjectReleaseDiffResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/vedo.publisher.v1.PublisherService/GetProjectReleaseDiff",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "vedo.publisher.v1.PublisherService",
+                        "GetProjectReleaseDiff",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        ///
+        pub async fn register_release_doi(
+            &mut self,
+            request: impl tonic::IntoRequest<super::RegisterReleaseDoiRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RegisterReleaseDoiResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/vedo.publisher.v1.PublisherService/RegisterReleaseDoi",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "vedo.publisher.v1.PublisherService",
+                        "RegisterReleaseDoi",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
     }
 }
 /// Generated server implementations.
@@ -253,6 +404,47 @@ pub mod publisher_service_server {
             request: tonic::Request<super::UnpublishSnapshotRequest>,
         ) -> std::result::Result<
             tonic::Response<super::UnpublishSnapshotResponse>,
+            tonic::Status,
+        >;
+        /** Project-scoped releases and DOI (M11/M15)
+*/
+        async fn list_project_releases(
+            &self,
+            request: tonic::Request<super::ListProjectReleasesRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListProjectReleasesResponse>,
+            tonic::Status,
+        >;
+        ///
+        async fn create_project_release(
+            &self,
+            request: tonic::Request<super::CreateProjectReleaseRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::CreateProjectReleaseResponse>,
+            tonic::Status,
+        >;
+        ///
+        async fn get_project_release(
+            &self,
+            request: tonic::Request<super::GetProjectReleaseRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::GetProjectReleaseResponse>,
+            tonic::Status,
+        >;
+        ///
+        async fn get_project_release_diff(
+            &self,
+            request: tonic::Request<super::GetProjectReleaseDiffRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::GetProjectReleaseDiffResponse>,
+            tonic::Status,
+        >;
+        ///
+        async fn register_release_doi(
+            &self,
+            request: tonic::Request<super::RegisterReleaseDoiRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RegisterReleaseDoiResponse>,
             tonic::Status,
         >;
     }
@@ -502,6 +694,251 @@ pub mod publisher_service_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = UnpublishSnapshotSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/vedo.publisher.v1.PublisherService/ListProjectReleases" => {
+                    #[allow(non_camel_case_types)]
+                    struct ListProjectReleasesSvc<T: PublisherService>(pub Arc<T>);
+                    impl<
+                        T: PublisherService,
+                    > tonic::server::UnaryService<super::ListProjectReleasesRequest>
+                    for ListProjectReleasesSvc<T> {
+                        type Response = super::ListProjectReleasesResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ListProjectReleasesRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as PublisherService>::list_project_releases(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ListProjectReleasesSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/vedo.publisher.v1.PublisherService/CreateProjectRelease" => {
+                    #[allow(non_camel_case_types)]
+                    struct CreateProjectReleaseSvc<T: PublisherService>(pub Arc<T>);
+                    impl<
+                        T: PublisherService,
+                    > tonic::server::UnaryService<super::CreateProjectReleaseRequest>
+                    for CreateProjectReleaseSvc<T> {
+                        type Response = super::CreateProjectReleaseResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::CreateProjectReleaseRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as PublisherService>::create_project_release(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = CreateProjectReleaseSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/vedo.publisher.v1.PublisherService/GetProjectRelease" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetProjectReleaseSvc<T: PublisherService>(pub Arc<T>);
+                    impl<
+                        T: PublisherService,
+                    > tonic::server::UnaryService<super::GetProjectReleaseRequest>
+                    for GetProjectReleaseSvc<T> {
+                        type Response = super::GetProjectReleaseResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::GetProjectReleaseRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as PublisherService>::get_project_release(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetProjectReleaseSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/vedo.publisher.v1.PublisherService/GetProjectReleaseDiff" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetProjectReleaseDiffSvc<T: PublisherService>(pub Arc<T>);
+                    impl<
+                        T: PublisherService,
+                    > tonic::server::UnaryService<super::GetProjectReleaseDiffRequest>
+                    for GetProjectReleaseDiffSvc<T> {
+                        type Response = super::GetProjectReleaseDiffResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::GetProjectReleaseDiffRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as PublisherService>::get_project_release_diff(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetProjectReleaseDiffSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/vedo.publisher.v1.PublisherService/RegisterReleaseDoi" => {
+                    #[allow(non_camel_case_types)]
+                    struct RegisterReleaseDoiSvc<T: PublisherService>(pub Arc<T>);
+                    impl<
+                        T: PublisherService,
+                    > tonic::server::UnaryService<super::RegisterReleaseDoiRequest>
+                    for RegisterReleaseDoiSvc<T> {
+                        type Response = super::RegisterReleaseDoiResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::RegisterReleaseDoiRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as PublisherService>::register_release_doi(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = RegisterReleaseDoiSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

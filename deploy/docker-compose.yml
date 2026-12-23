@@ -86,6 +86,13 @@ services:
       - UPSTREAM_TIMEOUT=${UPSTREAM_TIMEOUT:-30}
       - QUERY_MAX_LIMIT=${QUERY_MAX_LIMIT:-1000}
       - REDIS_URL=${REDIS_URL:-redis://redis:${REDIS_CONTAINER_PORT:-6379}}
+      - SOCIAL_SERVICE_URL=${SOCIAL_SERVICE_URL:-http://social-service:${SOCIAL_SERVICE_CONTAINER_PORT:-8094}}
+      - MCP_SERVER_URL=${MCP_SERVER_URL:-http://mcp-server:${MCP_SERVER_CONTAINER_PORT:-8095}}
+      - PUBLISHER_SERVICE_URL=${PUBLISHER_SERVICE_URL:-http://publisher-service:${PUBLISHER_SERVICE_REST_PORT:-8086}}
+      - VEDO_FEATURE_SOCIAL=${VEDO_FEATURE_SOCIAL:-false}
+      - VEDO_FEATURE_AGENT=${VEDO_FEATURE_AGENT:-false}
+      - VEDO_FEATURE_MCP=${VEDO_FEATURE_MCP:-false}
+      - VEDO_FEATURE_LANDING=${VEDO_FEATURE_LANDING:-false}
     depends_on:
       ontology-service:
         condition: service_healthy
@@ -242,6 +249,8 @@ services:
       - "${PUBLISH_BROWSE_UI_PORT:-3002}:${PUBLISH_BROWSE_UI_CONTAINER_PORT:-3002}"
     environment:
       - VEDO_APP_VERSION=${SERVICE_VERSION:-dev}
+      - VEDO_PUBLIC_API_URL=${VEDO_PUBLIC_API_URL:-http://localhost:${API_GATEWAY_PORT:-8080}/api/v1/public}
+      - VEDO_FEATURE_LANDING=${VEDO_FEATURE_LANDING:-true}
     networks:
       - vedo-network
     healthcheck:
@@ -272,6 +281,60 @@ services:
     healthcheck:
       <<: *healthcheck-defaults
       test: ["CMD-SHELL", "/bin/bash -ec 'exec 3<>/dev/tcp/127.0.0.1/${PUBLISHER_SERVICE_CONTAINER_GRPC_PORT:-9005}'"]
+
+  # ── Social Service — Go ───────────────────────────────
+  social-service:
+    build:
+      context: ..
+      dockerfile: tools/dockerfiles/Dockerfile.go
+      args:
+        SERVICE_DIR: apps/services
+        BINARY_NAME: social-service
+    expose:
+      - "${SOCIAL_SERVICE_CONTAINER_PORT:-8094}"
+    environment:
+      - HOST=${SOCIAL_SERVICE_HOST:-0.0.0.0}
+      - SERVICE_PORT=${SOCIAL_SERVICE_CONTAINER_PORT:-8094}
+      - SERVICE_VERSION=${SERVICE_VERSION:-dev}
+      - SOCIAL_DATABASE_URL=${SOCIAL_DATABASE_URL:-postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@postgres:${POSTGRES_CONTAINER_PORT:-5432}/vedo_social?sslmode=disable}
+      - PUBLISHER_SERVICE_URL=${PUBLISHER_SERVICE_URL:-http://publisher-service:${PUBLISHER_SERVICE_REST_PORT:-8086}}
+      - VEDO_FEATURE_SOCIAL=${VEDO_FEATURE_SOCIAL:-false}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      publisher-service:
+        condition: service_healthy
+    networks:
+      - vedo-network
+    healthcheck:
+      <<: *healthcheck-defaults
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:${SOCIAL_SERVICE_CONTAINER_PORT:-8094}/health"]
+
+  # ── MCP Server — Go (thin read/query/proposal proxy) ──
+  mcp-server:
+    build:
+      context: ..
+      dockerfile: tools/dockerfiles/Dockerfile.go
+      args:
+        SERVICE_DIR: apps/services
+        BINARY_NAME: mcp-server
+    expose:
+      - "${MCP_SERVER_CONTAINER_PORT:-8095}"
+    environment:
+      - HOST=${MCP_SERVER_HOST:-0.0.0.0}
+      - SERVICE_PORT=${MCP_SERVER_CONTAINER_PORT:-8095}
+      - SERVICE_VERSION=${SERVICE_VERSION:-dev}
+      - API_GATEWAY_URL=${API_GATEWAY_URL:-http://api-gateway:${API_GATEWAY_CONTAINER_PORT:-8080}}
+      - SUPPORT_SERVICE_URL=${SUPPORT_SERVICE_URL:-http://support-service:${SUPPORT_SERVICE_REST_PORT:-8096}}
+      - VEDO_FEATURE_MCP=${VEDO_FEATURE_MCP:-false}
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    networks:
+      - vedo-network
+    healthcheck:
+      <<: *healthcheck-defaults
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:${MCP_SERVER_CONTAINER_PORT:-8095}/health"]
 
   # ── Public Browse API — Rust read-only ─────────────────
   public-browse-api:

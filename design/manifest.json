@@ -34,7 +34,7 @@
     "OnboardingChecklist",
     "ReleaseList"
   ],
-  "componentCount": 124,
+  "componentCount": 138,
   "components": [
     {
       "name": "App",
@@ -541,6 +541,97 @@
       "testids": []
     },
     {
+      "name": "AboxBulkToolbar",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/AboxBulkToolbar.vue",
+      "core": false,
+      "props": [
+        "selectedCount",
+        "totalCount",
+        "disabled",
+        "busy"
+      ],
+      "slots": [],
+      "events": [
+        "edit",
+        "delete",
+        "export",
+        "clear"
+      ],
+      "states": [
+        "disabled"
+      ],
+      "testids": [
+        "abox-bulk-clear",
+        "abox-bulk-count",
+        "abox-bulk-delete",
+        "abox-bulk-edit",
+        "abox-bulk-export",
+        "abox-bulk-toolbar"
+      ]
+    },
+    {
+      "name": "AgentPolicyView",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/AgentPolicyView.vue",
+      "core": false,
+      "props": [
+        "scopes",
+        "deniedScopes",
+        "gateStatus",
+        "audit",
+        "loading",
+        "error"
+      ],
+      "slots": [],
+      "events": [
+        "retry"
+      ],
+      "states": [
+        "loading",
+        "error"
+      ],
+      "testids": [
+        "agent-allowed-scopes",
+        "agent-audit-empty",
+        "agent-audit-list",
+        "agent-denied-scopes",
+        "agent-gate-status",
+        "agent-policy-boundary",
+        "agent-policy-view"
+      ]
+    },
+    {
+      "name": "AgentSandboxPanel",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/AgentSandboxPanel.vue",
+      "core": false,
+      "props": [
+        "sandboxes",
+        "loading",
+        "error",
+        "disabled",
+        "creating"
+      ],
+      "slots": [],
+      "events": [
+        "open",
+        "create",
+        "retry"
+      ],
+      "states": [
+        "loading",
+        "error",
+        "disabled"
+      ],
+      "testids": [
+        "`agent-sandbox-${sandbox.id}`",
+        "agent-sandbox-create",
+        "agent-sandbox-empty",
+        "agent-sandbox-panel"
+      ]
+    },
+    {
       "name": "BranchList",
       "layer": "organism",
       "source": "apps/services/frontend/src/components/organisms/BranchList.vue",
@@ -704,6 +795,36 @@
         "`comment-item-${comment.id}`",
         "comment.resolved ? ",
         "comments-thread"
+      ]
+    },
+    {
+      "name": "CommissionsPanel",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/CommissionsPanel.vue",
+      "core": false,
+      "props": [
+        "commissions",
+        "loading",
+        "error",
+        "unavailable",
+        "disabled"
+      ],
+      "slots": [],
+      "events": [
+        "requestPayout",
+        "retry"
+      ],
+      "states": [
+        "loading",
+        "error",
+        "disabled"
+      ],
+      "testids": [
+        "`commission-item-${item.id}`",
+        "commission-request-payout",
+        "commissions-empty",
+        "commissions-panel",
+        "commissions-unavailable"
       ]
     },
     {
@@ -930,6 +1051,40 @@
       ]
     },
     {
+      "name": "DoiCitationCard",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/DoiCitationCard.vue",
+      "core": false,
+      "props": [
+        "doi",
+        "releaseTag",
+        "releaseTitle",
+        "authors",
+        "publishedAt",
+        "unavailable",
+        "disabled",
+        "registering",
+        "error"
+      ],
+      "slots": [],
+      "events": [
+        "register",
+        "copy"
+      ],
+      "states": [
+        "disabled",
+        "error"
+      ],
+      "testids": [
+        "doi-citation-card",
+        "doi-copy-citation",
+        "doi-not-registered",
+        "doi-register-button",
+        "doi-unavailable",
+        "doi-value"
+      ]
+    },
+    {
       "name": "EntityHistoryPanel",
       "layer": "organism",
       "source": "apps/services/frontend/src/components/organisms/EntityHistoryPanel.vue",
@@ -1059,6 +1214,113 @@
         "inbox-empty",
         "inbox-mark-done",
         "inbox-mark-read"
+      ]
+    },
+    {
+      "name": "IndividualExportDialog",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/IndividualExportDialog.vue",
+      "core": false,
+      "props": [
+        "open",
+        "individuals",
+        "availableColumns",
+        "exporting",
+        "error"
+      ],
+      "slots": [],
+      "events": [
+        "close",
+        "export"
+      ],
+      "states": [
+        "open",
+        "error"
+      ],
+      "testids": [
+        "`individual-export-column-${column.id}`",
+        "individual-export-dialog",
+        "individual-export-submit"
+      ]
+    },
+    {
+      "name": "IndividualReferenceLink",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/IndividualReferenceLink.vue",
+      "core": false,
+      "props": [
+        "targetId",
+        "label",
+        "missing",
+        "disabled"
+      ],
+      "slots": [],
+      "events": [
+        "navigate"
+      ],
+      "states": [
+        "disabled"
+      ],
+      "testids": [
+        "`individual-ref-${targetId}`",
+        "individual-ref-missing"
+      ]
+    },
+    {
+      "name": "IssueForm",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/IssueForm.vue",
+      "core": false,
+      "props": [
+        "templates",
+        "submitting",
+        "error",
+        "initialTitle"
+      ],
+      "slots": [],
+      "events": [
+        "submit",
+        "cancel"
+      ],
+      "states": [
+        "error"
+      ],
+      "testids": [
+        "issue-body-input",
+        "issue-cancel",
+        "issue-form",
+        "issue-submit",
+        "issue-template-select",
+        "issue-title-input"
+      ]
+    },
+    {
+      "name": "IssueList",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/IssueList.vue",
+      "core": false,
+      "props": [
+        "issues",
+        "loading",
+        "error",
+        "disabled"
+      ],
+      "slots": [],
+      "events": [
+        "create",
+        "select",
+        "retry"
+      ],
+      "states": [
+        "loading",
+        "error",
+        "disabled"
+      ],
+      "testids": [
+        "`issue-item-${issue.id}`",
+        "issue-create-button",
+        "issue-list",
+        "issues-empty"
       ]
     },
     {
@@ -1316,6 +1578,39 @@
       ]
     },
     {
+      "name": "QueryResultView",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/QueryResultView.vue",
+      "core": false,
+      "props": [
+        "columns",
+        "rows",
+        "total",
+        "executionTimeMs",
+        "loading",
+        "error"
+      ],
+      "slots": [],
+      "events": [
+        "export",
+        "retry"
+      ],
+      "states": [
+        "loading",
+        "error"
+      ],
+      "testids": [
+        "`query-results-export-${fmt}`",
+        "query-result-view",
+        "query-results-empty",
+        "query-results-graph",
+        "query-results-graph-view",
+        "query-results-summary",
+        "query-results-table",
+        "query-results-table-view"
+      ]
+    },
+    {
       "name": "RecentCommits",
       "layer": "organism",
       "source": "apps/services/frontend/src/components/organisms/RecentCommits.vue",
@@ -1446,6 +1741,37 @@
       ]
     },
     {
+      "name": "SavedQueryLibrary",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/SavedQueryLibrary.vue",
+      "core": false,
+      "props": [
+        "queries",
+        "loading",
+        "error",
+        "disabled",
+        "saving"
+      ],
+      "slots": [],
+      "events": [
+        "load",
+        "save",
+        "remove"
+      ],
+      "states": [
+        "loading",
+        "error",
+        "disabled"
+      ],
+      "testids": [
+        "`saved-query-${item.id}`",
+        "saved-queries-empty",
+        "saved-query-library",
+        "saved-query-name",
+        "saved-query-save"
+      ]
+    },
+    {
       "name": "SemanticDiffView",
       "layer": "organism",
       "source": "apps/services/frontend/src/components/organisms/SemanticDiffView.vue",
@@ -1546,6 +1872,33 @@
       "testids": []
     },
     {
+      "name": "SparqlBuilder",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/SparqlBuilder.vue",
+      "core": false,
+      "props": [
+        "classes",
+        "properties",
+        "disabled"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [
+        "disabled"
+      ],
+      "testids": [
+        "`sparql-builder-property-${prop.id}`",
+        "sparql-builder",
+        "sparql-builder-domain-hint",
+        "sparql-builder-filter-property",
+        "sparql-builder-filter-value",
+        "sparql-builder-object-class",
+        "sparql-builder-property-drop",
+        "sparql-builder-reset",
+        "sparql-builder-subject-class"
+      ]
+    },
+    {
       "name": "SPARQLQueryEditor",
       "layer": "organism",
       "source": "apps/services/frontend/src/components/organisms/SPARQLQueryEditor.vue",
@@ -1562,6 +1915,58 @@
       ],
       "states": [],
       "testids": []
+    },
+    {
+      "name": "SponsorshipPanel",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/SponsorshipPanel.vue",
+      "core": false,
+      "props": [
+        "authorName",
+        "tiers",
+        "unavailable",
+        "disabled",
+        "processing",
+        "error"
+      ],
+      "slots": [],
+      "events": [
+        "sponsor"
+      ],
+      "states": [
+        "disabled",
+        "error"
+      ],
+      "testids": [
+        "`sponsorship-tier-${tier.id}`",
+        "sponsorship-panel",
+        "sponsorship-submit",
+        "sponsorship-unavailable"
+      ]
+    },
+    {
+      "name": "StarButton",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/StarButton.vue",
+      "core": false,
+      "props": [
+        "starred",
+        "count",
+        "disabled",
+        "loading"
+      ],
+      "slots": [],
+      "events": [
+        "toggle"
+      ],
+      "states": [
+        "disabled",
+        "loading"
+      ],
+      "testids": [
+        "star-button",
+        "star-count"
+      ]
     },
     {
       "name": "TagList",
