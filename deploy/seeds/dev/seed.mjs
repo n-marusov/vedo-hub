@@ -25,7 +25,8 @@ import {
   DEMO_PROJECTS,
   FEATURE_BRANCHES,
   GROUPS,
-  MEMBERS
+  MEMBERS,
+  MERGE_REQUESTS
 } from './seed-data.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -506,6 +507,131 @@ async function ensureFeatureBranch(projectId, mainBranch, spec) {
   await createCommit(branch.id, spec.message, triples, 'alice')
 }
 
+async function ensureBranchWithCommits(projectId, mainBranch, spec) {
+  let branch = await getBranch(projectId, spec.sourceBranch)
+  if (!branch) {
+    branch = await createBranch(projectId, spec.sourceBranch, mainBranch.id)
+  }
+  const existing = await listBranchCommits(branch.id)
+  const existingMessages = new Set(existing.map((commit) => commit.message))
+  for (const step of spec.commits ?? []) {
+    if (!step.triples?.length || existingMessages.has(step.message)) continue
+    await createCommit(branch.id, step.message, step.triples, step.author ?? spec.author ?? 'alice')
+    existingMessages.add(step.message)
+  }
+  return branch
+}
+
+async function listProjectMergeRequests(projectId) {
+  const response = await api(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/merge_requests?per_page=100`,
+    { token: TOKENS.owner }
+  )
+  return response.data?.items ?? []
+}
+
+async function ensureMergeRequestNote(projectId, mr, note) {
+  const list = await api(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/merge_requests/${mr.iid}/notes`,
+    { token: TOKENS.owner }
+  )
+  const existing = list.data?.comments ?? []
+  if (existing.some((item) => item.body === note.body)) return
+  const author = AUTHORS[note.author] ?? AUTHORS.owner
+  await api(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/merge_requests/${mr.iid}/notes`,
+    {
+      method: 'POST',
+      token: TOKENS.owner,
+      body: {
+        body: note.body,
+        author_id: author.id,
+        author_name: author.name
+      }
+    }
+  )
+}
+
+async function ensureMergeRequest(project, mainBranch, spec) {
+  await ensureBranchWithCommits(project.id, mainBranch, spec)
+  let mr = (await listProjectMergeRequests(project.id)).find(
+    (item) =>
+      item.source_branch === spec.sourceBranch &&
+      item.target_branch === spec.targetBranch
+  )
+  if (!mr) {
+    const author = AUTHORS[spec.author] ?? AUTHORS.owner
+    const response = await api(
+      `/api/v1/projects/${encodeURIComponent(project.id)}/merge_requests`,
+      {
+        method: 'POST',
+        token: TOKENS.owner,
+        body: {
+          source_branch: spec.sourceBranch,
+          target_branch: spec.targetBranch,
+          title: spec.title,
+          description: spec.description ?? '',
+          author_id: author.id,
+          author_name: author.name
+        }
+      }
+    )
+    mr = response.data
+    console.log(`[seed] MR !${mr.iid} ${project.name}: ${spec.title}`)
+  }
+
+  for (const note of spec.notes ?? []) {
+    await ensureMergeRequestNote(project.id, mr, note)
+  }
+
+  if (spec.approval) {
+    const approvals = await api(
+      `/api/v1/projects/${encodeURIComponent(project.id)}/merge_requests/${mr.iid}/approvals`,
+      { token: TOKENS.owner }
+    )
+    const list = approvals.data?.items ?? approvals.data ?? []
+    if (!Array.isArray(list) || list.length === 0) {
+      await api(
+        `/api/v1/projects/${encodeURIComponent(project.id)}/merge_requests/${mr.iid}/approve`,
+        { method: 'POST', token: TOKENS[spec.approval] ?? TOKENS.owner }
+      )
+    }
+  }
+
+  if (spec.state === 'merged' && mr.state !== 'merged') {
+    const author = AUTHORS[spec.author] ?? AUTHORS.owner
+    const merged = await api(
+      `/api/v1/projects/${encodeURIComponent(project.id)}/merge_requests/${mr.iid}/merge`,
+      {
+        method: 'PUT',
+        token: TOKENS.owner,
+        body: { author_id: author.id, author_name: author.name }
+      }
+    )
+    mr = merged.data
+  } else if (spec.state === 'closed' && mr.state !== 'closed') {
+    const closed = await api(
+      `/api/v1/projects/${encodeURIComponent(project.id)}/merge_requests/${mr.iid}`,
+      {
+        method: 'PUT',
+        token: TOKENS.owner,
+        body: { state_event: 'close' }
+      }
+    )
+    mr = closed.data
+  }
+
+  return mr
+}
+
+async function seedMergeRequests(project, mainBranch, definitions) {
+  const result = []
+  for (const spec of definitions ?? []) {
+    result.push(await ensureMergeRequest(project, mainBranch, spec))
+  }
+  return result
+}
+
 async function materializeOntology(ontologyId, ontology) {
   if (!ONTOLOGY_URL) {
     console.warn(
@@ -753,6 +879,11 @@ async function main() {
 
     await seedComments(project, COMMENTS[def.key] ?? [])
     await ensureRelease(project, main.head_commit_id)
+    const mergeRequests = await seedMergeRequests(
+      project,
+      main,
+      MERGE_REQUESTS[def.key] ?? []
+    )
 
     const verified = await verifyProject(project, ontology)
     const commentDefinitions = COMMENTS[def.key] ?? []
@@ -765,7 +896,8 @@ async function main() {
       ontologyId: project.ontology_id,
       classes: verified.classCount,
       roots: verified.rootCount,
-      comments: commentCount
+      comments: commentCount,
+      mergeRequests: mergeRequests.length
     })
   }
 
@@ -780,10 +912,13 @@ async function main() {
   for (const item of summary) {
     console.log(
       `  - ${item.name}: project=${item.projectId} ontology=${item.ontologyId} ` +
-        `classes=${item.classes} roots=${item.roots} comments=${item.comments}`
+        `classes=${item.classes} roots=${item.roots} comments=${item.comments} ` +
+        `merge_requests=${item.mergeRequests}`
     )
   }
-  console.log('\n[seed] seeded default ontology, demo projects, commits, comments and releases.')
+  console.log(
+    '\n[seed] seeded default ontology, demo projects, commits, comments, releases and merge requests.'
+  )
 }
 
 main().catch((error) => {

@@ -140,8 +140,7 @@ async function fetchMRs() {
 async function initPage() {
   await fetchProjects()
   if (!selectedProjectId.value) {
-    selectedProjectId.value =
-      String(route.params.id || route.query.projectId || '') || projects.value[0]?.id || ''
+    selectedProjectId.value = String(route.params.id || route.query.projectId || '')
   }
   await fetchMRs()
 }

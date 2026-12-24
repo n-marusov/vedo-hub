@@ -58,6 +58,19 @@ function normalizeDeployment(raw: RawDeployment): DeploymentInfo {
   }
 }
 
+export async function getDeploymentCount(): Promise<number> {
+  const data = await apiRequest<unknown>(
+    'deployments',
+    'count',
+    { method: 'GET', url: '/deployments' },
+    {}
+  )
+  const record = (data ?? {}) as { total?: unknown; deployments?: unknown }
+  if (typeof record.total === 'number') return record.total
+  if (Array.isArray(record.deployments)) return record.deployments.length
+  return 0
+}
+
 export async function listDeployments(includeStopped?: boolean): Promise<DeploymentInfo[]> {
   const data = await apiRequest<unknown>(
     'deployments',

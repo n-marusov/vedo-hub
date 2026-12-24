@@ -50,8 +50,13 @@
 </template>
 
 <script setup lang="ts">
+import { getCommentCount } from '@/api/comments'
 import { getDashboard } from '@/api/dashboard'
+import { getDeploymentCount } from '@/api/deployments'
 import { getInboxCounters } from '@/api/inbox'
+import { listMergeRequests } from '@/api/merge-requests'
+import { listGroups, listProjects } from '@/api/org'
+import { getCommitCount } from '@/api/versioning'
 import AppTopbar from '@/components/layout/AppTopbar.vue'
 import MobileNavDrawer from '@/components/layout/MobileNavDrawer.vue'
 import SkipLink from '@/components/layout/SkipLink.vue'
@@ -95,6 +100,8 @@ const showShell = computed(() => {
 
 const navCounts = reactive({
   inbox: '0',
+  groups: '0',
+  projects: '0',
   mr: '0',
   commits: '0',
   comments: '0',
@@ -104,16 +111,51 @@ const navCounts = reactive({
 onMounted(async () => {
   await router.isReady()
   if (!showShell.value) return
+
+  const [
+    inboxResult,
+    mergeRequestsResult,
+    groupsResult,
+    projectsResult,
+    commentsResult,
+    commitsResult,
+    deploymentsResult
+  ] = await Promise.allSettled([
+    getInboxCounters(),
+    listMergeRequests({ state: 'opened', perPage: 100 }),
+    listGroups(),
+    listProjects(),
+    getCommentCount(),
+    getCommitCount(),
+    getDeploymentCount()
+  ])
+
   let inboxLoaded = false
-  try {
-    const counters = await getInboxCounters()
+  if (inboxResult.status === 'fulfilled') {
+    const counters = inboxResult.value
     navCounts.inbox = String(counters.unread || 0)
     navCounts.mr = String(counters.reviewRequested || 0)
-    navCounts.comments = String(counters.mentions || 0)
     inboxLoaded = true
-  } catch {
-    // Inbox API unavailable — fall back to dashboard counters below.
   }
+  if (mergeRequestsResult.status === 'fulfilled') {
+    navCounts.mr = String(mergeRequestsResult.value.length || 0)
+  }
+  if (groupsResult.status === 'fulfilled') {
+    navCounts.groups = String(groupsResult.value.length || 0)
+  }
+  if (projectsResult.status === 'fulfilled') {
+    navCounts.projects = String(projectsResult.value.items.length || 0)
+  }
+  if (commentsResult.status === 'fulfilled') {
+    navCounts.comments = String(commentsResult.value || 0)
+  }
+  if (commitsResult.status === 'fulfilled') {
+    navCounts.commits = String(commitsResult.value || 0)
+  }
+  if (deploymentsResult.status === 'fulfilled') {
+    navCounts.deployments = String(deploymentsResult.value || 0)
+  }
+
   if (inboxLoaded) return
   try {
     const dash = await getDashboard()
@@ -121,7 +163,6 @@ onMounted(async () => {
     if (mrWidget) navCounts.mr = String(mrWidget.count || 0)
     const attMR = dash.attentionItems?.filter((a) => a.text.includes('merge request'))
     if (attMR?.length) navCounts.mr = String(attMR.reduce((sum, a) => sum + (a.count || 0), 0))
-    navCounts.comments = String(dash.activityFeed?.length || 0)
   } catch (error) {
     logUiEvent(
       'ui.shell.dashboard_unavailable',
@@ -155,14 +196,16 @@ const mainItems = computed<SidebarNavItem[]>(() => [
     label: t('nav.groups'),
     icon: Layers,
     to: '/dashboard/groups',
-    matches: ['/dashboard/groups', '/dashboard/groups/new', '/dashboard/groups/']
+    matches: ['/dashboard/groups', '/dashboard/groups/new', '/dashboard/groups/'],
+    badge: navCounts.groups
   },
   {
     key: 'nav.projects',
     label: t('nav.projects'),
     icon: Folder,
     to: '/dashboard/projects',
-    matches: ['/dashboard/projects']
+    matches: ['/dashboard/projects'],
+    badge: navCounts.projects
   },
   {
     key: 'nav.merge_requests',

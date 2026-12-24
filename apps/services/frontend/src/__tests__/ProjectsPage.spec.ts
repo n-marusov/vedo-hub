@@ -12,6 +12,14 @@ vi.mock('@/api/org', () => ({
   createProject: vi.fn()
 }))
 
+vi.mock('@/api/social', () => ({
+  getStarState: vi.fn().mockResolvedValue({ count: 0, starred: false })
+}))
+
+vi.mock('@/api/merge-requests', () => ({
+  listMergeRequests: vi.fn().mockResolvedValue([])
+}))
+
 // Mock i18n
 vi.mock('@/composables/useI18n', () => ({
   useI18n: () => ({

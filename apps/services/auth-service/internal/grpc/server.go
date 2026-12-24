@@ -97,7 +97,7 @@ func (s *OrgGrpcServer) CreateGroup(ctx context.Context, req *authv1.CreateGroup
 	scope, _ := s.svc.Store().GetScope(scopeNode.ID)
 	log.Printf(`{"event":"grpc.request","method":"CreateGroup","scope":"%s","user":"%s"}`, scopeNode.ID, requesterID)
 	return &authv1.CreateGroupResponse{
-		Group: scopeNodeToProto(scope),
+		Group: s.scopeToProto(scope, nil),
 	}, nil
 }
 
@@ -128,7 +128,7 @@ func (s *OrgGrpcServer) GetGroup(ctx context.Context, req *authv1.GetGroupReques
 	if scope == nil {
 		return nil, status.Errorf(codes.NotFound, "SCOPE_NOT_FOUND: group %s does not exist", req.Id)
 	}
-	return &authv1.GetGroupResponse{Group: scopeNodeToProto(scope)}, nil
+	return &authv1.GetGroupResponse{Group: s.scopeToProto(scope, nil)}, nil
 }
 
 func (s *OrgGrpcServer) ListGroups(ctx context.Context, req *authv1.ListGroupsRequest) (*authv1.ListGroupsResponse, error) {
@@ -140,7 +140,7 @@ func (s *OrgGrpcServer) ListGroups(ctx context.Context, req *authv1.ListGroupsRe
 	var groups []*authv1.Scope
 	for i := range scopes {
 		if scopes[i].Type == org.ScopeGroup {
-			groups = append(groups, scopeNodeToProto(&scopes[i]))
+			groups = append(groups, s.scopeToProto(&scopes[i], scopes))
 		}
 	}
 
@@ -178,7 +178,7 @@ func (s *OrgGrpcServer) UpdateGroup(ctx context.Context, req *authv1.UpdateGroup
 
 	updated, _ := s.svc.Store().GetScope(scope.ID)
 	log.Printf(`{"event":"grpc.request","method":"UpdateGroup","scope":"%s","user":"%s"}`, scope.ID, requesterID)
-	return &authv1.UpdateGroupResponse{Group: scopeNodeToProto(updated)}, nil
+	return &authv1.UpdateGroupResponse{Group: s.scopeToProto(updated, nil)}, nil
 }
 
 func (s *OrgGrpcServer) DeleteGroup(ctx context.Context, req *authv1.DeleteGroupRequest) (*authv1.DeleteGroupResponse, error) {
@@ -206,7 +206,7 @@ func (s *OrgGrpcServer) ListChildGroups(ctx context.Context, req *authv1.ListChi
 	var groups []*authv1.Scope
 	for i := range children {
 		if children[i].Type == org.ScopeGroup {
-			groups = append(groups, scopeNodeToProto(&children[i]))
+			groups = append(groups, s.scopeToProto(&children[i], nil))
 		}
 	}
 
@@ -272,7 +272,7 @@ func (s *OrgGrpcServer) CreateProject(ctx context.Context, req *authv1.CreatePro
 	}
 
 	scope, _ := s.svc.Store().GetScope(projectID)
-	proto := scopeNodeToProto(scope)
+	proto := s.scopeToProto(scope, nil)
 	if proto != nil {
 		proto.OntologyId = ontologyID
 	}
@@ -298,7 +298,7 @@ func (s *OrgGrpcServer) GetProject(ctx context.Context, req *authv1.GetProjectRe
 	if scope == nil || (scope.Type != org.ScopeProject && scope.Type != org.ScopeOntology) {
 		return nil, status.Errorf(codes.NotFound, "SCOPE_NOT_FOUND: project %s does not exist", req.Id)
 	}
-	proto := scopeNodeToProto(scope)
+	proto := s.scopeToProto(scope, nil)
 	if proto != nil {
 		if ont, _ := s.svc.Store().GetOntologyByProjectScope(scope.ID); ont != nil {
 			proto.OntologyId = ont.OntologyID
@@ -317,7 +317,7 @@ func (s *OrgGrpcServer) ListProjects(ctx context.Context, req *authv1.ListProjec
 	for i := range scopes {
 		// Accept both 'project' (canonical) and 'ontology' (legacy alias) types.
 		if scopes[i].Type == org.ScopeProject || scopes[i].Type == org.ScopeOntology {
-			proto := scopeNodeToProto(&scopes[i])
+			proto := s.scopeToProto(&scopes[i], scopes)
 			if proto != nil {
 				if ont, _ := s.svc.Store().GetOntologyByProjectScope(scopes[i].ID); ont != nil {
 					proto.OntologyId = ont.OntologyID
@@ -343,7 +343,7 @@ func (s *OrgGrpcServer) UpdateProject(ctx context.Context, req *authv1.UpdatePro
 	}
 
 	log.Printf(`{"event":"grpc.request","method":"UpdateProject","scope":"%s"}`, req.Id)
-	return &authv1.UpdateProjectResponse{Project: scopeNodeToProto(scope)}, nil
+	return &authv1.UpdateProjectResponse{Project: s.scopeToProto(scope, nil)}, nil
 }
 
 func (s *OrgGrpcServer) DeleteProject(ctx context.Context, req *authv1.DeleteProjectRequest) (*authv1.DeleteProjectResponse, error) {
@@ -553,7 +553,7 @@ func (s *OrgGrpcServer) ForkProject(ctx context.Context, req *authv1.ForkProject
 
 	// Build response
 	scope, _ := s.svc.Store().GetScope(newProjectID)
-	proto := scopeNodeToProto(scope)
+	proto := s.scopeToProto(scope, nil)
 	if proto != nil {
 		proto.OntologyId = ontologyID
 		proto.UpstreamProjectId = sourceID
@@ -601,6 +601,58 @@ func extractUserID(ctx context.Context) string {
 	return "system"
 }
 
+// scopeToProto converts a scope and fills the aggregate counters used by the
+// GUI (child_count, project_count, member_count). allScopes may be passed by
+// list handlers to avoid re-reading the hierarchy for every row.
+func (s *OrgGrpcServer) scopeToProto(scope *org.ScopeNode, allScopes []org.ScopeNode) *authv1.Scope {
+	proto := scopeNodeToProto(scope)
+	if proto == nil {
+		return nil
+	}
+	if allScopes == nil {
+		allScopes, _ = s.svc.Store().ListAllScopes()
+	}
+	if members, err := s.svc.Store().GetMemberships(scope.ID); err == nil {
+		proto.MemberCount = int32(len(members))
+	}
+	if scope.Type == org.ScopeGroup {
+		childrenByParent := make(map[string][]org.ScopeNode)
+		for _, child := range allScopes {
+			if child.ParentID != "" {
+				childrenByParent[child.ParentID] = append(childrenByParent[child.ParentID], child)
+			}
+		}
+		proto.ChildCount, proto.ProjectCount = groupScopeCounts(scope.ID, childrenByParent)
+	}
+	return proto
+}
+
+// groupScopeCounts returns the direct subgroup count and the recursive project
+// count for a group (projects in nested subgroups are included, matching the
+// GitLab-style group overview).
+func groupScopeCounts(groupID string, childrenByParent map[string][]org.ScopeNode) (int32, int32) {
+	var childGroups int32
+	var countProjects func(string) int32
+	countProjects = func(id string) int32 {
+		var total int32
+		for _, child := range childrenByParent[id] {
+			switch child.Type {
+			case org.ScopeGroup:
+				total += countProjects(child.ID)
+			case org.ScopeProject, org.ScopeOntology:
+				total++
+			}
+		}
+		return total
+	}
+	for _, child := range childrenByParent[groupID] {
+		if child.Type == org.ScopeGroup {
+			childGroups++
+		}
+	}
+	return childGroups, countProjects(groupID)
+}
+
 func scopeNodeToProto(s *org.ScopeNode) *authv1.Scope {
 	if s == nil {
 		return nil
@@ -626,6 +678,7 @@ func scopeNodeToProto(s *org.ScopeNode) *authv1.Scope {
 		Visibility:        string(s.Visibility),
 		TenantId:          s.TenantID,
 		UpstreamProjectId: s.UpstreamProjectID,
+		Description:       s.Description,
 	}
 }
 

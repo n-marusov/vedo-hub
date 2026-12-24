@@ -106,6 +106,27 @@ func (h *commentHandlers) createComment(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, http.StatusCreated, resp)
 }
 
+// countComments handles GET /api/v1/comments/count.
+func (h *commentHandlers) countComments(w http.ResponseWriter, r *http.Request) {
+	if h.store == nil {
+		writeJSON(w, http.StatusServiceUnavailable, ErrorResponse{
+			Error:   "STORE_UNAVAILABLE",
+			Message: "Commenting service has no database connection",
+		})
+		return
+	}
+	total, err := h.store.CountComments(r.Context())
+	if err != nil {
+		slog.Error("Failed to count comments", "error", err)
+		writeJSON(w, http.StatusInternalServerError, ErrorResponse{
+			Error:   "COUNT_FAILED",
+			Message: "Failed to count comments",
+		})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]int{"total": total})
+}
+
 // getComment handles GET /api/v1/comments/{id}
 func (h *commentHandlers) getComment(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
@@ -436,6 +457,7 @@ func (h *commentHandlers) sseCommentStream(w http.ResponseWriter, r *http.Reques
 func registerCommentRoutes(mux *http.ServeMux, handlers *commentHandlers) {
 	// Comment CRUD
 	mux.HandleFunc("POST /api/v1/ontologies/{ontology_id}/comments", handlers.createComment)
+	mux.HandleFunc("GET /api/v1/comments/count", handlers.countComments)
 	mux.HandleFunc("GET /api/v1/comments/{id}", handlers.getComment)
 	mux.HandleFunc("PUT /api/v1/comments/{id}", handlers.updateComment)
 	mux.HandleFunc("DELETE /api/v1/comments/{id}", handlers.deleteComment)

@@ -27,9 +27,7 @@ var plannedStubPaths = []struct {
 	// Publishing (M11) — releases are proxied to publisher-service.
 	// Deployments are proxied to publisher-service.
 
-	// Merge requests / branches (M10)
-	{http.MethodGet, "/api/v1/projects/123/merge_requests"},
-	{http.MethodPost, "/api/v1/projects/123/merge_requests"},
+	// Branches (M10) — MR workflow routes are implemented via versioning-service.
 	{http.MethodGet, "/api/v1/projects/123/protected_branches"},
 	{http.MethodPost, "/api/v1/projects/123/protected_branches"},
 

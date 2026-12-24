@@ -28,8 +28,11 @@ func assertPlannedStub(t *testing.T, method, path string) {
 	}
 }
 
-func TestMergeRequestRoutes_AreExplicitPlannedStubs(t *testing.T) {
-	// given/when/then: every MR workflow route returns 501 + x-vedo-status:planned
+func TestMergeRequestRoutes_AreProxiedToVersioning(t *testing.T) {
+	env := newTestEnv(t)
+	t.Cleanup(env.cleanup)
+	auth := env.bearer(t, "user-1", []string{"Owner"})
+
 	routes := []struct{ method, path string }{
 		{http.MethodGet, "/api/v1/merge_requests"},
 		{http.MethodGet, "/api/v1/projects/p1/merge_requests"},
@@ -39,13 +42,25 @@ func TestMergeRequestRoutes_AreExplicitPlannedStubs(t *testing.T) {
 		{http.MethodPut, "/api/v1/projects/p1/merge_requests/1/merge"},
 		{http.MethodGet, "/api/v1/projects/p1/merge_requests/1/notes"},
 		{http.MethodPost, "/api/v1/projects/p1/merge_requests/1/notes"},
-		{http.MethodPost, "/api/v1/projects/p1/repository/branches/merge"},
 	}
 	for _, r := range routes {
 		t.Run(r.method+" "+r.path, func(t *testing.T) {
-			assertPlannedStub(t, r.method, r.path)
+			req := httptest.NewRequest(r.method, r.path, nil)
+			req.Header.Set("Authorization", auth)
+			w := httptest.NewRecorder()
+			env.router.ServeHTTP(w, req)
+			if w.Code != http.StatusOK {
+				t.Errorf("%s %s status = %d, want 200 from versioning upstream (body=%s)", r.method, r.path, w.Code, w.Body.String())
+			}
+			if w.Header().Get("x-vedo-status") == "planned" {
+				t.Errorf("%s %s still marked planned", r.method, r.path)
+			}
 		})
 	}
+}
+
+func TestBranchMergeRoute_RemainsPlannedStub(t *testing.T) {
+	assertPlannedStub(t, http.MethodPost, "/api/v1/projects/p1/repository/branches/merge")
 }
 
 func TestReviewRoutes_ValidationAndTags_AreRegisteredWithAuth(t *testing.T) {

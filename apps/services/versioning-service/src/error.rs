@@ -16,6 +16,9 @@ pub enum VersionError {
     #[error("Branch not found: {0}")]
     BranchNotFound(String),
 
+    #[error("Merge request not found: {0}")]
+    MergeRequestNotFound(String),
+
     #[error("Cannot create commit with empty delta")]
     EmptyDelta,
 
@@ -46,6 +49,9 @@ impl IntoResponse for VersionError {
         let (status, code) = match &self {
             VersionError::CommitNotFound(_) => (StatusCode::NOT_FOUND, "VER-COMMIT-NOT-FOUND"),
             VersionError::BranchNotFound(_) => (StatusCode::NOT_FOUND, "VER-BRANCH-NOT-FOUND"),
+            VersionError::MergeRequestNotFound(_) => {
+                (StatusCode::NOT_FOUND, "VER-MERGE-REQUEST-NOT-FOUND")
+            }
             VersionError::EmptyDelta => (StatusCode::BAD_REQUEST, "VER-COMMIT-EMPTY-DELTA"),
             VersionError::CommitConflict(_) => (StatusCode::CONFLICT, "VER-COMMIT-CONFLICT"),
             VersionError::Database(_) => (StatusCode::INTERNAL_SERVER_ERROR, "VER-DATABASE-ERROR"),

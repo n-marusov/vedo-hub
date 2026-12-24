@@ -32,6 +32,7 @@ message Scope {
   string ontology_id = 10;  // 1:1 paired Ontology ID (set for projects, empty for groups)
   string upstream_project_id = 11;  // Set for forks — references the source Project
   string slug = 12;              // GitLab-style human-readable identifier for GUI navigation
+  int32 project_count = 13;      // Number of projects in a group (including subgroups)
 }
 
 // Member represents a user's role assignment within a scope.

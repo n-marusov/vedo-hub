@@ -103,6 +103,15 @@ func (s *CommentStore) migrate(ctx context.Context) error {
 	return nil
 }
 
+// CountComments returns the total number of comment rows across all ontologies.
+func (s *CommentStore) CountComments(ctx context.Context) (int, error) {
+	var total int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM comments`).Scan(&total); err != nil {
+		return 0, fmt.Errorf("failed to count comments: %w", err)
+	}
+	return total, nil
+}
+
 // CreateComment inserts a new comment and returns it.
 func (s *CommentStore) CreateComment(ctx context.Context, ontologyID string, req CreateCommentRequest, authorID string) (*Comment, error) {
 	slog.Debug("Creating comment",

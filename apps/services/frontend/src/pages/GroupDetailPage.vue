@@ -36,7 +36,7 @@
       <div class="gdp-stats">
         <div class="gdp-stat">
           <FolderTree :size="14" />
-          <span>{{ group.childGroups?.length ?? 0 }} {{ t('groups.subgroups') }}</span>
+          <span>{{ group.childCount ?? group.childGroups?.length ?? 0 }} {{ t('groups.subgroups') }}</span>
         </div>
         <div class="gdp-stat">
           <Folder :size="14" />

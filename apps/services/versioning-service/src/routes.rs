@@ -5,14 +5,17 @@
 use std::sync::Arc;
 
 use axum::{
-    routing::{get, post},
+    routing::{get, post, put},
     Router,
 };
 
 use crate::handlers::{
+    approve_merge_request_handler,
     checkout_commit_handler,
     create_branch_handler,
     create_commit_handler,
+    create_merge_request_handler,
+    create_merge_request_note_handler,
     // Project-scoped (GitLab-aligned) handlers
     create_project_branch_handler,
     create_project_commit_handler,
@@ -22,16 +25,27 @@ use crate::handlers::{
     get_commit_delta_handler,
     get_commit_handler,
     get_commit_semantic_diff_handler,
+    get_merge_request_approvals_handler,
+    get_merge_request_checks_handler,
+    get_merge_request_diffs_handler,
+    get_merge_request_handler,
     get_project_branch_handler,
     get_project_commit_diff_handler,
     get_project_commit_handler,
+    list_all_merge_requests_handler,
     list_branches_handler,
     list_commits_handler,
+    list_merge_request_notes_handler,
     list_project_branches_handler,
     list_project_commits_handler,
+    list_project_merge_requests_handler,
     merge_branches_handler,
+    merge_merge_request_handler,
+    rerun_merge_request_checks_handler,
     rollback_commit_handler,
+    submit_merge_request_review_handler,
     switch_branch_handler,
+    update_merge_request_handler,
 };
 use crate::AppState;
 
@@ -119,6 +133,50 @@ pub fn build_routes() -> Router<Arc<AppState>> {
         .nest(
             "/api/v1/projects/:pid/repository",
             project_commits_routes.merge(project_branches_routes),
+        )
+        .route(
+            "/api/v1/merge_requests",
+            get(list_all_merge_requests_handler),
+        )
+        .route(
+            "/api/v1/projects/:pid/merge_requests",
+            get(list_project_merge_requests_handler).post(create_merge_request_handler),
+        )
+        .route(
+            "/api/v1/projects/:pid/merge_requests/:iid",
+            get(get_merge_request_handler).put(update_merge_request_handler),
+        )
+        .route(
+            "/api/v1/projects/:pid/merge_requests/:iid/merge",
+            put(merge_merge_request_handler),
+        )
+        .route(
+            "/api/v1/projects/:pid/merge_requests/:iid/diffs",
+            get(get_merge_request_diffs_handler),
+        )
+        .route(
+            "/api/v1/projects/:pid/merge_requests/:iid/checks",
+            get(get_merge_request_checks_handler),
+        )
+        .route(
+            "/api/v1/projects/:pid/merge_requests/:iid/checks/rerun",
+            post(rerun_merge_request_checks_handler),
+        )
+        .route(
+            "/api/v1/projects/:pid/merge_requests/:iid/approvals",
+            get(get_merge_request_approvals_handler),
+        )
+        .route(
+            "/api/v1/projects/:pid/merge_requests/:iid/approve",
+            post(approve_merge_request_handler),
+        )
+        .route(
+            "/api/v1/projects/:pid/merge_requests/:iid/reviews",
+            post(submit_merge_request_review_handler),
+        )
+        .route(
+            "/api/v1/projects/:pid/merge_requests/:iid/notes",
+            get(list_merge_request_notes_handler).post(create_merge_request_note_handler),
         )
 }
 

@@ -101,7 +101,7 @@ interface RawRecord {
   [key: string]: unknown
 }
 
-function normalizeCommit(raw: RawRecord): CommitSummary {
+export function normalizeCommit(raw: RawRecord): CommitSummary {
   return {
     id: asString(raw.id ?? raw.sha ?? raw.commit_id),
     branchId: asString(raw.branchId ?? raw.branch_id),
@@ -155,6 +155,14 @@ function normalizeChange(raw: RawRecord): RevisionChange {
 }
 
 // ── Commit History ─────────────────────────────────────────────────────────────────
+
+export async function getCommitCount(): Promise<number> {
+  const data = await apiRequest<RawRecord>('versioning', 'commitCount', {
+    method: 'GET',
+    url: '/versioning/commits?per_page=1'
+  })
+  return asNumber(data.total, Array.isArray(data.items) ? data.items.length : 0)
+}
 
 export async function listCommits(
   ontologyId: string,

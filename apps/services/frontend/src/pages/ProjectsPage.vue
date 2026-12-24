@@ -61,7 +61,9 @@
 </template>
 
 <script setup lang="ts">
+import { listMergeRequests } from '@/api/merge-requests'
 import { listProjects } from '@/api/org'
+import { getStarState } from '@/api/social'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import ForkDemoDialog from '@/components/projects/ForkDemoDialog.vue'
@@ -107,6 +109,8 @@ function navigateToCreateProject(): void {
 const loading = ref(false)
 const error = ref<string | null>(null)
 const projectsData = ref<Record<string, unknown>[]>([])
+const starCounts = ref<Record<string, number>>({})
+const mergeRequestCounts = ref<Record<string, number>>({})
 
 async function fetchProjects() {
   loading.value = true
@@ -120,12 +124,43 @@ async function fetchProjects() {
       perPage: 50
     })
     projectsData.value = result.items as unknown as Record<string, unknown>[]
+    void loadStarCounts(result.items)
+    void loadMergeRequestCounts()
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : String(e)
     logUiEvent('projects.load.failed', { errorKind: 'projects' }, 'error')
   } finally {
     loading.value = false
   }
+}
+
+async function loadMergeRequestCounts(): Promise<void> {
+  try {
+    const items = await listMergeRequests({ perPage: 100 })
+    const counts: Record<string, number> = {}
+    for (const mr of items) {
+      if (!mr.projectId) continue
+      counts[mr.projectId] = (counts[mr.projectId] ?? 0) + 1
+    }
+    mergeRequestCounts.value = counts
+  } catch {
+    mergeRequestCounts.value = {}
+  }
+}
+
+async function loadStarCounts(items: { id: string }[]): Promise<void> {
+  if (items.length === 0) return
+  const results = await Promise.allSettled(
+    items.map(async (project) => ({
+      id: project.id,
+      count: (await getStarState(project.id)).count
+    }))
+  )
+  const next: Record<string, number> = {}
+  for (const result of results) {
+    if (result.status === 'fulfilled') next[result.value.id] = result.value.count
+  }
+  starCounts.value = next
 }
 
 onMounted(() => {
@@ -137,8 +172,13 @@ const projects = computed<ProjectRowModel[]>(() => {
   if (!items || items.length === 0) return []
   return items.map((p: Record<string, unknown>) => {
     const name = String(p.name || '')
+    const id = String(p.id || '')
+    const forkCount = items.filter(
+      (candidate) =>
+        String(candidate.upstreamProjectId ?? candidate.upstream_project_id ?? '') === id
+    ).length
     return {
-      id: String(p.id || ''),
+      id,
       slug: String(p.slug || ''),
       name,
       visibility: (String(p.visibility || 'public').toLowerCase() === 'private'
@@ -146,9 +186,11 @@ const projects = computed<ProjectRowModel[]>(() => {
         : 'public') as 'public' | 'private',
       description: String(p.description || ''),
       tags: (p.tags as string[]) || [],
-      stars: Number(p.stars || 0),
-      forks: Number(p.forks || 0),
-      mergeRequests: Number(p.mergeRequests || 0),
+      stars: Number(starCounts.value[id] ?? p.stars ?? 0),
+      forks: Number(p.forks || forkCount || 0),
+      mergeRequests: Number(
+        mergeRequestCounts.value[id] ?? p.mergeRequests ?? p.merge_requests ?? 0
+      ),
       created: String(p.created || p.updatedAt || ''),
       verified: Boolean(p.verified),
       logoLetter: (name ? name[0] : '?').toUpperCase()

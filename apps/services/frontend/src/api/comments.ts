@@ -133,6 +133,14 @@ export async function unresolveCommentThread(
   return normalizeComment(data.comment ? (data.comment as RawRecord) : data)
 }
 
+export async function getCommentCount(): Promise<number> {
+  const data = await apiRequest<RawRecord>('comments', 'count', {
+    method: 'GET',
+    url: '/comments/count'
+  })
+  return Number(data.count ?? data.total ?? 0)
+}
+
 export async function listMergeRequestComments(
   projectId: string,
   iid: number | string

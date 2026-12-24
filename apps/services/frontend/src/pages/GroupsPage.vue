@@ -263,7 +263,7 @@ const groupRows = computed<GroupRow[]>(() => {
       visibility: (group.visibility as 'public' | 'private') || 'public',
       description: String(group.description || ''),
       type: 'group',
-      subgroups: children.length,
+      subgroups: children.length || Number(group.childCount || 0),
       projects: Number(group.projectCount || 0),
       members: Number(group.memberCount || 0),
       created: '',

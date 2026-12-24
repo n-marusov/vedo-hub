@@ -19,6 +19,27 @@ vi.mock('@/api/inbox', () => ({
   getInboxCounters: vi.fn().mockRejectedValue(new Error('Inbox unavailable'))
 }))
 
+vi.mock('@/api/comments', () => ({
+  getCommentCount: vi.fn().mockRejectedValue(new Error('Comments unavailable'))
+}))
+
+vi.mock('@/api/versioning', () => ({
+  getCommitCount: vi.fn().mockRejectedValue(new Error('Versioning unavailable'))
+}))
+
+vi.mock('@/api/deployments', () => ({
+  getDeploymentCount: vi.fn().mockRejectedValue(new Error('Deployments unavailable'))
+}))
+
+vi.mock('@/api/org', () => ({
+  listGroups: vi.fn().mockResolvedValue([]),
+  listProjects: vi.fn().mockResolvedValue({ items: [], total: 0 })
+}))
+
+vi.mock('@/api/merge-requests', () => ({
+  listMergeRequests: vi.fn().mockResolvedValue([])
+}))
+
 describePage('Navigation', () => {
   afterEach(() => {
     resetMockResults()

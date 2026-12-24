@@ -211,20 +211,7 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 		)
 	}
 	// Project-scoped releases (M11) are proxied below.
-	registerPlannedStub(http.MethodGet, "/merge_requests", "M10")
-	registerPlannedStub(http.MethodGet, "/projects/:id/merge_requests", "M10")
-	registerPlannedStub(http.MethodPost, "/projects/:id/merge_requests", "M10")
-	registerPlannedStub(http.MethodGet, "/projects/:id/merge_requests/:iid", "M10")
-	registerPlannedStub(http.MethodPut, "/projects/:id/merge_requests/:iid", "M10")
-	registerPlannedStub(http.MethodPut, "/projects/:id/merge_requests/:iid/merge", "M10")
-	registerPlannedStub(http.MethodGet, "/projects/:id/merge_requests/:iid/diffs", "M10")
-	registerPlannedStub(http.MethodGet, "/projects/:id/merge_requests/:iid/checks", "M10")
-	registerPlannedStub(http.MethodPost, "/projects/:id/merge_requests/:iid/checks/rerun", "M10")
-	registerPlannedStub(http.MethodGet, "/projects/:id/merge_requests/:iid/approvals", "M10")
-	registerPlannedStub(http.MethodPost, "/projects/:id/merge_requests/:iid/approve", "M10")
-	registerPlannedStub(http.MethodPost, "/projects/:id/merge_requests/:iid/reviews", "M10")
-	registerPlannedStub(http.MethodGet, "/projects/:id/merge_requests/:iid/notes", "M10")
-	registerPlannedStub(http.MethodPost, "/projects/:id/merge_requests/:iid/notes", "M10")
+	// Merge requests (M10) are proxied to versioning-service below.
 	registerPlannedStub(http.MethodGet, "/projects/:id/protected_branches", "M10")
 	registerPlannedStub(http.MethodPost, "/projects/:id/protected_branches", "M10")
 
@@ -448,8 +435,24 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 	api.DELETE("/projects/:id/repository/branches/:name", gin.WrapH(versioningProxy))
 	// checkout/switch are intentionally NOT exposed on the project-scoped
 	// surface (internal-only per F3; removed per GitLab alignment).
-	// Merge goes through the MR workflow — planned stub until M10.
+	// Merge goes through the MR workflow.
 	registerPlannedStub(http.MethodPost, "/projects/:id/repository/branches/merge", "M10")
+
+	// --- Merge request workflow (M10, versioning-service) ---
+	api.GET("/merge_requests", gin.WrapH(versioningProxy))
+	api.GET("/projects/:id/merge_requests", gin.WrapH(versioningProxy))
+	api.POST("/projects/:id/merge_requests", gin.WrapH(versioningProxy))
+	api.GET("/projects/:id/merge_requests/:iid", gin.WrapH(versioningProxy))
+	api.PUT("/projects/:id/merge_requests/:iid", gin.WrapH(versioningProxy))
+	api.PUT("/projects/:id/merge_requests/:iid/merge", gin.WrapH(versioningProxy))
+	api.GET("/projects/:id/merge_requests/:iid/diffs", gin.WrapH(versioningProxy))
+	api.GET("/projects/:id/merge_requests/:iid/checks", gin.WrapH(versioningProxy))
+	api.POST("/projects/:id/merge_requests/:iid/checks/rerun", gin.WrapH(versioningProxy))
+	api.GET("/projects/:id/merge_requests/:iid/approvals", gin.WrapH(versioningProxy))
+	api.POST("/projects/:id/merge_requests/:iid/approve", gin.WrapH(versioningProxy))
+	api.POST("/projects/:id/merge_requests/:iid/reviews", gin.WrapH(versioningProxy))
+	api.GET("/projects/:id/merge_requests/:iid/notes", gin.WrapH(versioningProxy))
+	api.POST("/projects/:id/merge_requests/:iid/notes", gin.WrapH(versioningProxy))
 
 	// --- Legacy versioning routes (deprecated, kept during migration) ---
 	versioningDeprecated := api.Group("")
@@ -495,6 +498,7 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 		getEnv("COMMENTING_SERVICE_URL", "http://localhost:8087"),
 		"commenting-service",
 	)
+	api.GET("/comments/count", gin.WrapH(commentingProxy))
 	// Deprecated surface: registered on ontologyDeprecated so the group
 	// SunsetHeader middleware applies (same deprecation contract as the
 	// rest of the /api/v1/ontologies/* surface).

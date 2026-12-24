@@ -44,6 +44,7 @@ type Scope struct {
 	OntologyId        string                 `protobuf:"bytes,10,opt,name=ontology_id,json=ontologyId,proto3" json:"ontology_id,omitempty"`                        // 1:1 paired Ontology ID (set for projects, empty for groups)
 	UpstreamProjectId string                 `protobuf:"bytes,11,opt,name=upstream_project_id,json=upstreamProjectId,proto3" json:"upstream_project_id,omitempty"` // Set for forks — references the source Project
 	Slug              string                 `protobuf:"bytes,12,opt,name=slug,proto3" json:"slug,omitempty"`                                                      // GitLab-style human-readable identifier for GUI navigation
+	ProjectCount      int32                  `protobuf:"varint,13,opt,name=project_count,json=projectCount,proto3" json:"project_count,omitempty"`                 // Number of projects in a group (including subgroups)
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -160,6 +161,13 @@ func (x *Scope) GetSlug() string {
 		return x.Slug
 	}
 	return ""
+}
+
+func (x *Scope) GetProjectCount() int32 {
+	if x != nil {
+		return x.ProjectCount
+	}
+	return 0
 }
 
 // Member represents a user's role assignment within a scope.
@@ -2968,7 +2976,7 @@ var File_auth_v1_org_proto protoreflect.FileDescriptor
 
 const file_auth_v1_org_proto_rawDesc = "" +
 	"\n" +
-	"\x11auth/v1/org.proto\x12\fvedo.auth.v1\x1a\x16common/v1/common.proto\"\xe4\x02\n" +
+	"\x11auth/v1/org.proto\x12\fvedo.auth.v1\x1a\x16common/v1/common.proto\"\x89\x03\n" +
 	"\x05Scope\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04type\x18\x02 \x01(\tR\x04type\x12\x1b\n" +
@@ -2986,7 +2994,8 @@ const file_auth_v1_org_proto_rawDesc = "" +
 	" \x01(\tR\n" +
 	"ontologyId\x12.\n" +
 	"\x13upstream_project_id\x18\v \x01(\tR\x11upstreamProjectId\x12\x12\n" +
-	"\x04slug\x18\f \x01(\tR\x04slug\"\xbf\x01\n" +
+	"\x04slug\x18\f \x01(\tR\x04slug\x12#\n" +
+	"\rproject_count\x18\r \x01(\x05R\fprojectCount\"\xbf\x01\n" +
 	"\x06Member\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x14\n" +
 	"\x05scope\x18\x02 \x01(\tR\x05scope\x12\x12\n" +

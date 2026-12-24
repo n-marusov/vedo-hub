@@ -19,7 +19,7 @@ import {
   newIdempotencyKey,
   withQuery
 } from '@/api/http'
-import type { CommitSummary, RevisionChange } from '@/api/versioning'
+import { type CommitSummary, type RevisionChange, normalizeCommit } from '@/api/versioning'
 
 export interface ReviewerInfo {
   id: string
@@ -231,7 +231,7 @@ export async function getMergeRequest(
   const source = data.mergeRequest ? (data.mergeRequest as RawRecord) : data
   const detail = normalizeMergeRequest(source) as MergeRequestDetail
   if (Array.isArray(source.commits)) {
-    detail.commits = source.commits as CommitSummary[]
+    detail.commits = source.commits.map((commit) => normalizeCommit((commit ?? {}) as RawRecord))
   }
   if (Array.isArray(source.diffs)) {
     detail.diffs = source.diffs as RevisionChange[]

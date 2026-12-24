@@ -401,6 +401,111 @@ export const FEATURE_BRANCHES = {
   }
 }
 
+export const MERGE_REQUESTS = {
+  default: [
+    {
+      sourceBranch: 'feature/review-notes',
+      targetBranch: 'main',
+      title: 'Add review note class',
+      description: 'Introduces ReviewNote for comments left during ontology review.',
+      author: 'alice',
+      commits: [
+        {
+          message: 'Document review note severity',
+          author: 'alice',
+          triples: [
+            { s: 'ReviewNote', p: 'rdfs:comment', o: 'Замечание проверки с уровнем важности.' }
+          ]
+        }
+      ],
+      notes: [
+        { author: 'bob', body: 'Проверил: класс ReviewNote не конфликтует с базовой онтологией.' },
+        { author: 'owner', body: 'Можно сливать после прохождения валидации.' }
+      ],
+      approval: 'owner'
+    },
+    {
+      sourceBranch: 'feature/mr-workflow-notes',
+      targetBranch: 'main',
+      title: 'Document merge request notes',
+      description: 'Adds a dedicated note class and documentation for MR discussions.',
+      author: 'bob',
+      commits: [
+        {
+          message: 'Add merge request note class',
+          author: 'bob',
+          triples: [
+            { s: 'MergeRequestNote', p: 'rdf:type', o: 'owl:Class' },
+            { s: 'MergeRequestNote', p: 'rdfs:label', o: 'Примечание запроса на слияние' },
+            { s: 'MergeRequestNote', p: 'rdfs:subClassOf', o: 'Comment' }
+          ]
+        },
+        {
+          message: 'Document merge request note author',
+          author: 'alice',
+          triples: [
+            {
+              s: 'MergeRequestNote',
+              p: 'rdfs:comment',
+              o: 'Комментарий, привязанный к обсуждению merge request.'
+            }
+          ]
+        }
+      ],
+      notes: [
+        { author: 'alice', body: 'Структура заметок согласована с моделью комментариев.' }
+      ]
+    },
+    {
+      sourceBranch: 'feature/release-checklist',
+      targetBranch: 'main',
+      title: 'Add release checklist class',
+      description: 'Adds ReleaseChecklist for release readiness checks.',
+      author: 'alice',
+      state: 'merged',
+      commits: [
+        {
+          message: 'Add release checklist class',
+          author: 'alice',
+          triples: [
+            { s: 'ReleaseChecklist', p: 'rdf:type', o: 'owl:Class' },
+            { s: 'ReleaseChecklist', p: 'rdfs:label', o: 'Чек-лист релиза' },
+            { s: 'ReleaseChecklist', p: 'rdfs:subClassOf', o: 'Release' }
+          ]
+        }
+      ],
+      notes: [
+        { author: 'bob', body: 'Проверки релиза пройдены, можно публиковать.' }
+      ],
+      approval: 'owner'
+    }
+  ],
+  organization: [
+    {
+      sourceBranch: 'feature/department-head',
+      targetBranch: 'main',
+      title: 'Add DepartmentHead class',
+      description: 'Adds a class for department leadership.',
+      author: 'bob',
+      state: 'closed',
+      commits: [
+        {
+          message: 'Add DepartmentHead class',
+          author: 'bob',
+          triples: [
+            { s: 'DepartmentHead', p: 'rdf:type', o: 'owl:Class' },
+            { s: 'DepartmentHead', p: 'rdfs:label', o: 'Руководитель подразделения' },
+            { s: 'DepartmentHead', p: 'rdfs:subClassOf', o: 'Employee' }
+          ]
+        }
+      ],
+      notes: [
+        { author: 'alice', body: 'Закрываю: класс будет добавлен отдельным MR после уточнения модели.' }
+      ]
+    }
+  ]
+}
+
 export const MEMBERS = {
   default: [
     { userId: 'user-123', role: 'Owner' },

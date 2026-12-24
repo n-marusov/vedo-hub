@@ -42,6 +42,7 @@ export interface GroupInfo {
   description: string | null
   parentGroupId: string | null
   childGroups?: GroupInfo[]
+  childCount?: number
   visibility: string
   memberCount: number
   projectCount: number
@@ -55,7 +56,31 @@ export interface ProjectInfo {
   visibility: string
   ontologyId: string
   memberCount: number
+  stars?: number
+  forks?: number
+  mergeRequests?: number
+  upstreamProjectId?: string | null
   updatedAt: string | null
+}
+
+function normalizeGroup(raw: Record<string, unknown>): GroupInfo {
+  const rawChildren = raw.childGroups ?? raw.children
+  const childGroups = Array.isArray(rawChildren)
+    ? rawChildren.map((child) => normalizeGroup((child ?? {}) as Record<string, unknown>))
+    : undefined
+  const rawParent = raw.parentGroupId ?? raw.parent_id
+  return {
+    id: String(raw.id ?? ''),
+    slug: String(raw.slug ?? ''),
+    name: String(raw.name ?? ''),
+    description: (raw.description as string | null) ?? null,
+    parentGroupId: rawParent ? String(rawParent) : null,
+    childGroups,
+    childCount: Number(raw.childCount ?? raw.child_count ?? childGroups?.length ?? 0),
+    visibility: String(raw.visibility ?? 'Private').toLowerCase(),
+    memberCount: Number(raw.memberCount ?? raw.member_count ?? 0),
+    projectCount: Number(raw.projectCount ?? raw.project_count ?? 0)
+  }
 }
 
 export interface MemberInfo {
@@ -91,16 +116,7 @@ export async function listGroups(q?: string): Promise<GroupInfo[]> {
     )
     // Map API snake_case fields to the camelCase GroupInfo interface.
     // The REST groups endpoint returns parent_id / childGroups not nested.
-    return (data.data ?? []).map((g: Record<string, unknown>) => ({
-      id: String(g.id ?? ''),
-      slug: String(g.slug ?? ''),
-      name: String(g.name ?? ''),
-      description: (g.description as string | null) ?? null,
-      parentGroupId: (g.parent_id as string | null) ?? null,
-      visibility: String(g.visibility ?? 'Private').toLowerCase(),
-      memberCount: Number(g.member_count ?? 0),
-      projectCount: Number(g.project_count ?? 0)
-    }))
+    return (data.data ?? []).map((g: Record<string, unknown>) => normalizeGroup(g))
   } catch (err: unknown) {
     const msg = extractErrorMessage(err, 'Failed to list groups')
     console.error(
@@ -181,7 +197,8 @@ export async function getGroup(id: string): Promise<GroupInfo> {
 
   try {
     const { data } = await api.get(`/groups/${id}`)
-    return data.data ?? data
+    const raw = data.data ?? data
+    return normalizeGroup((raw ?? {}) as Record<string, unknown>)
   } catch (err: unknown) {
     const msg = extractErrorMessage(err, 'Failed to get group')
     console.error(
@@ -241,6 +258,10 @@ export async function listProjects(params?: {
       visibility: String(p.visibility ?? 'Private').toLowerCase(),
       ontologyId: String(p.ontology_id ?? ''),
       memberCount: Number(p.member_count ?? 0),
+      stars: Number(p.stars ?? p.star_count ?? 0),
+      forks: Number(p.forks ?? p.fork_count ?? 0),
+      mergeRequests: Number(p.mergeRequests ?? p.merge_requests ?? 0),
+      upstreamProjectId: (p.upstreamProjectId ?? p.upstream_project_id ?? null) as string | null,
       updatedAt: (p.updated_at as string | null) ?? null
     }))
     return { items, total: data.total ?? 0 }
