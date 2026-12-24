@@ -123,6 +123,10 @@ Requires the Docker test stack. Two-phase execution — API runs first (fast fee
 
 Playwright configs automatically start the backend using `deploy/docker-compose.test.yml`, which overrides the API Gateway to accept self-signed test JWT tokens instead of requiring Keycloak.
 
+`make docker-up-test` mints a fresh self-signed RS256 JWT on the host via `deploy/dev-jwt/gen-dev-jwt.js` and passes it to the frontend container as `VEDO_DEV_JWT_TOKEN`. The frontend entrypoint writes it to `config.js`, and `src/auth/session.ts` seeds `localStorage.vedo-jwt-token` so real browser sessions (without `vedo_session` injection) authenticate against the gateway with `VEDO_SKIP_AUTH=true` and `JWT_DEV_PUBLIC_KEY_PEM` configured on the gateway side. The token is never logged or baked into production images.
+
+Public published ontologies are served anonymously under the gateway prefix `GET /api/v1/public/ontologies/{id}` (plus `/class-tree` and `/api/v1/public/search`), proxied to `public-browse-api`; the protected `/api/v1/ontologies/*` routes still require a JWT. Prometheus scrapes the frontend at `/internal/metrics`; `/metrics` is reserved for the Vue metrics page.
+
 [source,bash]
 ----
 # Start the test stack first (or let Playwright auto-start it)

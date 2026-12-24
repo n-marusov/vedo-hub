@@ -14,6 +14,8 @@ All services are configured via environment variables. Defaults are set in `depl
 |`ONTOLOGY_SERVICE_URL` |`http://ontology-service:8081` |Ontology service backend URL
 |`VERSIONING_SERVICE_URL` |`http://versioning-service:8082` |Versioning service backend URL
 |`AUTH_SERVICE_URL` |`http://auth-service:8084` |Auth service backend URL
+|`COMMENTING_SERVICE_URL` |`http://commenting-service:8085` |Commenting service backend URL
+|`PUBLIC_BROWSE_API_URL` |`http://public-browse-api:8087` |Public browse snapshot backend URL (`/api/v1/public/*`)
 |===
 
 === Ontology Service (Rust)
@@ -46,6 +48,16 @@ All services are configured via environment variables. Defaults are set in `depl
 |`HOST` |`0.0.0.0` |Bind address
 |`PORT` |`8080` |Listen port
 |`KEYCLOAK_URL` |`http://keycloak:8080` |Keycloak server URL
+|===
+
+=== Commenting Service (Go)
+
+|===
+|Variable |Default |Description
+
+|`HOST` |`0.0.0.0` |Bind address
+|`SERVICE_PORT` |`8085` |Listen port
+|`DATABASE_URL` |`postgres://vedo:vedo@postgres:5432/vedo_comments?sslmode=disable` |PostgreSQL connection string (override via `COMMENTING_DATABASE_URL` in compose)
 |===
 
 === Metrics Service (Python)
@@ -156,7 +168,7 @@ The project ships three pre-configured env files with non-overlapping ports:
 [source,bash]
 ----
 make docker-up-dev      # Dev
-make docker-up-test     # Test (includes JWT dev keys for Playwright)
+make docker-up-test     # Test (includes JWT dev keys for Playwright; mints VEDO_DEV_JWT_TOKEN on the host)
 make docker-up-staging  # Staging
 ----
 
