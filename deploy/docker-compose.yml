@@ -72,7 +72,7 @@ services:
       - VERSIONING_SERVICE_URL=${VERSIONING_SERVICE_URL:-http://versioning-service:${VERSIONING_SERVICE_REST_PORT:-8083}}
       - AUTH_SERVICE_URL=${AUTH_SERVICE_URL:-http://auth-service:${AUTH_SERVICE_REST_PORT:-8081}}
       - METRICS_SERVICE_URL=${METRICS_SERVICE_URL:-http://metrics-service:${METRICS_SERVICE_CONTAINER_PORT:-8084}}
-      - COMMENTING_SERVICE_URL=${COMMENTING_SERVICE_URL:-http://commenting-service:${COMMENTING_SERVICE_CONTAINER_PORT:-8087}}
+      - COMMENTING_SERVICE_URL=${COMMENTING_SERVICE_URL:-http://commenting-service:${COMMENTING_SERVICE_REST_PORT:-8085}}
       - GRPC_ONTOLOGY_ADDR=${GRPC_ONTOLOGY_ADDR:-ontology-service:${ONTOLOGY_SERVICE_GRPC_PORT:-9001}}
       - GRPC_VERSIONING_ADDR=${GRPC_VERSIONING_ADDR:-versioning-service:${VERSIONING_SERVICE_CONTAINER_GRPC_PORT:-9002}}
       - GRPC_AUTH_ADDR=${GRPC_AUTH_ADDR:-auth-service:${AUTH_SERVICE_CONTAINER_GRPC_PORT:-9003}}
@@ -89,6 +89,7 @@ services:
       - SOCIAL_SERVICE_URL=${SOCIAL_SERVICE_URL:-http://social-service:${SOCIAL_SERVICE_CONTAINER_PORT:-8094}}
       - MCP_SERVER_URL=${MCP_SERVER_URL:-http://mcp-server:${MCP_SERVER_CONTAINER_PORT:-8095}}
       - PUBLISHER_SERVICE_URL=${PUBLISHER_SERVICE_URL:-http://publisher-service:${PUBLISHER_SERVICE_REST_PORT:-8086}}
+      - PUBLIC_BROWSE_API_URL=${PUBLIC_BROWSE_API_URL:-http://public-browse-api:${PUBLIC_BROWSE_REST_PORT:-8087}}
       - VEDO_FEATURE_SOCIAL=${VEDO_FEATURE_SOCIAL:-false}
       - VEDO_FEATURE_AGENT=${VEDO_FEATURE_AGENT:-false}
       - VEDO_FEATURE_MCP=${VEDO_FEATURE_MCP:-false}
@@ -298,6 +299,7 @@ services:
       - SERVICE_VERSION=${SERVICE_VERSION:-dev}
       - SOCIAL_DATABASE_URL=${SOCIAL_DATABASE_URL:-postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@postgres:${POSTGRES_CONTAINER_PORT:-5432}/vedo_social?sslmode=disable}
       - PUBLISHER_SERVICE_URL=${PUBLISHER_SERVICE_URL:-http://publisher-service:${PUBLISHER_SERVICE_REST_PORT:-8086}}
+      - PUBLIC_BROWSE_API_URL=${PUBLIC_BROWSE_API_URL:-http://public-browse-api:${PUBLIC_BROWSE_REST_PORT:-8087}}
       - VEDO_FEATURE_SOCIAL=${VEDO_FEATURE_SOCIAL:-false}
     depends_on:
       postgres:
@@ -383,6 +385,10 @@ services:
       - GRPC_TLS_ENABLED=${GRPC_TLS_ENABLED:-false}
       - GRPC_TLS_CERT_FILE=${GRPC_TLS_CERT_FILE:-}
       - GRPC_TLS_KEY_FILE=${GRPC_TLS_KEY_FILE:-}
+      - DATABASE_URL=${COMMENTING_DATABASE_URL:-postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@postgres:${POSTGRES_CONTAINER_PORT:-5432}/vedo_comments?sslmode=disable}
+    depends_on:
+      postgres:
+        condition: service_healthy
     networks:
       - vedo-network
     healthcheck:

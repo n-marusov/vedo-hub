@@ -25,6 +25,7 @@ use axum::{
     http::StatusCode,
     Json,
 };
+use serde::Deserialize;
 use uuid::Uuid;
 
 use crate::error::VersionError;
@@ -100,14 +101,30 @@ pub async fn create_project_branch_handler(
     branch_handler::create_branch_handler(State(state), Json(req)).await
 }
 
+/// Query parameters accepted on the project-scoped branch list endpoint.
+/// The project id from the path is the canonical lookup key; the legacy
+/// `ontology_id` query parameter is not required on this surface.
+#[derive(Debug, Deserialize)]
+pub struct ProjectBranchesListParams {
+    pub reference_branch_id: Option<Uuid>,
+}
+
 /// GET /api/v1/projects/{pid}/repository/branches — list branches for the
 /// project's ontology.
 pub async fn list_project_branches_handler(
     State(state): State<Arc<AppState>>,
-    Path(_project_id): Path<String>,
-    Query(params): Query<ListBranchesParams>,
+    Path(project_id): Path<String>,
+    Query(params): Query<ProjectBranchesListParams>,
 ) -> Result<Json<PaginatedBranchesResponse<BranchWithCommit>>, VersionError> {
-    branch_handler::list_branches_handler(State(state), Query(params)).await
+    let ontology_id = uuid_from_project(&project_id)?;
+    branch_handler::list_branches_handler(
+        State(state),
+        Query(ListBranchesParams {
+            ontology_id,
+            reference_branch_id: params.reference_branch_id,
+        }),
+    )
+    .await
 }
 
 /// GET /api/v1/projects/{pid}/repository/branches/{name} — get a branch by

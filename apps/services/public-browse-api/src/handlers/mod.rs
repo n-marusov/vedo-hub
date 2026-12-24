@@ -46,11 +46,12 @@ pub async fn get_published_ontology(
         .get_ontology(&ontology_id)
         .await
         .ok_or_else(|| {
+            tracing::warn!(ontology_id = %ontology_id, "Published ontology snapshot not found");
             (
                 axum::http::StatusCode::NOT_FOUND,
                 Json(ApiErrorResponse {
                     error: "ONTOLOGY_NOT_FOUND".to_string(),
-                    message: format!("Published ontology not found: {ontology_id}"),
+                    message: "Published ontology not found".to_string(),
                 }),
             )
         })?;
@@ -91,11 +92,12 @@ pub async fn get_class_tree(
         .get_class_tree(&ontology_id)
         .await
         .ok_or_else(|| {
+            tracing::warn!(ontology_id = %ontology_id, "Published ontology class tree not found");
             (
                 axum::http::StatusCode::NOT_FOUND,
                 Json(ApiErrorResponse {
                     error: "ONTOLOGY_NOT_FOUND".to_string(),
-                    message: format!("Published ontology not found: {ontology_id}"),
+                    message: "Published ontology not found".to_string(),
                 }),
             )
         })?;

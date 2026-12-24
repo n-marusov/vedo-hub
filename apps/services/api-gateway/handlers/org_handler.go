@@ -30,6 +30,7 @@ package handlers
 import (
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -339,16 +340,54 @@ func (h *OrgHandler) HandleCreateProject(c *gin.Context) {
 
 func (h *OrgHandler) HandleGetProject(c *gin.Context) {
 	token := extractToken(c)
-	id := c.Param("id")
-
-	resp, err := h.orgClient.GetProject(c.Request.Context(), id, token)
-	if err != nil {
-		c.JSON(http.StatusNotFound, models.ErrorResponse{
-			Error: models.ErrorDetail{Code: "NOT_FOUND", Message: "Project not found"},
+	id := strings.TrimSpace(c.Param("id"))
+	if id == "" {
+		c.JSON(http.StatusBadRequest, models.ErrorResponse{
+			Error: models.ErrorDetail{Code: "INVALID_REQUEST", Message: "Project identifier is required"},
 		})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"data": resp.GetProject()})
+
+	resp, err := h.orgClient.GetProject(c.Request.Context(), id, token)
+	if err == nil {
+		c.JSON(http.StatusOK, gin.H{"data": resp.GetProject()})
+		return
+	}
+
+	// Fallback: resolve slug or paired ontology id against caller-visible
+	// projects, then re-issue the canonical lookup. Only the input kind is
+	// logged (never the raw slug/name).
+	inputKind := classifyProjectIdentifier(id)
+	slog.Debug("http.org.project.resolve",
+		"input_kind", inputKind,
+		"outcome", "fallback",
+	)
+	listResp, listErr := h.orgClient.ListProjects(c.Request.Context(), &authv1.ListProjectsRequest{
+		Search:  id,
+		PerPage: 100,
+	}, token)
+	if listErr == nil {
+		if resolvedID, ok := matchProjectIdentifier(listResp.GetProjects(), id); ok {
+			resp, err = h.orgClient.GetProject(c.Request.Context(), resolvedID, token)
+			if err == nil {
+				slog.Debug("http.org.project.resolve",
+					"input_kind", inputKind,
+					"outcome", "found",
+				)
+				c.JSON(http.StatusOK, gin.H{"data": resp.GetProject()})
+				return
+			}
+		}
+	}
+
+	slog.Warn("http.org.project.resolve_failed",
+		"input_kind", inputKind,
+		"outcome", "not_found",
+		"trace_id", c.GetHeader("X-Trace-Id"),
+	)
+	c.JSON(http.StatusNotFound, models.ErrorResponse{
+		Error: models.ErrorDetail{Code: "NOT_FOUND", Message: "Project not found"},
+	})
 }
 
 func (h *OrgHandler) HandleUpdateProject(c *gin.Context) {

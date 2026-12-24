@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -98,6 +99,37 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 	api.GET("/projects", orgHandler.HandleListProjects)
 	api.GET("/projects/:id", orgHandler.HandleGetProject)
 
+	// Dashboard, inbox, and authenticated search aggregation.
+	inboxStore := handlers.NewInboxStore()
+	scopeSource := handlers.NewOrgScopeSource(orgClient)
+	inboxHandler := handlers.NewInboxHandler(inboxStore)
+	dashboardHandler := handlers.NewDashboardHandler(
+		scopeSource,
+		inboxStore,
+		getEnv("VERSIONING_SERVICE_URL", "http://localhost:8083"),
+		getEnv("COMMENTING_SERVICE_URL", "http://localhost:8087"),
+	)
+	searchHandler := handlers.NewSearchHandler(scopeSource)
+	api.GET("/dashboard", dashboardHandler.HandleGetDashboard)
+	api.GET("/inbox", inboxHandler.HandleList)
+	api.GET("/inbox/counters", inboxHandler.HandleCounters)
+	api.PUT("/inbox/:id/read", inboxHandler.HandleMarkRead)
+	api.POST("/inbox/:id/read", inboxHandler.HandleMarkRead)
+	api.PUT("/inbox/:id/done", inboxHandler.HandleMarkDone)
+	api.POST("/inbox/:id/done", inboxHandler.HandleMarkDone)
+	api.GET("/search", searchHandler.HandleSearch)
+
+	// Project-scoped validation endpoints (real wiring to ontology-service).
+	validationHandler := handlers.NewValidationHandler(
+		orgClient,
+		getEnv("ONTOLOGY_SERVICE_URL", "http://localhost:8082"),
+	)
+	api.POST("/projects/:id/repository/validate", validationHandler.HandleRunProjectValidation)
+	api.GET("/projects/:id/repository/validation/checks", validationHandler.HandleListChecks)
+	api.POST("/projects/:id/repository/validation/checks/rerun", validationHandler.HandleRerunChecks)
+	api.GET("/projects/:id/repository/validation/history", validationHandler.HandleHistory)
+	api.GET("/versioning/tags", handlers.HandleListTags)
+
 	api.GET("/projects/:id/members", orgHandler.HandleListMembers)
 	api.GET("/projects/:id/visibility", orgHandler.HandleGetVisibility)
 	api.GET("/projects/:id/policies", orgHandler.HandleListPolicies)
@@ -179,8 +211,20 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 		)
 	}
 	// Project-scoped releases (M11) are proxied below.
+	registerPlannedStub(http.MethodGet, "/merge_requests", "M10")
 	registerPlannedStub(http.MethodGet, "/projects/:id/merge_requests", "M10")
 	registerPlannedStub(http.MethodPost, "/projects/:id/merge_requests", "M10")
+	registerPlannedStub(http.MethodGet, "/projects/:id/merge_requests/:iid", "M10")
+	registerPlannedStub(http.MethodPut, "/projects/:id/merge_requests/:iid", "M10")
+	registerPlannedStub(http.MethodPut, "/projects/:id/merge_requests/:iid/merge", "M10")
+	registerPlannedStub(http.MethodGet, "/projects/:id/merge_requests/:iid/diffs", "M10")
+	registerPlannedStub(http.MethodGet, "/projects/:id/merge_requests/:iid/checks", "M10")
+	registerPlannedStub(http.MethodPost, "/projects/:id/merge_requests/:iid/checks/rerun", "M10")
+	registerPlannedStub(http.MethodGet, "/projects/:id/merge_requests/:iid/approvals", "M10")
+	registerPlannedStub(http.MethodPost, "/projects/:id/merge_requests/:iid/approve", "M10")
+	registerPlannedStub(http.MethodPost, "/projects/:id/merge_requests/:iid/reviews", "M10")
+	registerPlannedStub(http.MethodGet, "/projects/:id/merge_requests/:iid/notes", "M10")
+	registerPlannedStub(http.MethodPost, "/projects/:id/merge_requests/:iid/notes", "M10")
 	registerPlannedStub(http.MethodGet, "/projects/:id/protected_branches", "M10")
 	registerPlannedStub(http.MethodPost, "/projects/:id/protected_branches", "M10")
 
@@ -234,6 +278,35 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 	slog.Info("api-gateway planned stubs retired",
 		"paths", "/projects/:id/star, /projects/:id/issues, /public/profiles, /commissions",
 		"handler", "social-proxy",
+	)
+
+	// Public browse proxy (published snapshots only, anonymous read) — the
+	// gateway strips the `/public` prefix so public-browse-api keeps its
+	// canonical `/api/v1/ontologies/*` contract. Draft/branch data is never
+	// served here; only snapshots registered with the public reader.
+	publicBrowseProxy := mustNewProxy(
+		getEnv("PUBLIC_BROWSE_API_URL", "http://localhost:8087"),
+		"public-browse-api",
+	)
+	publicBrowseHandler := func(stripPrefix string) gin.HandlerFunc {
+		return func(c *gin.Context) {
+			req := c.Request.Clone(c.Request.Context())
+			urlCopy := *req.URL
+			urlCopy.Path = strings.Replace(urlCopy.Path, stripPrefix, "/api/v1", 1)
+			if urlCopy.RawPath != "" {
+				urlCopy.RawPath = strings.Replace(urlCopy.RawPath, stripPrefix, "/api/v1", 1)
+			}
+			req.URL = &urlCopy
+			publicBrowseProxy.ServeHTTP(c.Writer, req)
+		}
+	}
+	api.GET("/public/ontologies", publicBrowseHandler("/api/v1/public"))
+	api.GET("/public/ontologies/:id", publicBrowseHandler("/api/v1/public"))
+	api.GET("/public/ontologies/:id/class-tree", publicBrowseHandler("/api/v1/public"))
+	api.GET("/public/search", publicBrowseHandler("/api/v1/public"))
+	slog.Info("api-gateway public browse proxy registered",
+		"paths", "/api/v1/public/ontologies, /api/v1/public/search",
+		"handler", "public-browse-proxy",
 	)
 
 	// Project-scoped releases (M11) — proxied to publisher-service.
