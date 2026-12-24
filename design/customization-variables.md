@@ -67,10 +67,22 @@
 | `--font-size-2xl` | `24px` |
 | `--font-size-3xl` | `30px` |
 
+Правило типографики: `Inter` используется для всего UI (заголовки, подписи, кнопки, поля, select), `JetBrains Mono` — только для кода, ID, SHA, IRI, SPARQL, SHACL, diff и `kbd`. Оба шрифта self-hosted WOFF2 (Latin + Cyrillic), runtime font CDN и hardcoded font stacks запрещены; `input`/`select`/`textarea`/`button` наследуют UI-шрифт.
+
+### Элементы управления
+
+| CSS-переменная | Значение | Назначение |
+|---|---|---|
+| `--control-height-sm` | `32px` | компактные кнопки, поля, фильтры, вкладки |
+| `--control-height-md` | `40px` | основной размер кнопок, input, select, search |
+| `--control-height-lg` | `44px` | крупные действия и touch target |
+
+Базовые элементы управления используют `radius-md` (10px), фон `surface-sunken`, hover-границу `primary-border`, focus-visible 2px и состояния disabled/loading. Нативные `select`/`checkbox`/`radio` следуют теме через `color-scheme` и `accent-color`.
+
 ## 4. Движение и доступность
 
 - `--motion-fast: 120ms`, `--motion-normal: 150ms`, `--motion-slow: 180ms`, `--motion-easing: cubic-bezier(0.2, 0, 0, 1)`.
-- `@media (prefers-reduced-motion: reduce)` обнуляет длительности и `--transition-*`.
+- `@media (prefers-reduced-motion: reduce)` отключает transitions, animations и spinner (длительности обнуляются).
 - `@media (prefers-contrast: high)` задаёт высококонтрастные переопределения для dark/light.
 - Контраст: текст ≥ 4.5:1, границы/focus ≥ 3.0:1 — проверяется `pnpm token-contrast`.
 
@@ -104,6 +116,7 @@
 
 | Версия | Дата | Изменение |
 |---|---|---|
+| 3.2 | 2026-12-24 | control-height 32/40/44px, единый UI-шрифт Inter и политика JetBrains Mono только для кода/ID, color-scheme/accent-color, удаление legacy `--spacing-*` |
 | 3.1 | 2026-12-23 | Lattice v3: graphite/cobalt palette, Inter + JetBrains Mono, 6/10/14px radii, 120–180ms motion, layout/workspace tokens |
 | 3.0 | 2026-12-22 | Переход на contract-first: источник — `design/tokens.json`; новые dark/light палитры, action/destructive role split, motion и high-contrast |
 | 2.0 | 2026-05-23 | Переписана под токены из прежнего дизайна (shadcn-совместимые имена) |
