@@ -110,7 +110,7 @@ function submit(): void {
 .individual-export {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-3);
+	gap: var(--space-3);
 }
 
 .individual-export__summary,
@@ -128,15 +128,15 @@ function submit(): void {
 .individual-export__columns {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-1);
+	gap: var(--space-1);
 	margin: 0;
-	padding: var(--spacing-2);
+	padding: var(--space-2);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-md);
 }
 
 .individual-export__legend {
-	padding: 0 var(--spacing-1);
+	padding: 0 var(--space-1);
 	font-size: var(--font-size-xs);
 	color: var(--text-muted);
 }
@@ -144,7 +144,7 @@ function submit(): void {
 .individual-export__column {
 	display: flex;
 	align-items: center;
-	gap: var(--spacing-2);
+	gap: var(--space-2);
 	font-size: var(--font-size-sm);
 }
 </style>

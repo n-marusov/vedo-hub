@@ -42,11 +42,13 @@
 
     <div
       v-if="dialogMode"
+      ref="dialogRef"
       class="review-actions__dialog"
       role="dialog"
       aria-modal="false"
       data-testid="review-dialog"
       :aria-label="dialogTitle"
+      tabindex="-1"
     >
       <label class="review-actions__label" for="review-comment-input">{{ dialogTitle }}</label>
       <textarea
@@ -85,6 +87,7 @@
 
 <script setup lang="ts">
 import { useI18n } from '@/composables/useI18n'
+import { useModalFocus } from '@/composables/useModalFocus'
 import { computed, ref } from 'vue'
 
 const props = withDefaults(
@@ -107,6 +110,7 @@ const { t } = useI18n()
 const dialogMode = ref<'request_changes' | 'comment' | null>(null)
 const commentText = ref('')
 const validationError = ref('')
+const dialogRef = ref<HTMLElement | null>(null)
 
 const dialogTitle = computed(() =>
   dialogMode.value === 'request_changes'
@@ -125,6 +129,12 @@ function closeDialog(): void {
   dialogMode.value = null
   validationError.value = ''
 }
+
+useModalFocus(() => Boolean(dialogMode.value), {
+  container: dialogRef,
+  modal: false,
+  onClose: closeDialog
+})
 
 function submitDialog(): void {
   const text = commentText.value.trim()
@@ -145,18 +155,18 @@ function submitDialog(): void {
 .review-actions {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
 }
 
 .review-actions__buttons {
   display: flex;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
 .review-actions__btn {
   min-height: 34px;
-  padding: 0 var(--spacing-3);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--card);
@@ -192,8 +202,8 @@ function submitDialog(): void {
 .review-actions__dialog {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2);
-  padding: var(--spacing-3);
+  gap: var(--space-2);
+  padding: var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--surface-secondary);
@@ -206,7 +216,7 @@ function submitDialog(): void {
 
 .review-actions__input {
   width: 100%;
-  padding: var(--spacing-2);
+  padding: var(--space-2);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--background);
@@ -225,6 +235,6 @@ function submitDialog(): void {
 .review-actions__dialog-actions {
   display: flex;
   justify-content: flex-end;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
 }
 </style>

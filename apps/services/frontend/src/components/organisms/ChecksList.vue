@@ -158,14 +158,14 @@ function formatDate(value: string): string {
 .checks-list {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3);
+  gap: var(--space-3);
 }
 
 .checks-list__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
@@ -177,7 +177,7 @@ function formatDate(value: string): string {
 
 .checks-list__btn {
   min-height: 32px;
-  padding: 0 var(--spacing-3);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--card);
@@ -211,7 +211,7 @@ function formatDate(value: string): string {
 .checks-list__summary {
   display: flex;
   align-items: center;
-  gap: var(--spacing-3);
+  gap: var(--space-3);
   flex-wrap: wrap;
   font-size: var(--font-size-xs);
 }
@@ -219,7 +219,7 @@ function formatDate(value: string): string {
 .checks-list__count {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
 }
 
 .checks-list__count--passed {
@@ -237,7 +237,7 @@ function formatDate(value: string): string {
 .checks-list__blocked,
 .checks-list__note {
   margin: 0;
-  padding: var(--spacing-2);
+  padding: var(--space-2);
   border-radius: var(--radius-md);
   font-size: var(--font-size-xs);
 }
@@ -258,14 +258,14 @@ function formatDate(value: string): string {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
 }
 
 .checks-list__item {
   display: flex;
   align-items: flex-start;
-  gap: var(--spacing-2);
-  padding: var(--spacing-3);
+  gap: var(--space-2);
+  padding: var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--card);
@@ -293,13 +293,13 @@ function formatDate(value: string): string {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
 }
 
 .checks-list__item-head {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
@@ -319,7 +319,7 @@ function formatDate(value: string): string {
   border-radius: var(--radius-full);
   background: var(--status-error-bg);
   color: var(--foreground);
-  font-size: var(--font-size-2xs, 10px);
+  font-size: var(--font-size-xs, 10px);
 }
 
 .checks-list__message {
@@ -334,7 +334,7 @@ function formatDate(value: string): string {
 }
 
 .checks-list__history-title {
-  margin: 0 0 var(--spacing-2);
+  margin: 0 0 var(--space-2);
   font-size: var(--font-size-xs);
   color: var(--text-secondary);
 }
@@ -345,13 +345,13 @@ function formatDate(value: string): string {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
   font-size: var(--font-size-xs);
 }
 
 .checks-list__history-item {
   display: flex;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   color: var(--text-muted);
 }
 </style>

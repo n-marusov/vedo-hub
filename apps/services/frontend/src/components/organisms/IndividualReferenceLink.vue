@@ -42,7 +42,7 @@ const { t } = useI18n()
 .individual-ref {
 	display: inline-flex;
 	align-items: center;
-	gap: var(--spacing-1);
+	gap: var(--space-1);
 }
 
 .individual-ref__link {

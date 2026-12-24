@@ -52,6 +52,15 @@ const inputId = `search-input-${useId()}`
 </script>
 
 <style scoped>
+@media (max-width: 1023px) {
+  .search-input {
+    min-height: var(--touch-target);
+  }
+  .search-input__clear {
+    width: var(--touch-target);
+    height: var(--touch-target);
+  }
+}
 .search-input {
   display: flex;
   align-items: center;

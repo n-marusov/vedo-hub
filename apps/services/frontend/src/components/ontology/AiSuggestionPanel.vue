@@ -284,8 +284,8 @@ function retry(): void {
 .ai-suggestions {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3, 12px);
-  padding: var(--spacing-3, 12px);
+  gap: var(--space-3, 12px);
+  padding: var(--space-3, 12px);
   border-top: 1px solid var(--border);
 }
 
@@ -298,7 +298,7 @@ function retry(): void {
 .ai-suggestions__title {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2, 6px);
+  gap: var(--space-2, 6px);
   font-size: var(--font-size-sm, 13px);
   font-weight: var(--font-weight-semibold, 600);
   color: var(--text-primary);
@@ -320,11 +320,11 @@ function retry(): void {
 .ai-suggestions__actions {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2, 6px);
+  gap: var(--space-2, 6px);
 }
 
 .ai-suggestions__action-btn {
-  padding: var(--spacing-2, 8px) var(--spacing-3, 12px);
+  padding: var(--space-2, 8px) var(--space-3, 12px);
   border: 1px solid var(--border);
   border-radius: var(--radius-md, 8px);
   background: var(--surface-secondary);
@@ -348,8 +348,8 @@ function retry(): void {
 .ai-suggestions__loading {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2, 8px);
-  padding: var(--spacing-3, 12px);
+  gap: var(--space-2, 8px);
+  padding: var(--space-3, 12px);
   color: var(--text-muted);
   font-size: var(--font-size-sm, 13px);
 }
@@ -361,8 +361,8 @@ function retry(): void {
 .ai-suggestions__error {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2, 8px);
-  padding: var(--spacing-2, 8px) var(--spacing-3, 12px);
+  gap: var(--space-2, 8px);
+  padding: var(--space-2, 8px) var(--space-3, 12px);
   border: 1px solid rgba(239, 68, 68, 0.3);
   border-radius: var(--radius-md, 8px);
   background: rgba(239, 68, 68, 0.05);
@@ -388,7 +388,7 @@ function retry(): void {
 }
 
 .ai-suggestions__retry-btn {
-  padding: var(--spacing-1, 4px) var(--spacing-2, 8px);
+  padding: var(--space-1, 4px) var(--space-2, 8px);
   border-radius: var(--radius-sm, 6px);
   border: 1px solid var(--border);
   background: transparent;
@@ -402,7 +402,7 @@ function retry(): void {
 }
 
 .ai-suggestions__empty {
-  padding: var(--spacing-3, 12px);
+  padding: var(--space-3, 12px);
 }
 
 .ai-suggestions__empty-text {
@@ -417,14 +417,14 @@ function retry(): void {
 .ai-suggestions__list {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2, 8px);
+  gap: var(--space-2, 8px);
 }
 
 .ai-suggestion-item {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-1, 4px);
-  padding: var(--spacing-2, 8px) var(--spacing-3, 12px);
+  gap: var(--space-1, 4px);
+  padding: var(--space-2, 8px) var(--space-3, 12px);
   border: 1px solid var(--border);
   border-radius: var(--radius-md, 8px);
   background: var(--surface-secondary);
@@ -450,18 +450,18 @@ function retry(): void {
 }
 
 .ai-suggestion-item__type-badge--class {
-  background: rgba(59, 130, 246, 0.15);
-  color: #60a5fa;
+  background: var(--status-info-bg);
+  color: var(--info);
 }
 
 .ai-suggestion-item__type-badge--property {
-  background: rgba(168, 85, 247, 0.15);
-  color: #c084fc;
+  background: var(--primary-muted);
+  color: var(--agent);
 }
 
 .ai-suggestion-item__type-badge--relationship {
-  background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
+  background: var(--status-warning-bg);
+  color: var(--warning);
 }
 
 .ai-suggestion-item__confidence {
@@ -499,15 +499,15 @@ function retry(): void {
 
 .ai-suggestion-item__actions {
   display: flex;
-  gap: var(--spacing-2, 8px);
-  margin-top: var(--spacing-1, 4px);
+  gap: var(--space-2, 8px);
+  margin-top: var(--space-1, 4px);
 }
 
 .ai-suggestion-item__accept-btn {
   display: flex;
   align-items: center;
-  gap: var(--spacing-1, 4px);
-  padding: var(--spacing-1, 4px) var(--spacing-2, 8px);
+  gap: var(--space-1, 4px);
+  padding: var(--space-1, 4px) var(--space-2, 8px);
   border: 1px solid var(--primary);
   border-radius: var(--radius-sm, 6px);
   background: var(--primary);
@@ -527,7 +527,7 @@ function retry(): void {
 }
 
 .ai-suggestion-item__accepted-btn {
-  padding: var(--spacing-1, 4px) var(--spacing-2, 8px);
+  padding: var(--space-1, 4px) var(--space-2, 8px);
   border: 1px solid var(--primary);
   border-radius: var(--radius-sm, 6px);
   background: transparent;
@@ -537,7 +537,7 @@ function retry(): void {
 }
 
 .ai-suggestion-item__reject-btn {
-  padding: var(--spacing-1, 4px) var(--spacing-2, 8px);
+  padding: var(--space-1, 4px) var(--space-2, 8px);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm, 6px);
   background: transparent;
@@ -547,8 +547,8 @@ function retry(): void {
 }
 
 .ai-suggestion-item__reject-btn:hover:not(:disabled) {
-  border-color: rgba(239, 68, 68, 0.5);
-  color: #ef4444;
+  border-color: var(--destructive);
+  color: var(--destructive-text);
 }
 
 .ai-suggestion-item__reject-btn:disabled {

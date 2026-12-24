@@ -565,10 +565,6 @@ gui:
           - status_matrix: healthy/failover/partial/unavailable/local, tooltip detail, selector visibility rules, visibility indicator states
 
   organisms:
-    - Header             # навбар с лого, поиском, аватаром, темой
-    - Sidebar            # навигация с иконками и бейджами
-    - SidebarCompact     # узкий сайдбар 72px (только иконки)
-    - GroupSidebar       # групповая навигация
     - CollapsedGroupSidebar # свёрнутый GroupSidebar 64px
     - OntologyToolbar    # тулбар онтологии
     - RevisionContextSwitcher # переключатель ветка/тег/коммит + read-only banner
@@ -665,7 +661,3 @@ gui:
 
     feedback_system:
       components:
-        - FeedbackWidget
-        - NPSSurvey
-        - ProductDigest
-        - RoadmapPlaceholder

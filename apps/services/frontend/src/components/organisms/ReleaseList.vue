@@ -81,12 +81,12 @@ function formatDate(value: string): string {
 .release-list {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
 }
 
 .release-list__state {
   margin: 0;
-  padding: var(--spacing-4);
+  padding: var(--space-4);
   text-align: center;
   color: var(--text-muted);
   font-size: var(--font-size-sm);
@@ -98,14 +98,14 @@ function formatDate(value: string): string {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3);
+  gap: var(--space-3);
 }
 
 .release-item {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2);
-  padding: var(--spacing-4);
+  gap: var(--space-2);
+  padding: var(--space-4);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
   background: var(--card);
@@ -115,7 +115,7 @@ function formatDate(value: string): string {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--spacing-3);
+  gap: var(--space-3);
   flex-wrap: wrap;
 }
 
@@ -127,7 +127,7 @@ function formatDate(value: string): string {
 }
 
 .release-item__meta {
-  margin: var(--spacing-1) 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--text-muted);
   font-size: var(--font-size-xs);
 }
@@ -152,7 +152,7 @@ function formatDate(value: string): string {
 
 .release-item__changelog {
   margin: 0;
-  padding-left: var(--spacing-4);
+  padding-left: var(--space-4);
   color: var(--text-secondary);
   font-size: var(--font-size-sm);
 }

@@ -124,6 +124,12 @@ watch(toastVisible, (visible) => {
     color var(--transition-fast);
 }
 
+@media (max-width: 1023px) {
+  .toast-close {
+    width: var(--touch-target);
+    height: var(--touch-target);
+  }
+}
 .toast-close:hover {
   background-color: var(--surface-hover);
   color: var(--foreground);

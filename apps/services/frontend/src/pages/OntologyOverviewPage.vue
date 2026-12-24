@@ -278,14 +278,14 @@ onMounted(() => {
 
 <style scoped>
 .overview-page {
-  padding: var(--spacing-4) var(--spacing-6);
+  padding: var(--space-4) var(--space-6);
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-4);
+  gap: var(--space-4);
 }
 
 .overview-page__state {
-  padding: var(--spacing-6);
+  padding: var(--space-6);
   text-align: center;
   color: var(--text-muted);
 }
@@ -295,7 +295,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--spacing-3);
+  gap: var(--space-3);
   flex-wrap: wrap;
 }
 
@@ -303,7 +303,7 @@ onMounted(() => {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--spacing-3);
+  gap: var(--space-3);
   flex-wrap: wrap;
 }
 
@@ -317,7 +317,7 @@ onMounted(() => {
 }
 
 .overview-page__title {
-  margin: var(--spacing-1) 0;
+  margin: var(--space-1) 0;
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-semibold);
 }
@@ -332,7 +332,7 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   min-height: 34px;
-  padding: 0 var(--spacing-3);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--card);
@@ -351,14 +351,14 @@ onMounted(() => {
 .overview-page__stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--spacing-3);
+  gap: var(--space-3);
 }
 
 .overview-stat {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-1);
-  padding: var(--spacing-3);
+  gap: var(--space-1);
+  padding: var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
   background: var(--card);
@@ -377,7 +377,7 @@ onMounted(() => {
 .overview-page__unavailable,
 .overview-page__skipped {
   margin: 0;
-  padding: var(--spacing-2) var(--spacing-3);
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   background: var(--status-warning-bg);
   color: var(--foreground);
@@ -387,14 +387,14 @@ onMounted(() => {
 .overview-page__columns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--spacing-3);
+  gap: var(--space-3);
 }
 
 .overview-card {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2);
-  padding: var(--spacing-4);
+  gap: var(--space-2);
+  padding: var(--space-4);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
   background: var(--card);
@@ -423,13 +423,13 @@ onMounted(() => {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
 }
 
 .overview-card__item {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   flex-wrap: wrap;
   font-size: var(--font-size-sm);
 }
@@ -455,7 +455,7 @@ onMounted(() => {
 
 @media (max-width: 640px) {
   .overview-page {
-    padding: var(--spacing-3);
+    padding: var(--space-3);
   }
 
   .overview-page__stats {

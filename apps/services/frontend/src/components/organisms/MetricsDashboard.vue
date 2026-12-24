@@ -39,11 +39,11 @@ const counterLabels: Record<string, string> = {
 </script>
 
 <style scoped>
-.metrics-dashboard { padding: var(--spacing-6); }
-.metrics-dashboard__counters { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--spacing-4); margin-bottom: var(--spacing-8); }
-.metrics-dashboard__card { padding: var(--spacing-4); background: var(--surface-primary); border-radius: var(--radius-lg); border: 1px solid var(--border-default); }
-.metrics-dashboard__label { display: block; font-size: var(--font-size-xs); color: var(--text-secondary); margin-bottom: var(--spacing-1); }
+.metrics-dashboard { padding: var(--space-6); }
+.metrics-dashboard__counters { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); margin-bottom: var(--space-8); }
+.metrics-dashboard__card { padding: var(--space-4); background: var(--surface-primary); border-radius: var(--radius-lg); border: 1px solid var(--border-default); }
+.metrics-dashboard__label { display: block; font-size: var(--font-size-xs); color: var(--text-secondary); margin-bottom: var(--space-1); }
 .metrics-dashboard__value { display: block; font-size: var(--font-size-3xl); font-weight: var(--font-weight-bold); }
-.metrics-dashboard__chart h3 { font-size: var(--font-size-lg); margin-bottom: var(--spacing-4); }
+.metrics-dashboard__chart h3 { font-size: var(--font-size-lg); margin-bottom: var(--space-4); }
 .metrics-dashboard__chart-placeholder { height: 200px; display: flex; align-items: center; justify-content: center; background: var(--surface-secondary); border-radius: var(--radius-lg); color: var(--text-muted); }
 </style>

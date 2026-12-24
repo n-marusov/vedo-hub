@@ -26,30 +26,26 @@
     </div>
 
     <div class="ontology-toolbar__right">
-      <div class="ontology-toolbar__create">
-        <button
-          class="toolbar-btn toolbar-create-btn"
-          type="button"
-          data-testid="workspace-create"
-          :disabled="isReadOnly"
-          :title="isReadOnly ? t('ontology_workspace.readonly_disabled') : t('ontology_workspace.create_entity')"
-          @click="createOpen = !createOpen"
-        >
-          <Plus :size="14" aria-hidden="true" />
-          {{ t('ontology_workspace.create') }}
-        </button>
-        <div v-if="createOpen && !isReadOnly" class="toolbar-create-dropdown" role="menu">
-          <button type="button" role="menuitem" data-testid="workspace-create-class" @click="$emit('createClass')">
-            {{ t('ontology_workspace.create_class') }}
+      <DropdownMenu
+        :items="createMenuItems"
+        :label="t('ontology_workspace.create')"
+        align="end"
+        @select="onCreateSelect"
+      >
+        <template #trigger="{ attrs }">
+          <button
+            class="toolbar-btn toolbar-create-btn"
+            type="button"
+            data-testid="workspace-create"
+            :disabled="isReadOnly"
+            :title="isReadOnly ? t('ontology_workspace.readonly_disabled') : t('ontology_workspace.create_entity')"
+            v-bind="attrs"
+          >
+            <Plus :size="14" aria-hidden="true" />
+            {{ t('ontology_workspace.create') }}
           </button>
-          <button type="button" role="menuitem" data-testid="workspace-create-property" @click="$emit('createProperty')">
-            {{ t('ontology_workspace.create_property') }}
-          </button>
-          <button type="button" role="menuitem" data-testid="workspace-create-individual" @click="$emit('createIndividual')">
-            {{ t('ontology_workspace.create_individual') }}
-          </button>
-        </div>
-      </div>
+        </template>
+      </DropdownMenu>
 
       <button
         :class="['toolbar-btn', { 'toolbar-btn--active': aiOpen }]"
@@ -103,10 +99,14 @@
 <script setup lang="ts">
 import type { RefInfo } from '@/api/versioning'
 import RevisionContextSwitcher from '@/components/organisms/RevisionContextSwitcher.vue'
+import DropdownMenu, {
+  type DropdownMenuEntry,
+  type DropdownMenuItem
+} from '@/components/ui-kit/DropdownMenu.vue'
 import { useI18n } from '@/composables/useI18n'
 import type { RefType } from '@/composables/useVersionContext'
 import { Plus, Zap } from '@lucide/vue'
-import { ref, watch } from 'vue'
+import { computed } from 'vue'
 
 const props = withDefaults(
   defineProps<{
@@ -135,7 +135,7 @@ const props = withDefaults(
   }
 )
 
-defineEmits<{
+const emit = defineEmits<{
   selectRef: [payload: { ref: RefInfo; force: boolean }]
   returnToBranch: []
   save: []
@@ -148,14 +148,30 @@ defineEmits<{
 }>()
 
 const { t } = useI18n()
-const createOpen = ref(false)
 
-watch(
-  () => props.isReadOnly,
-  (readOnly) => {
-    if (readOnly) createOpen.value = false
+const createMenuItems = computed<DropdownMenuEntry[]>(() => [
+  {
+    id: 'create-class',
+    label: t('ontology_workspace.create_class'),
+    testId: 'workspace-create-class'
+  },
+  {
+    id: 'create-property',
+    label: t('ontology_workspace.create_property'),
+    testId: 'workspace-create-property'
+  },
+  {
+    id: 'create-individual',
+    label: t('ontology_workspace.create_individual'),
+    testId: 'workspace-create-individual'
   }
-)
+])
+
+function onCreateSelect(item: DropdownMenuItem): void {
+  if (item.id === 'create-class') emit('createClass')
+  else if (item.id === 'create-property') emit('createProperty')
+  else if (item.id === 'create-individual') emit('createIndividual')
+}
 </script>
 
 <style scoped>
@@ -163,9 +179,9 @@ watch(
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--spacing-3);
+  gap: var(--space-3);
   min-height: var(--toolbar-height);
-  padding: var(--spacing-2) var(--spacing-4);
+  padding: var(--space-2) var(--space-4);
   background: var(--surface-secondary);
   border-bottom: 1px solid var(--border-default);
   flex-wrap: wrap;
@@ -175,7 +191,7 @@ watch(
 .ontology-toolbar__right {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
@@ -204,9 +220,9 @@ watch(
 .toolbar-btn {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
   min-height: 32px;
-  padding: 0 var(--spacing-3);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--card);
@@ -243,11 +259,11 @@ watch(
 
 .toolbar-create-dropdown {
   position: absolute;
-  top: calc(100% + var(--spacing-1));
+  top: calc(100% + var(--space-1));
   right: 0;
   z-index: var(--z-dropdown);
   min-width: 190px;
-  padding: var(--spacing-1);
+  padding: var(--space-1);
   display: flex;
   flex-direction: column;
   background: var(--card);
@@ -257,7 +273,7 @@ watch(
 }
 
 .toolbar-create-dropdown button {
-  padding: var(--spacing-2);
+  padding: var(--space-2);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;

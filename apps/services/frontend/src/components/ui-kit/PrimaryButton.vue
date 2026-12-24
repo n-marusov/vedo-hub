@@ -96,7 +96,18 @@ defineEmits<{
   to { transform: rotate(360deg); }
 }
 
+@media (max-width: 1023px) {
+  .btn--sm,
+  .btn--md {
+    min-height: var(--touch-target);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .btn__spinner { animation-duration: 2s; }
+  .btn__spinner {
+    animation: none;
+    border-top-color: currentColor;
+    opacity: 0.7;
+  }
 }
 </style>

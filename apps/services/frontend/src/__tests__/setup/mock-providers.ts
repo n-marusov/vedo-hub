@@ -148,7 +148,7 @@ export function mountWithProviders(
         ...userProvide
       },
       stubs: {
-        'router-link': true,
+        'router-link': { template: '<a><slot /></a>' },
         'router-view': true,
         ...userStubs
       }

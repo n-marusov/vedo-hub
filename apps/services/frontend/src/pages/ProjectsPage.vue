@@ -1,25 +1,24 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-org-001 -->
 <!-- @ctx: Projects catalog — Lattice data list with semantic rows, toolbar, and explicit states -->
 <template>
-  <div class="projects-page" role="main" aria-label="Projects page">
-    <section class="pp-top">
-      <div class="pp-title-col">
-        <div class="pp-breadcrumbs">
-          <span class="pp-breadcrumb-text">{{ t('projects.breadcrumb_workspace') }}</span>
-          <ChevronRight :size="12" class="pp-breadcrumb-sep" aria-hidden="true" />
-          <span class="pp-breadcrumb-text" aria-current="page">{{ t('projects.breadcrumb_projects') }}</span>
-        </div>
-        <h1 class="pp-title">{{ t('projects.title') }}</h1>
-      </div>
-      <div class="pp-action-row">
+  <div class="projects-page" role="main" :aria-label="t('projects.page_label')">
+    <PageHeader
+      class="pp-top"
+      :title="t('projects.title')"
+      :breadcrumbs="[
+        { label: t('projects.breadcrumb_workspace'), to: '/dashboard/home' },
+        { label: t('projects.breadcrumb_projects') }
+      ]"
+    >
+      <template #actions>
         <GhostButton @click="showForkDialog = true">
-          <GitFork :size="14" aria-hidden="true" />Fork demo project
+          <GitFork :size="14" aria-hidden="true" />{{ t('projects.fork_demo') }}
         </GhostButton>
-        <button class="pp-new-btn" type="button" @click="navigateToCreateProject">
+        <PrimaryButton class="pp-new-btn" @click="navigateToCreateProject">
           <Plus :size="14" aria-hidden="true" />{{ t('projects.new_project') }}
-        </button>
-      </div>
-    </section>
+        </PrimaryButton>
+      </template>
+    </PageHeader>
 
     <ProjectToolbar
       :search-query="searchQuery"
@@ -60,15 +59,17 @@
 
 <script setup lang="ts">
 import { listProjects } from '@/api/org'
+import PageHeader from '@/components/layout/PageHeader.vue'
 import ForkDemoDialog from '@/components/projects/ForkDemoDialog.vue'
 import ProjectEmptyState from '@/components/projects/ProjectEmptyState.vue'
 import ProjectRow, { type ProjectRowModel } from '@/components/projects/ProjectRow.vue'
 import ProjectToolbar from '@/components/projects/ProjectToolbar.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
-import { ChevronRight, GitFork, Plus } from '@lucide/vue'
+import { GitFork, Plus } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 

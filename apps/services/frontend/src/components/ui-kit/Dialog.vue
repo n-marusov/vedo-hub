@@ -17,7 +17,7 @@
             <h2 :id="titleId" class="dialog__title">{{ title }}</h2>
             <p v-if="description" :id="descriptionId" class="dialog__description">{{ description }}</p>
           </div>
-          <button class="dialog__close" type="button" aria-label="Close dialog" @click="requestClose('close_button')">
+          <button class="dialog__close" type="button" :aria-label="t('common.close_dialog')" @click="requestClose('close_button')">
             <X :size="16" aria-hidden="true" />
           </button>
         </div>
@@ -29,9 +29,13 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
+import { useModalFocus } from '@/composables/useModalFocus'
 import { logUiEvent } from '@/utils/structured-logger'
 import { X } from '@lucide/vue'
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
+
+const { t } = useI18n()
 
 const props = withDefaults(
   defineProps<{
@@ -42,14 +46,14 @@ const props = withDefaults(
     modal?: boolean
     dialogName?: string
   }>(),
-  { modal: false }
+  { modal: true }
 )
 
 const emit = defineEmits<{ close: [] }>()
-const titleId = computed(() => `dialog-title-${props.title.toLowerCase().replace(/\s+/g, '-')}`)
+const instanceId = useId()
+const titleId = computed(() => `dialog-title-${instanceId}`)
 const descriptionId = computed(() => `${titleId.value}-description`)
 const dialogRef = ref<HTMLElement | null>(null)
-let previousFocus: HTMLElement | null = null
 
 function logName(): string {
   return props.dialogName ?? props.title.toLowerCase().replace(/\s+/g, '-')
@@ -60,69 +64,24 @@ function requestClose(reason: string): void {
   emit('close')
 }
 
-function focusableElements(): HTMLElement[] {
-  if (!dialogRef.value) return []
-  return Array.from(
-    dialogRef.value.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
-    )
-  )
-}
-
-function onDocumentKeydown(event: KeyboardEvent): void {
-  if (!props.open) return
-  if (event.key === 'Escape') {
-    event.preventDefault()
-    requestClose('escape')
-    return
-  }
-  if (event.key !== 'Tab') return
-  const focusable = focusableElements()
-  if (focusable.length === 0) {
-    event.preventDefault()
-    dialogRef.value?.focus()
-    return
-  }
-  const first = focusable[0]
-  const last = focusable[focusable.length - 1]
-  const active = document.activeElement
-  if (event.shiftKey && (active === first || active === dialogRef.value)) {
-    event.preventDefault()
-    last.focus()
-  } else if (!event.shiftKey && active === last) {
-    event.preventDefault()
-    first.focus()
-  }
-}
-
 function onOverlayClick() {
   if (props.modal) return
   requestClose('overlay')
 }
 
+useModalFocus(() => props.open, {
+  container: dialogRef,
+  modal: props.modal !== false,
+  onClose: () => requestClose('escape')
+})
+
 watch(
   () => props.open,
-  async (isOpen) => {
-    if (isOpen) {
-      previousFocus = document.activeElement as HTMLElement | null
-      document.addEventListener('keydown', onDocumentKeydown)
-      logUiEvent('ui.dialog.open', { dialog: logName() }, 'debug')
-      await nextTick()
-      const focusable = focusableElements()
-      if (focusable.length > 0) focusable[0].focus()
-      else dialogRef.value?.focus()
-    } else {
-      document.removeEventListener('keydown', onDocumentKeydown)
-      previousFocus?.focus?.()
-      previousFocus = null
-    }
+  (isOpen) => {
+    if (isOpen) logUiEvent('ui.dialog.open', { dialog: logName() }, 'debug')
   },
   { immediate: true }
 )
-
-onBeforeUnmount(() => {
-  document.removeEventListener('keydown', onDocumentKeydown)
-})
 </script>
 
 <style scoped>
@@ -203,6 +162,12 @@ onBeforeUnmount(() => {
   outline-offset: 2px;
 }
 .dialog__body { padding: var(--space-6); }
+@media (max-width: 1023px) {
+  .dialog__close {
+    width: var(--touch-target);
+    height: var(--touch-target);
+  }
+}
 .dialog__footer {
   padding: var(--space-4) var(--space-6);
   border-top: 1px solid var(--border-default);

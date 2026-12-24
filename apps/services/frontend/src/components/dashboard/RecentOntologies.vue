@@ -4,7 +4,6 @@
   <article class="card quick-card">
     <header class="section-header">
       <h2>{{ title }}</h2>
-      <Settings :size="16" class="quick-settings" aria-hidden="true" />
     </header>
     <div v-if="ontologies.length === 0" class="onto-empty">{{ emptyLabel }}</div>
     <div v-else class="onto-list">
@@ -27,7 +26,7 @@
 </template>
 
 <script setup lang="ts">
-import { ChevronRight, FileText, Settings } from '@lucide/vue'
+import { ChevronRight, FileText } from '@lucide/vue'
 
 export interface DashboardRecentOntology {
   id: string
@@ -63,9 +62,6 @@ defineEmits<{ open: [id: string] }>()
   margin: 0;
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-semibold);
-}
-.quick-settings {
-  color: var(--text-muted);
 }
 .onto-list {
   display: flex;

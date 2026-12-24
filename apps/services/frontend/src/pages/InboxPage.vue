@@ -230,17 +230,17 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .inbox-page {
-  padding: var(--spacing-4) var(--spacing-6);
+  padding: var(--space-4) var(--space-6);
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3);
+  gap: var(--space-3);
 }
 
 .inbox-page__header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--spacing-3);
+  gap: var(--space-3);
   flex-wrap: wrap;
 }
 
@@ -251,13 +251,13 @@ onBeforeUnmount(() => {
 }
 
 .inbox-page__hint {
-  margin: var(--spacing-1) 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--text-muted);
   font-size: var(--font-size-xs);
 }
 
 .inbox-page__counter {
-  padding: var(--spacing-1) var(--spacing-3);
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-full);
   background: var(--muted);
   font-family: var(--font-family-mono);
@@ -266,13 +266,13 @@ onBeforeUnmount(() => {
 
 .inbox-page__filters {
   display: flex;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
   flex-wrap: wrap;
 }
 
 .inbox-page__filter {
   min-height: 32px;
-  padding: 0 var(--spacing-3);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: transparent;
@@ -301,7 +301,7 @@ onBeforeUnmount(() => {
 
 @media (max-width: 640px) {
   .inbox-page {
-    padding: var(--spacing-3);
+    padding: var(--space-3);
   }
 }
 </style>

@@ -87,15 +87,15 @@ function mentionParts(text: string): Array<{ text: string; mention: boolean }> {
 </script>
 
 <style scoped>
-.comments-thread { padding: var(--spacing-4); }
-.comments-thread__list { display: flex; flex-direction: column; gap: var(--spacing-4); margin-bottom: var(--spacing-4); }
-.comments-thread__item { display: flex; gap: var(--spacing-3); }
+.comments-thread { padding: var(--space-4); }
+.comments-thread__list { display: flex; flex-direction: column; gap: var(--space-4); margin-bottom: var(--space-4); }
+.comments-thread__item { display: flex; gap: var(--space-3); }
 .comments-thread__content { flex: 1; }
-.comments-thread__meta { display: flex; gap: var(--spacing-2); font-size: var(--font-size-xs); color: var(--text-secondary); margin-bottom: var(--spacing-1); }
+.comments-thread__meta { display: flex; gap: var(--space-2); font-size: var(--font-size-xs); color: var(--text-secondary); margin-bottom: var(--space-1); }
 .comments-thread__text { font-size: var(--font-size-sm); }
 .comments-thread__mention { color: var(--primary-text); text-decoration: underline; }
-.comments-thread__resolved { padding: 1px 6px; border-radius: var(--radius-full); background: var(--status-success-bg); color: var(--foreground); font-size: var(--font-size-2xs, 10px); }
-.comments-thread__item--resolved { border-left: 3px solid var(--status-success); padding-left: var(--spacing-2); }
-.comments-thread__resolve { margin-top: var(--spacing-1); border: 0; background: transparent; color: var(--primary-text); font-size: var(--font-size-xs); cursor: pointer; }
-.comments-thread__input { display: flex; gap: var(--spacing-2); }
+.comments-thread__resolved { padding: 1px 6px; border-radius: var(--radius-full); background: var(--status-success-bg); color: var(--foreground); font-size: var(--font-size-xs, 10px); }
+.comments-thread__item--resolved { border-left: 3px solid var(--status-success); padding-left: var(--space-2); }
+.comments-thread__resolve { margin-top: var(--space-1); border: 0; background: transparent; color: var(--primary-text); font-size: var(--font-size-xs); cursor: pointer; }
+.comments-thread__input { display: flex; gap: var(--space-2); }
 </style>

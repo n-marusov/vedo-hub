@@ -137,28 +137,28 @@ function formatSize(bytes: number): string {
 </script>
 
 <style scoped>
-.attachment-upload { display: flex; flex-direction: column; gap: var(--spacing-3); }
-.attachment-upload__title { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); margin: 0; }
+.attachment-upload { display: flex; flex-direction: column; gap: var(--space-3); }
+.attachment-upload__title { font-size: var(--font-size-base); font-weight: var(--font-weight-semibold); margin: 0; }
 .attachment-upload__dropzone {
   border: 2px dashed var(--border-default); border-radius: var(--radius-md);
-  padding: var(--spacing-6); text-align: center; cursor: pointer;
+  padding: var(--space-6); text-align: center; cursor: pointer;
   transition: border-color 0.2s, background 0.2s;
 }
 .attachment-upload__dropzone:hover, .attachment-upload__dropzone--dragover {
   border-color: var(--color-primary); background: var(--surface-hover);
 }
 .attachment-upload__hint { font-size: var(--font-size-sm); color: var(--text-muted); }
-.attachment-upload__list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--spacing-2); }
+.attachment-upload__list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .attachment-upload__item {
-  display: flex; align-items: center; gap: var(--spacing-2);
-  padding: var(--spacing-2) var(--spacing-3); background: var(--surface-secondary);
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-3); background: var(--surface-secondary);
   border-radius: var(--radius-sm);
 }
 .attachment-upload__filename { flex: 1; font-size: var(--font-size-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .attachment-upload__size { font-size: var(--font-size-xs); color: var(--text-muted); }
 .attachment-upload__remove {
   background: none; border: none; color: var(--text-muted); cursor: pointer;
-  font-size: var(--font-size-md); padding: 0 var(--spacing-1);
+  font-size: var(--font-size-base); padding: 0 var(--space-1);
 }
 .attachment-upload__error { font-size: var(--font-size-sm); color: var(--color-error); }
 </style>

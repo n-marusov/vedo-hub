@@ -4,24 +4,12 @@
   <article class="card activity-card">
     <header class="activity-header">
       <h2>{{ title }}</h2>
-      <div class="activity-toggle">
-        <button
-          type="button"
-          :class="['toggle-btn', { 'toggle-btn--active': filter === allLabel }]"
-          :aria-pressed="filter === allLabel"
-          @click="$emit('update:filter', allLabel)"
-        >
-          {{ allLabel }}
-        </button>
-        <button
-          type="button"
-          :class="['toggle-btn', { 'toggle-btn--active': filter === mineLabel }]"
-          :aria-pressed="filter === mineLabel"
-          @click="$emit('update:filter', mineLabel)"
-        >
-          {{ mineLabel }}
-        </button>
-      </div>
+      <SegmentedControl
+        :model-value="filter"
+        :options="filterOptions"
+        :label="title"
+        @update:model-value="$emit('update:filter', $event)"
+      />
     </header>
     <div class="sep" role="separator"></div>
     <template v-for="(group, gi) in groups" :key="group.label">
@@ -42,7 +30,9 @@
 </template>
 
 <script setup lang="ts">
+import SegmentedControl from '@/components/layout/SegmentedControl.vue'
 import type { LucideIcon } from '@lucide/vue'
+import { computed } from 'vue'
 
 export interface DashboardActivityItem {
   id: string
@@ -58,13 +48,18 @@ export interface DashboardActivityGroup {
   items: DashboardActivityItem[]
 }
 
-defineProps<{
+const props = defineProps<{
   title: string
   filter: string
   allLabel: string
   mineLabel: string
   groups: DashboardActivityGroup[]
 }>()
+
+const filterOptions = computed(() => [
+  { value: props.allLabel, label: props.allLabel },
+  { value: props.mineLabel, label: props.mineLabel }
+])
 
 defineEmits<{ 'update:filter': [value: string] }>()
 </script>
@@ -86,31 +81,6 @@ defineEmits<{ 'update:filter': [value: string] }>()
 .activity-header h2 {
   margin: 0;
   font-size: var(--font-size-base);
-  font-weight: var(--font-weight-semibold);
-}
-.activity-toggle {
-  display: inline-flex;
-  gap: var(--space-1);
-}
-.toggle-btn {
-  min-height: 28px;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-sm);
-  border: 1px solid transparent;
-  font-size: var(--font-size-xs);
-  color: var(--text-secondary);
-}
-.toggle-btn:hover {
-  background: var(--surface-hover);
-}
-.toggle-btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 1px;
-}
-.toggle-btn--active {
-  background: var(--primary-muted);
-  border-color: var(--primary-border);
-  color: var(--primary-text);
   font-weight: var(--font-weight-semibold);
 }
 .sep {

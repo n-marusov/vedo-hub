@@ -269,17 +269,17 @@ function onConflictsApplied() {
 .batch-uploader {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-4, 16px);
+  gap: var(--space-4, 16px);
 }
 
 .batch-uploader__dropzone {
   border: 2px dashed var(--border);
   border-radius: var(--radius-lg, 12px);
-  padding: var(--spacing-6, 24px);
+  padding: var(--space-6, 24px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--spacing-2, 8px);
+  gap: var(--space-2, 8px);
   cursor: pointer;
   transition: all var(--transition-fast, 0.15s);
   background: var(--surface-primary);
@@ -332,14 +332,14 @@ function onConflictsApplied() {
 .batch-uploader__files {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-1, 4px);
+  gap: var(--space-1, 4px);
 }
 
 .batch-uploader__file {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2, 8px);
-  padding: var(--spacing-2, 8px) var(--spacing-3, 12px);
+  gap: var(--space-2, 8px);
+  padding: var(--space-2, 8px) var(--space-3, 12px);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm, 6px);
   font-size: var(--font-size-sm, 13px);
@@ -370,7 +370,7 @@ function onConflictsApplied() {
 .batch-uploader__file-progress {
   display: flex;
   align-items: center;
-  gap: var(--spacing-1, 4px);
+  gap: var(--space-1, 4px);
   width: 140px;
 }
 
@@ -445,12 +445,12 @@ function onConflictsApplied() {
 
 .batch-uploader__action-buttons {
   display: flex;
-  gap: var(--spacing-2, 8px);
+  gap: var(--space-2, 8px);
 }
 
 .batch-uploader__upload-btn,
 .batch-uploader__cancel-btn {
-  padding: var(--spacing-2, 8px) var(--spacing-3, 12px);
+  padding: var(--space-2, 8px) var(--space-3, 12px);
   border-radius: var(--radius-md, 8px);
   font-size: var(--font-size-sm, 13px);
   font-weight: var(--font-weight-medium, 500);
@@ -488,7 +488,7 @@ function onConflictsApplied() {
 }
 
 .batch-uploader__retry-btn {
-  padding: var(--spacing-1, 4px) var(--spacing-3, 12px);
+  padding: var(--space-1, 4px) var(--space-3, 12px);
   border-radius: var(--radius-md, 8px);
   border: 1px solid var(--warning);
   background: transparent;
@@ -503,6 +503,6 @@ function onConflictsApplied() {
 
 .batch-uploader__preview {
   border-top: 1px solid var(--border);
-  padding-top: var(--spacing-4, 16px);
+  padding-top: var(--space-4, 16px);
 }
 </style>

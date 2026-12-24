@@ -50,7 +50,7 @@ const itemCount = computed(() => metadataItems.value.length)
   background: var(--surface-secondary);
 }
 .metadata-preview__summary {
-  padding: var(--spacing-3) var(--spacing-4); cursor: pointer;
+  padding: var(--space-3) var(--space-4); cursor: pointer;
   font-size: var(--font-size-sm); font-weight: var(--font-weight-medium);
   display: flex; align-items: center; justify-content: space-between;
   user-select: none;
@@ -58,11 +58,11 @@ const itemCount = computed(() => metadataItems.value.length)
 .metadata-preview__summary:hover { background: var(--surface-hover); }
 .metadata-preview__badge {
   font-size: var(--font-size-xs); background: var(--color-info);
-  color: var(--font-on-info); padding: 1px var(--spacing-2);
+  color: var(--font-on-info); padding: 1px var(--space-2);
   border-radius: var(--radius-full);
 }
-.metadata-preview__content { padding: 0 var(--spacing-4) var(--spacing-4); }
-.metadata-preview__list { display: grid; gap: var(--spacing-2); }
+.metadata-preview__content { padding: 0 var(--space-4) var(--space-4); }
+.metadata-preview__list { display: grid; gap: var(--space-2); }
 .metadata-preview__item { display: flex; justify-content: space-between; }
 .metadata-preview__label { font-size: var(--font-size-xs); color: var(--text-muted); font-weight: var(--font-weight-medium); }
 .metadata-preview__value { font-size: var(--font-size-xs); color: var(--font-primary); font-family: var(--font-mono); }

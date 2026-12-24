@@ -3,7 +3,7 @@
 <template>
   <Teleport to="body">
     <div v-if="visible" class="conflict-overlay" @click.self="$emit('close')" role="dialog" aria-modal="true" aria-label="Resolve conflicts">
-      <div class="conflict-modal">
+      <div ref="modalRef" class="conflict-modal" tabindex="-1">
         <div class="conflict-modal__header">
           <h3 class="conflict-modal__title">Resolve Conflicts</h3>
           <p class="conflict-modal__desc">
@@ -89,8 +89,9 @@
 </template>
 
 <script setup lang="ts">
+import { useModalFocus } from '@/composables/useModalFocus'
 import { AlertTriangle } from '@lucide/vue'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { ConflictResolution } from '../../types/extraction'
 
 const props = defineProps<{
@@ -105,6 +106,9 @@ const emit = defineEmits<{
 }>()
 
 const allResolved = computed(() => props.conflicts.length > 0)
+const modalRef = ref<HTMLElement | null>(null)
+
+useModalFocus(() => props.visible, { container: modalRef, onClose: () => emit('close') })
 
 function selectResolution(
   index: number,
@@ -142,7 +146,7 @@ function onCustomInput(index: number, value: string) {
 }
 
 .conflict-modal__header {
-  padding: var(--spacing-4, 16px) var(--spacing-6, 24px);
+  padding: var(--space-4, 16px) var(--space-6, 24px);
   border-bottom: 1px solid var(--border);
 }
 
@@ -150,7 +154,7 @@ function onCustomInput(index: number, value: string) {
   font-size: var(--font-size-lg, 16px);
   font-weight: var(--font-weight-semibold, 600);
   color: var(--text-primary);
-  margin: 0 0 var(--spacing-1);
+  margin: 0 0 var(--space-1);
 }
 
 .conflict-modal__desc {
@@ -162,24 +166,24 @@ function onCustomInput(index: number, value: string) {
 .conflict-modal__list {
   flex: 1;
   overflow-y: auto;
-  padding: var(--spacing-4, 16px) var(--spacing-6, 24px);
+  padding: var(--space-4, 16px) var(--space-6, 24px);
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-4, 16px);
+  gap: var(--space-4, 16px);
 }
 
 .conflict-item {
   border: 1px solid var(--border);
   border-radius: var(--radius-md, 8px);
-  padding: var(--spacing-3, 12px);
+  padding: var(--space-3, 12px);
   background: rgba(245, 158, 11, 0.04);
 }
 
 .conflict-item__header {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2, 8px);
-  margin-bottom: var(--spacing-2, 8px);
+  gap: var(--space-2, 8px);
+  margin-bottom: var(--space-2, 8px);
   font-size: var(--font-size-sm, 13px);
   font-weight: var(--font-weight-medium, 500);
   color: var(--warning);
@@ -196,17 +200,17 @@ function onCustomInput(index: number, value: string) {
 
 .conflict-item__values {
   display: flex;
-  gap: var(--spacing-2, 8px);
+  gap: var(--space-2, 8px);
 }
 
 .conflict-item__value {
   flex: 1;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm, 6px);
-  padding: var(--spacing-2, 8px);
+  padding: var(--space-2, 8px);
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-1, 4px);
+  gap: var(--space-1, 4px);
 }
 
 .conflict-item__file {
@@ -221,8 +225,8 @@ function onCustomInput(index: number, value: string) {
 }
 
 .conflict-item__choose {
-  margin-top: var(--spacing-1, 4px);
-  padding: var(--spacing-1, 4px) var(--spacing-2, 8px);
+  margin-top: var(--space-1, 4px);
+  padding: var(--space-1, 4px) var(--space-2, 8px);
   border-radius: var(--radius-sm, 6px);
   border: 1px solid var(--border);
   background: transparent;
@@ -244,23 +248,23 @@ function onCustomInput(index: number, value: string) {
 }
 
 .conflict-item__custom {
-  margin-top: var(--spacing-2, 8px);
+  margin-top: var(--space-2, 8px);
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-1, 4px);
+  gap: var(--space-1, 4px);
 }
 
 .conflict-item__custom-label {
   display: flex;
   align-items: center;
-  gap: var(--spacing-1, 4px);
+  gap: var(--space-1, 4px);
   font-size: var(--font-size-sm, 13px);
   color: var(--text-secondary);
   cursor: pointer;
 }
 
 .conflict-item__custom-input {
-  padding: var(--spacing-1, 4px) var(--spacing-2, 8px);
+  padding: var(--space-1, 4px) var(--space-2, 8px);
   font-size: var(--font-size-sm, 13px);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm, 6px);
@@ -276,13 +280,13 @@ function onCustomInput(index: number, value: string) {
 .conflict-modal__footer {
   display: flex;
   justify-content: flex-end;
-  gap: var(--spacing-2, 8px);
-  padding: var(--spacing-4, 16px) var(--spacing-6, 24px);
+  gap: var(--space-2, 8px);
+  padding: var(--space-4, 16px) var(--space-6, 24px);
   border-top: 1px solid var(--border);
 }
 
 .conflict-btn {
-  padding: var(--spacing-2, 8px) var(--spacing-4, 16px);
+  padding: var(--space-2, 8px) var(--space-4, 16px);
   border-radius: var(--radius-md, 8px);
   font-size: var(--font-size-sm, 13px);
   font-weight: var(--font-weight-medium, 500);

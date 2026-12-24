@@ -108,13 +108,13 @@ function submit(): void {
 .issue-form {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-3);
+	gap: var(--space-3);
 }
 
 .issue-form__field {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-1);
+	gap: var(--space-1);
 }
 
 .issue-form__label {
@@ -124,7 +124,7 @@ function submit(): void {
 
 .issue-form__control {
 	width: 100%;
-	padding: var(--spacing-2);
+	padding: var(--space-2);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-sm);
 	background-color: var(--card);
@@ -145,11 +145,11 @@ function submit(): void {
 .issue-form__actions {
 	display: flex;
 	justify-content: flex-end;
-	gap: var(--spacing-2);
+	gap: var(--space-2);
 }
 
 .issue-form__btn {
-	padding: var(--spacing-1) var(--spacing-3);
+	padding: var(--space-1) var(--space-3);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-sm);
 	background-color: var(--card);

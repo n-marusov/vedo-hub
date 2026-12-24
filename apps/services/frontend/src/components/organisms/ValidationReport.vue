@@ -47,10 +47,10 @@ defineProps<{
 </script>
 
 <style scoped>
-.validation-report { padding: var(--spacing-4); }
-.validation-report__summary { display: flex; align-items: center; gap: var(--spacing-2); margin-bottom: var(--spacing-4); }
+.validation-report { padding: var(--space-4); }
+.validation-report__summary { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4); }
 .validation-report__total { font-size: var(--font-size-sm); color: var(--text-secondary); }
 .validation-report__table { font-size: var(--font-size-sm); }
-.validation-report__table th, .validation-report__table td { padding: var(--spacing-2); border-bottom: 1px solid var(--border-default); text-align: left; }
-.validation-report__empty { padding: var(--spacing-8); text-align: center; color: var(--status-success); font-weight: var(--font-weight-medium); }
+.validation-report__table th, .validation-report__table td { padding: var(--space-2); border-bottom: 1px solid var(--border-default); text-align: left; }
+.validation-report__empty { padding: var(--space-8); text-align: center; color: var(--status-success); font-weight: var(--font-weight-medium); }
 </style>

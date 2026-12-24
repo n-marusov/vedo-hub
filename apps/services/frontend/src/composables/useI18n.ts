@@ -43,6 +43,7 @@ function resolveInitialLocale(): Locale {
 const currentLocale = ref<Locale>(resolveInitialLocale())
 const messages = ref<Record<string, string>>({})
 const loadedLocales = ref<Set<Locale>>(new Set())
+const localeMessages: Partial<Record<Locale, Record<string, string>>> = {}
 
 // Pre-load English at init so fallback is always available
 let enMessages: Record<string, string> = {}
@@ -66,7 +67,7 @@ export function useI18n() {
   async function setLocale(loc: Locale) {
     if (!loadedLocales.value.has(loc)) {
       try {
-        messages.value = await localeFiles[loc]()
+        localeMessages[loc] = await localeFiles[loc]()
         loadedLocales.value.add(loc)
       } catch {
         console.error(
@@ -79,6 +80,7 @@ export function useI18n() {
       }
     }
 
+    messages.value = localeMessages[loc] ?? {}
     currentLocale.value = loc
     document.documentElement.lang = loc
 
@@ -105,6 +107,7 @@ export function useI18n() {
   async function preloadEn() {
     try {
       enMessages = await localeFiles.en()
+      localeMessages.en = enMessages
     } catch {
       console.error(
         JSON.stringify({

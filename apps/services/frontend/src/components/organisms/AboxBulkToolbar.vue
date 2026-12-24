@@ -79,8 +79,8 @@ const { t } = useI18n()
 	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
-	gap: var(--spacing-2);
-	padding: var(--spacing-2) var(--spacing-3);
+	gap: var(--space-2);
+	padding: var(--space-2) var(--space-3);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-md);
 	background-color: var(--surface-secondary);
@@ -93,11 +93,11 @@ const { t } = useI18n()
 
 .abox-bulk-toolbar__actions {
 	display: flex;
-	gap: var(--spacing-1);
+	gap: var(--space-1);
 }
 
 .abox-bulk-toolbar__btn {
-	padding: var(--spacing-1) var(--spacing-2);
+	padding: var(--space-1) var(--space-2);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-sm);
 	background-color: var(--card);

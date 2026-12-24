@@ -37,10 +37,10 @@ defineEmits<{ 'run-validation': [] }>()
 </script>
 
 <style scoped>
-.shacl-builder { padding: var(--spacing-4); }
-.shacl-builder__toolbar { margin-bottom: var(--spacing-4); }
-.shacl-builder__tree { display: flex; flex-direction: column; gap: var(--spacing-2); }
-.shacl-builder__rule { display: flex; flex-direction: column; gap: var(--spacing-1); padding: var(--spacing-2) 0; font-size: var(--font-size-sm); }
+.shacl-builder { padding: var(--space-4); }
+.shacl-builder__toolbar { margin-bottom: var(--space-4); }
+.shacl-builder__tree { display: flex; flex-direction: column; gap: var(--space-2); }
+.shacl-builder__rule { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) 0; font-size: var(--font-size-sm); }
 .shacl-builder__rule dt { font-size: var(--font-size-xs); color: var(--text-muted); }
-.shacl-builder__rule dd code { font-family: var(--font-family-mono); background: var(--surface-secondary); padding: var(--spacing-1) var(--spacing-2); border-radius: var(--radius-sm); }
+.shacl-builder__rule dd code { font-family: var(--font-family-mono); background: var(--surface-secondary); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); }
 </style>

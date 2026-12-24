@@ -243,14 +243,14 @@ onMounted(() => {
 .entity-history {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
 }
 
 .entity-history__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
@@ -262,20 +262,20 @@ onMounted(() => {
 
 .entity-history__copy {
   display: flex;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
   flex-wrap: wrap;
 }
 
 .entity-history__btn,
 .entity-history__tab {
   min-height: 28px;
-  padding: 0 var(--spacing-2);
+  padding: 0 var(--space-2);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
   background: var(--card);
   color: var(--foreground);
   font-family: var(--font-family-mono);
-  font-size: var(--font-size-2xs, 10px);
+  font-size: var(--font-size-xs, 10px);
   cursor: pointer;
 }
 
@@ -294,7 +294,7 @@ onMounted(() => {
 
 .entity-history__tabs {
   display: flex;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
 }
 
 .entity-history__tab--active {
@@ -319,7 +319,7 @@ onMounted(() => {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
 }
 
 .entity-history__commit {
@@ -327,7 +327,7 @@ onMounted(() => {
   flex-direction: column;
   gap: 2px;
   width: 100%;
-  padding: var(--spacing-2);
+  padding: var(--space-2);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: transparent;
@@ -343,14 +343,14 @@ onMounted(() => {
 
 .entity-history__meta {
   color: var(--text-muted);
-  font-size: var(--font-size-2xs, 10px);
+  font-size: var(--font-size-xs, 10px);
 }
 
 .entity-history__blame-row {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: var(--spacing-2);
+  padding: var(--space-2);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
 }

@@ -7,16 +7,17 @@
     @click.self="closePalette"
   >
     <section
+      ref="paletteRef"
       class="command-palette"
       role="dialog"
       aria-modal="true"
       data-testid="command-palette"
       :aria-label="t('palette.title')"
+      tabindex="-1"
     >
       <div class="command-palette__search">
         <Search :size="16" aria-hidden="true" />
         <input
-          ref="inputRef"
           class="command-palette__input"
           type="text"
           role="combobox"
@@ -32,7 +33,7 @@
           @keydown.down.prevent="moveActive(1)"
           @keydown.up.prevent="moveActive(-1)"
           @keydown.enter.prevent="executeActive"
-          @keydown.esc.prevent="closePalette"
+          @keydown.esc.stop.prevent="closePalette"
         />
         <span class="command-palette__shortcut">Esc</span>
       </div>
@@ -110,6 +111,7 @@ import {
   useCommandPalette
 } from '@/composables/useCommandPalette'
 import { useI18n } from '@/composables/useI18n'
+import { useModalFocus } from '@/composables/useModalFocus'
 import {
   Activity,
   FileCode2,
@@ -121,7 +123,7 @@ import {
   Sparkles,
   Terminal
 } from '@lucide/vue'
-import { nextTick, onMounted, ref, watch } from 'vue'
+import { ref } from 'vue'
 
 const { t } = useI18n()
 const {
@@ -142,18 +144,13 @@ const {
   retrySearch
 } = useCommandPalette()
 
-const inputRef = ref<HTMLInputElement | null>(null)
+const paletteRef = ref<HTMLElement | null>(null)
 const scopes = COMMAND_SCOPES
 
-watch(isOpen, async (open) => {
-  if (open) {
-    await nextTick()
-    inputRef.value?.focus()
-  }
-})
-
-onMounted(() => {
-  if (isOpen.value) void nextTick(() => inputRef.value?.focus())
+useModalFocus(() => isOpen.value, {
+  container: paletteRef,
+  inert: false,
+  onClose: closePalette
 })
 
 function scopeLabel(itemScope: SearchScope): string {
@@ -196,7 +193,7 @@ function resultIcon(type: CommandItem['type']) {
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 10vh var(--spacing-4) var(--spacing-4);
+  padding: 10vh var(--space-4) var(--space-4);
 }
 
 .command-palette {
@@ -204,8 +201,8 @@ function resultIcon(type: CommandItem['type']) {
   max-height: 70vh;
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2);
-  padding: var(--spacing-3);
+  gap: var(--space-2);
+  padding: var(--space-3);
   background: var(--card);
   color: var(--foreground);
   border: 1px solid var(--border-default);
@@ -217,8 +214,8 @@ function resultIcon(type: CommandItem['type']) {
 .command-palette__search {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
-  padding: var(--spacing-2) var(--spacing-3);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--background);
@@ -242,7 +239,7 @@ function resultIcon(type: CommandItem['type']) {
 
 .command-palette__shortcut {
   font-family: var(--font-family-mono);
-  font-size: var(--font-size-2xs, 10px);
+  font-size: var(--font-size-xs, 10px);
   color: var(--text-muted);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
@@ -251,19 +248,19 @@ function resultIcon(type: CommandItem['type']) {
 
 .command-palette__scopes {
   display: flex;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
   flex-wrap: wrap;
 }
 
 .command-palette__scope {
   min-height: 28px;
-  padding: 0 var(--spacing-2);
+  padding: 0 var(--space-2);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
   font-family: var(--font-family-mono);
-  font-size: var(--font-size-2xs, 10px);
+  font-size: var(--font-size-xs, 10px);
   cursor: pointer;
 }
 
@@ -280,7 +277,7 @@ function resultIcon(type: CommandItem['type']) {
 
 .command-palette__state {
   margin: 0;
-  padding: var(--spacing-3);
+  padding: var(--space-3);
   text-align: center;
   color: var(--text-muted);
   font-size: var(--font-size-sm);
@@ -317,14 +314,14 @@ function resultIcon(type: CommandItem['type']) {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
 }
 
 .command-palette__option {
   display: flex;
   align-items: flex-start;
-  gap: var(--spacing-2);
-  padding: var(--spacing-2);
+  gap: var(--space-2);
+  padding: var(--space-2);
   border-radius: var(--radius-md);
   cursor: pointer;
 }
@@ -354,14 +351,14 @@ function resultIcon(type: CommandItem['type']) {
 
 .command-palette__option-iri {
   font-family: var(--font-family-mono);
-  font-size: var(--font-size-2xs, 10px);
+  font-size: var(--font-size-xs, 10px);
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
 
 .command-palette__option-type {
   font-family: var(--font-family-mono);
-  font-size: var(--font-size-2xs, 10px);
+  font-size: var(--font-size-xs, 10px);
   color: var(--text-muted);
   white-space: nowrap;
 }

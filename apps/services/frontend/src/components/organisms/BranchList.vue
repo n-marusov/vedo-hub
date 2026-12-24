@@ -36,10 +36,10 @@ const filteredBranches = computed(() => {
 </script>
 
 <style scoped>
-.branch-list { padding: var(--spacing-4); }
-.branch-list__filter { margin-bottom: var(--spacing-4); }
-.branch-list__list { display: flex; flex-direction: column; gap: var(--spacing-2); }
-.branch-list__item { display: flex; align-items: center; gap: var(--spacing-2); padding: var(--spacing-2); border-radius: var(--radius-md); }
+.branch-list { padding: var(--space-4); }
+.branch-list__filter { margin-bottom: var(--space-4); }
+.branch-list__list { display: flex; flex-direction: column; gap: var(--space-2); }
+.branch-list__item { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2); border-radius: var(--radius-md); }
 .branch-list__item:hover { background: var(--surface-secondary); }
 .branch-list__name { flex: 1; font-family: var(--font-family-mono); font-size: var(--font-size-sm); }
 .branch-list__commit { font-family: var(--font-family-mono); font-size: var(--font-size-xs); color: var(--text-muted); }

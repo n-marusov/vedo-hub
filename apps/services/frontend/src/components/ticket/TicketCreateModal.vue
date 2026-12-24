@@ -332,32 +332,32 @@ function onClose() {
 </script>
 
 <style scoped>
-.ticket-create { display: flex; flex-direction: column; gap: var(--spacing-4); }
+.ticket-create { display: flex; flex-direction: column; gap: var(--space-4); }
 .ticket-create__draft-banner {
-  padding: var(--spacing-3); background: var(--color-warning); border-radius: var(--radius-md);
-  display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-3);
+  padding: var(--space-3); background: var(--color-warning); border-radius: var(--radius-md);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
 }
 .ticket-create__draft-banner p { margin: 0; font-size: var(--font-size-sm); }
-.ticket-create__draft-actions { display: flex; gap: var(--spacing-2); }
-.ticket-create__form { display: flex; flex-direction: column; gap: var(--spacing-4); }
-.ticket-create__field { display: flex; flex-direction: column; gap: var(--spacing-1); }
+.ticket-create__draft-actions { display: flex; gap: var(--space-2); }
+.ticket-create__form { display: flex; flex-direction: column; gap: var(--space-4); }
+.ticket-create__field { display: flex; flex-direction: column; gap: var(--space-1); }
 .ticket-create__label { font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
 .ticket-create__input, .ticket-create__textarea {
-  padding: var(--spacing-2) var(--spacing-3); border: 1px solid var(--border-default);
+  padding: var(--space-2) var(--space-3); border: 1px solid var(--border-default);
   border-radius: var(--radius-md); font-size: var(--font-size-sm); font-family: inherit;
   background: var(--surface-primary); color: var(--font-primary);
 }
 .ticket-create__input--error, .ticket-create__textarea--error { border-color: var(--color-error); }
 .ticket-create__error { font-size: var(--font-size-xs); color: var(--color-error); }
-.ticket-create__actions { display: flex; justify-content: flex-end; gap: var(--spacing-2); padding-top: var(--spacing-2); }
+.ticket-create__actions { display: flex; justify-content: flex-end; gap: var(--space-2); padding-top: var(--space-2); }
 .ticket-create__submit-error {
-  padding: var(--spacing-3); background: var(--color-error); color: var(--font-on-error);
+  padding: var(--space-3); background: var(--color-error); color: var(--font-on-error);
   border-radius: var(--radius-md); font-size: var(--font-size-sm);
 }
 .required { color: var(--color-error); }
-.btn { padding: var(--spacing-2) var(--spacing-4); border-radius: var(--radius-md); font-size: var(--font-size-sm); cursor: pointer; border: none; }
+.btn { padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); font-size: var(--font-size-sm); cursor: pointer; border: none; }
 .btn--primary { background: var(--color-primary); color: var(--font-on-primary); }
 .btn--primary:disabled { opacity: 0.6; cursor: not-allowed; }
 .btn--ghost { background: transparent; color: var(--font-secondary); border: 1px solid var(--border-default); }
-.btn--sm { padding: var(--spacing-1) var(--spacing-2); font-size: var(--font-size-xs); }
+.btn--sm { padding: var(--space-1) var(--space-2); font-size: var(--font-size-xs); }
 </style>

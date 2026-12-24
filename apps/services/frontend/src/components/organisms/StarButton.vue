@@ -39,8 +39,8 @@ const { t } = useI18n()
 .star-button {
 	display: inline-flex;
 	align-items: center;
-	gap: var(--spacing-1);
-	padding: var(--spacing-1) var(--spacing-2);
+	gap: var(--space-1);
+	padding: var(--space-1) var(--space-2);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-full);
 	background-color: var(--card);

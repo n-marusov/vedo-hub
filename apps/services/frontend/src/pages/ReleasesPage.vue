@@ -225,17 +225,17 @@ onMounted(() => {
 
 <style scoped>
 .releases-page {
-  padding: var(--spacing-4) var(--spacing-6);
+  padding: var(--space-4) var(--space-6);
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3);
+  gap: var(--space-3);
 }
 
 .releases-page__header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--spacing-3);
+  gap: var(--space-3);
   flex-wrap: wrap;
 }
 
@@ -249,20 +249,20 @@ onMounted(() => {
 }
 
 .releases-page__title {
-  margin: var(--spacing-1) 0 0;
+  margin: var(--space-1) 0 0;
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-semibold);
 }
 
 .releases-page__actions {
   display: flex;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
 .releases-page__btn {
   min-height: 34px;
-  padding: 0 var(--spacing-3);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--card);
@@ -290,7 +290,7 @@ onMounted(() => {
 
 .releases-page__explanation {
   margin: 0;
-  padding: var(--spacing-2) var(--spacing-3);
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   background: var(--status-warning-bg);
   color: var(--foreground);
@@ -298,7 +298,7 @@ onMounted(() => {
 }
 
 .releases-page__state {
-  padding: var(--spacing-6);
+  padding: var(--space-6);
   text-align: center;
   color: var(--text-muted);
 }
@@ -308,13 +308,13 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--spacing-3);
+  gap: var(--space-3);
   flex-wrap: wrap;
 }
 
 @media (max-width: 640px) {
   .releases-page {
-    padding: var(--spacing-3);
+    padding: var(--space-3);
   }
 }
 </style>

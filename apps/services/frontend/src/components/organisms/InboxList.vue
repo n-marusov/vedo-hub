@@ -105,12 +105,12 @@ function formatDate(value: string): string {
 .inbox-list {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
 }
 
 .inbox-list__state {
   margin: 0;
-  padding: var(--spacing-4);
+  padding: var(--space-4);
   color: var(--text-muted);
   font-size: var(--font-size-sm);
   text-align: center;
@@ -150,13 +150,13 @@ function formatDate(value: string): string {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
 }
 
 .inbox-item {
   display: flex;
   align-items: stretch;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
   background: var(--card);
@@ -187,8 +187,8 @@ function formatDate(value: string): string {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-1);
-  padding: var(--spacing-3);
+  gap: var(--space-1);
+  padding: var(--space-3);
   border: 0;
   background: transparent;
   color: var(--foreground);
@@ -204,7 +204,7 @@ function formatDate(value: string): string {
 
 .inbox-item__kind {
   font-family: var(--font-family-mono);
-  font-size: var(--font-size-2xs, 10px);
+  font-size: var(--font-size-xs, 10px);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-secondary);
@@ -223,7 +223,7 @@ function formatDate(value: string): string {
 .inbox-item__meta {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   font-size: var(--font-size-xs);
   color: var(--text-muted);
 }
@@ -246,20 +246,20 @@ function formatDate(value: string): string {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: var(--spacing-1);
-  padding: var(--spacing-2);
+  gap: var(--space-1);
+  padding: var(--space-2);
   border-left: 1px solid var(--border-default);
 }
 
 .inbox-item__action {
   min-height: 28px;
-  padding: 0 var(--spacing-2);
+  padding: 0 var(--space-2);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
   background: var(--card);
   color: var(--foreground);
   font-family: var(--font-family-mono);
-  font-size: var(--font-size-2xs, 10px);
+  font-size: var(--font-size-xs, 10px);
   cursor: pointer;
 }
 

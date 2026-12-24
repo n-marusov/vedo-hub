@@ -93,4 +93,9 @@ function onKeydown(event: KeyboardEvent, index: number): void {
   opacity: 0.5;
   cursor: not-allowed;
 }
+@media (max-width: 1023px) {
+  .segmented__item {
+    min-height: var(--touch-target);
+  }
+}
 </style>

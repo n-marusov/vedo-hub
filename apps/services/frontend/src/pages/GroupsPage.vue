@@ -1,52 +1,72 @@
 <template>
   <div class="groups-page" role="main" :aria-label="t('groups.page_label')">
-    <section class="gp-top">
-      <div class="gp-title-col">
-        <div class="gp-breadcrumbs">
-          <span class="gp-breadcrumb-text">{{ t('groups.breadcrumb_workspace') }}</span>
-          <ChevronRight :size="12" class="gp-breadcrumb-sep" />
-          <span class="gp-breadcrumb-text">{{ t('groups.breadcrumb_groups') }}</span>
-        </div>
-        <h1 class="gp-title">{{ t('groups.title') }}</h1>
-      </div>
-      <button class="gp-new-btn" type="button" @click="router.push('/dashboard/groups/new')"><Plus :size="14" />{{ t('groups.new_group') }}</button>
-    </section>
+    <PageHeader
+      class="gp-top"
+      :title="t('groups.title')"
+      :breadcrumbs="[
+        { label: t('groups.breadcrumb_workspace'), to: '/dashboard/home' },
+        { label: t('groups.breadcrumb_groups') }
+      ]"
+    >
+      <template #actions>
+        <PrimaryButton class="gp-new-btn" @click="router.push('/dashboard/groups/new')">
+          <Plus :size="14" aria-hidden="true" />{{ t('groups.new_group') }}
+        </PrimaryButton>
+      </template>
+    </PageHeader>
 
     <section class="gp-toolbar">
-      <div class="gp-search-wrap">
-        <Search :size="14" class="gp-search-icon" />
-        <input class="gp-search-input" type="text" v-model="searchQuery" :placeholder="t('groups.search_placeholder')" :aria-label="t('groups.search_placeholder')" />
-      </div>
+      <SearchInput
+        v-model="searchQuery"
+        class="gp-search-wrap"
+        :placeholder="t('groups.search_placeholder')"
+        :label="t('groups.search_placeholder')"
+        clearable
+        :clear-label="t('common.clear')"
+      />
       <div class="gp-sort-wrap">
-        <span class="gp-sort-label">{{ t('groups.sort_name') }}</span>
-        <ChevronDown :size="12" class="gp-sort-chevron" />
-        <span class="gp-sort-divider"></span>
-        <span class="gp-sort-label">{{ t('groups.sort_ascending') }}</span>
-        <ChevronDown :size="12" class="gp-sort-chevron" />
+        <button
+          class="gp-sort-btn"
+          type="button"
+          :aria-label="t('groups.sort_by_name')"
+          :aria-pressed="sortDir === 'DESC'"
+          @click="toggleSortDir"
+        >
+          <span class="gp-sort-label">{{ t('groups.sort_name') }}</span>
+          <span class="gp-sort-label">
+            {{ sortDir === 'ASC' ? t('groups.sort_ascending') : t('groups.sort_descending') }}
+          </span>
+          <ChevronDown
+            :size="12"
+            :class="['gp-sort-chevron', { 'gp-sort-chevron--asc': sortDir === 'ASC' }]"
+            aria-hidden="true"
+          />
+        </button>
       </div>
     </section>
 
     <!-- Loading state -->
-    <div v-if="loading" class="gp-list">
+    <div v-if="loading" class="gp-list" aria-busy="true">
       <div v-for="n in 3" :key="n" class="gp-row gp-skeleton-row">
         <div class="gp-row-body">
-          <div class="gp-row-body-top">
-            <div class="skeleton skeleton--circle"></div>
-            <div class="skeleton skeleton--text skeleton--name"></div>
-          </div>
+          <Skeleton :lines="1" :height="14" :width="50" />
         </div>
       </div>
     </div>
 
     <!-- Error state -->
     <div v-else-if="error" class="gp-error" role="alert">
-      <span>{{ t('groups.load_error') }}</span>
-      <button class="retry-btn" type="button" @click="fetchGroups">{{ t('groups.retry') }}</button>
+      <ErrorState
+        :title="t('groups.load_error')"
+        :message="error"
+        :retry-label="t('groups.retry')"
+        @retry="fetchGroups"
+      />
     </div>
 
     <!-- Empty state -->
     <div v-else-if="groupRows.length === 0" class="gp-empty">
-      <span>{{ t('groups.no_groups') }}</span>
+      <EmptyState :title="t('groups.no_groups')" />
     </div>
 
     <!-- Data state -->
@@ -55,16 +75,19 @@
         <div class="gp-row-body">
           <div class="gp-row-body-top">
             <div class="gp-row-indent" :style="{ width: row.indent + 'px' }"></div>
-            <component
-              v-if="row.type === 'group'"
-              :is="row.chevronIcon"
-              :size="12"
-              class="gp-row-chevron"
+            <button
+              v-if="row.type === 'group' && row.subgroups"
+              class="gp-row-chevron-btn"
+              type="button"
+              :aria-expanded="row.expanded"
+              :aria-label="row.expanded ? t('groups.collapse_group') : t('groups.expand_group')"
               @click="toggleExpand(row.slug)"
-            />
-            <FolderTree v-if="row.type === 'group'" :size="20" class="gp-row-folder-icon" />
-            <Folder v-else :size="20" class="gp-row-folder-icon" />
-            <span class="gp-row-logo" :style="{ background: row.logoBg }">{{ row.logoLetter }}</span>
+            >
+              <component :is="row.chevronIcon" :size="12" class="gp-row-chevron" aria-hidden="true" />
+            </button>
+            <FolderTree v-if="row.type === 'group'" :size="20" class="gp-row-folder-icon" aria-hidden="true" />
+            <Folder v-else :size="20" class="gp-row-folder-icon" aria-hidden="true" />
+            <span class="gp-row-logo" aria-hidden="true">{{ row.logoLetter }}</span>
             <span :class="['gp-row-name', { 'gp-row-name-active': row.active, 'gp-row-name--project': row.type === 'project' }]">{{ row.name }}</span>
             <Globe v-if="row.visibility === 'public'" :size="12" class="gp-row-vis-icon" />
             <Lock v-if="row.visibility === 'private'" :size="12" class="gp-row-vis-icon" />
@@ -91,9 +114,6 @@
           </div>
           <span class="gp-row-created">{{ row.created }}</span>
         </div>
-        <div class="gp-row-menu-wrap">
-          <MoreVertical :size="16" class="gp-row-menu" />
-        </div>
       </div>
     </section>
   </div>
@@ -101,6 +121,12 @@
 
 <script setup lang="ts">
 import { type GroupInfo, listGroups } from '@/api/org'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
+import SearchInput from '@/components/ui-kit/SearchInput.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import {
   ChevronDown,
@@ -109,9 +135,7 @@ import {
   FolderTree,
   Globe,
   Lock,
-  MoreVertical,
   Plus,
-  Search,
   Star,
   Users
 } from '@lucide/vue'
@@ -122,6 +146,11 @@ import { useRouter } from 'vue-router'
 const { t } = useI18n()
 const router = useRouter()
 const searchQuery = ref('')
+const sortDir = ref<'ASC' | 'DESC'>('ASC')
+
+function toggleSortDir(): void {
+  sortDir.value = sortDir.value === 'ASC' ? 'DESC' : 'ASC'
+}
 
 // @m4 Reactive expand/collapse map — keyed by group name
 type ExpandedMap = Record<string, boolean>
@@ -147,8 +176,8 @@ interface GroupRow {
   slug: string
   indent: number
   chevronIcon: Component
+  expanded: boolean
   logoLetter: string
-  logoBg: string
   visibility: 'public' | 'private'
   description: string
   type: RowType
@@ -186,6 +215,18 @@ const groupRows = computed<GroupRow[]>(() => {
   if (!items || items.length === 0) {
     return []
   }
+  const query = searchQuery.value.trim().toLowerCase()
+  const matches = (group: GroupInfo): boolean =>
+    !query ||
+    String(group.name || '')
+      .toLowerCase()
+      .includes(query) ||
+    String(group.description || '')
+      .toLowerCase()
+      .includes(query)
+  const direction = sortDir.value === 'ASC' ? 1 : -1
+  const sortGroups = (list: GroupInfo[]): GroupInfo[] =>
+    [...list].sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')) * direction)
   // Build a hierarchy from the flat API response. The REST groups endpoint
   // returns groups with parentGroupId; children are looked up by parent id.
   const childrenByParent = new Map<string | null, GroupInfo[]>()
@@ -195,17 +236,23 @@ const groupRows = computed<GroupRow[]>(() => {
     list.push(g)
     childrenByParent.set(key, list)
   }
+  for (const [key, list] of childrenByParent) {
+    childrenByParent.set(key, sortGroups(list))
+  }
   const rows: GroupRow[] = []
   function walk(group: GroupInfo, indent: number, isChild: boolean): void {
     const groupName = String(group.name || '')
     const children = childrenByParent.get(group.id) ?? []
+    const slugKey = group.slug || deriveSlug(groupName)
+    const isExpanded = Boolean(expanded[slugKey])
+    if (!matches(group) && !children.some(matches)) return
     rows.push({
       name: groupName,
-      slug: group.slug || deriveSlug(groupName),
+      slug: slugKey,
       indent,
-      chevronIcon: children.length ? ChevronDown : ChevronRight,
+      chevronIcon: isExpanded ? ChevronDown : ChevronRight,
+      expanded: isExpanded,
       logoLetter: String(group.name ? group.name[0] : '?').toUpperCase(),
-      logoBg: 'var(--primary-muted)',
       visibility: (group.visibility as 'public' | 'private') || 'public',
       description: String(group.description || ''),
       type: 'group',
@@ -217,8 +264,7 @@ const groupRows = computed<GroupRow[]>(() => {
       isChild
     })
     // Only walk children if this group is expanded (keyed by slug)
-    const slugKey = group.slug || deriveSlug(groupName)
-    if (children.length && expanded[slugKey]) {
+    if (children.length && isExpanded) {
       for (const child of children) {
         walk(child, indent + 18, true)
       }
@@ -380,10 +426,30 @@ function deriveSlug(name: string): string {
   flex-shrink: 0;
 }
 
+.gp-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+  color: var(--muted-foreground);
+  font: inherit;
+}
+.gp-sort-btn:hover {
+  color: var(--foreground);
+}
+.gp-sort-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
 .gp-sort-label {
   font-family: var(--font-family-mono);
   font-size: 12px;
   color: var(--muted-foreground);
+}
+.gp-sort-chevron--asc {
+  transform: rotate(180deg);
 }
 
 .gp-sort-chevron {
@@ -436,6 +502,22 @@ function deriveSlug(name: string): string {
   flex-shrink: 0;
 }
 
+.gp-row-chevron-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+.gp-row-chevron-btn:hover {
+  background: var(--surface-hover);
+}
+.gp-row-chevron-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
 .gp-row-chevron {
   color: var(--muted-foreground);
   flex-shrink: 0;
@@ -456,7 +538,8 @@ function deriveSlug(name: string): string {
   font-family: var(--font-family-mono);
   font-size: 16px;
   font-weight: 600;
-  color: var(--primary-foreground);
+  color: var(--primary-text);
+  background: var(--primary-muted);
   flex-shrink: 0;
 }
 
@@ -526,38 +609,9 @@ function deriveSlug(name: string): string {
   flex-shrink: 0;
 }
 
-.gp-row-menu-wrap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 32px;
-}
-
-.gp-row-menu {
-  color: var(--text-muted);
-  flex-shrink: 0;
-}
-
 /* Skeleton loading */
 .gp-skeleton-row {
   opacity: 0.6;
-}
-
-.skeleton {
-  background: var(--muted);
-  border-radius: 4px;
-}
-
-.skeleton--circle {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-}
-
-.skeleton--text {
-  height: 14px;
-  flex: 0 0 200px;
 }
 
 /* Error state */
@@ -573,16 +627,4 @@ function deriveSlug(name: string): string {
   background: var(--card);
 }
 
-.retry-btn {
-  margin-top: 12px;
-  height: 32px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  background: var(--card);
-  color: var(--foreground);
-  font-family: var(--font-family-mono);
-  font-size: 12px;
-  padding: 0 12px;
-  cursor: pointer;
-}
 </style>

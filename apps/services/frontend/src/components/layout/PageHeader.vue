@@ -3,16 +3,22 @@
 <template>
   <header class="page-header">
     <div class="page-header__text">
-      <nav v-if="breadcrumbs?.length" class="page-header__crumbs" aria-label="Breadcrumb">
-        <template v-for="(crumb, index) in breadcrumbs" :key="`${crumb.label}-${index}`">
-          <span v-if="index > 0" class="page-header__sep" aria-hidden="true">/</span>
-          <RouterLink v-if="crumb.to" :to="crumb.to" class="page-header__crumb">
-            {{ crumb.label }}
-          </RouterLink>
-          <span v-else class="page-header__crumb page-header__crumb--current" aria-current="page">
-            {{ crumb.label }}
-          </span>
-        </template>
+      <nav v-if="breadcrumbs?.length" class="page-header__crumbs" :aria-label="t('common.breadcrumb')">
+        <ol class="page-header__list">
+          <li
+            v-for="(crumb, index) in breadcrumbs"
+            :key="`${crumb.label}-${index}`"
+            class="page-header__item"
+          >
+            <span v-if="index > 0" class="page-header__sep" aria-hidden="true">/</span>
+            <RouterLink v-if="crumb.to" :to="crumb.to" class="page-header__crumb">
+              {{ crumb.label }}
+            </RouterLink>
+            <span v-else class="page-header__crumb page-header__crumb--current" aria-current="page">
+              {{ crumb.label }}
+            </span>
+          </li>
+        </ol>
       </nav>
       <h1 class="page-header__title">{{ title }}</h1>
       <p v-if="subtitle" class="page-header__subtitle">{{ subtitle }}</p>
@@ -22,11 +28,16 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
+import { RouterLink } from 'vue-router'
+
 defineProps<{
   title: string
   subtitle?: string
   breadcrumbs?: Array<{ label: string; to?: string }>
 }>()
+
+const { t } = useI18n()
 </script>
 
 <style scoped>
@@ -45,11 +56,19 @@ defineProps<{
   min-width: 0;
 }
 .page-header__crumbs {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+.page-header__list {
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
+  flex-wrap: wrap;
+}
+.page-header__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 .page-header__sep {
   color: var(--text-muted);

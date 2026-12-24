@@ -10,20 +10,19 @@
     </div>
 
     <nav class="sidebar-nav" :aria-label="t('nav.main_navigation')">
-      <button
+      <RouterLink
         v-for="item in items"
         :key="item.key"
+        :to="item.to"
         :class="['sidebar-item', { 'sidebar-item--active': isActive(item.matches) }]"
-        type="button"
         :aria-current="isActive(item.matches) ? 'page' : undefined"
         :title="collapsed ? item.label : undefined"
-        @click="$emit('navigate', item.to)"
       >
         <span class="sidebar-item-indicator" aria-hidden="true"></span>
         <component :is="item.icon" :size="17" class="sidebar-item-icon" aria-hidden="true" />
         <span class="sidebar-item-label">{{ item.label }}</span>
-        <span v-if="item.badge !== undefined" class="sidebar-badge">{{ item.badge }}</span>
-      </button>
+        <span v-if="item.badge !== undefined" class="sidebar-badge" :aria-label="`${item.label}: ${item.badge}`">{{ item.badge }}</span>
+      </RouterLink>
     </nav>
 
     <div class="sidebar-divider" role="separator"></div>
@@ -53,7 +52,7 @@
 <script setup lang="ts">
 import { useI18n } from '@/composables/useI18n'
 import { Info, type LucideIcon, PanelLeftClose, PanelLeftOpen } from '@lucide/vue'
-import { useRoute } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 
 export interface SidebarNavItem {
   key: string
@@ -70,7 +69,6 @@ defineProps<{
 }>()
 
 defineEmits<{
-  navigate: [to: string]
   help: []
   toggle: []
 }>()
@@ -79,7 +77,11 @@ const { t } = useI18n()
 const route = useRoute()
 
 function isActive(matches: string[]): boolean {
-  return matches.some((value) => route.path.startsWith(value))
+  return matches.some((value) => {
+    if (route.path === value) return true
+    const prefix = value.endsWith('/') ? value : `${value}/`
+    return route.path.startsWith(prefix)
+  })
 }
 </script>
 
@@ -217,6 +219,7 @@ function isActive(matches: string[]): boolean {
   color: var(--foreground);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-3xs);
+  font-variant-numeric: tabular-nums;
 }
 
 .sidebar-divider {
@@ -233,6 +236,12 @@ function isActive(matches: string[]): boolean {
 @media (max-width: 1023px) {
   .shell-sidebar {
     display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .sidebar-item {
+    min-height: var(--touch-target);
   }
 }
 </style>

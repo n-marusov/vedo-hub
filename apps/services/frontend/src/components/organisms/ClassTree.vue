@@ -286,11 +286,11 @@ function findNode(nodes: TreeNode[], targetId: string): TreeNode | null {
 }
 
 .class-tree__header {
-  padding: var(--spacing-3);
+  padding: var(--space-3);
   border-bottom: 1px solid var(--border-default);
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
 }
 
 .class-tree__title {
@@ -311,13 +311,13 @@ function findNode(nodes: TreeNode[], targetId: string): TreeNode | null {
   background: none;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
-  padding: var(--spacing-1) var(--spacing-2);
+  padding: var(--space-1) var(--space-2);
   cursor: pointer;
 }
 
 .class-tree__list {
   flex: 1;
-  padding: var(--spacing-2) 0;
+  padding: var(--space-2) 0;
   list-style: none;
   margin: 0;
 }
@@ -325,14 +325,14 @@ function findNode(nodes: TreeNode[], targetId: string): TreeNode | null {
 .class-tree__children {
   list-style: none;
   margin: 0;
-  padding-left: var(--spacing-4);
+  padding-left: var(--space-4);
 }
 
 .class-tree__node {
   display: flex;
   align-items: center;
-  gap: var(--spacing-1);
-  padding: var(--spacing-1) var(--spacing-3);
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
   cursor: pointer;
   border-radius: var(--radius-sm);
   transition: background-color var(--transition-fast);
@@ -381,7 +381,7 @@ function findNode(nodes: TreeNode[], targetId: string): TreeNode | null {
   font-size: var(--font-size-xs);
   color: var(--text-muted);
   background: var(--surface-tertiary);
-  padding: var(--spacing-1) var(--spacing-2);
+  padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-full);
 }
 </style>

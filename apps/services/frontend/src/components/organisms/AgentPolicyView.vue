@@ -101,8 +101,8 @@ const { t } = useI18n()
 .agent-policy {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-3);
-	padding: var(--spacing-3);
+	gap: var(--space-3);
+	padding: var(--space-3);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-md);
 }
@@ -111,7 +111,7 @@ const { t } = useI18n()
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: var(--spacing-2);
+	gap: var(--space-2);
 }
 
 .agent-policy__title {
@@ -134,11 +134,11 @@ const { t } = useI18n()
 .agent-policy__scopes {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-	gap: var(--spacing-3);
+	gap: var(--space-3);
 }
 
 .agent-policy__subtitle {
-	margin: 0 0 var(--spacing-1);
+	margin: 0 0 var(--space-1);
 	font-size: var(--font-size-xs);
 	color: var(--text-muted);
 	text-transform: uppercase;
@@ -148,14 +148,14 @@ const { t } = useI18n()
 .agent-policy__scope-list {
 	display: flex;
 	flex-wrap: wrap;
-	gap: var(--spacing-1);
+	gap: var(--space-1);
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 
 .agent-policy__scope {
-	padding: var(--spacing-1) var(--spacing-2);
+	padding: var(--space-1) var(--space-2);
 	border-radius: var(--radius-full);
 	font-size: var(--font-size-xs);
 }
@@ -183,7 +183,7 @@ const { t } = useI18n()
 .agent-policy__audit {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-1);
+	gap: var(--space-1);
 	margin: 0;
 	padding: 0;
 	list-style: none;
@@ -192,8 +192,8 @@ const { t } = useI18n()
 .agent-policy__audit-item {
 	display: flex;
 	justify-content: space-between;
-	gap: var(--spacing-2);
-	padding: var(--spacing-1) var(--spacing-2);
+	gap: var(--space-2);
+	padding: var(--space-1) var(--space-2);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-sm);
 	font-size: var(--font-size-xs);
@@ -204,7 +204,7 @@ const { t } = useI18n()
 }
 
 .agent-policy__retry {
-	padding: var(--spacing-1) var(--spacing-2);
+	padding: var(--space-1) var(--space-2);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-sm);
 	background-color: var(--card);

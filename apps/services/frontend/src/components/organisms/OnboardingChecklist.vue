@@ -64,8 +64,8 @@ const doneCount = computed(() => props.items.filter((item) => item.completed).le
 .onboarding {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3);
-  padding: var(--spacing-4);
+  gap: var(--space-3);
+  padding: var(--space-4);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
   background: var(--card);
@@ -75,7 +75,7 @@ const doneCount = computed(() => props.items.filter((item) => item.completed).le
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--spacing-3);
+  gap: var(--space-3);
 }
 
 .onboarding__title {
@@ -85,14 +85,14 @@ const doneCount = computed(() => props.items.filter((item) => item.completed).le
 }
 
 .onboarding__progress {
-  margin: var(--spacing-1) 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--text-muted);
   font-size: var(--font-size-xs);
 }
 
 .onboarding__skip {
   min-height: 30px;
-  padding: 0 var(--spacing-3);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: transparent;
@@ -114,14 +114,14 @@ const doneCount = computed(() => props.items.filter((item) => item.completed).le
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
 }
 
 .onboarding__item {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
-  padding: var(--spacing-2);
+  gap: var(--space-2);
+  padding: var(--space-2);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   color: var(--foreground);

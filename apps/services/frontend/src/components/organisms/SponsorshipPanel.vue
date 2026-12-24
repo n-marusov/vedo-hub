@@ -86,8 +86,8 @@ function submit(): void {
 .sponsorship-panel {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-2);
-	padding: var(--spacing-3);
+	gap: var(--space-2);
+	padding: var(--space-3);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-md);
 	background-color: var(--surface-secondary);
@@ -112,14 +112,14 @@ function submit(): void {
 .sponsorship-panel__tiers {
 	display: flex;
 	flex-wrap: wrap;
-	gap: var(--spacing-2);
+	gap: var(--space-2);
 }
 
 .sponsorship-panel__tier {
 	display: flex;
 	align-items: center;
-	gap: var(--spacing-1);
-	padding: var(--spacing-1) var(--spacing-2);
+	gap: var(--space-1);
+	padding: var(--space-1) var(--space-2);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-sm);
 	font-size: var(--font-size-sm);
@@ -132,7 +132,7 @@ function submit(): void {
 
 .sponsorship-panel__submit {
 	align-self: flex-start;
-	padding: var(--spacing-1) var(--spacing-3);
+	padding: var(--space-1) var(--space-3);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-sm);
 	background-color: var(--primary);

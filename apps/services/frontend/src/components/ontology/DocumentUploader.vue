@@ -291,7 +291,7 @@ function resetUpload() {
 .uploader {
   border: 2px dashed var(--border);
   border-radius: var(--radius-lg);
-  padding: var(--spacing-6);
+  padding: var(--space-6);
   transition: all var(--transition-fast);
   background: var(--surface-primary);
   position: relative;
@@ -320,14 +320,14 @@ function resetUpload() {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   cursor: pointer;
-  padding: var(--spacing-4) 0;
+  padding: var(--space-4) 0;
 }
 
 .uploader__icon {
   color: var(--text-muted);
-  margin-bottom: var(--spacing-2);
+  margin-bottom: var(--space-2);
 }
 
 .uploader--dragover .uploader__icon {
@@ -364,20 +364,20 @@ function resetUpload() {
 .uploader__formats {
   font-size: var(--font-size-xs);
   color: var(--text-muted);
-  margin: var(--spacing-2) 0 0;
+  margin: var(--space-2) 0 0;
 }
 
 .uploader__progress {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3);
-  padding: var(--spacing-2) 0;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
 }
 
 .uploader__file-info {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   color: var(--text-primary);
   font-size: var(--font-size-sm);
 }
@@ -420,8 +420,8 @@ function resetUpload() {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--spacing-2);
-  padding: var(--spacing-2) 0;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
 }
 
 .uploader__error-icon {
@@ -444,12 +444,12 @@ function resetUpload() {
 
 .uploader__error-actions {
   display: flex;
-  gap: var(--spacing-2);
-  margin-top: var(--spacing-2);
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 .uploader__retry-btn {
-  padding: var(--spacing-1) var(--spacing-3);
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: var(--surface-primary);
@@ -463,7 +463,7 @@ function resetUpload() {
 }
 
 .uploader__dismiss-btn {
-  padding: var(--spacing-1) var(--spacing-3);
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-md);
   border: none;
   background: transparent;
@@ -480,8 +480,8 @@ function resetUpload() {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--spacing-2);
-  padding: var(--spacing-2) 0;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
 }
 
 .uploader__success-icon {
@@ -495,7 +495,7 @@ function resetUpload() {
 }
 
 .uploader__clear-btn {
-  padding: var(--spacing-1) var(--spacing-3);
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: transparent;

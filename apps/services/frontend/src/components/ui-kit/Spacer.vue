@@ -20,9 +20,9 @@ const customStyle = computed(() => {
 
 <style scoped>
 .spacer { width: 100%; }
-.spacer--xs { height: var(--spacing-1); }
-.spacer--sm { height: var(--spacing-2); }
-.spacer--md { height: var(--spacing-4); }
-.spacer--lg { height: var(--spacing-8); }
-.spacer--xl { height: var(--spacing-16); }
+.spacer--xs { height: var(--space-1); }
+.spacer--sm { height: var(--space-2); }
+.spacer--md { height: var(--space-4); }
+.spacer--lg { height: var(--space-8); }
+.spacer--xl { height: var(--space-16); }
 </style>

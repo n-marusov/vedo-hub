@@ -1,13 +1,19 @@
 <!-- @ctx: Merge request detail page — header, tabs, timeline, semantic diff, checks, merge box -->
 <template>
   <div class="mr-detail-page" role="main" :aria-label="t('merge_requests.detail_page_label')">
-    <div class="mr-detail-page__breadcrumbs">
-      <span>{{ t('nav.workspace') }}</span>
-      <span aria-hidden="true">/</span>
-      <span>{{ t('merge_requests.title') }}</span>
-      <span aria-hidden="true">/</span>
-      <span>!{{ iid }}</span>
-    </div>
+    <nav class="mr-detail-page__breadcrumbs" :aria-label="t('common.breadcrumb')">
+      <ol class="mr-detail-page__crumbs-list">
+        <li>
+          <RouterLink to="/dashboard/home" class="mr-detail-page__crumb">{{ t('nav.workspace') }}</RouterLink>
+          <span aria-hidden="true">/</span>
+        </li>
+        <li>
+          <RouterLink to="/dashboard/merge_requests" class="mr-detail-page__crumb">{{ t('merge_requests.title') }}</RouterLink>
+          <span aria-hidden="true">/</span>
+        </li>
+        <li aria-current="page">!{{ iid }}</li>
+      </ol>
+    </nav>
 
     <div v-if="loading" class="mr-detail-page__state" data-testid="mr-loading" role="status">
       {{ t('merge_requests.loading_detail') }}
@@ -142,6 +148,7 @@ import type { SemanticChange } from '@/types/diff'
 import type { ConflictResolution } from '@/types/extraction'
 import { logUiEvent } from '@/utils/structured-logger'
 import { computed, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import { useRoute } from 'vue-router'
 
 const route = useRoute()
@@ -544,23 +551,23 @@ onMounted(() => {
 
 <style scoped>
 .mr-detail-page {
-  padding: var(--spacing-4) var(--spacing-6);
+  padding: var(--space-4) var(--space-6);
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3);
+  gap: var(--space-3);
 }
 
 .mr-detail-page__breadcrumbs {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   color: var(--text-muted);
   font-size: var(--font-size-xs);
   font-family: var(--font-family-mono);
 }
 
 .mr-detail-page__state {
-  padding: var(--spacing-6);
+  padding: var(--space-6);
   text-align: center;
   color: var(--text-muted);
 }
@@ -572,13 +579,13 @@ onMounted(() => {
 .mr-detail-page__content {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-4);
+  gap: var(--space-4);
 }
 
 .mr-detail-page__layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
-  gap: var(--spacing-4);
+  gap: var(--space-4);
   align-items: start;
 }
 
@@ -587,7 +594,7 @@ onMounted(() => {
 }
 
 .mr-detail-page__section-title {
-  margin: 0 0 var(--spacing-2);
+  margin: 0 0 var(--space-2);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
 }
@@ -599,16 +606,16 @@ onMounted(() => {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
 }
 
 .mr-detail-page__commit,
 .mr-detail-page__check {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   flex-wrap: wrap;
-  padding: var(--spacing-2);
+  padding: var(--space-2);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--card);
@@ -640,7 +647,7 @@ onMounted(() => {
 .mr-detail-page__btn {
   align-self: flex-start;
   min-height: 32px;
-  padding: 0 var(--spacing-3);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--card);
@@ -668,7 +675,7 @@ onMounted(() => {
 
 @media (max-width: 640px) {
   .mr-detail-page {
-    padding: var(--spacing-3);
+    padding: var(--space-3);
   }
 }
 </style>

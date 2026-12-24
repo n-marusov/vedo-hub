@@ -71,4 +71,9 @@ defineEmits<{ retry: [] }>()
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
+@media (max-width: 1023px) {
+  .error-state__retry {
+    min-height: var(--touch-target);
+  }
+}
 </style>

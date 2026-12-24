@@ -87,8 +87,8 @@ const { t } = useI18n()
 .agent-sandbox-panel {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-2);
-	padding: var(--spacing-3);
+	gap: var(--space-2);
+	padding: var(--space-3);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-md);
 }
@@ -107,7 +107,7 @@ const { t } = useI18n()
 
 .agent-sandbox-panel__create,
 .agent-sandbox-panel__retry {
-	padding: var(--spacing-1) var(--spacing-2);
+	padding: var(--space-1) var(--space-2);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-sm);
 	background-color: var(--primary);
@@ -134,7 +134,7 @@ const { t } = useI18n()
 .agent-sandbox-panel__items {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-1);
+	gap: var(--space-1);
 	margin: 0;
 	padding: 0;
 	list-style: none;
@@ -144,9 +144,9 @@ const { t } = useI18n()
 	display: flex;
 	flex-direction: column;
 	align-items: flex-start;
-	gap: var(--spacing-1);
+	gap: var(--space-1);
 	width: 100%;
-	padding: var(--spacing-2);
+	padding: var(--space-2);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-sm);
 	background-color: var(--card);

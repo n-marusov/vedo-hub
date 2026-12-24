@@ -98,6 +98,12 @@ const errorId = computed(() => `${selectId.value}-error`)
   cursor: not-allowed;
 }
 
+@media (max-width: 1023px) {
+  .select--sm,
+  .select--md {
+    min-height: var(--touch-target);
+  }
+}
 .select-group--error .select {
   border-color: var(--border-error);
 }

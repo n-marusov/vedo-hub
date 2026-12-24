@@ -24,11 +24,11 @@ onMounted(() => {
 
 <style scoped>
 .search-page {
-  padding: var(--spacing-6);
+  padding: var(--space-6);
 }
 
 .search-page__title {
-  margin: 0 0 var(--spacing-2);
+  margin: 0 0 var(--space-2);
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-semibold);
 }

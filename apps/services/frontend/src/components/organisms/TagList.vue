@@ -39,7 +39,7 @@ function formatDate(date: string): string {
 </script>
 
 <style scoped>
-.tag-list { padding: var(--spacing-4); }
+.tag-list { padding: var(--space-4); }
 .tag-list__table { font-size: var(--font-size-sm); }
-.tag-list__table th, .tag-list__table td { padding: var(--spacing-2); border-bottom: 1px solid var(--border-default); text-align: left; }
+.tag-list__table th, .tag-list__table td { padding: var(--space-2); border-bottom: 1px solid var(--border-default); text-align: left; }
 </style>

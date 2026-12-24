@@ -54,7 +54,7 @@ const mappedComments = computed(() =>
 .mr-timeline {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
 }
 
 .mr-timeline__title {

@@ -1,8 +1,14 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
 <!-- @ctx: Skip link to main content for keyboard users -->
 <template>
-  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <a class="skip-link" href="#main-content">{{ t('a11y.skip_to_content') }}</a>
 </template>
+
+<script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
+
+const { t } = useI18n()
+</script>
 
 <style scoped>
 .skip-link {

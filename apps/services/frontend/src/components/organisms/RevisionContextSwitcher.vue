@@ -256,7 +256,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocumentPointe
 .revision-context {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
@@ -264,15 +264,15 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocumentPointe
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
 }
 
 .revision-context__trigger {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
   min-height: 32px;
-  padding: 0 var(--spacing-2);
+  padding: 0 var(--space-2);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--card);
@@ -312,7 +312,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocumentPointe
 
 .revision-context__popover {
   position: absolute;
-  top: calc(100% + var(--spacing-1));
+  top: calc(100% + var(--space-1));
   left: 0;
   z-index: var(--z-dropdown);
   width: min(360px, 90vw);
@@ -320,17 +320,17 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocumentPointe
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
-  padding: var(--spacing-2);
+  padding: var(--space-2);
 }
 
 .revision-context__search {
   display: flex;
   align-items: center;
-  gap: var(--spacing-1);
-  padding: var(--spacing-1) var(--spacing-2);
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  margin-bottom: var(--spacing-2);
+  margin-bottom: var(--space-2);
 }
 
 .revision-context__search-input {
@@ -353,9 +353,9 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocumentPointe
 .revision-context__option {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   width: 100%;
-  padding: var(--spacing-2);
+  padding: var(--space-2);
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
@@ -380,18 +380,18 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocumentPointe
 }
 
 .revision-context__empty {
-  margin: var(--spacing-2);
+  margin: var(--space-2);
   color: var(--text-muted);
   font-size: var(--font-size-xs);
 }
 
 .revision-context__confirm {
   position: absolute;
-  top: calc(100% + var(--spacing-1));
+  top: calc(100% + var(--space-1));
   left: 0;
   z-index: var(--z-dropdown);
   width: min(340px, 90vw);
-  padding: var(--spacing-3);
+  padding: var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
   background: var(--card);
@@ -399,19 +399,19 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocumentPointe
 }
 
 .revision-context__confirm-text {
-  margin: 0 0 var(--spacing-2);
+  margin: 0 0 var(--space-2);
   font-size: var(--font-size-sm);
 }
 
 .revision-context__confirm-actions {
   display: flex;
   justify-content: flex-end;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
 }
 
 .revision-context__btn {
   min-height: 32px;
-  padding: 0 var(--spacing-3);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--surface-secondary);
@@ -435,9 +435,9 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocumentPointe
 .revision-context__banner {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   width: 100%;
-  padding: var(--spacing-2) var(--spacing-3);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--status-warning);
   border-radius: var(--radius-md);
   background: var(--status-warning-bg);
@@ -453,8 +453,8 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocumentPointe
   .revision-context__popover,
   .revision-context__confirm {
     position: fixed;
-    left: var(--spacing-2);
-    right: var(--spacing-2);
+    left: var(--space-2);
+    right: var(--space-2);
     width: auto;
   }
 }

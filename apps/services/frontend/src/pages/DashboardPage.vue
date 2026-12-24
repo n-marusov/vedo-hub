@@ -8,13 +8,15 @@
       <span class="crumb crumb--current" aria-current="page">{{ t('dashboard.breadcrumb_home') }}</span>
     </div>
 
+    <h1 class="dash-title">{{ t('nav.home') }}</h1>
+
     <section class="dash-greeting card">
       <div class="dash-avatar" aria-hidden="true">
         <span v-if="displayInitials !== '?'" class="avatar-initials">{{ displayInitials }}</span>
         <User v-else :size="24" />
       </div>
       <div class="dash-greeting-text">
-        <h1 class="dash-name">{{ displayName }}</h1>
+        <h2 class="dash-name">{{ displayName }}</h2>
         <p class="dash-role">{{ userRole }}</p>
       </div>
     </section>
@@ -42,6 +44,7 @@
         <AttentionQueue
           :title="t('dashboard.attention_title')"
           :filter-label="attentionFilter"
+          :empty-label="t('dashboard.all_clear')"
           :items="resolvedAttentionItems"
           @toggle-filter="toggleAttentionFilter"
         />
@@ -261,6 +264,11 @@ function formatTimeAgo(timestamp: string): string {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
+}
+
+.dash-title {
+  margin: 0;
+  font-size: var(--font-size-xl);
 }
 
 .card {

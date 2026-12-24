@@ -228,7 +228,7 @@ function reset(): void {
 
 <style scoped>
 .sparql-builder {
-	padding: var(--spacing-3);
+	padding: var(--space-3);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-md);
 	background-color: var(--surface-secondary);
@@ -238,7 +238,7 @@ function reset(): void {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	margin-bottom: var(--spacing-2);
+	margin-bottom: var(--space-2);
 }
 
 .sparql-builder__title {
@@ -250,13 +250,13 @@ function reset(): void {
 .sparql-builder__grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-	gap: var(--spacing-3);
+	gap: var(--space-3);
 }
 
 .sparql-builder__field {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-1);
+	gap: var(--space-1);
 }
 
 .sparql-builder__label {
@@ -266,7 +266,7 @@ function reset(): void {
 
 .sparql-builder__select,
 .sparql-builder__input {
-	padding: var(--spacing-1) var(--spacing-2);
+	padding: var(--space-1) var(--space-2);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-sm);
 	background-color: var(--card);
@@ -277,14 +277,14 @@ function reset(): void {
 .sparql-builder__chips {
 	display: flex;
 	flex-wrap: wrap;
-	gap: var(--spacing-1);
+	gap: var(--space-1);
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 
 .sparql-builder__chip {
-	padding: var(--spacing-1) var(--spacing-2);
+	padding: var(--space-1) var(--space-2);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-full);
 	background-color: var(--card);
@@ -304,7 +304,7 @@ function reset(): void {
 
 .sparql-builder__filter-row {
 	display: flex;
-	gap: var(--spacing-1);
+	gap: var(--space-1);
 }
 
 .sparql-builder__hint {

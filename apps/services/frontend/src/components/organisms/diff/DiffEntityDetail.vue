@@ -99,10 +99,10 @@ function statusIcon(type: string) {
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
   background: var(--card);
-  padding: var(--spacing-4);
+  padding: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3);
+  gap: var(--space-3);
   min-width: 0;
 }
 
@@ -122,14 +122,14 @@ function statusIcon(type: string) {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
 .diff-detail__title-wrap {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
@@ -142,7 +142,7 @@ function statusIcon(type: string) {
 .diff-detail__status {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
   color: var(--text-secondary);
@@ -152,13 +152,13 @@ function statusIcon(type: string) {
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
 }
 
 .diff-detail__row {
   display: grid;
   grid-template-columns: 110px 1fr;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   align-items: start;
 }
 
@@ -184,7 +184,7 @@ function statusIcon(type: string) {
 
 .diff-detail__details {
   margin: 0;
-  padding-left: var(--spacing-4);
+  padding-left: var(--space-4);
   font-size: var(--font-size-sm);
   color: var(--text-secondary);
 }
@@ -192,7 +192,7 @@ function statusIcon(type: string) {
 .diff-detail__viewed {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   font-size: var(--font-size-sm);
   cursor: pointer;
 }
@@ -205,7 +205,7 @@ function statusIcon(type: string) {
 @media (max-width: 640px) {
   .diff-detail__row {
     grid-template-columns: 1fr;
-    gap: var(--spacing-1);
+    gap: var(--space-1);
   }
 }
 </style>

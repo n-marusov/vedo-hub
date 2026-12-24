@@ -1592,10 +1592,10 @@ watch(selectedClassId, () => {
 
 .splitter {
   width: 8px;
-  background: #0f0f0f;
-  border-left: 1px solid #2a2a2a;
-  border-right: 1px solid #2a2a2a;
-  color: #4b5563;
+  background: var(--surface-sunken);
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  color: var(--text-muted);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1637,10 +1637,10 @@ watch(selectedClassId, () => {
 .toolbar-dirty-badge {
   font-family: var(--font-family-mono);
   font-size: 11px;
-  background: rgba(245, 158, 11, 0.15);
+  background: var(--status-warning-bg);
   padding: 2px 8px;
   border-radius: var(--radius-full);
-  color: #f59e0b;
+  color: var(--warning);
 }
 
 .toolbar-spacer { flex: 1; }
@@ -1725,9 +1725,9 @@ watch(selectedClassId, () => {
 .panel-input {
   flex: 1;
   height: 32px;
-  border: 1px solid #2a2a2a;
-  background: #101010;
-  color: #6b7280;
+  border: 1px solid var(--border);
+  background: var(--surface-sunken);
+  color: var(--text-muted);
   border-radius: 6px;
   display: flex;
   align-items: center;
@@ -1748,7 +1748,7 @@ watch(selectedClassId, () => {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #fafafa;
+  color: var(--foreground);
   font-family: var(--font-family-mono);
   font-size: 13px;
   background: none;
@@ -1922,16 +1922,16 @@ watch(selectedClassId, () => {
 .workspace-ai-panel {
   flex: 1;
   overflow-y: auto;
-  padding: var(--spacing-6, 24px);
+  padding: var(--space-6, 24px);
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-4, 16px);
+  gap: var(--space-4, 16px);
 }
 
 .ai-panel__header {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-1, 4px);
+  gap: var(--space-1, 4px);
 }
 
 .ai-panel__title {
@@ -1950,11 +1950,11 @@ watch(selectedClassId, () => {
 
 .ai-panel__mode-toggle {
   display: flex;
-  gap: var(--spacing-2, 8px);
+  gap: var(--space-2, 8px);
 }
 
 .ai-panel__mode-btn {
-  padding: var(--spacing-1, 4px) var(--spacing-3, 12px);
+  padding: var(--space-1, 4px) var(--space-3, 12px);
   border-radius: var(--radius-md, 8px);
   border: 1px solid var(--border);
   background: transparent;
@@ -2034,14 +2034,14 @@ watch(selectedClassId, () => {
   display: flex;
   gap: 0;
   border-bottom: 1px solid var(--border);
-  margin-bottom: var(--spacing-3, 12px);
+  margin-bottom: var(--space-3, 12px);
 }
 
 .ai-panel__tab {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2, 6px);
-  padding: var(--spacing-2, 8px) var(--spacing-4, 16px);
+  gap: var(--space-2, 6px);
+  padding: var(--space-2, 8px) var(--space-4, 16px);
   border: none;
   background: transparent;
   color: var(--text-muted);
@@ -2066,7 +2066,7 @@ watch(selectedClassId, () => {
 .nl-prompt {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2, 8px);
+  gap: var(--space-2, 8px);
 }
 
 .nl-prompt__label {
@@ -2078,7 +2078,7 @@ watch(selectedClassId, () => {
 .nl-prompt__textarea {
   width: 100%;
   min-height: 80px;
-  padding: var(--spacing-2, 8px) var(--spacing-3, 12px);
+  padding: var(--space-2, 8px) var(--space-3, 12px);
   border: 1px solid var(--border);
   border-radius: var(--radius-md, 8px);
   background: var(--surface-primary);
@@ -2112,8 +2112,8 @@ watch(selectedClassId, () => {
 .nl-prompt__generate-btn {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2, 6px);
-  padding: var(--spacing-2, 8px) var(--spacing-4, 16px);
+  gap: var(--space-2, 6px);
+  padding: var(--space-2, 8px) var(--space-4, 16px);
   border-radius: var(--radius-md, 8px);
   border: 1px solid var(--primary);
   background: var(--primary);
@@ -2138,8 +2138,8 @@ watch(selectedClassId, () => {
 .nl-error {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2, 8px);
-  padding: var(--spacing-2, 8px) var(--spacing-3, 12px);
+  gap: var(--space-2, 8px);
+  padding: var(--space-2, 8px) var(--space-3, 12px);
   border: 1px solid rgba(239, 68, 68, 0.3);
   border-radius: var(--radius-md, 8px);
   background: rgba(239, 68, 68, 0.05);
@@ -2162,7 +2162,7 @@ watch(selectedClassId, () => {
 
 .nl-error__retry {
   margin-left: auto;
-  padding: var(--spacing-1, 4px) var(--spacing-2, 8px);
+  padding: var(--space-1, 4px) var(--space-2, 8px);
   border-radius: var(--radius-sm, 6px);
   border: 1px solid var(--border);
   background: transparent;
@@ -2180,8 +2180,8 @@ watch(selectedClassId, () => {
 .nl-refinement {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2, 6px);
-  padding: var(--spacing-3, 12px);
+  gap: var(--space-2, 6px);
+  padding: var(--space-3, 12px);
   border: 1px solid var(--border);
   border-radius: var(--radius-md, 8px);
   background: var(--surface-secondary);
@@ -2195,13 +2195,13 @@ watch(selectedClassId, () => {
 
 .nl-refinement__row {
   display: flex;
-  gap: var(--spacing-2, 8px);
+  gap: var(--space-2, 8px);
 }
 
 .nl-refinement__input {
   flex: 1;
   height: 36px;
-  padding: 0 var(--spacing-3, 12px);
+  padding: 0 var(--space-3, 12px);
   border: 1px solid var(--border);
   border-radius: var(--radius-md, 8px);
   background: var(--surface-primary);
@@ -2222,8 +2222,8 @@ watch(selectedClassId, () => {
 .nl-refinement__btn {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2, 6px);
-  padding: 0 var(--spacing-3, 12px);
+  gap: var(--space-2, 6px);
+  padding: 0 var(--space-3, 12px);
   border-radius: var(--radius-md, 8px);
   border: 1px solid var(--primary);
   background: var(--primary);

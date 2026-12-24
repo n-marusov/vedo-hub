@@ -127,7 +127,7 @@ function display(value: unknown): string {
 .query-result-view {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-2);
+	gap: var(--space-2);
 }
 
 .query-result-view__toolbar {
@@ -135,19 +135,19 @@ function display(value: unknown): string {
 	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
-	gap: var(--spacing-2);
+	gap: var(--space-2);
 }
 
 .query-result-view__views,
 .query-result-view__exports {
 	display: flex;
-	gap: var(--spacing-1);
+	gap: var(--space-1);
 }
 
 .query-result-view__view-btn,
 .query-result-view__export-btn,
 .query-result-view__retry {
-	padding: var(--spacing-1) var(--spacing-2);
+	padding: var(--space-1) var(--space-2);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-sm);
 	background-color: var(--card);
@@ -168,7 +168,7 @@ function display(value: unknown): string {
 
 .query-result-view__state {
 	margin: 0;
-	padding: var(--spacing-3);
+	padding: var(--space-3);
 	text-align: center;
 	font-size: var(--font-size-sm);
 	color: var(--text-muted);
@@ -186,7 +186,7 @@ function display(value: unknown): string {
 
 .query-result-view__table th,
 .query-result-view__table td {
-	padding: var(--spacing-1) var(--spacing-2);
+	padding: var(--space-1) var(--space-2);
 	border-bottom: 1px solid var(--border-default);
 	text-align: left;
 }
@@ -194,7 +194,7 @@ function display(value: unknown): string {
 .query-result-view__graph {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-1);
+	gap: var(--space-1);
 	margin: 0;
 	padding: 0;
 	list-style: none;
@@ -204,11 +204,11 @@ function display(value: unknown): string {
 .query-result-view__edge {
 	display: flex;
 	align-items: center;
-	gap: var(--spacing-2);
+	gap: var(--space-2);
 }
 
 .query-result-view__node {
-	padding: var(--spacing-1) var(--spacing-2);
+	padding: var(--space-1) var(--space-2);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-full);
 }

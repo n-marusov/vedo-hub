@@ -85,7 +85,7 @@ function statusIcon(type: string) {
 .diff-tree {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3);
+  gap: var(--space-3);
   min-width: 0;
 }
 
@@ -100,8 +100,8 @@ function statusIcon(type: string) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--spacing-2);
-  padding: var(--spacing-2) var(--spacing-3);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   background: var(--surface-secondary);
   border-bottom: 1px solid var(--border-default);
 }
@@ -130,9 +130,9 @@ function statusIcon(type: string) {
 .diff-tree__item {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   width: 100%;
-  padding: var(--spacing-2) var(--spacing-3);
+  padding: var(--space-2) var(--space-3);
   border: 0;
   border-bottom: 1px solid var(--border-default);
   background: transparent;
@@ -190,7 +190,7 @@ function statusIcon(type: string) {
   border-radius: var(--radius-full);
   background: var(--status-warning-bg);
   color: var(--foreground);
-  font-size: var(--font-size-2xs, 10px);
+  font-size: var(--font-size-xs, 10px);
 }
 
 .diff-tree__flag--error {
@@ -199,7 +199,7 @@ function statusIcon(type: string) {
 
 .diff-tree__empty {
   margin: 0;
-  padding: var(--spacing-4);
+  padding: var(--space-4);
   color: var(--text-muted);
   font-size: var(--font-size-sm);
   text-align: center;

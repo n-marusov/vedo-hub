@@ -158,8 +158,8 @@ const tabs = computed(() => [
 .property-panel__header {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
-  padding: var(--spacing-4);
+  gap: var(--space-2);
+  padding: var(--space-4);
   border-bottom: 1px solid var(--border-default);
 }
 
@@ -171,21 +171,21 @@ const tabs = computed(() => [
 
 .property-panel__tabs {
   display: flex;
-  gap: var(--spacing-1);
-  padding: var(--spacing-2) var(--spacing-3);
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--border-default);
   flex-wrap: wrap;
 }
 
 .property-panel__tab {
   min-height: 28px;
-  padding: 0 var(--spacing-2);
+  padding: 0 var(--space-2);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
   font-family: var(--font-family-mono);
-  font-size: var(--font-size-2xs, 10px);
+  font-size: var(--font-size-xs, 10px);
   cursor: pointer;
 }
 
@@ -201,14 +201,14 @@ const tabs = computed(() => [
 }
 
 .property-panel__section {
-  padding: var(--spacing-4);
+  padding: var(--space-4);
   border-bottom: 1px solid var(--border-default);
 }
 
 .property-panel__list {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
 }
 
 .property-panel__item dt {
@@ -233,7 +233,7 @@ const tabs = computed(() => [
 
 .property-panel__table th,
 .property-panel__table td {
-  padding: var(--spacing-1) var(--spacing-2);
+  padding: var(--space-1) var(--space-2);
   text-align: left;
   border-bottom: 1px solid var(--border-default);
 }
@@ -242,6 +242,6 @@ const tabs = computed(() => [
   font-size: var(--font-size-sm);
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
 }
 </style>

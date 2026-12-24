@@ -97,6 +97,6 @@ function selectMergeRequest(mr: MergeRequestInfo): void {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
 }
 </style>

@@ -3,13 +3,13 @@
 <template>
   <div class="data-table">
     <div v-if="error" class="data-table__state">
-      <ErrorState :title="errorTitle" :message="error" :retry-label="retryLabel" @retry="$emit('retry')" />
+      <ErrorState :title="effectiveErrorTitle" :message="error" :retry-label="effectiveRetryLabel" @retry="$emit('retry')" />
     </div>
     <div v-else-if="loading" class="data-table__state" aria-busy="true">
       <Skeleton :lines="4" :height="14" :width="70" />
     </div>
     <div v-else-if="rows.length === 0" class="data-table__state">
-      <EmptyState :title="emptyTitle" :description="emptyDescription" />
+      <EmptyState :title="effectiveEmptyTitle" :description="emptyDescription" />
     </div>
     <div v-else class="data-table__scroll" tabindex="0" role="region" :aria-label="caption || tableName">
       <table class="data-table__table">
@@ -34,9 +34,9 @@
             :key="rowKey ? String(row[rowKey]) : rowIndex"
             :class="['data-table__row', { 'data-table__row--clickable': clickable }]"
             :tabindex="clickable ? 0 : undefined"
-            @click="onRowActivate(row)"
-            @keydown.enter="onRowActivate(row)"
-            @keydown.space.prevent="onRowActivate(row)"
+            @click="onRowActivate(row, $event)"
+            @keydown.enter="onRowActivate(row, $event)"
+            @keydown.space.prevent="onRowActivate(row, $event)"
           >
             <td
               v-for="column in columns"
@@ -60,6 +60,7 @@ import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import TableColumn from '@/components/ui-kit/TableColumn.vue'
+import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
 import { computed, getCurrentInstance } from 'vue'
 
@@ -87,12 +88,14 @@ const props = withDefaults(
     sortDirection?: 'ascending' | 'descending' | 'none'
   }>(),
   {
-    emptyTitle: 'Nothing here yet',
-    errorTitle: 'Failed to load',
-    retryLabel: 'Retry',
     sortDirection: 'none'
   }
 )
+
+const { t } = useI18n()
+const effectiveEmptyTitle = computed(() => props.emptyTitle ?? t('common.empty_title'))
+const effectiveErrorTitle = computed(() => props.errorTitle ?? t('common.load_error'))
+const effectiveRetryLabel = computed(() => props.retryLabel ?? t('common.retry'))
 
 const emit = defineEmits<{
   sort: [field: string, direction: 'ascending' | 'descending']
@@ -114,7 +117,9 @@ function onSort(field: string): void {
   emit('sort', field, direction)
 }
 
-function onRowActivate(row: Record<string, unknown>): void {
+function onRowActivate(row: Record<string, unknown>, event?: Event): void {
+  const target = event?.target as HTMLElement | null
+  if (target?.closest('button, a, input, select, textarea, label')) return
   emit('rowActivate', row)
 }
 </script>

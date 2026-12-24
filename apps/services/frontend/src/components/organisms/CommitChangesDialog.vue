@@ -431,16 +431,16 @@ async function submit(): Promise<void> {
 .commit-dialog {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-4);
+  gap: var(--space-4);
 }
 
 .commit-dialog__notice,
 .commit-dialog__error {
   display: flex;
   align-items: flex-start;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   margin: 0;
-  padding: var(--spacing-2) var(--spacing-3);
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
 }
@@ -462,7 +462,7 @@ async function submit(): Promise<void> {
 .commit-dialog__summary {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   flex-wrap: wrap;
   font-size: var(--font-size-xs);
 }
@@ -489,14 +489,14 @@ async function submit(): Promise<void> {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
 }
 
 .commit-dialog__change {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
-  padding: var(--spacing-2);
+  gap: var(--space-2);
+  padding: var(--space-2);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
   font-size: var(--font-size-xs);
@@ -510,7 +510,7 @@ async function submit(): Promise<void> {
 .commit-dialog__field {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
 }
 
 .commit-dialog__label {
@@ -522,7 +522,7 @@ async function submit(): Promise<void> {
 .commit-dialog__input,
 .commit-dialog__textarea {
   width: 100%;
-  padding: var(--spacing-2) var(--spacing-3);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--background);
@@ -545,7 +545,7 @@ async function submit(): Promise<void> {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--spacing-3);
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   border: 0;
@@ -553,14 +553,14 @@ async function submit(): Promise<void> {
 
 .commit-dialog__modes legend {
   width: 100%;
-  margin-bottom: var(--spacing-1);
+  margin-bottom: var(--space-1);
 }
 
 .commit-dialog__radio,
 .commit-dialog__checkbox {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   font-size: var(--font-size-sm);
   color: var(--foreground);
   cursor: pointer;

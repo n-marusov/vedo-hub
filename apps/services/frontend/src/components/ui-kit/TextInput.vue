@@ -117,6 +117,12 @@ const describedBy = computed(() => {
   cursor: not-allowed;
 }
 
+@media (max-width: 1023px) {
+  .input--sm,
+  .input--md {
+    min-height: var(--touch-target);
+  }
+}
 .input-group--error .input {
   border-color: var(--border-error);
 }

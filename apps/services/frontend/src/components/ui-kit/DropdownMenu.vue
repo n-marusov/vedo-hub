@@ -308,6 +308,11 @@ onBeforeUnmount(() => {
   cursor: not-allowed;
 }
 
+@media (max-width: 1023px) {
+  .dropdown-menu__item {
+    min-height: var(--touch-target);
+  }
+}
 .dropdown-menu__icon {
   flex-shrink: 0;
   color: currentColor;

@@ -63,17 +63,44 @@ export function validateOverrides(overrides: ThemeOverride | undefined): ThemeOv
   return validOverrides as ThemeOverride
 }
 
+export const THEME_STORAGE_KEY = 'vedo-theme'
+
+function readPersistedTheme(): ThemeMode | null {
+  try {
+    const stored = localStorage.getItem(THEME_STORAGE_KEY)
+    if (stored === 'light' || stored === 'dark') return stored
+  } catch {
+    // localStorage may be unavailable (privacy mode)
+  }
+  return null
+}
+
 /**
- * Apply theme to document root.
+ * Resolve the theme on boot: explicit user choice → system preference → dark.
+ */
+export function resolveInitialTheme(): ThemeMode {
+  return readPersistedTheme() ?? detectSystemPreference()
+}
+
+/**
+ * Apply theme to document root and persist the explicit choice.
  * Dark is default (:root), light is [data-theme="light"].
  */
-export function applyThemeMode(mode: ThemeMode): void {
-  if (mode === 'light') {
+export function applyThemeMode(mode: ThemeMode, persist = true): void {
+  const validMode = validateMode(mode)
+  if (validMode === 'light') {
     document.documentElement.setAttribute('data-theme', 'light')
   } else {
     document.documentElement.removeAttribute('data-theme')
   }
-  log.info('theme.mode.applied', { mode })
+  if (persist) {
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, validMode)
+    } catch {
+      // localStorage may be unavailable (privacy mode)
+    }
+  }
+  log.info('theme.mode.applied', { mode: validMode })
 }
 
 /**

@@ -6,10 +6,9 @@
       <h2>{{ title }}</h2>
       <button class="filter-btn" type="button" @click="$emit('toggle-filter')">
         <span>{{ filterLabel }}</span>
-        <ChevronDown :size="12" aria-hidden="true" />
       </button>
     </header>
-    <div v-if="items.length === 0" class="attention-empty">All clear</div>
+    <div v-if="items.length === 0" class="attention-empty">{{ emptyLabel }}</div>
     <ul v-else class="attention-list">
       <li v-for="item in items" :key="item.id" class="attention-item">
         <StatusBadge :label="item.severity" :tone="toneFor(item.severity)" />
@@ -22,7 +21,6 @@
 
 <script setup lang="ts">
 import StatusBadge from '@/components/ui-kit/StatusBadge.vue'
-import { ChevronDown } from '@lucide/vue'
 
 export interface DashboardAttentionItem {
   id: string
@@ -34,6 +32,7 @@ export interface DashboardAttentionItem {
 defineProps<{
   title: string
   filterLabel: string
+  emptyLabel: string
   items: DashboardAttentionItem[]
 }>()
 
@@ -114,5 +113,10 @@ function toneFor(severity: string): 'neutral' | 'info' | 'success' | 'warning' |
 .attention-empty {
   font-size: var(--font-size-sm);
   color: var(--text-muted);
+}
+@media (max-width: 1023px) {
+  .filter-btn {
+    min-height: var(--touch-target);
+  }
 }
 </style>

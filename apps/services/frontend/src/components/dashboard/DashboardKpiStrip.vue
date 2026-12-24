@@ -1,7 +1,7 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-dash-001 -->
 <!-- @ctx: Dashboard KPI strip — widgets from dashboard REST with loading/error states -->
 <template>
-  <section class="dash-widgets" :aria-label="loading ? 'Loading dashboard' : 'Dashboard widgets'">
+  <section class="dash-widgets" :aria-label="loading ? t('dashboard.widgets_loading_label') : t('dashboard.widgets_label')">
     <template v-if="loading">
       <article v-for="n in 3" :key="n" class="widget card">
         <Skeleton :lines="2" :height="14" :width="60" />
@@ -9,9 +9,9 @@
     </template>
     <ErrorState
       v-else-if="error"
-      title="Failed to load dashboard"
+      :title="t('dashboard.widgets_load_error')"
       :message="error"
-      retry-label="Retry"
+      :retry-label="t('common.retry')"
       @retry="$emit('retry')"
     />
     <template v-else>
@@ -39,6 +39,7 @@
 <script setup lang="ts">
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
+import { useI18n } from '@/composables/useI18n'
 import type { LucideIcon } from '@lucide/vue'
 
 export interface DashboardWidgetItem {
@@ -61,6 +62,8 @@ defineEmits<{
   open: [widget: DashboardWidgetItem]
   retry: []
 }>()
+
+const { t } = useI18n()
 </script>
 
 <style scoped>
@@ -129,6 +132,7 @@ defineEmits<{
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-tight);
+  font-variant-numeric: tabular-nums;
 }
 
 .widget-subtitle {

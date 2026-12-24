@@ -52,4 +52,11 @@ defineEmits<{ click: [event: MouseEvent] }>()
   outline-offset: 2px;
 }
 .icon-btn--disabled { opacity: 0.5; cursor: not-allowed; }
+@media (max-width: 1023px) {
+  .icon-btn--sm,
+  .icon-btn--md {
+    width: var(--touch-target);
+    height: var(--touch-target);
+  }
+}
 </style>

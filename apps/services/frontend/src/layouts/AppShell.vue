@@ -18,6 +18,8 @@
       @create="handleCreate"
       @help="handleHelp"
       @toggle-theme="toggleTheme"
+      @toggle-locale="handleToggleLocale"
+      @open-search="openPalette()"
       @open-drawer="openDrawer"
       @navigate="navigate"
     />
@@ -26,7 +28,6 @@
       <WorkspaceSidebar
         :items="mainItems"
         :collapsed="collapsed"
-        @navigate="navigate"
         @help="handleHelp"
         @toggle="toggleSidebar"
       />
@@ -61,7 +62,8 @@ import { useCommandPalette } from '@/composables/useCommandPalette'
 import { useCurrentUser } from '@/composables/useCurrentUser'
 import { useI18n } from '@/composables/useI18n'
 import { useNavigationState } from '@/composables/useNavigationState'
-import { applyThemeMode } from '@/theme/manager'
+import { applyThemeMode, resolveInitialTheme } from '@/theme/manager'
+import type { ThemeMode } from '@/theme/types'
 import { logUiEvent } from '@/utils/structured-logger'
 import {
   Cloud,
@@ -81,7 +83,7 @@ import { useRoute, useRouter } from 'vue-router'
 const route = useRoute()
 const router = useRouter()
 const { displayName, displayInitials } = useCurrentUser()
-const { t } = useI18n()
+const { t, toggleLocale } = useI18n()
 const { openPalette } = useCommandPalette()
 
 const searchQuery = ref('')
@@ -175,7 +177,7 @@ const mainItems = computed<SidebarNavItem[]>(() => [
     label: t('nav.commits'),
     icon: History,
     to: '/commits',
-    matches: ['/commits', '/ontology/', '/versioning'],
+    matches: ['/commits', '/recent-commits'],
     badge: navCounts.commits
   },
   {
@@ -203,7 +205,8 @@ function navigate(to: string): void {
 }
 
 const { sidebarCollapsed: collapsed, toggleSidebar: toggleNavigationSidebar } = useNavigationState()
-const currentTheme = ref<'light' | 'dark'>('dark')
+const currentTheme = ref<ThemeMode>(resolveInitialTheme())
+applyThemeMode(currentTheme.value, false)
 
 const themeIcon = computed(() => (currentTheme.value === 'dark' ? Sun : Moon))
 const themeLabel = computed(() =>
@@ -211,8 +214,6 @@ const themeLabel = computed(() =>
 )
 
 onMounted(() => {
-  const theme = document.documentElement.getAttribute('data-theme') || 'dark'
-  currentTheme.value = theme as 'light' | 'dark'
   document.addEventListener('keydown', handleShellKeydown)
 })
 
@@ -230,6 +231,11 @@ function toggleTheme(): void {
   applyThemeMode(next)
   currentTheme.value = next
   logUiEvent('shell.theme.change', { mode: next })
+}
+
+function handleToggleLocale(): void {
+  toggleLocale()
+  logUiEvent('shell.locale.toggle', {}, 'debug')
 }
 
 function openDrawer(): void {
@@ -296,6 +302,7 @@ function isInputFocused(): boolean {
 <style scoped>
 .shell {
   height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   background: var(--background);

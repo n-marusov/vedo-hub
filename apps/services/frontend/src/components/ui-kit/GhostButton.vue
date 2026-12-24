@@ -74,4 +74,10 @@ defineEmits<{
   opacity: 0.5;
   cursor: not-allowed;
 }
+@media (max-width: 1023px) {
+  .btn--sm,
+  .btn--md {
+    min-height: var(--touch-target);
+  }
+}
 </style>

@@ -66,22 +66,36 @@
       <button
         class="header-combo-btn"
         type="button"
-        :aria-label="t('nav.merge_requests')"
+        :aria-label="`${t('nav.merge_requests')}: ${navCounts.mr}`"
         @click="$emit('navigate', '/dashboard/merge_requests')"
       >
         <GitMerge :size="16" aria-hidden="true" />
-        <span class="header-pill-badge">{{ navCounts.mr }}</span>
+        <span class="header-pill-badge" aria-hidden="true">{{ navCounts.mr }}</span>
       </button>
       <button
         class="header-combo-btn"
         type="button"
-        :aria-label="t('nav.comments')"
+        :aria-label="`${t('nav.comments')}: ${navCounts.comments}`"
         @click="$emit('navigate', '/comments')"
       >
         <MessageSquare :size="16" aria-hidden="true" />
-        <span class="header-pill-badge">{{ navCounts.comments }}</span>
+        <span class="header-pill-badge" aria-hidden="true">{{ navCounts.comments }}</span>
       </button>
-      <button class="header-icon-btn" type="button" :aria-label="t('header.help')" @click="$emit('help')">
+      <button
+        class="header-icon-btn header-search-trigger"
+        type="button"
+        :aria-label="t('common.search')"
+        data-testid="header-search-trigger"
+        @click="$emit('open-search')"
+      >
+        <Search :size="16" aria-hidden="true" />
+      </button>
+      <button
+        class="header-icon-btn header-help-btn"
+        type="button"
+        :aria-label="t('header.help')"
+        @click="$emit('help')"
+      >
         <CircleHelp :size="16" aria-hidden="true" />
       </button>
       <button class="header-icon-btn" type="button" :aria-label="themeLabel" @click="$emit('toggle-theme')">
@@ -130,6 +144,7 @@ import {
   ChevronDown,
   CircleHelp,
   GitMerge,
+  Languages,
   LogOut,
   Menu,
   MessageSquare,
@@ -156,11 +171,13 @@ const emit = defineEmits<{
   create: [target: string]
   help: []
   'toggle-theme': []
+  'toggle-locale': []
+  'open-search': []
   'open-drawer': []
   navigate: [to: string]
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 
 const createMenuItems = computed<DropdownMenuEntry[]>(() => [
@@ -171,6 +188,12 @@ const createMenuItems = computed<DropdownMenuEntry[]>(() => [
 const userMenuItems = computed<DropdownMenuEntry[]>(() => [
   { id: 'user-info', label: props.displayName || t('header.user_menu'), disabled: true },
   { divider: true },
+  {
+    id: 'toggle-locale',
+    label: `${t('header.language')}: ${locale.value === 'ru' ? 'English' : 'Русский'}`,
+    icon: Languages
+  },
+  { divider: true },
   { id: 'sign-out', label: t('header.sign_out'), icon: LogOut, danger: true }
 ])
 
@@ -179,6 +202,10 @@ function onCreateSelect(item: DropdownMenuItem): void {
 }
 
 function onUserMenuSelect(item: DropdownMenuItem): void {
+  if (item.id === 'toggle-locale') {
+    emit('toggle-locale')
+    return
+  }
   if (item.id !== 'sign-out') return
   logUiEvent('shell.user_menu.sign_out', {}, 'info')
   clearSession()
@@ -211,6 +238,9 @@ function onUserMenuSelect(item: DropdownMenuItem): void {
   justify-content: center;
   border-radius: var(--radius-md);
   color: var(--text-primary);
+}
+.header-icon-btn.header-search-trigger {
+  display: none;
 }
 .header-menu-btn:hover {
   background: var(--surface-hover);
@@ -357,8 +387,8 @@ function onUserMenuSelect(item: DropdownMenuItem): void {
 }
 
 .header-pill-badge {
-  min-width: 18px;
-  height: 18px;
+  min-width: 20px;
+  height: 20px;
   border-radius: var(--radius-full);
   border: 1px solid var(--border);
   background: var(--muted);
@@ -367,8 +397,9 @@ function onUserMenuSelect(item: DropdownMenuItem): void {
   align-items: center;
   justify-content: center;
   font-family: var(--font-family-mono);
-  font-size: 10px;
+  font-size: var(--font-size-3xs);
   font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
 }
 
 .header-avatar {
@@ -414,6 +445,24 @@ function onUserMenuSelect(item: DropdownMenuItem): void {
 @media (max-width: 1023px) {
   .header-menu-btn {
     display: inline-flex;
+    width: var(--touch-target);
+    height: var(--touch-target);
+  }
+  .header-icon-btn,
+  .header-avatar {
+    width: var(--touch-target);
+    height: var(--touch-target);
+  }
+  .header-combo-btn {
+    min-height: var(--touch-target);
+  }
+  .header-avatar-menu {
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+    justify-content: center;
+  }
+  .header-search {
+    height: var(--touch-target);
   }
 }
 
@@ -440,8 +489,12 @@ function onUserMenuSelect(item: DropdownMenuItem): void {
   }
   .header-search,
   .header-combo-btn,
-  .header-action-divider {
+  .header-action-divider,
+  .header-icon-btn.header-help-btn {
     display: none;
+  }
+  .header-icon-btn.header-search-trigger {
+    display: inline-flex;
   }
 }
 </style>

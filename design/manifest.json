@@ -35,7 +35,7 @@
     "OnboardingChecklist",
     "ReleaseList"
   ],
-  "componentCount": 167,
+  "componentCount": 159,
   "components": [
     {
       "name": "App",
@@ -194,6 +194,7 @@
       "states": [],
       "testids": [
         "header-create-trigger",
+        "header-search-trigger",
         "header-user-trigger"
       ]
     },
@@ -220,6 +221,7 @@
       "props": [
         "title",
         "filterLabel",
+        "emptyLabel",
         "items"
       ],
       "slots": [],
@@ -398,19 +400,6 @@
       "testids": []
     },
     {
-      "name": "FeedbackWidget",
-      "layer": "feature",
-      "source": "apps/services/frontend/src/components/feedback/FeedbackWidget.vue",
-      "core": false,
-      "props": [],
-      "slots": [],
-      "events": [
-        "submit"
-      ],
-      "states": [],
-      "testids": []
-    },
-    {
       "name": "ForkDemoDialog",
       "layer": "feature",
       "source": "apps/services/frontend/src/components/projects/ForkDemoDialog.vue",
@@ -496,20 +485,6 @@
       "testids": []
     },
     {
-      "name": "NPSSurvey",
-      "layer": "feature",
-      "source": "apps/services/frontend/src/components/feedback/NPSSurvey.vue",
-      "core": false,
-      "props": [],
-      "slots": [],
-      "events": [
-        "submit",
-        "dismiss"
-      ],
-      "states": [],
-      "testids": []
-    },
-    {
       "name": "PageHeader",
       "layer": "feature",
       "source": "apps/services/frontend/src/components/layout/PageHeader.vue",
@@ -524,23 +499,6 @@
       ],
       "events": [],
       "states": [],
-      "testids": []
-    },
-    {
-      "name": "ProductDigest",
-      "layer": "feature",
-      "source": "apps/services/frontend/src/components/feedback/ProductDigest.vue",
-      "core": false,
-      "props": [
-        "userRole",
-        "metrics",
-        "loading"
-      ],
-      "slots": [],
-      "events": [],
-      "states": [
-        "loading"
-      ],
       "testids": []
     },
     {
@@ -633,17 +591,6 @@
       "events": [
         "open"
       ],
-      "states": [],
-      "testids": []
-    },
-    {
-      "name": "RoadmapPlaceholder",
-      "layer": "feature",
-      "source": "apps/services/frontend/src/components/feedback/RoadmapPlaceholder.vue",
-      "core": false,
-      "props": [],
-      "slots": [],
-      "events": [],
       "states": [],
       "testids": []
     },
@@ -857,7 +804,6 @@
       ],
       "slots": [],
       "events": [
-        "navigate",
         "help",
         "toggle"
       ],
@@ -1468,37 +1414,6 @@
       "testids": []
     },
     {
-      "name": "GroupSidebar",
-      "layer": "organism",
-      "source": "apps/services/frontend/src/components/organisms/GroupSidebar.vue",
-      "core": false,
-      "props": [
-        "collapsed",
-        "groupName"
-      ],
-      "slots": [],
-      "events": [
-        "toggle"
-      ],
-      "states": [],
-      "testids": []
-    },
-    {
-      "name": "Header",
-      "layer": "organism",
-      "source": "apps/services/frontend/src/components/organisms/Header.vue",
-      "core": false,
-      "props": [
-        "user"
-      ],
-      "slots": [],
-      "events": [
-        "search"
-      ],
-      "states": [],
-      "testids": []
-    },
-    {
       "name": "InboxList",
       "layer": "organism",
       "source": "apps/services/frontend/src/components/organisms/InboxList.vue",
@@ -1858,9 +1773,6 @@
         "workspace-ai-import",
         "workspace-commit",
         "workspace-create",
-        "workspace-create-class",
-        "workspace-create-individual",
-        "workspace-create-property",
         "workspace-overview-link",
         "workspace-publish",
         "workspace-save"
@@ -2143,33 +2055,6 @@
       "core": false,
       "props": [
         "rules"
-      ],
-      "slots": [],
-      "events": [],
-      "states": [],
-      "testids": []
-    },
-    {
-      "name": "Sidebar",
-      "layer": "organism",
-      "source": "apps/services/frontend/src/components/organisms/Sidebar.vue",
-      "core": false,
-      "props": [
-        "collapsed",
-        "userRole"
-      ],
-      "slots": [],
-      "events": [],
-      "states": [],
-      "testids": []
-    },
-    {
-      "name": "SidebarCompact",
-      "layer": "organism",
-      "source": "apps/services/frontend/src/components/organisms/SidebarCompact.vue",
-      "core": false,
-      "props": [
-        "items"
       ],
       "slots": [],
       "events": [],

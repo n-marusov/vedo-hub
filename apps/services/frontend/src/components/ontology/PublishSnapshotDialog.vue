@@ -196,13 +196,13 @@ function reset(): void {
 .publish-form {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-4);
+  gap: var(--space-4);
 }
 
 .form-group {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
 }
 
 .form-label {
@@ -219,7 +219,7 @@ function reset(): void {
   border: 1px solid var(--border-default);
   background: var(--background);
   color: var(--foreground);
-  padding: 0 var(--spacing-3);
+  padding: 0 var(--space-3);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-sm);
   outline: none;
@@ -237,13 +237,13 @@ function reset(): void {
 
 .form-textarea {
   min-height: 80px;
-  padding: var(--spacing-2) var(--spacing-3);
+  padding: var(--space-2) var(--space-3);
   resize: vertical;
 }
 
 .url-preview-row {
   display: flex;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   align-items: center;
 }
 
@@ -254,7 +254,7 @@ function reset(): void {
 
 .publish-error {
   margin: 0;
-  padding: var(--spacing-2) var(--spacing-3);
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   background: var(--status-error-bg);
   color: var(--destructive-text);

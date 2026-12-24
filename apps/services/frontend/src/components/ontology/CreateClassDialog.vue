@@ -3,7 +3,7 @@
 <template>
   <Teleport to="body">
     <div v-if="open" class="dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="create-class-dialog-title" @click.self="onOverlayClick">
-      <div class="dialog-card">
+      <div ref="modalRef" class="dialog-card" tabindex="-1">
         <!-- Close button — absolute top-right -->
         <button class="dialog-close" aria-label="Close" @click="$emit('close')">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
@@ -105,6 +105,7 @@
 // `POST /api/v1/ontologies/:id/classes` per ADR-DES.API.rest-graphql-mutation-boundary.md.
 import { createClass } from '@/api/ontology'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'
+import { useModalFocus } from '@/composables/useModalFocus'
 import { computed, ref } from 'vue'
 
 const props = defineProps<{ open: boolean; ontologyId: string }>()
@@ -131,6 +132,10 @@ const classIriPreview = computed(() => {
 function onOverlayClick() {
   // modal — do not close on overlay click
 }
+
+const modalRef = ref<HTMLElement | null>(null)
+
+useModalFocus(() => props.open, { container: modalRef, onClose: () => emit('close') })
 
 async function submit(): Promise<void> {
   console.debug(

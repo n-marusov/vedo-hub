@@ -125,16 +125,16 @@ function onClear() {
 </script>
 
 <style scoped>
-.ticket-filters { padding: var(--spacing-3); background: var(--surface-secondary); border-radius: var(--radius-md); }
-.ticket-filters__row { display: flex; flex-wrap: wrap; gap: var(--spacing-3); align-items: flex-end; }
-.ticket-filters__group { display: flex; flex-direction: column; gap: var(--spacing-1); }
+.ticket-filters { padding: var(--space-3); background: var(--surface-secondary); border-radius: var(--radius-md); }
+.ticket-filters__row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-end; }
+.ticket-filters__group { display: flex; flex-direction: column; gap: var(--space-1); }
 .ticket-filters__label { font-size: var(--font-size-xs); color: var(--text-muted); }
 .ticket-filters__select, .ticket-filters__input {
-  padding: var(--spacing-1) var(--spacing-2); border: 1px solid var(--border-default);
+  padding: var(--space-1) var(--space-2); border: 1px solid var(--border-default);
   border-radius: var(--radius-sm); font-size: var(--font-size-sm); background: var(--surface-primary);
 }
 .ticket-filters__clear {
-  padding: var(--spacing-1) var(--spacing-3); border: 1px solid var(--border-default);
+  padding: var(--space-1) var(--space-3); border: 1px solid var(--border-default);
   border-radius: var(--radius-sm); font-size: var(--font-size-sm); background: transparent;
   cursor: pointer; color: var(--font-secondary); margin-left: auto;
 }

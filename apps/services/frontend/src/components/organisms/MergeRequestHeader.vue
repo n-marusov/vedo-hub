@@ -104,21 +104,21 @@ function focusTab(event: KeyboardEvent, delta: number): void {
 .mr-header {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3);
-  padding-bottom: var(--spacing-3);
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
   border-bottom: 1px solid var(--border-default);
 }
 
 .mr-header__top {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
 }
 
 .mr-header__title-wrap {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
@@ -131,7 +131,7 @@ function focusTab(event: KeyboardEvent, delta: number): void {
 .mr-header__meta {
   display: flex;
   align-items: center;
-  gap: var(--spacing-3);
+  gap: var(--space-3);
   flex-wrap: wrap;
   font-size: var(--font-size-xs);
   color: var(--text-secondary);
@@ -140,7 +140,7 @@ function focusTab(event: KeyboardEvent, delta: number): void {
 .mr-header__branches {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
 }
 
 .mr-header__branches code {
@@ -158,7 +158,7 @@ function focusTab(event: KeyboardEvent, delta: number): void {
 
 .mr-header__reviewers {
   display: flex;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -174,13 +174,13 @@ function focusTab(event: KeyboardEvent, delta: number): void {
 
 .mr-header__tabs {
   display: flex;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
   flex-wrap: wrap;
 }
 
 .mr-header__tab {
   min-height: 34px;
-  padding: 0 var(--spacing-3);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: transparent;

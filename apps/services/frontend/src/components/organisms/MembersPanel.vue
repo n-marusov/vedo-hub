@@ -75,8 +75,8 @@ function formatDate(date: string): string {
 </script>
 
 <style scoped>
-.members-panel { padding: var(--spacing-4); }
-.members-panel__header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--spacing-4); }
+.members-panel { padding: var(--space-4); }
+.members-panel__header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4); }
 .members-panel__table { font-size: var(--font-size-sm); }
-.members-panel__table th, .members-panel__table td { padding: var(--spacing-2); border-bottom: 1px solid var(--border-default); text-align: left; vertical-align: middle; }
+.members-panel__table th, .members-panel__table td { padding: var(--space-2); border-bottom: 1px solid var(--border-default); text-align: left; vertical-align: middle; }
 </style>

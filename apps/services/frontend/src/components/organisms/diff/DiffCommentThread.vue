@@ -135,9 +135,9 @@ function formatDate(value: string): string {
 .diff-comments {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   border-top: 1px solid var(--border-default);
-  padding-top: var(--spacing-3);
+  padding-top: var(--space-3);
 }
 
 .diff-comments__title {
@@ -162,11 +162,11 @@ function formatDate(value: string): string {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
 }
 
 .diff-comments__item {
-  padding: var(--spacing-2);
+  padding: var(--space-2);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--surface-secondary);
@@ -179,7 +179,7 @@ function formatDate(value: string): string {
 .diff-comments__meta {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   flex-wrap: wrap;
   font-size: var(--font-size-xs);
   color: var(--text-muted);
@@ -193,14 +193,14 @@ function formatDate(value: string): string {
 }
 
 .diff-comments__text {
-  margin: var(--spacing-1) 0;
+  margin: var(--space-1) 0;
   font-size: var(--font-size-sm);
   word-break: break-word;
 }
 
 .diff-comments__actions {
   display: flex;
-  gap: var(--spacing-3);
+  gap: var(--space-3);
 }
 
 .diff-comments__link {
@@ -220,14 +220,14 @@ function formatDate(value: string): string {
 .diff-comments__form {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
 }
 
 .diff-comments__replying {
   margin: 0;
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   font-size: var(--font-size-xs);
   color: var(--text-muted);
 }
@@ -239,7 +239,7 @@ function formatDate(value: string): string {
 
 .diff-comments__input {
   width: 100%;
-  padding: var(--spacing-2);
+  padding: var(--space-2);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--background);
@@ -261,7 +261,7 @@ function formatDate(value: string): string {
 
 .diff-comments__btn {
   min-height: 32px;
-  padding: 0 var(--spacing-3);
+  padding: 0 var(--space-3);
   border: 1px solid var(--primary-border);
   border-radius: var(--radius-md);
   background: var(--primary);

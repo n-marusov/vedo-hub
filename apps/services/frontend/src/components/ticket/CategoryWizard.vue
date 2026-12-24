@@ -188,12 +188,12 @@ function onActualDurationInput(event: Event) {
 </script>
 
 <style scoped>
-.category-wizard { display: flex; flex-direction: column; gap: var(--spacing-4); }
-.category-wizard__title { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); margin: 0; }
-.category-wizard__selector, .category-wizard__severity, .category-wizard__conditional { display: flex; flex-direction: column; gap: var(--spacing-1); }
+.category-wizard { display: flex; flex-direction: column; gap: var(--space-4); }
+.category-wizard__title { font-size: var(--font-size-base); font-weight: var(--font-weight-semibold); margin: 0; }
+.category-wizard__selector, .category-wizard__severity, .category-wizard__conditional { display: flex; flex-direction: column; gap: var(--space-1); }
 .category-wizard__label { font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
 .category-wizard__select, .category-wizard__input, .category-wizard__textarea {
-  padding: var(--spacing-2) var(--spacing-3); border: 1px solid var(--border-default);
+  padding: var(--space-2) var(--space-3); border: 1px solid var(--border-default);
   border-radius: var(--radius-md); font-size: var(--font-size-sm); font-family: inherit;
   background: var(--surface-primary); color: var(--font-primary);
 }
@@ -201,6 +201,6 @@ function onActualDurationInput(event: Event) {
   border-color: var(--color-error);
 }
 .category-wizard__error { font-size: var(--font-size-xs); color: var(--color-error); }
-.category-wizard__conditional { padding: var(--spacing-3); background: var(--surface-secondary); border-radius: var(--radius-md); }
+.category-wizard__conditional { padding: var(--space-3); background: var(--surface-secondary); border-radius: var(--radius-md); }
 .required { color: var(--color-error); }
 </style>

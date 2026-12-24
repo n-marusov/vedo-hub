@@ -129,8 +129,8 @@ async function copyCitation(): Promise<void> {
 .doi-card {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-2);
-	padding: var(--spacing-3);
+	gap: var(--space-2);
+	padding: var(--space-3);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-md);
 	background-color: var(--surface-secondary);
@@ -139,7 +139,7 @@ async function copyCitation(): Promise<void> {
 .doi-card__header {
 	display: flex;
 	align-items: center;
-	gap: var(--spacing-2);
+	gap: var(--space-2);
 }
 
 .doi-card__title {
@@ -149,7 +149,7 @@ async function copyCitation(): Promise<void> {
 }
 
 .doi-card__tag {
-	padding: var(--spacing-1) var(--spacing-2);
+	padding: var(--space-1) var(--space-2);
 	border-radius: var(--radius-full);
 	background-color: var(--surface-tertiary);
 	font-size: var(--font-size-xs);
@@ -164,7 +164,7 @@ async function copyCitation(): Promise<void> {
 
 .doi-card__label {
 	color: var(--text-muted);
-	margin-right: var(--spacing-1);
+	margin-right: var(--space-1);
 	font-size: var(--font-size-xs);
 }
 
@@ -175,7 +175,7 @@ async function copyCitation(): Promise<void> {
 .doi-card__register,
 .doi-card__copy {
 	align-self: flex-start;
-	padding: var(--spacing-1) var(--spacing-2);
+	padding: var(--space-1) var(--space-2);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-sm);
 	background-color: var(--card);
@@ -193,7 +193,7 @@ async function copyCitation(): Promise<void> {
 .doi-card__meta {
 	display: grid;
 	grid-template-columns: auto 1fr;
-	gap: var(--spacing-1) var(--spacing-2);
+	gap: var(--space-1) var(--space-2);
 	margin: 0;
 	font-size: var(--font-size-xs);
 }

@@ -89,8 +89,8 @@ const { t } = useI18n()
 .commissions-panel {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-2);
-	padding: var(--spacing-3);
+	gap: var(--space-2);
+	padding: var(--space-3);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-md);
 }
@@ -114,7 +114,7 @@ const { t } = useI18n()
 .commissions-panel__items {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-1);
+	gap: var(--space-1);
 	margin: 0;
 	padding: 0;
 	list-style: none;
@@ -124,8 +124,8 @@ const { t } = useI18n()
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: var(--spacing-2);
-	padding: var(--spacing-2);
+	gap: var(--space-2);
+	padding: var(--space-2);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-sm);
 }
@@ -133,7 +133,7 @@ const { t } = useI18n()
 .commissions-panel__info {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-1);
+	gap: var(--space-1);
 }
 
 .commissions-panel__item-title {
@@ -148,7 +148,7 @@ const { t } = useI18n()
 
 .commissions-panel__payout,
 .commissions-panel__retry {
-	padding: var(--spacing-1) var(--spacing-2);
+	padding: var(--space-1) var(--space-2);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-sm);
 	background-color: var(--card);

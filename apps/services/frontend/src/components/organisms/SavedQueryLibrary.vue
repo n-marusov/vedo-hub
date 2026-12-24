@@ -115,8 +115,8 @@ function onSave(): void {
 .saved-queries {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-2);
-	padding: var(--spacing-3);
+	gap: var(--space-2);
+	padding: var(--space-3);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-md);
 	background-color: var(--surface-secondary);
@@ -141,7 +141,7 @@ function onSave(): void {
 .saved-queries__list {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-1);
+	gap: var(--space-1);
 	margin: 0;
 	padding: 0;
 	list-style: none;
@@ -151,13 +151,13 @@ function onSave(): void {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: var(--spacing-2);
+	gap: var(--space-2);
 }
 
 .saved-queries__load {
 	flex: 1;
 	text-align: left;
-	padding: var(--spacing-1) var(--spacing-2);
+	padding: var(--space-1) var(--space-2);
 	border: 0;
 	background: none;
 	color: var(--primary);
@@ -174,12 +174,12 @@ function onSave(): void {
 
 .saved-queries__form {
 	display: flex;
-	gap: var(--spacing-1);
+	gap: var(--space-1);
 }
 
 .saved-queries__input {
 	flex: 1;
-	padding: var(--spacing-1) var(--spacing-2);
+	padding: var(--space-1) var(--space-2);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-sm);
 	background-color: var(--card);
@@ -188,7 +188,7 @@ function onSave(): void {
 }
 
 .saved-queries__save {
-	padding: var(--spacing-1) var(--spacing-2);
+	padding: var(--space-1) var(--space-2);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-sm);
 	background-color: var(--primary);

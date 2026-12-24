@@ -213,11 +213,11 @@ function onComment(text: string) {
 </script>
 
 <style scoped>
-.ticket-detail { display: flex; flex-direction: column; gap: var(--spacing-4); }
-.ticket-detail__header { display: flex; flex-direction: column; gap: var(--spacing-2); }
+.ticket-detail { display: flex; flex-direction: column; gap: var(--space-4); }
+.ticket-detail__header { display: flex; flex-direction: column; gap: var(--space-2); }
 .ticket-detail__title { font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); margin: 0; }
-.ticket-detail__badges { display: flex; gap: var(--spacing-2); }
-.badge { font-size: var(--font-size-xs); padding: 2px var(--spacing-2); border-radius: var(--radius-full); font-weight: var(--font-weight-medium); }
+.ticket-detail__badges { display: flex; gap: var(--space-2); }
+.badge { font-size: var(--font-size-xs); padding: 2px var(--space-2); border-radius: var(--radius-full); font-weight: var(--font-weight-medium); }
 .badge--new { background: var(--color-info); color: var(--font-on-info); }
 .badge--in_progress { background: var(--color-warning); color: var(--font-on-warning); }
 .badge--resolved { background: var(--color-success); color: var(--font-on-success); }
@@ -226,13 +226,13 @@ function onComment(text: string) {
 .badge--priority { background: var(--color-error); color: var(--font-on-error); }
 .badge--category { background: var(--surface-tertiary); color: var(--font-secondary); }
 .ticket-detail__meta { display: flex; justify-content: space-between; font-size: var(--font-size-xs); color: var(--text-muted); }
-.ticket-detail__section { display: flex; flex-direction: column; gap: var(--spacing-1); }
+.ticket-detail__section { display: flex; flex-direction: column; gap: var(--space-1); }
 .ticket-detail__section-title { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); margin: 0; }
 .ticket-detail__description { font-size: var(--font-size-sm); margin: 0; white-space: pre-wrap; }
-.ticket-detail__pre { font-size: var(--font-size-sm); background: var(--surface-secondary); padding: var(--spacing-3); border-radius: var(--radius-md); white-space: pre-wrap; font-family: var(--font-mono); }
-.ticket-detail__actions { display: flex; gap: var(--spacing-2); justify-content: flex-end; padding-top: var(--spacing-2); }
-.ticket-detail__dialog-actions { display: flex; gap: var(--spacing-2); justify-content: flex-end; padding-top: var(--spacing-3); }
-.btn { padding: var(--spacing-2) var(--spacing-4); border-radius: var(--radius-md); font-size: var(--font-size-sm); cursor: pointer; border: none; }
+.ticket-detail__pre { font-size: var(--font-size-sm); background: var(--surface-secondary); padding: var(--space-3); border-radius: var(--radius-md); white-space: pre-wrap; font-family: var(--font-mono); }
+.ticket-detail__actions { display: flex; gap: var(--space-2); justify-content: flex-end; padding-top: var(--space-2); }
+.ticket-detail__dialog-actions { display: flex; gap: var(--space-2); justify-content: flex-end; padding-top: var(--space-3); }
+.btn { padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); font-size: var(--font-size-sm); cursor: pointer; border: none; }
 .btn--primary { background: var(--color-primary); color: var(--font-on-primary); }
 .btn--ghost { background: transparent; color: var(--font-secondary); border: 1px solid var(--border-default); }
 .btn--danger { color: var(--color-error); border-color: var(--color-error); }

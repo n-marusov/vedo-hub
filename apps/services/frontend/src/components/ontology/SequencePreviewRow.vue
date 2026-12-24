@@ -172,8 +172,8 @@ const operationColor = computed(() => operationColors[props.step.operation] || '
 .preview-row {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
-  padding: var(--spacing-2) var(--spacing-3);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--border);
   font-size: var(--font-size-sm);
   transition: background var(--transition-fast);
@@ -251,28 +251,28 @@ const operationColor = computed(() => operationColors[props.step.operation] || '
 }
 
 .preview-row__op-badge--class {
-  background: rgba(59, 130, 246, 0.15);
-  color: #3b82f6;
+  background: var(--status-info-bg);
+  color: var(--info);
 }
 
 .preview-row__op-badge--property {
-  background: rgba(139, 92, 246, 0.15);
-  color: #8b5cf6;
+  background: var(--primary-muted);
+  color: var(--agent);
 }
 
 .preview-row__op-badge--individual {
-  background: rgba(6, 182, 212, 0.15);
-  color: #06b6d4;
+  background: var(--status-info-bg);
+  color: var(--tool);
 }
 
 .preview-row__op-badge--update {
-  background: rgba(245, 158, 11, 0.15);
-  color: #f59e0b;
+  background: var(--status-warning-bg);
+  color: var(--warning);
 }
 
 .preview-row__op-badge--delete {
-  background: rgba(239, 68, 68, 0.15);
-  color: #ef4444;
+  background: var(--status-error-bg);
+  color: var(--status-error);
 }
 
 .preview-row__entity-id {
@@ -297,7 +297,7 @@ const operationColor = computed(() => operationColors[props.step.operation] || '
 .preview-row__label-text {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
   background: none;
   border: none;
   color: var(--text-primary);
@@ -331,7 +331,7 @@ const operationColor = computed(() => operationColors[props.step.operation] || '
 
 .preview-row__edit-input {
   width: 100%;
-  padding: var(--spacing-1) var(--spacing-2);
+  padding: var(--space-1) var(--space-2);
   font-size: var(--font-size-sm);
   border: 1px solid var(--primary);
   border-radius: var(--radius-sm);
@@ -373,8 +373,8 @@ const operationColor = computed(() => operationColors[props.step.operation] || '
   padding: 1px 6px;
   border-radius: var(--radius-full);
   font-size: var(--font-size-xs);
-  background: rgba(245, 158, 11, 0.15);
-  color: #f59e0b;
+  background: var(--status-warning-bg);
+  color: var(--warning);
   white-space: nowrap;
 }
 

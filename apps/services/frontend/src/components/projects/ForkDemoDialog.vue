@@ -10,7 +10,7 @@
 			aria-label="Fork demo project"
 			@click.self="close"
 		>
-			<div class="fork-dialog-box">
+			<div ref="modalRef" class="fork-dialog-box" tabindex="-1">
 				<div class="fork-dialog-header">
 					<h2 class="fork-dialog-title">Fork demo project</h2>
 					<p class="fork-dialog-desc">
@@ -115,6 +115,7 @@
 <script setup lang="ts">
 import { fetchDemoProjects, forkProject } from '@/api/fork'
 import type { DemoProject } from '@/api/fork'
+import { useModalFocus } from '@/composables/useModalFocus'
 import { Box, Folder, GitFork, Inbox, Loader, Pencil, Search, Tag, X } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 
@@ -204,6 +205,10 @@ async function handleFork(project: DemoProject) {
 function close() {
   emit('update:modelValue', false)
 }
+
+const modalRef = ref<HTMLElement | null>(null)
+
+useModalFocus(() => props.modelValue, { container: modalRef, onClose: close })
 
 watch(
   () => props.modelValue,

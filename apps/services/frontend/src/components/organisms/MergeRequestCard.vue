@@ -77,7 +77,7 @@ function statusVariant(status: string): 'success' | 'error' | 'info' | 'default'
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--spacing-3) var(--spacing-4);
+  padding: var(--space-3) var(--space-4);
   background: transparent;
   border: 0;
   color: var(--foreground);
@@ -92,7 +92,7 @@ function statusVariant(status: string): 'success' | 'error' | 'info' | 'default'
 .mrc-left {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
 }
 
 .mrc-chevron {
@@ -126,7 +126,7 @@ function statusVariant(status: string): 'success' | 'error' | 'info' | 'default'
 }
 
 .mrc-body {
-  padding: 0 var(--spacing-4) var(--spacing-3);
+  padding: 0 var(--space-4) var(--space-3);
 }
 
 .mrc-rows {
@@ -138,10 +138,10 @@ function statusVariant(status: string): 'success' | 'error' | 'info' | 'default'
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--spacing-3);
+  gap: var(--space-3);
   flex-wrap: wrap;
   width: 100%;
-  padding: var(--spacing-2);
+  padding: var(--space-2);
   border: 0;
   border-top: 1px solid var(--border-default);
   background: transparent;
@@ -168,7 +168,7 @@ function statusVariant(status: string): 'success' | 'error' | 'info' | 'default'
 .mr-row__meta {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
   flex-wrap: wrap;
   color: var(--text-muted);
   font-size: var(--font-size-xs);
@@ -180,7 +180,7 @@ function statusVariant(status: string): 'success' | 'error' | 'info' | 'default'
 
 .mrc-empty {
   display: block;
-  padding: var(--spacing-2) 0;
+  padding: var(--space-2) 0;
   font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
   color: var(--text-muted);

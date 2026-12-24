@@ -570,21 +570,21 @@ function logDiff(
 .semantic-diff {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-4);
-  padding: var(--spacing-4);
+  gap: var(--space-4);
+  padding: var(--space-4);
 }
 
 .semantic-diff__toolbar {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3);
+  gap: var(--space-3);
 }
 
 .semantic-diff__revisions,
 .semantic-diff__controls {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
@@ -601,9 +601,9 @@ function logDiff(
 .semantic-diff__btn {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
   min-height: 32px;
-  padding: 0 var(--spacing-3);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--card);
@@ -637,9 +637,9 @@ function logDiff(
 .semantic-diff__filter {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
   min-height: 32px;
-  padding: 0 var(--spacing-2);
+  padding: 0 var(--space-2);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--card);
@@ -667,18 +667,18 @@ function logDiff(
 
 .semantic-diff__mode {
   display: inline-flex;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
 }
 
 .semantic-diff__body {
   display: grid;
   grid-template-columns: minmax(260px, 0.9fr) minmax(320px, 1.1fr);
-  gap: var(--spacing-4);
+  gap: var(--space-4);
   align-items: start;
 }
 
 .semantic-diff__state {
-  padding: var(--spacing-6);
+  padding: var(--space-6);
   text-align: center;
   color: var(--text-muted);
   border: 1px dashed var(--border-default);
@@ -686,7 +686,7 @@ function logDiff(
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--spacing-3);
+  gap: var(--space-3);
   flex-wrap: wrap;
 }
 
@@ -704,7 +704,7 @@ function logDiff(
 
 .semantic-diff__raw-text {
   margin: 0;
-  padding: var(--spacing-4);
+  padding: var(--space-4);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
   white-space: pre-wrap;
@@ -713,7 +713,7 @@ function logDiff(
 .semantic-diff__footer {
   display: flex;
   justify-content: space-between;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   color: var(--text-muted);
   font-size: var(--font-size-xs);
 }
@@ -726,7 +726,7 @@ function logDiff(
 
 @media (max-width: 640px) {
   .semantic-diff {
-    padding: var(--spacing-2);
+    padding: var(--space-2);
   }
 
   .semantic-diff__search input {

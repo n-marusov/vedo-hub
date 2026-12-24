@@ -281,8 +281,8 @@ watch(depth, (val) => {
 .graph-viz__toolbar {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
-  padding: var(--spacing-2);
+  gap: var(--space-2);
+  padding: var(--space-2);
   background: var(--surface-primary);
   border-bottom: 1px solid var(--border-default);
   flex-wrap: wrap;
@@ -305,14 +305,14 @@ watch(depth, (val) => {
 .graph-viz__filter-label {
   display: flex;
   align-items: center;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
   font-size: var(--font-size-xs);
   color: var(--text-secondary);
 }
 
 .graph-viz__depth,
 .graph-viz__filter {
-  padding: var(--spacing-1) var(--spacing-2);
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   font-size: var(--font-size-xs);
@@ -321,7 +321,7 @@ watch(depth, (val) => {
 
 .graph-viz__layout {
   margin-left: auto;
-  padding: var(--spacing-1) var(--spacing-2);
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
@@ -343,8 +343,8 @@ watch(depth, (val) => {
 :deep(.graph-viz__flow-node) {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
-  padding: var(--spacing-2) var(--spacing-3);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   background: var(--surface-primary);
   border: 2px solid var(--border-default);
   border-radius: var(--radius-lg);
@@ -399,8 +399,8 @@ watch(depth, (val) => {
 
 .graph-viz__status {
   display: flex;
-  gap: var(--spacing-4);
-  padding: var(--spacing-1) var(--spacing-3);
+  gap: var(--space-4);
+  padding: var(--space-1) var(--space-3);
   font-size: var(--font-size-xs);
   color: var(--text-muted);
   background: var(--surface-primary);
@@ -408,7 +408,7 @@ watch(depth, (val) => {
 }
 
 .graph-viz__table {
-  margin-top: var(--spacing-4);
+  margin-top: var(--space-4);
   font-size: var(--font-size-sm);
 }
 </style>

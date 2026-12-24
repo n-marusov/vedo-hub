@@ -3,7 +3,7 @@
 <template>
   <Teleport to="body">
     <div v-if="visible" class="modal-overlay" @click.self="onOverlayClick" role="dialog" aria-modal="true" aria-label="Apply import">
-      <div class="modal">
+      <div ref="modalRef" class="modal" tabindex="-1">
         <!-- Confirm step -->
         <div v-if="status === 'confirming'" class="modal__body">
           <h3 class="modal__title">Confirm Import</h3>
@@ -127,8 +127,9 @@
 </template>
 
 <script setup lang="ts">
+import { useModalFocus } from '@/composables/useModalFocus'
 import { AlertCircle, CheckCircle, GitCommit } from '@lucide/vue'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { ApplyProgress, ApplyResult, SequenceStep } from '../../types/extraction'
 
 const props = defineProps<{
@@ -178,6 +179,18 @@ function onOverlayClick() {
     emit('close')
   }
 }
+
+const modalRef = ref<HTMLElement | null>(null)
+
+function handleEscape(): void {
+  if (props.status === 'confirming') {
+    emit('cancel')
+    return
+  }
+  onOverlayClick()
+}
+
+useModalFocus(() => props.visible, { container: modalRef, onClose: handleEscape })
 </script>
 
 <style scoped>
@@ -201,10 +214,10 @@ function onOverlayClick() {
 }
 
 .modal__body {
-  padding: var(--spacing-6, 24px);
+  padding: var(--space-6, 24px);
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-4, 16px);
+  gap: var(--space-4, 16px);
 }
 
 .modal__title {
@@ -233,10 +246,10 @@ function onOverlayClick() {
 .modal__summary {
   border: 1px solid var(--border);
   border-radius: var(--radius-md, 8px);
-  padding: var(--spacing-3, 12px);
+  padding: var(--space-3, 12px);
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2, 8px);
+  gap: var(--space-2, 8px);
 }
 
 .modal__summary-row {
@@ -254,7 +267,7 @@ function onOverlayClick() {
 .modal__field {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-1, 4px);
+  gap: var(--space-1, 4px);
 }
 
 .modal__label {
@@ -264,7 +277,7 @@ function onOverlayClick() {
 }
 
 .modal__input {
-  padding: var(--spacing-2, 8px) var(--spacing-3, 12px);
+  padding: var(--space-2, 8px) var(--space-3, 12px);
   font-size: var(--font-size-sm, 13px);
   border: 1px solid var(--border);
   border-radius: var(--radius-md, 8px);
@@ -282,7 +295,7 @@ function onOverlayClick() {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--spacing-2, 8px);
+  gap: var(--space-2, 8px);
 }
 
 .modal__progress-track {
@@ -331,8 +344,8 @@ function onOverlayClick() {
 .modal__commit-hash {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-1, 4px);
-  padding: var(--spacing-1, 4px) var(--spacing-3, 12px);
+  gap: var(--space-1, 4px);
+  padding: var(--space-1, 4px) var(--space-3, 12px);
   border: 1px solid var(--border);
   border-radius: var(--radius-md, 8px);
   font-family: var(--font-family-mono);
@@ -348,7 +361,7 @@ function onOverlayClick() {
 .modal__partial {
   border: 1px solid var(--warning);
   border-radius: var(--radius-md, 8px);
-  padding: var(--spacing-2, 8px) var(--spacing-3, 12px);
+  padding: var(--space-2, 8px) var(--space-3, 12px);
   background: rgba(245, 158, 11, 0.05);
 }
 
@@ -362,8 +375,8 @@ function onOverlayClick() {
 .modal__footer {
   display: flex;
   justify-content: flex-end;
-  gap: var(--spacing-2, 8px);
-  margin-top: var(--spacing-2, 8px);
+  gap: var(--space-2, 8px);
+  margin-top: var(--space-2, 8px);
 }
 
 .modal__footer--center {
@@ -371,7 +384,7 @@ function onOverlayClick() {
 }
 
 .modal__btn {
-  padding: var(--spacing-2, 8px) var(--spacing-4, 16px);
+  padding: var(--space-2, 8px) var(--space-4, 16px);
   border-radius: var(--radius-md, 8px);
   font-size: var(--font-size-sm, 13px);
   font-weight: var(--font-weight-medium, 500);

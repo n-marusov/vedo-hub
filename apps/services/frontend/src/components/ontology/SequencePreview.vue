@@ -229,7 +229,7 @@ function deselectAll() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--spacing-3) var(--spacing-4);
+  padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--border);
   background: var(--surface-secondary);
 }
@@ -251,7 +251,7 @@ function deselectAll() {
 }
 
 .preview__empty {
-  padding: var(--spacing-8);
+  padding: var(--space-8);
   text-align: center;
 }
 
@@ -272,9 +272,9 @@ function deselectAll() {
 .preview__group-header {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   width: 100%;
-  padding: var(--spacing-2) var(--spacing-4);
+  padding: var(--space-2) var(--space-4);
   background: var(--surface-secondary);
   border: none;
   cursor: pointer;
@@ -313,8 +313,8 @@ function deselectAll() {
 .preview__column-headers {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
-  padding: var(--spacing-2) var(--spacing-3);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   background: var(--surface-primary);
   border-bottom: 2px solid var(--border);
   font-size: var(--font-size-xs);
@@ -357,7 +357,7 @@ function deselectAll() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--spacing-3) var(--spacing-4);
+  padding: var(--space-3) var(--space-4);
   border-top: 1px solid var(--border);
   background: var(--surface-secondary);
 }
@@ -365,7 +365,7 @@ function deselectAll() {
 .preview__footer-actions {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   font-size: var(--font-size-sm);
 }
 
@@ -395,11 +395,11 @@ function deselectAll() {
 
 .preview__footer-apply {
   display: flex;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
 }
 
 .preview__apply-btn {
-  padding: var(--spacing-2) var(--spacing-4);
+  padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-md);
   border: 1px solid var(--primary);
   background: var(--primary);
@@ -420,7 +420,7 @@ function deselectAll() {
 }
 
 .preview__cancel-btn {
-  padding: var(--spacing-2) var(--spacing-4);
+  padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: transparent;

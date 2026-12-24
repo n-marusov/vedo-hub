@@ -169,27 +169,27 @@ function onSelect(ticket: TicketListItem) {
 </script>
 
 <style scoped>
-.ticket-list { display: flex; flex-direction: column; gap: var(--spacing-4); }
+.ticket-list { display: flex; flex-direction: column; gap: var(--space-4); }
 .ticket-list__title { font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); margin: 0; }
-.ticket-list__loading { padding: var(--spacing-6); text-align: center; color: var(--text-muted); }
-.ticket-list__empty { padding: var(--spacing-6); text-align: center; color: var(--text-muted); display: flex; flex-direction: column; align-items: center; gap: var(--spacing-3); }
+.ticket-list__loading { padding: var(--space-6); text-align: center; color: var(--text-muted); }
+.ticket-list__empty { padding: var(--space-6); text-align: center; color: var(--text-muted); display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
 .ticket-list__table { width: 100%; border-collapse: collapse; font-size: var(--font-size-sm); }
-.ticket-list__th { text-align: left; padding: var(--spacing-2) var(--spacing-3); border-bottom: 2px solid var(--border-default); font-weight: var(--font-weight-semibold); color: var(--text-muted); font-size: var(--font-size-xs); }
+.ticket-list__th { text-align: left; padding: var(--space-2) var(--space-3); border-bottom: 2px solid var(--border-default); font-weight: var(--font-weight-semibold); color: var(--text-muted); font-size: var(--font-size-xs); }
 .ticket-list__row { cursor: pointer; transition: background 0.15s; }
 .ticket-list__row:hover { background: var(--surface-hover); }
 .ticket-list__row--selected { background: var(--surface-active); }
-.ticket-list__cell { padding: var(--spacing-2) var(--spacing-3); border-bottom: 1px solid var(--border-default); }
+.ticket-list__cell { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border-default); }
 .ticket-list__cell--id { font-family: var(--font-mono); font-size: var(--font-size-xs); }
 .ticket-list__cell--date { color: var(--text-muted); font-size: var(--font-size-xs); }
 .ticket-list__pagination { font-size: var(--font-size-xs); color: var(--text-muted); text-align: center; }
-.badge { font-size: var(--font-size-xs); padding: 2px var(--spacing-2); border-radius: var(--radius-full); font-weight: var(--font-weight-medium); }
+.badge { font-size: var(--font-size-xs); padding: 2px var(--space-2); border-radius: var(--radius-full); font-weight: var(--font-weight-medium); }
 .badge--new { background: var(--color-info); color: var(--font-on-info); }
 .badge--in_progress { background: var(--color-warning); color: var(--font-on-warning); }
 .badge--resolved { background: var(--color-success); color: var(--font-on-success); }
 .badge--closed { background: var(--text-muted); color: var(--font-primary); }
 .badge--reopened { background: var(--color-warning); color: var(--font-on-warning); }
 .badge--priority { background: var(--color-error); color: var(--font-on-error); }
-.btn { padding: var(--spacing-2) var(--spacing-4); border-radius: var(--radius-md); font-size: var(--font-size-sm); cursor: pointer; border: none; }
+.btn { padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); font-size: var(--font-size-sm); cursor: pointer; border: none; }
 .btn--primary { background: var(--color-primary); color: var(--font-on-primary); }
-.btn--sm { padding: var(--spacing-1) var(--spacing-2); font-size: var(--font-size-xs); }
+.btn--sm { padding: var(--space-1) var(--space-2); font-size: var(--font-size-xs); }
 </style>

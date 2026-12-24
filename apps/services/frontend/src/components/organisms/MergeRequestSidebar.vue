@@ -158,8 +158,8 @@ function formatDate(value: string): string {
 .mr-sidebar {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3);
-  padding: var(--spacing-4);
+  gap: var(--space-3);
+  padding: var(--space-4);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
   background: var(--card);
@@ -168,8 +168,8 @@ function formatDate(value: string): string {
 .mr-sidebar__section {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2);
-  padding-bottom: var(--spacing-3);
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
   border-bottom: 1px solid var(--border-default);
 }
 
@@ -190,7 +190,7 @@ function formatDate(value: string): string {
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
 }
 
 .mr-sidebar__meta dt {
@@ -223,13 +223,13 @@ function formatDate(value: string): string {
 
 .mr-sidebar__actions {
   display: flex;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
 .mr-sidebar__btn {
   min-height: 34px;
-  padding: 0 var(--spacing-3);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--card);

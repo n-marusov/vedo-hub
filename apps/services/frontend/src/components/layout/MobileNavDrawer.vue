@@ -22,7 +22,7 @@
           <button
             type="button"
             class="drawer__close"
-            aria-label="Close navigation"
+            :aria-label="t('nav.close')"
             @click="$emit('close', 'close_button')"
           >
             <X :size="18" aria-hidden="true" />
@@ -167,8 +167,8 @@ watch(
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: var(--touch-target);
+  height: var(--touch-target);
   border-radius: var(--radius-md);
   color: var(--text-primary);
 }

@@ -41,9 +41,9 @@ function formatDate(date: string): string {
 </script>
 
 <style scoped>
-.commit-history { padding: var(--spacing-4); }
+.commit-history { padding: var(--space-4); }
 .commit-history__table { font-size: var(--font-size-sm); }
-.commit-history__table th, .commit-history__table td { padding: var(--spacing-2); border-bottom: 1px solid var(--border-default); text-align: left; }
-.commit-history__sha { font-family: var(--font-family-mono); font-size: var(--font-size-xs); background: var(--surface-secondary); padding: var(--spacing-1) var(--spacing-2); border-radius: var(--radius-sm); }
-.commit-history__empty { padding: var(--spacing-8); text-align: center; color: var(--text-muted); }
+.commit-history__table th, .commit-history__table td { padding: var(--space-2); border-bottom: 1px solid var(--border-default); text-align: left; }
+.commit-history__sha { font-family: var(--font-family-mono); font-size: var(--font-size-xs); background: var(--surface-secondary); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); }
+.commit-history__empty { padding: var(--space-8); text-align: center; color: var(--text-muted); }
 </style>
