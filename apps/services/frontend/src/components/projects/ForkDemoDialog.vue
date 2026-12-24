@@ -7,19 +7,19 @@
 			v-if="modelValue"
 			class="fork-dialog-overlay"
 			role="dialog"
-			aria-label="Fork demo project"
+			:aria-label="t('fork_dialog.label')"
 			@click.self="close"
 		>
 			<div ref="modalRef" class="fork-dialog-box" tabindex="-1">
 				<div class="fork-dialog-header">
-					<h2 class="fork-dialog-title">Fork demo project</h2>
+					<h2 class="fork-dialog-title">{{ t('fork_dialog.title') }}</h2>
 					<p class="fork-dialog-desc">
-						Choose a demo project to fork into your workspace
+						{{ t('fork_dialog.description') }}
 					</p>
 					<button
 						class="fork-dialog-close"
 						type="button"
-						aria-label="Close dialog"
+						:aria-label="t('common.close_dialog')"
 						@click="close"
 					>
 						<X :size="16" />
@@ -32,19 +32,19 @@
 						v-model="searchQuery"
 						class="fork-search-input"
 						type="text"
-						placeholder="Search demo projects..."
-						aria-label="Search demo projects"
+						:placeholder="t('fork_dialog.search_placeholder')"
+						:aria-label="t('fork_dialog.search_placeholder')"
 					/>
 				</div>
 
 				<div v-if="loading" class="fork-dialog-loading">
-					<span>Loading demo projects...</span>
+					<span>{{ t('fork_dialog.loading') }}</span>
 				</div>
 
 				<div v-else-if="error" class="fork-dialog-error">
 					<p class="fork-error-text">{{ error }}</p>
 					<button class="fork-retry-btn" type="button" @click="loadProjects">
-						Retry
+						{{ t('common.retry') }}
 					</button>
 				</div>
 
@@ -53,7 +53,7 @@
 					class="fork-dialog-empty"
 				>
 					<Inbox :size="32" class="fork-empty-icon" />
-					<p>No demo projects available</p>
+					<p>{{ t('fork_dialog.empty') }}</p>
 				</div>
 
 				<div v-else class="fork-dialog-grid">
@@ -72,10 +72,10 @@
 							<p class="fork-card-desc">{{ project.description }}</p>
 							<div class="fork-card-meta">
 								<span class="fork-card-badge">
-									<Box :size="10" />{{ project.classCount }} classes
+									<Box :size="10" />{{ t('fork_dialog.classes', { count: String(project.classCount) }) }}
 								</span>
 								<span class="fork-card-badge">
-									<Pencil :size="10" />{{ project.propertyCount }} properties
+									<Pencil :size="10" />{{ t('fork_dialog.properties', { count: String(project.propertyCount) }) }}
 								</span>
 								<span class="fork-card-badge">
 									<Tag :size="10" />{{ project.domain }}
@@ -91,7 +91,7 @@
 							>
 								<GitFork v-if="forking !== project.id" :size="12" />
 								<Loader v-else :size="12" class="fork-spin" />
-								{{ forking === project.id ? "Forking..." : "Fork" }}
+								{{ forking === project.id ? t('fork_dialog.forking') : t('fork_dialog.fork') }}
 							</button>
 						</div>
 					</div>
@@ -104,7 +104,7 @@
 						data-testid="cancel-button"
 						@click="close"
 					>
-						Cancel
+						{{ t('common.cancel') }}
 					</button>
 				</div>
 			</div>
@@ -115,6 +115,7 @@
 <script setup lang="ts">
 import { fetchDemoProjects, forkProject } from '@/api/fork'
 import type { DemoProject } from '@/api/fork'
+import { useI18n } from '@/composables/useI18n'
 import { useModalFocus } from '@/composables/useModalFocus'
 import { Box, Folder, GitFork, Inbox, Loader, Pencil, Search, Tag, X } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
@@ -122,6 +123,8 @@ import { computed, ref, watch } from 'vue'
 const props = defineProps<{
   modelValue: boolean
 }>()
+
+const { t } = useI18n()
 
 const emit = defineEmits<{
   'update:modelValue': [value: boolean]
@@ -154,7 +157,7 @@ async function loadProjects() {
   try {
     demoProjects.value = await fetchDemoProjects()
   } catch (e) {
-    error.value = 'Failed to load demo projects. Please try again.'
+    error.value = t('fork_dialog.load_error')
     console.info('[fork]', 'load failed', e)
   } finally {
     loading.value = false
@@ -182,11 +185,11 @@ async function handleFork(project: DemoProject) {
     }
     const serverMsg = axiosError.response?.data?.error
     if (axiosError.response?.status === 403) {
-      error.value = serverMsg || "Access denied. You don't have permission to fork this project."
+      error.value = serverMsg || t('fork_dialog.error_access')
     } else if (axiosError.response?.status === 503) {
-      error.value = serverMsg || 'Service unavailable, please retry.'
+      error.value = serverMsg || t('fork_dialog.error_unavailable')
     } else {
-      error.value = serverMsg || 'An unexpected error occurred. Please try again.'
+      error.value = serverMsg || t('fork_dialog.error_unexpected')
     }
     console.info(
       JSON.stringify({

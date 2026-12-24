@@ -55,11 +55,11 @@
               @change="onRoleChange(member, ($event.target as HTMLSelectElement).value)"
               @blur="onRoleBlur(member)"
             >
-              <option value="Owner">Owner</option>
-              <option value="Editor">Editor</option>
-              <option value="Viewer">Viewer</option>
+              <option value="Owner">{{ t('members.role_owner') }}</option>
+              <option value="Editor">{{ t('members.role_editor') }}</option>
+              <option value="Viewer">{{ t('members.role_viewer') }}</option>
             </select>
-            <span v-else class="role-pill">{{ member.role }}</span>
+            <span v-else class="role-pill">{{ roleLabel(member.role) }}</span>
           </span>
           <span class="mail-col muted">{{ member.mail }}</span>
           <span class="actions-col row-actions">
@@ -122,6 +122,12 @@ interface MemberRow {
 const loading = ref(false)
 const error = ref<string | null>(null)
 const rawMembers = ref<MemberInfo[]>([])
+
+function roleLabel(role: string): string {
+  if (role === 'Owner') return t('members.role_owner')
+  if (role === 'Editor') return t('members.role_editor')
+  return t('members.role_viewer')
+}
 
 function mapMember(m: MemberInfo): MemberRow {
   return {

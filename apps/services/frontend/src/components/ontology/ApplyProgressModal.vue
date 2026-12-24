@@ -2,59 +2,58 @@
 <!-- @ctx: Organism ApplyProgressModal — workflow: Confirm → Progress → Success/Error -->
 <template>
   <Teleport to="body">
-    <div v-if="visible" class="modal-overlay" @click.self="onOverlayClick" role="dialog" aria-modal="true" aria-label="Apply import">
+    <div v-if="visible" class="modal-overlay" @click.self="onOverlayClick" role="dialog" aria-modal="true" :aria-label="t('apply_import.label')">
       <div ref="modalRef" class="modal" tabindex="-1">
         <!-- Confirm step -->
         <div v-if="status === 'confirming'" class="modal__body">
-          <h3 class="modal__title">Confirm Import</h3>
+          <h3 class="modal__title">{{ t('apply_import.confirm_title') }}</h3>
           <p class="modal__desc">
-            This will import <strong>{{ totalSteps }}</strong> ontology {{ totalSteps === 1 ? 'entity' : 'entities' }}
-            from the document extraction.
+            {{ t('apply_import.summary', { count: String(totalSteps) }) }}
           </p>
 
           <div class="modal__summary">
             <div class="modal__summary-row">
-              <span>Classes</span>
+              <span>{{ t('apply_import.classes') }}</span>
               <span class="modal__summary-value">{{ classCount }}</span>
             </div>
             <div class="modal__summary-row">
-              <span>Properties</span>
+              <span>{{ t('apply_import.properties') }}</span>
               <span class="modal__summary-value">{{ propertyCount }}</span>
             </div>
             <div class="modal__summary-row">
-              <span>Individuals</span>
+              <span>{{ t('apply_import.individuals') }}</span>
               <span class="modal__summary-value">{{ individualCount }}</span>
             </div>
             <div class="modal__summary-row">
-              <span>Updates / other</span>
+              <span>{{ t('apply_import.other') }}</span>
               <span class="modal__summary-value">{{ otherCount }}</span>
             </div>
           </div>
 
           <div class="modal__field">
-            <label class="modal__label" for="commit-msg">Commit message</label>
+            <label class="modal__label" for="commit-msg">{{ t('apply_import.commit_message') }}</label>
             <input
               id="commit-msg"
               :value="commitMessage"
               class="modal__input"
-              placeholder="Describe the import..."
+              :placeholder="t('apply_import.commit_placeholder')"
               @input="$emit('update:commitMessage', ($event.target as HTMLInputElement).value)"
             />
           </div>
 
           <div class="modal__footer">
             <button class="modal__btn modal__btn--secondary" type="button" @click="$emit('cancel')">
-              Cancel
+              {{ t('common.cancel') }}
             </button>
             <button class="modal__btn modal__btn--primary" type="button" :disabled="!commitMessage.trim()" @click="$emit('confirm')">
-              Import {{ totalSteps }} {{ totalSteps === 1 ? 'entity' : 'entities' }}
+              {{ t('apply_import.confirm_button', { count: String(totalSteps) }) }}
             </button>
           </div>
         </div>
 
         <!-- Applying step -->
         <div v-if="status === 'applying'" class="modal__body">
-          <h3 class="modal__title">Importing...</h3>
+          <h3 class="modal__title">{{ t('apply_import.importing') }}</h3>
           <div class="modal__progress">
             <div class="modal__progress-track">
               <div
@@ -67,7 +66,7 @@
               ></div>
             </div>
             <span class="modal__progress-text">
-              {{ completedSteps }} of {{ totalSteps }} steps
+              {{ t('apply_import.steps_progress', { completed: String(completedSteps), total: String(totalSteps) }) }}
             </span>
           </div>
           <p class="modal__step-label">{{ currentStepLabel }}</p>
@@ -78,9 +77,9 @@
           <div class="modal__success-icon">
             <CheckCircle :size="48" />
           </div>
-          <h3 class="modal__title modal__title--success">Import Successful</h3>
+          <h3 class="modal__title modal__title--success">{{ t('apply_import.success_title') }}</h3>
           <p class="modal__desc">
-            Imported <strong>{{ applyResult?.appliedCount || totalSteps }}</strong> {{ (applyResult?.appliedCount || totalSteps) === 1 ? 'entity' : 'entities' }}.
+            {{ t('apply_import.imported_count', { count: String(applyResult?.appliedCount || totalSteps) }) }}
           </p>
           <div v-if="applyResult?.commitId" class="modal__commit-link">
             <a
@@ -90,12 +89,12 @@
               rel="noopener noreferrer"
             >
               <GitCommit :size="14" />
-              Commit {{ applyResult.commitId.substring(0, 7) }}
+              {{ t('apply_import.commit', { sha: applyResult.commitId.substring(0, 7) }) }}
             </a>
           </div>
           <div class="modal__footer modal__footer--center">
             <button class="modal__btn modal__btn--primary" type="button" @click="$emit('close')">
-              Done
+              {{ t('common.done') }}
             </button>
           </div>
         </div>
@@ -105,19 +104,19 @@
           <div class="modal__error-icon">
             <AlertCircle :size="48" />
           </div>
-          <h3 class="modal__title modal__title--error">Import Failed</h3>
-          <p class="modal__desc">{{ errorMessage || 'An unknown error occurred during import.' }}</p>
+          <h3 class="modal__title modal__title--error">{{ t('apply_import.failed_title') }}</h3>
+          <p class="modal__desc">{{ errorMessage || t('apply_import.unknown_error') }}</p>
           <div v-if="applyResult?.appliedCount && applyResult.appliedCount > 0" class="modal__partial">
             <p class="modal__partial-text">
-              Partially applied: {{ applyResult.appliedCount }} of {{ totalSteps }} steps completed.
+              {{ t('apply_import.partial', { completed: String(applyResult.appliedCount), total: String(totalSteps) }) }}
             </p>
           </div>
           <div class="modal__footer modal__footer--center">
             <button class="modal__btn modal__btn--secondary" type="button" @click="$emit('close')">
-              Close
+              {{ t('common.close') }}
             </button>
             <button class="modal__btn modal__btn--primary" type="button" @click="$emit('retry')">
-              Retry
+              {{ t('common.retry') }}
             </button>
           </div>
         </div>
@@ -127,6 +126,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import { useModalFocus } from '@/composables/useModalFocus'
 import { AlertCircle, CheckCircle, GitCommit } from '@lucide/vue'
 import { computed, ref } from 'vue'
@@ -144,6 +144,8 @@ const props = defineProps<{
   steps?: SequenceStep[]
   applyResult?: ApplyResult | null
 }>()
+
+const { t } = useI18n()
 
 const emit = defineEmits<{
   confirm: []

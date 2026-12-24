@@ -20,7 +20,7 @@
         </div>
       </header>
 
-      <section class="profile-page__stats" aria-label="Contribution">
+      <section class="profile-page__stats" :aria-label="t('social.profile_stats_label')">
         <div class="profile-page__stat">
           <span class="profile-page__stat-value">{{ profile.rating }}</span>
           <span class="profile-page__stat-label">{{ t("social.profile_rating") }}</span>

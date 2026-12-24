@@ -5,13 +5,13 @@
     :class="['avatar', `avatar--${size}`]"
     :style="avatarStyle"
     :role="decorative ? undefined : 'img'"
-    :aria-label="decorative ? undefined : `Avatar for ${displayName}`"
+    :aria-label="decorative ? undefined : t('common.avatar_for', { name: displayName })"
     :aria-hidden="decorative ? 'true' : undefined"
   >
     <img
       v-if="src && !hasError"
       :src="src"
-      :alt="decorative ? '' : `Avatar for ${displayName}`"
+      :alt="decorative ? '' : t('common.avatar_for', { name: displayName })"
       @error="hasError = true"
     />
     <span v-else class="avatar__initials" :aria-hidden="!!src">
@@ -21,7 +21,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import { computed, ref } from 'vue'
+
+const { t } = useI18n()
 
 const props = withDefaults(
   defineProps<{

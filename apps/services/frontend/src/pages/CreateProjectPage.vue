@@ -1,5 +1,5 @@
 <template>
-  <div class="create-project-page" role="main" aria-label="Create project page">
+  <div class="create-project-page" role="main" :aria-label="t('projects.create_title')">
     <!-- Breadcrumbs -->
     <div class="cpp-breadcrumbs">
       <span class="cpp-breadcrumb-text">{{ t('projects.breadcrumb_workspace') }}</span>
@@ -24,7 +24,7 @@
             v-model="selectedGroupId"
             class="cpp-select"
             :disabled="loadingGroups || creating"
-            aria-label="Select group"
+            :aria-label="t('projects.group_placeholder')"
             @change="onGroupChange"
           >
             <option value="" disabled>{{ loadingGroups ? t('common.loading') : t('projects.group_placeholder') }}</option>
@@ -46,7 +46,7 @@
           type="text"
           class="cpp-input"
           :placeholder="t('projects.name_placeholder')"
-          aria-label="Project name"
+          :aria-label="t('projects.name')"
           :disabled="creating"
           @input="onNameInput"
         />
@@ -77,7 +77,7 @@
           v-model="projectDescription"
           class="cpp-textarea"
           :placeholder="t('projects.description_placeholder')"
-          aria-label="Project description"
+          :aria-label="t('projects.description')"
           :disabled="creating"
           rows="3"
         ></textarea>

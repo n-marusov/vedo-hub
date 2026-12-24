@@ -5,7 +5,7 @@
     <div
         class="deployment-card"
         role="listitem"
-        :aria-label="`Deployment ${url}`"
+        :aria-label="t('deployments.card_label', { url })"
     >
         <div class="dc-header">
             <span :class="['dc-status', { 'dc-status--stopped': stopped }]">{{
@@ -32,7 +32,7 @@
             <button
                 class="dc-delete-btn"
                 type="button"
-                :aria-label="`Delete deployment ${url}`"
+                :aria-label="t('deployments.delete_label', { url })"
                 @click="$emit('delete')"
             >
                 <Trash2 :size="14" />
@@ -42,7 +42,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import { Trash2 } from '@lucide/vue'
+
+const { t } = useI18n()
 
 defineProps<{
   status: string

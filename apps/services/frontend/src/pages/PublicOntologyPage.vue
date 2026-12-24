@@ -23,7 +23,7 @@
     </div>
 
     <div v-else class="public-main">
-      <aside class="public-class card-side" aria-label="Classes">
+      <aside class="public-class card-side" :aria-label="t('graph.classes')">
         <div class="public-tools">
           <Search :size="14" class="muted" aria-hidden="true" />
           <span class="panel-input">{{ t('public_ontology.filter_classes') }}</span>
@@ -43,7 +43,7 @@
         <div v-if="classTree.length === 0" class="public-tree-row muted">{{ t('public_ontology.no_classes') }}</div>
       </aside>
 
-      <section class="public-graph card-side" aria-label="Ontology graph">
+      <section class="public-graph card-side" :aria-label="t('graph.graph_label')">
         <div class="graph-head">
           <span class="col-ind">{{ t('public_ontology.col_individual') }}</span>
           <span class="col-prop">{{ t('public_ontology.col_property') }}</span>
@@ -52,7 +52,7 @@
         <div class="public-empty" v-if="metadata">{{ t('public_ontology.published_summary', { classes: String(metadata.classCount), properties: String(metadata.propertyCount), individuals: String(metadata.individualCount) }) }}</div>
       </section>
 
-      <aside class="public-props card-side" aria-label="Properties">
+      <aside class="public-props card-side" :aria-label="t('graph.properties')">
         <h2 class="prop-title">{{ t('public_ontology.properties') }}</h2>
         <div v-for="prop in properties" :key="prop.id" class="prop-row">
           <span>{{ prop.label }}</span>

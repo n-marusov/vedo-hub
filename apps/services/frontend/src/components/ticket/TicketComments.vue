@@ -5,7 +5,7 @@
 <template>
   <div class="ticket-comments" aria-labelledby="comments-title">
     <h3 id="comments-title" class="ticket-comments__title">
-      Comments ({{ comments.length }})
+      {{ t('tickets.comments_title', { count: String(comments.length) }) }}
     </h3>
 
     <!-- Comment list -->
@@ -26,20 +26,20 @@
     </div>
 
     <div v-else class="ticket-comments__empty">
-      No comments yet.
+      {{ t('tickets.comments_empty') }}
     </div>
 
     <!-- Add comment form -->
     <!-- @ctx: users can add comments to any of their open tickets -->
     <!-- @hlv atomicity — comment addition to open ticket -->
     <form v-if="canComment" class="ticket-comments__form" @submit.prevent="onSubmit">
-      <label for="comment-text" class="sr-only">Add a comment</label>
+      <label for="comment-text" class="sr-only">{{ t('tickets.comments_add_label') }}</label>
       <textarea
         id="comment-text"
         v-model="newComment"
         class="ticket-comments__textarea"
         rows="3"
-        placeholder="Add a comment..."
+        :placeholder="t('tickets.comments_placeholder')"
         :aria-invalid="!!commentError"
         aria-describedby="comment-error"
       />
@@ -48,7 +48,7 @@
           {{ commentError }}
         </span>
         <button type="submit" class="btn btn--sm btn--primary" :disabled="!newComment.trim()">
-          Add comment
+          {{ t('tickets.comments_add') }}
         </button>
       </div>
     </form>
@@ -56,7 +56,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import { computed, ref } from 'vue'
+
+const { t } = useI18n()
 
 interface TicketComment {
   author: string
@@ -88,7 +91,7 @@ function onSubmit() {
   const text = newComment.value.trim()
 
   if (!text) {
-    commentError.value = 'Comment cannot be empty.'
+    commentError.value = t('tickets.comments_required')
     return
   }
 

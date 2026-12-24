@@ -3,39 +3,39 @@
 <!-- @hlv:sec [INPUT_VALIDATION] — filter values validated against known enums -->
 
 <template>
-  <div class="ticket-filters" role="search" aria-label="Filter tickets">
+  <div class="ticket-filters" role="search" :aria-label="t('tickets.filters_label')">
     <div class="ticket-filters__row">
       <!-- Status filter -->
       <div class="ticket-filters__group">
-        <label for="filter-status" class="ticket-filters__label">Status</label>
+        <label for="filter-status" class="ticket-filters__label">{{ t('tickets.filters_status') }}</label>
         <select
           id="filter-status"
           :value="modelValue.status"
           @change="onStatusChange"
           class="ticket-filters__select"
         >
-          <option value="">All</option>
+          <option value="">{{ t('tickets.filters_all') }}</option>
           <option v-for="s in statuses" :key="s" :value="s">{{ statusLabels[s] }}</option>
         </select>
       </div>
 
       <!-- Category filter -->
       <div class="ticket-filters__group">
-        <label for="filter-category" class="ticket-filters__label">Category</label>
+        <label for="filter-category" class="ticket-filters__label">{{ t('tickets.filters_category') }}</label>
         <select
           id="filter-category"
           :value="modelValue.category"
           @change="onCategoryChange"
           class="ticket-filters__select"
         >
-          <option value="">All</option>
+          <option value="">{{ t('tickets.filters_all') }}</option>
           <option v-for="c in categories" :key="c" :value="c">{{ catLabels[c] }}</option>
         </select>
       </div>
 
       <!-- Date range filter -->
       <div class="ticket-filters__group">
-        <label for="filter-date-from" class="ticket-filters__label">From</label>
+        <label for="filter-date-from" class="ticket-filters__label">{{ t('tickets.filters_from') }}</label>
         <input
           id="filter-date-from"
           type="date"
@@ -46,7 +46,7 @@
       </div>
 
       <div class="ticket-filters__group">
-        <label for="filter-date-to" class="ticket-filters__label">To</label>
+        <label for="filter-date-to" class="ticket-filters__label">{{ t('tickets.filters_to') }}</label>
         <input
           id="filter-date-to"
           type="date"
@@ -57,14 +57,19 @@
       </div>
 
       <!-- Clear filters -->
-      <button class="ticket-filters__clear" @click="onClear" aria-label="Clear all filters">
-        Clear
+      <button class="ticket-filters__clear" @click="onClear" :aria-label="t('tickets.filters_clear_label')">
+        {{ t('tickets.filters_clear') }}
       </button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
+import { computed } from 'vue'
+
+const { t } = useI18n()
+
 const props = defineProps<{
   modelValue: {
     status: string
@@ -81,23 +86,23 @@ const emit = defineEmits<{
 const statuses = ['new', 'in_review', 'in_progress', 'resolved', 'closed', 'reopened'] as const
 const categories = ['bug', 'performance', 'question', 'feature', 'documentation', 'access'] as const
 
-const statusLabels: Record<string, string> = {
-  new: 'New',
-  in_review: 'In Review',
-  in_progress: 'In Progress',
-  resolved: 'Resolved',
-  closed: 'Closed',
-  reopened: 'Reopened'
-}
+const statusLabels = computed<Record<string, string>>(() => ({
+  new: t('tickets.status_new'),
+  in_review: t('tickets.status_in_review'),
+  in_progress: t('tickets.status_in_progress'),
+  resolved: t('tickets.status_resolved'),
+  closed: t('tickets.status_closed'),
+  reopened: t('tickets.status_reopened')
+}))
 
-const catLabels: Record<string, string> = {
-  bug: 'Bug',
-  performance: 'Performance',
-  question: 'Question',
-  feature: 'Feature',
-  documentation: 'Documentation',
-  access: 'Access'
-}
+const catLabels = computed<Record<string, string>>(() => ({
+  bug: t('tickets.cat_bug'),
+  performance: t('tickets.cat_performance'),
+  question: t('tickets.cat_question'),
+  feature: t('tickets.cat_feature'),
+  documentation: t('tickets.cat_documentation'),
+  access: t('tickets.cat_access')
+}))
 
 function onStatusChange(event: Event) {
   const target = event.target as HTMLSelectElement

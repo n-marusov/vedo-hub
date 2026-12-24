@@ -8,7 +8,7 @@
       'uploader--error': localError !== null
     }]"
     role="region"
-    aria-label="Document upload zone"
+    :aria-label="t('document_uploader.label')"
     @dragenter.prevent="onDragEnter"
     @dragover.prevent="onDragOver"
     @dragleave.prevent="onDragLeave"
@@ -29,14 +29,14 @@
     <div v-if="state === 'idle'" class="uploader__dropzone" @click="onBrowseClick">
       <Upload :size="32" class="uploader__icon" />
       <p class="uploader__title">
-        {{ mode === 'batch' ? 'Drop files here' : 'Drop a document here' }}
+        {{ mode === 'batch' ? t('document_uploader.drop_files') : t('document_uploader.drop_document') }}
       </p>
       <p class="uploader__subtitle">
-        or <button type="button" class="uploader__browse-link" @click.stop="onBrowseClick">browse</button> to upload
+        {{ t('document_uploader.or') }} <button type="button" class="uploader__browse-link" @click.stop="onBrowseClick">{{ t('document_uploader.browse') }}</button> {{ t('document_uploader.to_upload') }}
       </p>
       <p class="uploader__formats">
-        Supported: {{ formatList }}
-        <span v-if="maxSize"> (max {{ maxSize }} MB)</span>
+        {{ t('document_uploader.supported', { formats: formatList }) }}
+        <span v-if="maxSize"> {{ t('document_uploader.max_size', { size: String(maxSize) }) }}</span>
       </p>
     </div>
 
@@ -57,20 +57,20 @@
           aria-valuemax="100"
         ></div>
       </div>
-      <span class="uploader__progress-text">{{ uploadProgress }}% — Extracting...</span>
+      <span class="uploader__progress-text">{{ t('document_uploader.extracting', { progress: String(uploadProgress) }) }}</span>
     </div>
 
     <!-- Error state -->
     <div v-if="state === 'error'" class="uploader__error">
       <AlertCircle :size="24" class="uploader__error-icon" />
-      <p class="uploader__error-title">Upload failed</p>
+      <p class="uploader__error-title">{{ t('document_uploader.upload_failed') }}</p>
       <p class="uploader__error-message">{{ localError?.message }}</p>
       <div class="uploader__error-actions">
         <button class="uploader__retry-btn" type="button" @click="retryUpload">
-          Retry
+          {{ t('common.retry') }}
         </button>
         <button class="uploader__dismiss-btn" type="button" @click="dismissError">
-          Dismiss
+          {{ t('common.dismiss') }}
         </button>
       </div>
     </div>
@@ -78,19 +78,22 @@
     <!-- Success state — completed -->
     <div v-if="state === 'success'" class="uploader__success">
       <CheckCircle :size="24" class="uploader__success-icon" />
-      <p class="uploader__success-text">Extracted {{ stepCount }} steps from {{ currentFileName }}</p>
+      <p class="uploader__success-text">{{ t('document_uploader.success', { count: String(stepCount), file: currentFileName }) }}</p>
       <button class="uploader__clear-btn" type="button" @click="resetUpload">
-        Upload another
+        {{ t('document_uploader.upload_another') }}
       </button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import { AlertCircle, CheckCircle, FileText, Upload } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { ALLOWED_FORMATS, FORMAT_LABELS, uploadDocument } from '../../api/extraction'
 import type { ExtractionError, ExtractionPreview } from '../../types/extraction'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   ontologyId: string
@@ -134,16 +137,19 @@ function validateFile(file: File): string | null {
   const ext = `.${file.name.split('.').pop()?.toLowerCase()}`
 
   if (!formats.value.includes(ext)) {
-    return `Unsupported format "${ext}". Allowed: ${formatList.value}`
+    return t('document_uploader.error_format', { ext, formats: formatList.value })
   }
 
   const maxBytes = maxSize.value * 1024 * 1024
   if (file.size > maxBytes) {
-    return `File too large (${formatFileSize(file.size)}). Maximum: ${maxSize.value} MB`
+    return t('document_uploader.error_size', {
+      size: formatFileSize(file.size),
+      max: String(maxSize.value)
+    })
   }
 
   if (file.size === 0) {
-    return 'File is empty'
+    return t('document_uploader.error_empty')
   }
 
   return null

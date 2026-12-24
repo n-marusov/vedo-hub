@@ -1,14 +1,14 @@
 <!-- TagList.vue -->
 <template>
-  <div class="tag-list" role="region" :aria-label="'Tag list'">
+  <div class="tag-list" role="region" :aria-label="t('versioning.tag_list_label')">
     <table class="tag-list__table">
       <thead>
         <tr>
-          <th scope="col">Tag</th>
-          <th scope="col">Commit</th>
-          <th scope="col">Description</th>
-          <th scope="col">Updated</th>
-          <th scope="col">Actions</th>
+          <th scope="col">{{ t('versioning.col_tag') }}</th>
+          <th scope="col">{{ t('versioning.col_commit') }}</th>
+          <th scope="col">{{ t('versioning.col_description') }}</th>
+          <th scope="col">{{ t('versioning.col_updated') }}</th>
+          <th scope="col">{{ t('versioning.col_actions') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -17,7 +17,7 @@
           <td><code>{{ tag.commit.slice(0, 7) }}</code></td>
           <td>{{ tag.description }}</td>
           <td>{{ formatDate(tag.updated) }}</td>
-          <td><GhostButton @click="$emit('delete', tag.name)">Delete</GhostButton></td>
+          <td><GhostButton @click="$emit('delete', tag.name)">{{ t('common.delete') }}</GhostButton></td>
         </tr>
       </tbody>
     </table>
@@ -25,8 +25,11 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import Badge from '../ui-kit/Badge.vue'
 import GhostButton from '../ui-kit/GhostButton.vue'
+
+const { t } = useI18n()
 
 defineProps<{
   tags: Array<{ name: string; commit: string; description: string; updated: string }>

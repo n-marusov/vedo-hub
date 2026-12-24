@@ -4,32 +4,32 @@
 
 <template>
   <div class="ticket-list" aria-labelledby="ticket-list-title">
-    <h2 id="ticket-list-title" class="ticket-list__title">My Tickets</h2>
+    <h2 id="ticket-list-title" class="ticket-list__title">{{ t('tickets.my_tickets') }}</h2>
 
     <!-- Filters -->
     <TicketFilters v-model="filters" />
 
     <!-- Loading state -->
     <div v-if="loading" class="ticket-list__loading" role="status" aria-live="polite">
-      Loading tickets...
+      {{ t('tickets.loading') }}
     </div>
 
     <!-- Empty state -->
     <div v-else-if="filteredTickets.length === 0" class="ticket-list__empty">
-      <p>No tickets found.</p>
-      <button class="btn btn--sm btn--primary" @click="$emit('create')">Create a ticket</button>
+      <p>{{ t('tickets.empty') }}</p>
+      <button class="btn btn--sm btn--primary" @click="$emit('create')">{{ t('tickets.create') }}</button>
     </div>
 
     <!-- Ticket table -->
-    <table v-else class="ticket-list__table" role="grid" aria-label="Ticket list">
+    <table v-else class="ticket-list__table" role="grid" :aria-label="t('tickets.list_label')">
       <thead>
         <tr>
-          <th scope="col" class="ticket-list__th">ID</th>
-          <th scope="col" class="ticket-list__th">Title</th>
-          <th scope="col" class="ticket-list__th">Status</th>
-          <th scope="col" class="ticket-list__th">Priority</th>
-          <th scope="col" class="ticket-list__th">Category</th>
-          <th scope="col" class="ticket-list__th">Created</th>
+          <th scope="col" class="ticket-list__th">{{ t('tickets.col_id') }}</th>
+          <th scope="col" class="ticket-list__th">{{ t('tickets.col_title') }}</th>
+          <th scope="col" class="ticket-list__th">{{ t('tickets.col_status') }}</th>
+          <th scope="col" class="ticket-list__th">{{ t('tickets.col_priority') }}</th>
+          <th scope="col" class="ticket-list__th">{{ t('tickets.col_category') }}</th>
+          <th scope="col" class="ticket-list__th">{{ t('tickets.col_created') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -60,12 +60,13 @@
 
     <!-- Pagination info -->
     <div v-if="(total || 0) > (pageSize || 20)" class="ticket-list__pagination">
-      <span>Showing {{ filteredTickets.length }} of {{ total }} tickets</span>
+      <span>{{ t('tickets.showing', { shown: String(filteredTickets.length), total: String(total ?? 0) }) }}</span>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import { computed, ref } from 'vue'
 import TicketFilters from './TicketFilters.vue'
 
@@ -77,6 +78,8 @@ interface TicketListItem {
   category: string
   created_at: string
 }
+
+const { t } = useI18n()
 
 const props = defineProps<{
   tickets: TicketListItem[]
@@ -98,23 +101,23 @@ const filters = ref({
   dateTo: ''
 })
 
-const statusLabels: Record<string, string> = {
-  new: 'New',
-  in_review: 'In Review',
-  in_progress: 'In Progress',
-  resolved: 'Resolved',
-  closed: 'Closed',
-  reopened: 'Reopened'
-}
+const statusLabels = computed<Record<string, string>>(() => ({
+  new: t('tickets.status_new'),
+  in_review: t('tickets.status_in_review'),
+  in_progress: t('tickets.status_in_progress'),
+  resolved: t('tickets.status_resolved'),
+  closed: t('tickets.status_closed'),
+  reopened: t('tickets.status_reopened')
+}))
 
-const catLabels: Record<string, string> = {
-  bug: 'Bug',
-  performance: 'Performance',
-  question: 'Question',
-  feature: 'Feature',
-  documentation: 'Documentation',
-  access: 'Access'
-}
+const catLabels = computed<Record<string, string>>(() => ({
+  bug: t('tickets.cat_bug'),
+  performance: t('tickets.cat_performance'),
+  question: t('tickets.cat_question'),
+  feature: t('tickets.cat_feature'),
+  documentation: t('tickets.cat_documentation'),
+  access: t('tickets.cat_access')
+}))
 
 // @ctx: client-side filtering by status, category, date range
 // @hlv atomicity — ticket list filtering consistency
@@ -143,11 +146,11 @@ const filteredTickets = computed(() => {
 })
 
 function statusLabel(status: string): string {
-  return statusLabels[status] || status
+  return statusLabels.value[status] || status
 }
 
 function catLabel(category: string): string {
-  return catLabels[category] || category
+  return catLabels.value[category] || category
 }
 
 function shortId(uuid: string): string {

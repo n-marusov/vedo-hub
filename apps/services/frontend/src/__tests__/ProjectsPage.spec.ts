@@ -22,6 +22,7 @@ vi.mock('@/composables/useI18n', () => ({
         'projects.breadcrumb_workspace': 'Workspace',
         'projects.breadcrumb_projects': 'Projects',
         'projects.title': 'Projects',
+        'projects.search_label': 'Search projects',
         'projects.search_placeholder': 'Search projects...',
         'projects.no_projects': 'No projects found.',
         'projects.load_error': 'Failed to load projects',

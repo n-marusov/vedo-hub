@@ -5,24 +5,24 @@
     <div v-if="open" class="dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="create-class-dialog-title" @click.self="onOverlayClick">
       <div ref="modalRef" class="dialog-card" tabindex="-1">
         <!-- Close button — absolute top-right -->
-        <button class="dialog-close" aria-label="Close" @click="$emit('close')">
+        <button class="dialog-close" :aria-label="t('common.close')" @click="$emit('close')">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M4 4l8 8M12 4l-8 8" />
           </svg>
         </button>
 
         <!-- Header -->
-        <h2 id="create-class-dialog-title" class="dialog-header">Create Class</h2>
+        <h2 id="create-class-dialog-title" class="dialog-header">{{ t('create_class.title') }}</h2>
 
         <!-- Form body -->
         <div class="dialog-form">
           <!-- Class IRI — readonly, auto-generated -->
           <div class="form-field">
-            <label class="ff-label">Class IRI</label>
+            <label class="ff-label">{{ t('create_class.class_iri') }}</label>
             <div class="ff-input ff-input--disabled">
-              <span class="ff-placeholder">{{ classIriPreview || 'Will be auto-generated from Label' }}</span>
+              <span class="ff-placeholder">{{ classIriPreview || t('create_class.iri_placeholder') }}</span>
             </div>
-            <span class="ff-hint">Unique identifier for the class</span>
+            <span class="ff-hint">{{ t('create_class.iri_hint') }}</span>
           </div>
 
           <!-- rdfs:label * -->
@@ -32,7 +32,7 @@
               v-model="className"
               class="ff-input form-input"
               type="text"
-              placeholder="Enter class name"
+              :placeholder="t('create_class.name_placeholder')"
               :disabled="submitting"
               @keyup.enter="submit"
             />
@@ -45,17 +45,17 @@
             <textarea
               v-model="description"
               class="ff-input ff-textarea"
-              placeholder="Enter description"
+              :placeholder="t('create_class.description_placeholder')"
               :disabled="submitting"
             ></textarea>
           </div>
 
           <!-- Subclass of -->
           <div class="form-field">
-            <label class="ff-label">Subclass of</label>
+            <label class="ff-label">{{ t('create_class.subclass_of') }}</label>
             <div class="ff-select-wrapper">
               <select v-model="parentClass" class="ff-select" :disabled="submitting">
-                <option value="">— None (top-level class) —</option>
+                <option value="">{{ t('create_class.no_parent') }}</option>
                 <option value="owl:Thing">owl:Thing</option>
               </select>
               <svg class="ff-select-chevron" width="14" height="14" viewBox="0 0 14 14" fill="none">
@@ -73,7 +73,7 @@
                 </svg>
               </span>
               <input v-model="isAbstract" type="checkbox" class="check-input" :disabled="submitting" />
-              <span class="check-label">Abstract</span>
+              <span class="check-label">{{ t('create_class.abstract') }}</span>
             </label>
             <label class="check-item" :class="{ 'check-item--disabled': submitting }">
               <span class="check-box" aria-hidden="true">
@@ -82,17 +82,17 @@
                 </svg>
               </span>
               <input v-model="isDeprecated" type="checkbox" class="check-input" :disabled="submitting" />
-              <span class="check-label">Deprecated</span>
+              <span class="check-label">{{ t('create_class.deprecated') }}</span>
             </label>
           </div>
         </div>
 
         <!-- Footer actions -->
         <div class="dialog-actions">
-          <button class="btn btn--ghost" :disabled="submitting" @click="$emit('close')">Cancel</button>
+          <button class="btn btn--ghost" :disabled="submitting" @click="$emit('close')">{{ t('common.cancel') }}</button>
           <button class="btn btn--primary" :disabled="submitting" @click="submit">
             <span v-if="submitting" class="btn-spinner"></span>
-            {{ submitting ? 'Creating...' : 'Create' }}
+            {{ submitting ? t('common.creating') : t('common.create') }}
           </button>
         </div>
       </div>
@@ -105,6 +105,7 @@
 // `POST /api/v1/ontologies/:id/classes` per ADR-DES.API.rest-graphql-mutation-boundary.md.
 import { createClass } from '@/api/ontology'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'
+import { useI18n } from '@/composables/useI18n'
 import { useModalFocus } from '@/composables/useModalFocus'
 import { computed, ref } from 'vue'
 
@@ -112,6 +113,7 @@ const props = defineProps<{ open: boolean; ontologyId: string }>()
 const emit = defineEmits<{ close: []; created: [className: string] }>()
 
 const { addError } = useErrorPresentation()
+const { t } = useI18n()
 
 const className = ref('')
 const parentClass = ref('owl:Thing')
@@ -155,7 +157,7 @@ async function submit(): Promise<void> {
   if (!className.value.trim()) {
     validationError.value = {
       field: 'name',
-      message: 'Class name is required'
+      message: t('create_class.name_required')
     }
     return
   }

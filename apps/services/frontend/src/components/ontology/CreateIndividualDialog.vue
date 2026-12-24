@@ -1,15 +1,15 @@
 <!-- @m4 — Create Individual Dialog -->
 <!-- @hlv:artifact create-individual-dialog implements GUI-OW-001 -->
 <template>
-  <Dialog :open="open" title="Create Individual" size="md" :modal="true" @close="$emit('close')">
+  <Dialog :open="open" :title="t('create_individual.title')" size="md" :modal="true" @close="$emit('close')">
     <div class="create-individual-form">
       <div class="form-group">
-        <label class="form-label">Individual Name</label>
+        <label class="form-label">{{ t('create_individual.name') }}</label>
         <input
           v-model="individualName"
           type="text"
           class="form-input"
-          placeholder="e.g. JohnDoe"
+          :placeholder="t('create_individual.name_placeholder')"
           :disabled="submitting"
           @keyup.enter="submit"
         />
@@ -17,29 +17,29 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label">Class</label>
+        <label class="form-label">{{ t('create_individual.class') }}</label>
         <select v-model="selectedClass" class="form-select" :disabled="submitting">
-          <option value="">— Select class —</option>
+          <option value="">{{ t('create_individual.select_class') }}</option>
           <option value="owl:Thing">owl:Thing</option>
-          <option value="Person">Person</option>
-          <option value="Organization">Organization</option>
+          <option value="Person">{{ t('create_individual.person') }}</option>
+          <option value="Organization">{{ t('create_individual.organization') }}</option>
         </select>
       </div>
 
       <div class="form-group">
-        <label class="form-label">Properties</label>
+        <label class="form-label">{{ t('create_individual.properties') }}</label>
         <div v-for="(pv, i) in propertyValues" :key="i" class="pv-row">
-          <input v-model="pv.property" class="form-input form-input--sm" placeholder="Property" :disabled="submitting" />
-          <input v-model="pv.value" class="form-input form-input--sm" placeholder="Value" :disabled="submitting" />
+          <input v-model="pv.property" class="form-input form-input--sm" :placeholder="t('create_individual.property_placeholder')" :disabled="submitting" />
+          <input v-model="pv.value" class="form-input form-input--sm" :placeholder="t('create_individual.value_placeholder')" :disabled="submitting" />
           <GhostButton :disabled="submitting" @click="propertyValues.splice(i, 1)">✕</GhostButton>
         </div>
-        <GhostButton :disabled="submitting" @click="propertyValues.push({ property: '', value: '' })">+ Add property</GhostButton>
+        <GhostButton :disabled="submitting" @click="propertyValues.push({ property: '', value: '' })">{{ t('create_individual.add_property') }}</GhostButton>
       </div>
     </div>
 
     <template #footer>
-      <GhostButton :disabled="submitting" @click="$emit('close')">Cancel</GhostButton>
-      <PrimaryButton :loading="submitting" @click="submit">{{ submitting ? 'Creating...' : 'Create' }}</PrimaryButton>
+      <GhostButton :disabled="submitting" @click="$emit('close')">{{ t('common.cancel') }}</GhostButton>
+      <PrimaryButton :loading="submitting" @click="submit">{{ submitting ? t('common.creating') : t('common.create') }}</PrimaryButton>
     </template>
   </Dialog>
 </template>
@@ -52,12 +52,14 @@ import Dialog from '@/components/ui-kit/Dialog.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'
+import { useI18n } from '@/composables/useI18n'
 import { reactive, ref } from 'vue'
 
 const props = defineProps<{ open: boolean; ontologyId: string }>()
 const emit = defineEmits<{ close: []; created: [individualName: string] }>()
 
 const { addError } = useErrorPresentation()
+const { t } = useI18n()
 
 const individualName = ref('')
 const selectedClass = ref('')
@@ -82,7 +84,7 @@ async function submit(): Promise<void> {
   if (!individualName.value.trim()) {
     validationError.value = {
       field: 'name',
-      message: 'Individual name is required'
+      message: t('create_individual.name_required')
     }
     return
   }
@@ -90,7 +92,7 @@ async function submit(): Promise<void> {
   if (!selectedClass.value.trim()) {
     validationError.value = {
       field: 'class',
-      message: 'Please select a class for this individual'
+      message: t('create_individual.class_required')
     }
     return
   }

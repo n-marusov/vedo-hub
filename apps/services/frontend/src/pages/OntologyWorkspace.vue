@@ -219,7 +219,7 @@
             <!-- Regular workspace view (hidden when AI panel is open) -->
             <div v-if="!showAiPanel" class="workspace-row">
               <!-- Navigation view switcher: Class Hierarchy / TBox Graph / ABox Graph -->
-              <div class="nav-switcher" role="tablist" aria-label="Ontology views">
+              <div class="nav-switcher" role="tablist" :aria-label="t('ontology_workspace.views_label')">
                 <button
                   class="nav-switcher__btn"
                   :class="{ 'nav-switcher__btn--active': navView === 'hierarchy' }"

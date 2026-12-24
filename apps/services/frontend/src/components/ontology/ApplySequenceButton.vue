@@ -7,7 +7,7 @@
       class="apply-btn"
       type="button"
       :disabled="disabled || stepCount === 0"
-      :title="disabled ? 'Upload a document first' : `Import ${stepCount} entities`"
+      :title="disabled ? t('common.upload_document_first') : t('common.import_entities_title', { count: String(stepCount) })"
       @click="onApplyClick"
     >
       <Upload :size="16" />
@@ -36,11 +36,14 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import { Upload } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { useApplySequence } from '../../composables/useApplySequence'
 import type { SequenceStep } from '../../types/extraction'
 import ApplyProgressModal from './ApplyProgressModal.vue'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   ontologyId: string
@@ -78,8 +81,8 @@ const selectedSteps = ref<SequenceStep[]>([])
 
 const stepCount = computed(() => props.steps.filter((s) => s.included).length)
 const buttonLabel = computed(() => {
-  if (stepCount.value === 0) return 'Apply Import'
-  return `Apply Import (${stepCount.value})`
+  if (stepCount.value === 0) return t('common.apply')
+  return t('sequence_preview.apply', { count: String(stepCount.value) })
 })
 
 // ── Handlers ────────────────────────────────────────────────────────────────

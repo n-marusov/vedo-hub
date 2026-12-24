@@ -1,19 +1,19 @@
 <!-- ValidationReport.vue -->
 <template>
-  <div class="validation-report" role="region" :aria-label="'Validation report'">
+  <div class="validation-report" role="region" :aria-label="t('validation.report_label')">
     <div class="validation-report__summary">
-      <Badge :text="`Passed: ${summary.passed}`" variant="success" />
-      <Badge :text="`Failed: ${summary.failed}`" variant="error" />
-      <Badge :text="`Warnings: ${summary.warnings}`" variant="warning" />
-      <span class="validation-report__total">Total: {{ summary.total_rules }}</span>
+      <Badge :text="t('validation.passed', { count: String(summary.passed) })" variant="success" />
+      <Badge :text="t('validation.failed', { count: String(summary.failed) })" variant="error" />
+      <Badge :text="t('validation.warnings', { count: String(summary.warnings) })" variant="warning" />
+      <span class="validation-report__total">{{ t('validation.total', { count: String(summary.total_rules) }) }}</span>
     </div>
     <table class="validation-report__table">
       <thead>
         <tr>
-          <th scope="col">Rule</th>
-          <th scope="col">Severity</th>
-          <th scope="col">Focus</th>
-          <th scope="col">Message</th>
+          <th scope="col">{{ t('validation.col_rule') }}</th>
+          <th scope="col">{{ t('validation.col_severity') }}</th>
+          <th scope="col">{{ t('validation.col_focus') }}</th>
+          <th scope="col">{{ t('validation.col_message') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -26,13 +26,16 @@
       </tbody>
     </table>
     <div v-if="!results.length" class="validation-report__empty">
-      All rules passed
+      {{ t('validation.all_passed') }}
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import Badge from '../ui-kit/Badge.vue'
+
+const { t } = useI18n()
 
 defineProps<{
   summary: { total_rules: number; passed: number; failed: number; warnings: number }

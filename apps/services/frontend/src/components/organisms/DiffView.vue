@@ -1,11 +1,11 @@
 <!-- DiffView.vue -->
 <template>
-  <div class="diff-view" role="region" data-testid="legacy-diff-view" :aria-label="'Revision comparison'">
+  <div class="diff-view" role="region" data-testid="legacy-diff-view" :aria-label="t('versioning.revision_comparison')">
     <div class="diff-view__selectors">
       <template v-if="commitOptions.length">
-        <Select v-model="base" :options="commitOptions" label="Base" />
+        <Select v-model="base" :options="commitOptions" :label="t('versioning.base')" />
         <span class="diff-view__arrow">→</span>
-        <Select v-model="target" :options="commitOptions" label="Target" />
+        <Select v-model="target" :options="commitOptions" :label="t('versioning.target')" />
       </template>
       <span v-else class="diff-view__refs">{{ baseRef || '—' }} → {{ targetRef || '—' }}</span>
     </div>
@@ -22,8 +22,11 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import { ref } from 'vue'
 import Select from '../ui-kit/Select.vue'
+
+const { t } = useI18n()
 
 const props = withDefaults(
   defineProps<{

@@ -1,6 +1,6 @@
 <!-- CommentsThread.vue -->
 <template>
-  <div class="comments-thread" role="region" data-testid="comments-thread" :aria-label="'Comments'">
+  <div class="comments-thread" role="region" data-testid="comments-thread" :aria-label="t('comments.thread_label')">
     <ul class="comments-thread__list">
       <li
         v-for="comment in comments"
@@ -15,7 +15,7 @@
           <div class="comments-thread__meta">
             <strong>{{ comment.author }}</strong>
             <time :datetime="comment.created_at">{{ formatDate(comment.created_at) }}</time>
-            <span v-if="comment.resolved" class="comments-thread__resolved">resolved</span>
+            <span v-if="comment.resolved" class="comments-thread__resolved">{{ t('comments.resolved') }}</span>
           </div>
           <p class="comments-thread__text">
             <template v-for="(part, index) in mentionParts(comment.text)" :key="index">
@@ -34,23 +34,26 @@
             :data-testid="comment.resolved ? 'comment-unresolve' : 'comment-resolve'"
             @click="toggleResolve(comment)"
           >
-            {{ comment.resolved ? 'Unresolve' : 'Resolve' }}
+            {{ comment.resolved ? t('comments.unresolve') : t('comments.resolve') }}
           </button>
         </div>
       </li>
     </ul>
     <div class="comments-thread__input">
-      <TextInput v-model="newComment" label="Add comment" placeholder="Write a comment..." />
-      <PrimaryButton :disabled="!newComment" @click="$emit('add', newComment)">Send</PrimaryButton>
+      <TextInput v-model="newComment" :label="t('comments.add_comment')" :placeholder="t('comments.write_placeholder')" />
+      <PrimaryButton :disabled="!newComment" @click="$emit('add', newComment)">{{ t('comments.send') }}</PrimaryButton>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import { ref } from 'vue'
 import Avatar from '../ui-kit/Avatar.vue'
 import PrimaryButton from '../ui-kit/PrimaryButton.vue'
 import TextInput from '../ui-kit/TextInput.vue'
+
+const { t } = useI18n()
 
 defineProps<{
   comments: Array<{

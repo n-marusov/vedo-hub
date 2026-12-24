@@ -2,7 +2,7 @@
 <!-- @ctx: Organism/Comments — flat list of comment entries, no tabs, no card wrapper -->
 <!-- Matches design/manifest.json Comments (Organism/Comments) -->
 <template>
-  <div class="comments" role="region" aria-label="Comments">
+  <div class="comments" role="region" :aria-label="t('comments.thread_label')">
     <CommentItem
       v-for="comment in comments"
       :key="comment.author + comment.timestamp"
@@ -16,7 +16,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import CommentItem from './CommentItem.vue'
+
+const { t } = useI18n()
 
 interface CommentEntry {
   author: string

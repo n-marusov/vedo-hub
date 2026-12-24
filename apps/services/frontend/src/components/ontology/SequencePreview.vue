@@ -1,18 +1,18 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
 <!-- @ctx: Organism SequencePreview — interactive table for reviewing and editing extracted ontology steps -->
 <template>
-  <div class="preview" role="region" aria-label="Extraction sequence preview">
+  <div class="preview" role="region" :aria-label="t('sequence_preview.label')">
     <!-- Header with summary -->
     <div class="preview__header">
-      <h3 class="preview__title">Extraction Preview</h3>
+      <h3 class="preview__title">{{ t('sequence_preview.title') }}</h3>
       <span class="preview__counter">
-        Will be imported: <strong>{{ includedCount }}</strong> of <strong>{{ steps.length }}</strong> steps
+        {{ t('sequence_preview.included', { included: String(includedCount), total: String(steps.length) }) }}
       </span>
     </div>
 
     <!-- Empty state -->
     <div v-if="steps.length === 0" class="preview__empty">
-      <p class="preview__empty-text">No extraction steps to preview. Upload a document to get started.</p>
+      <p class="preview__empty-text">{{ t('sequence_preview.empty') }}</p>
     </div>
 
     <template v-else>
@@ -32,17 +32,17 @@
             <ChevronRight :size="14" :class="['preview__group-chevron', { 'preview__group-chevron--open': group.expanded }]" />
             <FileText :size="14" />
             <span class="preview__group-title">{{ group.sourceFile }}</span>
-            <span class="preview__group-count">{{ group.steps.length }} steps</span>
+            <span class="preview__group-count">{{ t('sequence_preview.steps', { count: String(group.steps.length) }) }}</span>
           </button>
 
           <div v-if="group.expanded" class="preview__group-body">
             <!-- Column headers -->
             <div class="preview__column-headers">
               <span class="preview__col-checkbox"></span>
-              <span class="preview__col-operation">Operation</span>
-              <span class="preview__col-entity">Entity ID</span>
-              <span class="preview__col-label">Label</span>
-              <span class="preview__col-context">Parent/Range</span>
+              <span class="preview__col-operation">{{ t('sequence_preview.col_operation') }}</span>
+              <span class="preview__col-entity">{{ t('sequence_preview.col_entity') }}</span>
+              <span class="preview__col-label">{{ t('sequence_preview.col_label') }}</span>
+              <span class="preview__col-context">{{ t('sequence_preview.col_context') }}</span>
               <span class="preview__col-duplicate"></span>
             </div>
 
@@ -64,10 +64,10 @@
         <!-- Column headers -->
         <div class="preview__column-headers">
           <span class="preview__col-checkbox"></span>
-          <span class="preview__col-operation">Operation</span>
-          <span class="preview__col-entity">Entity ID</span>
-          <span class="preview__col-label">Label</span>
-          <span class="preview__col-context">Parent/Range</span>
+          <span class="preview__col-operation">{{ t('sequence_preview.col_operation') }}</span>
+          <span class="preview__col-entity">{{ t('sequence_preview.col_entity') }}</span>
+          <span class="preview__col-label">{{ t('sequence_preview.col_label') }}</span>
+          <span class="preview__col-context">{{ t('sequence_preview.col_context') }}</span>
           <span class="preview__col-duplicate"></span>
         </div>
 
@@ -84,14 +84,14 @@
       <div class="preview__footer">
         <div class="preview__footer-actions">
           <button class="preview__select-all-btn" type="button" @click="selectAll">
-            Select all
+            {{ t('sequence_preview.select_all') }}
           </button>
           <button class="preview__deselect-all-btn" type="button" @click="deselectAll">
-            Deselect all
+            {{ t('sequence_preview.deselect_all') }}
           </button>
           <span class="preview__separator">|</span>
           <span class="preview__duplicates-info" v-if="duplicateCount > 0">
-            {{ duplicateCount }} duplicate{{ duplicateCount > 1 ? 's' : '' }} detected
+            {{ t('sequence_preview.duplicates', { count: String(duplicateCount) }) }}
           </span>
         </div>
 
@@ -102,14 +102,14 @@
             :disabled="includedCount === 0"
             @click="$emit('apply', filteredIncluded)"
           >
-            Apply Import ({{ includedCount }})
+            {{ t('sequence_preview.apply', { count: String(includedCount) }) }}
           </button>
           <button
             class="preview__cancel-btn"
             type="button"
             @click="$emit('cancel')"
           >
-            Cancel
+            {{ t('common.cancel') }}
           </button>
         </div>
       </div>
@@ -118,10 +118,13 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import { ChevronRight, FileText } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import type { SequenceStep } from '../../types/extraction'
 import SequencePreviewRow from './SequencePreviewRow.vue'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   steps: SequenceStep[]

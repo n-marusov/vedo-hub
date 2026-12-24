@@ -2,27 +2,27 @@
 <!-- @ctx: Organism/Deployments — list of deployment cards with show stopped checkbox and delete -->
 <!-- @m4 — Wired: accepts deployments as prop from DeploymentsPage -->
 <template>
-    <div class="deployments" role="region" aria-label="Deployments">
+    <div class="deployments" role="region" :aria-label="t('deployments.region_label')">
         <label class="dp-show-stopped">
             <input type="checkbox" v-model="showStopped" class="dp-checkbox" />
-            <span class="dp-show-stopped-text">Show stopped deployments</span>
+            <span class="dp-show-stopped-text">{{ t('deployments.show_stopped') }}</span>
         </label>
 
         <div v-if="filteredDeployments.length === 0" class="dp-empty">
-            <p>No deployments to display.</p>
+            <p>{{ t('deployments.empty') }}</p>
         </div>
 
         <div v-else class="dp-list">
             <DeploymentCard
                 v-for="dep in filteredDeployments"
                 :key="dep.id"
-                :status="dep.status === 'active' ? 'Active' : 'Stopped'"
+                :status="dep.status === 'active' ? t('deployments.status_active') : t('deployments.status_stopped')"
                 :url="dep.url"
-                :classes="dep.ontologyName + ' ontology'"
+                :classes="t('deployments.ontology', { name: dep.ontologyName })"
                 :individuals="'v' + (dep.version || '—')"
-                :created="'Deployed ' + formatDate(dep.deployedAt)"
-                :updated="'By ' + (dep.deployedBy || 'unknown')"
-                :expiry="dep.status === 'stopped' ? 'Expired' : 'Active'"
+                :created="t('deployments.deployed', { date: formatDate(dep.deployedAt) })"
+                :updated="t('deployments.by', { name: dep.deployedBy || t('deployments.unknown') })"
+                :expiry="dep.status === 'stopped' ? t('deployments.expired') : t('deployments.status_active')"
                 :stopped="dep.status === 'stopped'"
                 @delete="$emit('delete', dep.id)"
             />
@@ -31,6 +31,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import { computed, ref } from 'vue'
 import DeploymentCard from './DeploymentCard.vue'
 
@@ -46,6 +47,8 @@ interface DeploymentEntry {
   deployedBy: string
   stopped?: boolean
 }
+
+const { t } = useI18n()
 
 const props = defineProps<{
   deployments: DeploymentEntry[]
@@ -63,16 +66,16 @@ const filteredDeployments = computed(() => {
 })
 
 function formatDate(dateStr: string): string {
-  if (!dateStr) return 'unknown'
+  if (!dateStr) return t('deployments.unknown')
   const date = new Date(dateStr)
   const now = new Date()
   const diffMs = now.getTime() - date.getTime()
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
-  if (diffDays === 0) return 'today'
-  if (diffDays === 1) return 'yesterday'
-  if (diffDays < 30) return `${diffDays} days ago`
-  if (diffDays < 365) return `${Math.floor(diffDays / 30)} months ago`
-  return `${Math.floor(diffDays / 365)} years ago`
+  if (diffDays === 0) return t('deployments.today')
+  if (diffDays === 1) return t('deployments.yesterday')
+  if (diffDays < 30) return t('deployments.days_ago', { n: String(diffDays) })
+  if (diffDays < 365) return t('deployments.months_ago', { n: String(Math.floor(diffDays / 30)) })
+  return t('deployments.years_ago', { n: String(Math.floor(diffDays / 365)) })
 }
 </script>
 

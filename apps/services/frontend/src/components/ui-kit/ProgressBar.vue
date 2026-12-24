@@ -6,7 +6,7 @@
     :aria-valuenow="clampedValue"
     aria-valuemin="0"
     aria-valuemax="100"
-    :aria-label="label || 'Progress'"
+    :aria-label="label || t('common.progress')"
   >
     <div class="progress__track">
       <div
@@ -20,7 +20,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import { computed } from 'vue'
+
+const { t } = useI18n()
 
 const props = withDefaults(
   defineProps<{

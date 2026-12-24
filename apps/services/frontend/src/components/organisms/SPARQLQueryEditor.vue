@@ -1,18 +1,18 @@
 <!-- SPARQLQueryEditor.vue -->
 <template>
-  <div class="sparql-editor" role="region" :aria-label="'SPARQL query editor'">
+  <div class="sparql-editor" role="region" :aria-label="t('sparql.editor_label')">
     <div class="sparql-editor__toolbar">
       <PrimaryButton :disabled="!query || loading" :loading="loading" @click="query && $emit('run', query)">
-        ▶ {{ loading ? 'Running…' : 'Run' }}
+        ▶ {{ loading ? t('sparql.running') : t('sparql.run') }}
       </PrimaryButton>
-      <GhostButton :disabled="!query" @click="query && $emit('format', query)">Format</GhostButton>
-      <GhostButton :disabled="!results || loading" @click="onExport">Export</GhostButton>
-      <Select v-model="format" :options="formatOptions" label="Result format" />
+      <GhostButton :disabled="!query" @click="query && $emit('format', query)">{{ t('sparql.format') }}</GhostButton>
+      <GhostButton :disabled="!results || loading" @click="onExport">{{ t('sparql.export') }}</GhostButton>
+      <Select v-model="format" :options="formatOptions" :label="t('sparql.result_format')" />
     </div>
     <textarea
       :value="query"
       class="sparql-editor__textarea"
-      :aria-label="'SPARQL query input'"
+      :aria-label="t('sparql.query_input')"
       placeholder="SELECT ?s ?p ?o WHERE { ?s ?p ?o } LIMIT 10"
       :disabled="loading"
       @input="$emit('update:query', ($event.target as HTMLTextAreaElement).value)"
@@ -33,20 +33,23 @@
         </tbody>
       </table>
       <div class="sparql-editor__summary">
-        {{ results.total_results }} results in {{ results.execution_time_ms }}ms
+        {{ t('sparql.results_summary', { total: String(results.total_results), ms: String(results.execution_time_ms) }) }}
       </div>
     </div>
     <div v-else-if="!query && !loading && !error" class="sparql-editor__empty">
-      Enter a SPARQL query and press Run
+      {{ t('sparql.empty_hint') }}
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import { ref } from 'vue'
 import GhostButton from '../ui-kit/GhostButton.vue'
 import PrimaryButton from '../ui-kit/PrimaryButton.vue'
 import Select from '../ui-kit/Select.vue'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   query?: string

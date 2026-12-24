@@ -1,14 +1,14 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
 <!-- @ctx: Organism GraphVisualization component — interactive 2D graph with Vue Flow -->
 <template>
-  <div class="graph-viz" role="img" :aria-label="'Ontology graph visualization'">
+  <div class="graph-viz" role="img" :aria-label="t('graph.label')">
     <div class="graph-viz__toolbar">
-      <button class="graph-viz__tool" aria-label="Zoom in" @click="() => zoomIn()">+</button>
-        <button class="graph-viz__tool" aria-label="Zoom out" @click="() => zoomOut()">−</button>
-        <button class="graph-viz__tool" aria-label="Fit view" @click="() => fitView()">⊡</button>
+      <button class="graph-viz__tool" :aria-label="t('graph.zoom_in')" @click="() => zoomIn()">+</button>
+        <button class="graph-viz__tool" :aria-label="t('graph.zoom_out')" @click="() => zoomOut()">−</button>
+        <button class="graph-viz__tool" :aria-label="t('graph.fit_view')" @click="() => fitView()">⊡</button>
       <label class="graph-viz__depth-label">
-        Depth:
-        <select v-model.number="depth" class="graph-viz__depth" aria-label="Graph depth">
+        {{ t('graph.depth') }}
+        <select v-model.number="depth" class="graph-viz__depth" :aria-label="t('graph.depth_label')">
           <option :value="1">1</option>
           <option :value="2">2</option>
           <option :value="3">3</option>
@@ -17,18 +17,18 @@
         </select>
       </label>
       <label class="graph-viz__filter-label">
-        Type:
-        <select v-model="nodeTypeFilter" class="graph-viz__filter" aria-label="Node type filter">
-          <option value="all">All</option>
-          <option value="class">Classes</option>
-          <option value="property">Properties</option>
-          <option value="individual">Individuals</option>
+        {{ t('graph.type') }}
+        <select v-model="nodeTypeFilter" class="graph-viz__filter" :aria-label="t('graph.type_label')">
+          <option value="all">{{ t('graph.all') }}</option>
+          <option value="class">{{ t('graph.classes') }}</option>
+          <option value="property">{{ t('graph.properties') }}</option>
+          <option value="individual">{{ t('graph.individuals') }}</option>
         </select>
       </label>
-      <select v-model="layout" class="graph-viz__layout" aria-label="Layout mode">
+      <select v-model="layout" class="graph-viz__layout" :aria-label="t('graph.layout_label')">
         <option value="dagre">Dagre</option>
-        <option value="grid">Grid</option>
-        <option value="circular">Circular</option>
+        <option value="grid">{{ t('graph.layout_grid') }}</option>
+        <option value="circular">{{ t('graph.layout_circular') }}</option>
       </select>
       <button
         type="button"
@@ -36,7 +36,7 @@
         :aria-pressed="tableFallbackOpen"
         @click="toggleTableFallback"
       >
-        Table
+        {{ t('graph.table') }}
       </button>
     </div>
 
@@ -50,7 +50,7 @@
         :max-zoom="3"
         :default-viewport="{ zoom: 1, x: 0, y: 0 }"
         class="graph-viz__flow"
-        aria-label="Ontology graph"
+        :aria-label="t('graph.graph_label')"
       >
         <template #node-ontology-class="nodeProps">
           <div class="graph-viz__flow-node graph-viz__flow-node--class" :title="nodeProps.data.label">
@@ -93,17 +93,17 @@
 
     <!-- Status bar -->
     <div class="graph-viz__status">
-      <span>{{ visibleNodes.length }} / {{ nodes.length }} nodes</span>
-      <span>{{ visibleEdges.length }} / {{ edges.length }} edges</span>
+      <span>{{ t('graph.nodes', { visible: String(visibleNodes.length), total: String(nodes.length) }) }}</span>
+      <span>{{ t('graph.edges', { visible: String(visibleEdges.length), total: String(edges.length) }) }}</span>
     </div>
 
     <!-- Table fallback for accessibility -->
-    <table v-if="tableFallbackOpen" class="graph-viz__table" aria-label="Graph data as table">
+    <table v-if="tableFallbackOpen" class="graph-viz__table" :aria-label="t('graph.table_label')">
       <thead>
         <tr>
-          <th scope="col">Node</th>
-          <th scope="col">Type</th>
-          <th scope="col">Connections</th>
+          <th scope="col">{{ t('graph.col_node') }}</th>
+          <th scope="col">{{ t('graph.col_type') }}</th>
+          <th scope="col">{{ t('graph.col_connections') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -118,6 +118,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
 import { Background } from '@vue-flow/background'
 import { Controls } from '@vue-flow/controls'
@@ -143,6 +144,8 @@ interface GraphEdge {
   target: string
   type: 'subclass_of' | 'object_property' | 'datatype_property'
 }
+
+const { t } = useI18n()
 
 const props = defineProps<{
   nodes: GraphNode[]

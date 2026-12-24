@@ -7,9 +7,9 @@
         <span class="pp-row-top">
           <span class="pp-row-logo" aria-hidden="true">{{ project.logoLetter }}</span>
           <span class="pp-row-name project-name">{{ project.name }}</span>
-          <Globe v-if="project.visibility === 'public'" :size="13" class="pp-row-vis-icon" aria-label="Public" />
-          <Lock v-else :size="13" class="pp-row-vis-icon" aria-label="Private" />
-          <BadgeCheck v-if="project.verified" :size="17" class="pp-row-verified" aria-label="Verified" />
+          <Globe v-if="project.visibility === 'public'" :size="13" class="pp-row-vis-icon" :aria-label="t('projects.visibility_public_short')" />
+          <Lock v-else :size="13" class="pp-row-vis-icon" :aria-label="t('projects.visibility_private_short')" />
+          <BadgeCheck v-if="project.verified" :size="17" class="pp-row-verified" :aria-label="t('projects.verified')" />
         </span>
         <span v-if="project.description" class="pp-row-desc">{{ project.description }}</span>
         <span v-if="project.tags.length" class="pp-row-tags">
@@ -36,7 +36,7 @@
         @select="onActionSelect"
       >
         <template #trigger="{ attrs }">
-          <IconButton label="Project actions" size="sm" data-testid="project-row-actions" v-bind="attrs">
+          <IconButton :label="t('projects.actions')" size="sm" data-testid="project-row-actions" v-bind="attrs">
             <MoreVertical :size="16" aria-hidden="true" />
           </IconButton>
         </template>

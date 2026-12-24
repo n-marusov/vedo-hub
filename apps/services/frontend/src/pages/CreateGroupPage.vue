@@ -1,5 +1,5 @@
 <template>
-  <div class="create-group-page" role="main" aria-label="Create group page">
+  <div class="create-group-page" role="main" :aria-label="t('groups.create_title')">
     <!-- Breadcrumbs -->
     <div class="cgp-breadcrumbs">
       <span class="cgp-breadcrumb-text">{{ t('groups.breadcrumb_workspace') }}</span>
@@ -29,7 +29,7 @@
           type="text"
           class="cgp-input"
           :placeholder="t('groups.name_placeholder')"
-          aria-label="Group name"
+          :aria-label="t('groups.group_name')"
           @input="onNameInput"
         />
         <p v-if="nameError" class="cgp-error-text">{{ nameError }}</p>

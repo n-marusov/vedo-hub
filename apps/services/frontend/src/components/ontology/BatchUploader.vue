@@ -1,7 +1,7 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
 <!-- @ctx: Organism BatchUploader — multi-file upload with per-file progress and conflict resolution -->
 <template>
-  <div class="batch-uploader" role="region" aria-label="Batch document upload">
+  <div class="batch-uploader" role="region" :aria-label="t('batch_uploader.label')">
     <!-- File drop zone -->
     <div
       :class="['batch-uploader__dropzone', { 'batch-uploader__dropzone--active': isDragOver, 'batch-uploader__dropzone--disabled': isProcessing }]"
@@ -12,10 +12,10 @@
     >
       <Upload :size="28" class="batch-uploader__drop-icon" />
       <p class="batch-uploader__drop-text">
-        Drop documents here or <button type="button" class="batch-uploader__browse-link" @click="onBrowseClick" :disabled="isProcessing">browse</button>
+        {{ t('batch_uploader.drop_before') }} <button type="button" class="batch-uploader__browse-link" @click="onBrowseClick" :disabled="isProcessing">{{ t('batch_uploader.browse') }}</button>
       </p>
       <p class="batch-uploader__drop-hint">
-        Up to 10 files ({{ ALLOWED_FORMATS.join(', ') }})
+        {{ t('batch_uploader.hint', { max: '10', formats: ALLOWED_FORMATS.join(', ') }) }}
       </p>
       <input
         ref="fileInputRef"
@@ -46,12 +46,12 @@
         </div>
 
         <!-- Status indicators -->
-        <span v-if="fileState.status === 'pending'" class="batch-uploader__file-status batch-uploader__file-status--pending">Pending</span>
+        <span v-if="fileState.status === 'pending'" class="batch-uploader__file-status batch-uploader__file-status--pending">{{ t('batch_uploader.pending') }}</span>
         <span v-if="fileState.status === 'success'" class="batch-uploader__file-status batch-uploader__file-status--success">
-          {{ fileState.preview?.steps.length }} steps
+          {{ t('batch_uploader.steps', { count: String(fileState.preview?.steps.length ?? 0) }) }}
         </span>
         <span v-if="fileState.status === 'error'" class="batch-uploader__file-status batch-uploader__file-status--error" :title="fileState.error">
-          Failed
+          {{ t('batch_uploader.failed') }}
         </span>
 
         <!-- Remove button -->
@@ -59,7 +59,7 @@
           v-if="fileState.status === 'pending' || fileState.status === 'error'"
           class="batch-uploader__file-remove"
           type="button"
-          :aria-label="`Remove ${fileState.fileName}`"
+          :aria-label="t('batch_uploader.remove', { name: fileState.fileName })"
           @click="removeFile(fileState.fileName)"
         >
           <X :size="14" />
@@ -70,7 +70,7 @@
     <!-- Upload controls -->
     <div v-if="files.length > 0 && !allDone" class="batch-uploader__actions">
       <span class="batch-uploader__action-count">
-        {{ pendingCount }} pending · {{ successCount }} success · {{ failedCount }} failed
+        {{ t('batch_uploader.counts', { pending: String(pendingCount), success: String(successCount), failed: String(failedCount) }) }}
       </span>
       <div class="batch-uploader__action-buttons">
         <button
@@ -79,7 +79,7 @@
           type="button"
           @click="cancelUpload"
         >
-          Cancel
+          {{ t('common.cancel') }}
         </button>
         <button
           v-else
@@ -88,7 +88,7 @@
           :disabled="pendingCount === 0 && failedCount === 0"
           @click="startUpload"
         >
-          Upload {{ pendingCount > 0 ? `(${pendingCount})` : '' }}
+          {{ t('batch_uploader.upload') }} {{ pendingCount > 0 ? `(${pendingCount})` : '' }}
         </button>
       </div>
     </div>
@@ -96,7 +96,7 @@
     <!-- Retry failed -->
     <div v-if="hasFailedFiles && !isProcessing" class="batch-uploader__retry">
       <button class="batch-uploader__retry-btn" type="button" @click="retryFailed">
-        Retry {{ failedCount }} failed {{ failedCount === 1 ? 'file' : 'files' }}
+        {{ t('batch_uploader.retry_failed', { count: String(failedCount) }) }}
       </button>
     </div>
 
@@ -114,12 +114,15 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import { FileText, Upload, X } from '@lucide/vue'
 import { ref } from 'vue'
 import { ALLOWED_FORMATS } from '../../api/extraction'
 import { useBatchUpload } from '../../composables/useBatchUpload'
 import type { ConflictResolution, SequenceStep } from '../../types/extraction'
 import ConflictResolver from './ConflictResolver.vue'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   ontologyId: string

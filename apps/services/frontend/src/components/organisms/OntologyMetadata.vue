@@ -1,7 +1,7 @@
 <!-- OntologyMetadata.vue -->
 <template>
-  <div class="ontology-metadata" role="region" :aria-label="'Ontology metadata'">
-    <h3 class="ontology-metadata__title">Metadata</h3>
+  <div class="ontology-metadata" role="region" :aria-label="t('ontology_metadata.label')">
+    <h3 class="ontology-metadata__title">{{ t('merge_requests.metadata_title') }}</h3>
     <dl class="ontology-metadata__list">
       <div v-for="(value, key) in metadata" :key="key" class="ontology-metadata__item">
         <dt>{{ formatKey(key) }}</dt>
@@ -12,6 +12,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
+
+const { t } = useI18n()
+
 defineProps<{ metadata: Record<string, string> }>()
 
 function formatKey(key: string): string {

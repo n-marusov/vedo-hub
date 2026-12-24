@@ -2,19 +2,22 @@
 <!-- @ctx: Projects empty/error state -->
 <template>
   <div v-if="tone === 'error'" class="pp-empty pp-error" role="alert">
-    <span>Failed to load projects</span>
-    <button class="retry-btn" type="button" @click="$emit('retry')">Retry</button>
+    <span>{{ t('projects.load_error') }}</span>
+    <button class="retry-btn" type="button" @click="$emit('retry')">{{ t('common.retry') }}</button>
   </div>
   <div v-else class="pp-empty">
     <EmptyState
-      :title="title"
-      :description="description"
+      :title="title || t('projects.no_projects')"
+      :description="description || t('projects.empty_hint')"
     />
   </div>
 </template>
 
 <script setup lang="ts">
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import { useI18n } from '@/composables/useI18n'
+
+const { t } = useI18n()
 
 withDefaults(
   defineProps<{
@@ -23,9 +26,7 @@ withDefaults(
     description?: string
   }>(),
   {
-    tone: 'empty',
-    title: 'No projects found.',
-    description: 'Create a new project or fork a demo project to get started.'
+    tone: 'empty'
   }
 )
 

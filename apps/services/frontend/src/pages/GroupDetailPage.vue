@@ -1,5 +1,5 @@
 <template>
-  <div class="group-detail-page" role="main" aria-label="Group detail page">
+  <div class="group-detail-page" role="main" :aria-label="t('groups.detail_page_label')">
     <!-- Loading -->
     <div v-if="loading" class="gdp-state">
       <Loader :size="24" class="gdp-spinner" />
@@ -30,7 +30,7 @@
           <h1 class="gdp-title">{{ group.name }}</h1>
           <span :class="['gdp-vis-badge', `gdp-vis-badge--${group.visibility}`]">
             <component :is="visIcon" :size="12" />
-            {{ group.visibility }}
+            {{ visibilityLabel(group.visibility) }}
           </span>
         </div>
         <p v-if="group.description" class="gdp-desc">{{ group.description }}</p>
@@ -82,6 +82,12 @@ const visIconMap: Record<string, Component> = {
 }
 
 const visIcon = computed(() => visIconMap[group.value?.visibility || ''] || Globe)
+
+function visibilityLabel(visibility: string): string {
+  const key = `groups.visibility_${visibility}`
+  const label = t(key)
+  return label === key ? visibility : label
+}
 
 async function fetchGroup() {
   const id = route.params.id as string

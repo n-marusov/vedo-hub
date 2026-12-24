@@ -6,7 +6,7 @@
 <template>
   <Dialog
     :open="isOpen"
-    title="Create Support Ticket"
+    :title="t('tickets.create_title')"
     size="lg"
     :modal="true"
     @close="onClose"
@@ -15,10 +15,10 @@
       <!-- @ctx: draft restore prompt -->
       <!-- @hlv atomicity — draft auto-save and recovery -->
       <div v-if="showDraftRestore" class="ticket-create__draft-banner" role="alert">
-        <p>A draft was found from your previous session.</p>
+        <p>{{ t('tickets.draft_found') }}</p>
         <div class="ticket-create__draft-actions">
-          <button class="btn btn--sm btn--primary" @click="restoreDraft">Restore draft</button>
-          <button class="btn btn--sm btn--ghost" @click="discardDraft">Discard</button>
+          <button class="btn btn--sm btn--primary" @click="restoreDraft">{{ t('tickets.restore_draft') }}</button>
+          <button class="btn btn--sm btn--ghost" @click="discardDraft">{{ t('tickets.discard') }}</button>
         </div>
       </div>
 
@@ -26,7 +26,7 @@
         <!-- Title -->
         <div class="ticket-create__field">
           <label for="ticket-title" class="ticket-create__label">
-            Title <span class="required" aria-hidden="true">*</span>
+            {{ t('tickets.title_label') }} <span class="required" aria-hidden="true">*</span>
           </label>
           <input
             id="ticket-title"
@@ -35,7 +35,7 @@
             class="ticket-create__input"
             :class="{ 'ticket-create__input--error': errors.title }"
             maxlength="200"
-            placeholder="Brief summary of the issue"
+            :placeholder="t('tickets.title_placeholder')"
             :aria-invalid="!!errors.title"
             aria-describedby="title-error"
             required
@@ -48,7 +48,7 @@
         <!-- Description -->
         <div class="ticket-create__field">
           <label for="ticket-description" class="ticket-create__label">
-            Description <span class="required" aria-hidden="true">*</span>
+            {{ t('tickets.description_label') }} <span class="required" aria-hidden="true">*</span>
           </label>
           <textarea
             id="ticket-description"
@@ -57,7 +57,7 @@
             :class="{ 'ticket-create__textarea--error': errors.description }"
             maxlength="10000"
             rows="5"
-            placeholder="Describe the issue in detail..."
+            :placeholder="t('tickets.description_placeholder')"
             :aria-invalid="!!errors.description"
             aria-describedby="description-error"
             required
@@ -95,14 +95,14 @@
             class="btn btn--ghost"
             @click="onClose"
           >
-            Cancel
+            {{ t('common.cancel') }}
           </button>
           <button
             type="submit"
             class="btn btn--primary"
             :disabled="isSubmitting"
           >
-            {{ isSubmitting ? 'Submitting...' : 'Submit Ticket' }}
+            {{ isSubmitting ? t('tickets.submitting') : t('tickets.submit') }}
           </button>
         </div>
 
@@ -117,6 +117,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import { onMounted, reactive, ref, watch } from 'vue'
 import { type TicketDraft, useTicketDraftStore } from '../../stores/ticketDraftStore'
 import Dialog from '../ui-kit/Dialog.vue'
@@ -125,6 +126,8 @@ import CategoryWizard from './CategoryWizard.vue'
 import MetadataPreview from './MetadataPreview.vue'
 
 // @ctx: props
+const { t } = useI18n()
+
 const props = defineProps<{
   isOpen: boolean
 }>()
@@ -241,8 +244,8 @@ function onAttachmentError(code: string) {
   // @ctx: attachment error — already handled in AttachmentUpload
   submitError.value =
     code === 'TICKET-UI-TOO-MANY-FILES'
-      ? 'Too many files attached. Maximum is 10.'
-      : 'File too large. Maximum size is 10 MB.'
+      ? t('tickets.error_too_many_files')
+      : t('tickets.error_file_too_large')
 }
 
 // @ctx: validation — all error codes from GUI-TICKET-001 contract
@@ -255,13 +258,13 @@ function validate(): boolean {
 
   // @hlv TICKET-UI-EMPTY-TITLE
   if (!form.title.trim()) {
-    errors.title = 'Title is required. Please describe the issue briefly.'
+    errors.title = t('tickets.error_title_required')
     valid = false
   }
 
   // @hlv TICKET-UI-EMPTY-DESCRIPTION
   if (!form.description.trim()) {
-    errors.description = 'Description is required. Please provide details about the issue.'
+    errors.description = t('tickets.error_description_required')
     valid = false
   }
 
@@ -320,7 +323,7 @@ async function onSubmit() {
     onClose()
   } catch (_err) {
     // @hlv TICKET-UI-NETWORK-ERROR
-    submitError.value = 'Failed to submit ticket. Please check your connection and try again.'
+    submitError.value = t('tickets.error_submit_failed')
   } finally {
     isSubmitting.value = false
   }

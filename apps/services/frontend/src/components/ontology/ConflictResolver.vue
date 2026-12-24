@@ -2,13 +2,12 @@
 <!-- @ctx: Organism ConflictResolver — modal for resolving name conflicts between batch files -->
 <template>
   <Teleport to="body">
-    <div v-if="visible" class="conflict-overlay" @click.self="$emit('close')" role="dialog" aria-modal="true" aria-label="Resolve conflicts">
+    <div v-if="visible" class="conflict-overlay" @click.self="$emit('close')" role="dialog" aria-modal="true" :aria-label="t('conflict.label')">
       <div ref="modalRef" class="conflict-modal" tabindex="-1">
         <div class="conflict-modal__header">
-          <h3 class="conflict-modal__title">Resolve Conflicts</h3>
+          <h3 class="conflict-modal__title">{{ t('conflict.title') }}</h3>
           <p class="conflict-modal__desc">
-            {{ conflicts.length }} {{ conflicts.length === 1 ? 'conflict needs' : 'conflicts need' }} your attention.
-            The same entity has different labels across files.
+            {{ t('conflict.description', { count: String(conflicts.length) }) }}
           </p>
         </div>
 
@@ -25,7 +24,7 @@
 
             <div class="conflict-item__values">
               <div class="conflict-item__value">
-                <span class="conflict-item__file">{{ conflict.stepA.sourceFile || 'File A' }}</span>
+                <span class="conflict-item__file">{{ conflict.stepA.sourceFile || t('conflict.file_a') }}</span>
                 <span class="conflict-item__label">{{ conflict.valueA }}</span>
                 <button
                   class="conflict-item__choose"
@@ -33,11 +32,11 @@
                   type="button"
                   @click="selectResolution(index, 'keep_a')"
                 >
-                  {{ conflict.resolution === 'keep_a' ? '✓ Selected' : 'Keep A' }}
+                  {{ conflict.resolution === 'keep_a' ? t('conflict.selected') : t('conflict.keep_a') }}
                 </button>
               </div>
               <div class="conflict-item__value">
-                <span class="conflict-item__file">{{ conflict.stepB.sourceFile || 'File B' }}</span>
+                <span class="conflict-item__file">{{ conflict.stepB.sourceFile || t('conflict.file_b') }}</span>
                 <span class="conflict-item__label">{{ conflict.valueB }}</span>
                 <button
                   class="conflict-item__choose"
@@ -45,7 +44,7 @@
                   type="button"
                   @click="selectResolution(index, 'keep_b')"
                 >
-                  {{ conflict.resolution === 'keep_b' ? '✓ Selected' : 'Keep B' }}
+                  {{ conflict.resolution === 'keep_b' ? t('conflict.selected') : t('conflict.keep_b') }}
                 </button>
               </div>
             </div>
@@ -57,13 +56,13 @@
                   :checked="conflict.resolution === 'custom'"
                   @change="selectResolution(index, 'custom', conflict.customValue)"
                 />
-                Custom label
+                {{ t('conflict.custom_label') }}
               </label>
               <input
                 v-if="conflict.resolution === 'custom'"
                 :value="conflict.customValue"
                 class="conflict-item__custom-input"
-                placeholder="Enter custom label..."
+                :placeholder="t('conflict.custom_placeholder')"
                 @input="onCustomInput(index, ($event.target as HTMLInputElement).value)"
               />
             </div>
@@ -72,7 +71,7 @@
 
         <div class="conflict-modal__footer">
           <button class="conflict-btn conflict-btn--secondary" type="button" @click="$emit('close')">
-            Cancel
+            {{ t('common.cancel') }}
           </button>
           <button
             class="conflict-btn conflict-btn--primary"
@@ -80,7 +79,7 @@
             :disabled="!allResolved"
             @click="$emit('apply')"
           >
-            Apply Resolutions
+            {{ t('conflict.apply') }}
           </button>
         </div>
       </div>
@@ -89,10 +88,13 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import { useModalFocus } from '@/composables/useModalFocus'
 import { AlertTriangle } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import type { ConflictResolution } from '../../types/extraction'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   visible: boolean

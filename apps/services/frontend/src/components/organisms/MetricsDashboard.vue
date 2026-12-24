@@ -1,6 +1,6 @@
 <!-- MetricsDashboard.vue -->
 <template>
-  <div class="metrics-dashboard" role="region" :aria-label="'Ontology metrics dashboard'">
+  <div class="metrics-dashboard" role="region" :aria-label="t('metrics.dashboard_label')">
     <div class="metrics-dashboard__counters">
       <div v-for="(counter, key) in counters" :key="key" class="metrics-dashboard__card">
         <span class="metrics-dashboard__label">{{ counterLabels[key] }}</span>
@@ -8,11 +8,11 @@
       </div>
     </div>
     <div v-if="trends?.dates" class="metrics-dashboard__chart">
-      <h3>Trends</h3>
+      <h3>{{ t('metrics.trend_overview') }}</h3>
       <div class="metrics-dashboard__chart-area">
         <!-- Chart placeholder — integrates with charting library -->
         <div class="metrics-dashboard__chart-placeholder">
-          Chart: {{ trends.dates.length }} data points
+          {{ t('metrics.chart_placeholder', { count: String(trends.dates.length) }) }}
         </div>
       </div>
     </div>
@@ -20,6 +20,11 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
+import { computed } from 'vue'
+
+const { t } = useI18n()
+
 defineProps<{
   counters?: { classes: number; properties: number; individuals: number; axioms: number }
   trends?: {
@@ -30,12 +35,12 @@ defineProps<{
   }
 }>()
 
-const counterLabels: Record<string, string> = {
-  classes: 'Classes',
-  properties: 'Properties',
-  individuals: 'Individuals',
-  axioms: 'Axioms'
-}
+const counterLabels = computed<Record<string, string>>(() => ({
+  classes: t('metrics.kpi_classes'),
+  properties: t('metrics.kpi_properties'),
+  individuals: t('metrics.kpi_individuals'),
+  axioms: t('metrics.kpi_axioms')
+}))
 </script>
 
 <style scoped>

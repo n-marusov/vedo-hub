@@ -1,17 +1,17 @@
 <!-- SHACLRuleBuilder.vue -->
 <template>
-  <div class="shacl-builder" role="region" :aria-label="'SHACL rule builder'">
+  <div class="shacl-builder" role="region" :aria-label="t('shacl.builder_label')">
     <div class="shacl-builder__toolbar">
-      <PrimaryButton @click="$emit('run-validation')">Run Validation</PrimaryButton>
+      <PrimaryButton @click="$emit('run-validation')">{{ t('shacl.run_validation') }}</PrimaryButton>
     </div>
     <div class="shacl-builder__tree">
       <ExpandableSection v-for="rule in rules" :key="rule.id" :title="rule.name" :badge="rule.severity">
         <dl class="shacl-builder__rule">
-          <dt>Target</dt>
+          <dt>{{ t('shacl.target') }}</dt>
           <dd>{{ rule.target }}</dd>
-          <dt>Condition</dt>
+          <dt>{{ t('shacl.condition') }}</dt>
           <dd><code>{{ rule.condition }}</code></dd>
-          <dt>Action</dt>
+          <dt>{{ t('shacl.action') }}</dt>
           <dd>{{ rule.action }}</dd>
         </dl>
       </ExpandableSection>
@@ -20,8 +20,11 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import ExpandableSection from '../ui-kit/ExpandableSection.vue'
 import PrimaryButton from '../ui-kit/PrimaryButton.vue'
+
+const { t } = useI18n()
 
 defineProps<{
   rules: Array<{

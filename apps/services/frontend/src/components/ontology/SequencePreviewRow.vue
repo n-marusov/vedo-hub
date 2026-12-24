@@ -7,7 +7,7 @@
       'preview-row--duplicate': step.isDuplicate
     }]"
     role="row"
-    :aria-label="`Step: ${step.label}`"
+    :aria-label="t('sequence_preview.row_label', { label: step.label })"
   >
     <!-- Include/Exclude checkbox -->
     <div class="preview-row__checkbox" role="gridcell">
@@ -52,7 +52,7 @@
         v-else
         class="preview-row__label-text"
         type="button"
-        :title="'Edit label'"
+        :title="t('sequence_preview.edit_label')"
         @click="startEdit"
       >
         {{ step.label || step.entityId }}
@@ -62,10 +62,10 @@
 
     <!-- Parent / Domain / Range -->
     <div class="preview-row__context" role="gridcell">
-      <span v-if="step.parentLabel" class="preview-row__context-tag" :title="`Parent: ${step.parentLabel}`">
+      <span v-if="step.parentLabel" class="preview-row__context-tag" :title="t('sequence_preview.parent', { label: step.parentLabel })">
         {{ step.parentLabel }}
       </span>
-      <span v-else-if="step.domain" class="preview-row__context-tag" :title="`Domain: ${step.domain}`">
+      <span v-else-if="step.domain" class="preview-row__context-tag" :title="t('sequence_preview.domain', { label: step.domain })">
         {{ step.domain }}
       </span>
       <span v-else class="preview-row__context-empty">—</span>
@@ -73,8 +73,8 @@
 
     <!-- Duplicate warning badge -->
     <div v-if="step.isDuplicate" class="preview-row__duplicate" role="gridcell">
-      <span class="badge badge--warning" :title="`⚠ ${step.label} already exists${step.duplicateOf ? ' (duplicate of ' + step.duplicateOf + ')' : ''}`">
-        ⚠ Duplicate
+      <span class="badge badge--warning" :title="t('sequence_preview.duplicate_title', { label: step.label }) + (step.duplicateOf ? ` (${step.duplicateOf})` : '')">
+        ⚠ {{ t('sequence_preview.duplicate') }}
       </span>
     </div>
 
@@ -86,9 +86,12 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import { Pencil } from '@lucide/vue'
 import { computed, nextTick, ref } from 'vue'
 import type { OperationType, SequenceStep } from '../../types/extraction'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   step: SequenceStep
@@ -146,14 +149,14 @@ function toggleInclude() {
 
 // ── Display helpers ─────────────────────────────────────────────────────────
 
-const operationLabels: Record<OperationType, string> = {
-  CREATE_CLASS: 'Class',
-  CREATE_PROPERTY: 'Property',
-  CREATE_INDIVIDUAL: 'Individual',
-  UPDATE_LABEL: 'Update',
-  UPDATE_COMMENT: 'Comment',
-  DELETE: 'Delete'
-}
+const operationLabels = computed<Record<OperationType, string>>(() => ({
+  CREATE_CLASS: t('sequence_preview.op_class'),
+  CREATE_PROPERTY: t('sequence_preview.op_property'),
+  CREATE_INDIVIDUAL: t('sequence_preview.op_individual'),
+  UPDATE_LABEL: t('sequence_preview.op_update'),
+  UPDATE_COMMENT: t('sequence_preview.op_comment'),
+  DELETE: t('sequence_preview.op_delete')
+}))
 
 const operationColors: Record<OperationType, string> = {
   CREATE_CLASS: 'class',
@@ -164,7 +167,9 @@ const operationColors: Record<OperationType, string> = {
   DELETE: 'delete'
 }
 
-const operationLabel = computed(() => operationLabels[props.step.operation] || props.step.operation)
+const operationLabel = computed(
+  () => operationLabels.value[props.step.operation] || props.step.operation
+)
 const operationColor = computed(() => operationColors[props.step.operation] || 'default')
 </script>
 

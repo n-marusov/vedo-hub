@@ -4,10 +4,10 @@
 
 <template>
   <div class="category-wizard" role="group" aria-labelledby="category-wizard-title">
-    <h3 id="category-wizard-title" class="category-wizard__title">Category</h3>
+    <h3 id="category-wizard-title" class="category-wizard__title">{{ t('tickets.category') }}</h3>
 
     <div class="category-wizard__selector">
-      <label for="category-select" class="sr-only">Select ticket category</label>
+      <label for="category-select" class="sr-only">{{ t('tickets.select_category_label') }}</label>
       <select
         id="category-select"
         :value="modelValue.category"
@@ -16,16 +16,16 @@
         :aria-invalid="showCategoryError"
         aria-describedby="category-error"
       >
-        <option value="" disabled>Select a category</option>
+        <option value="" disabled>{{ t('tickets.select_category') }}</option>
         <option v-for="cat in categories" :key="cat" :value="cat">{{ catLabels[cat] }}</option>
       </select>
       <span v-if="showCategoryError" id="category-error" class="category-wizard__error" role="alert">
-        Category is required
+        {{ t('tickets.category_required') }}
       </span>
     </div>
 
     <div class="category-wizard__severity">
-      <label for="severity-select" class="category-wizard__label">Severity</label>
+      <label for="severity-select" class="category-wizard__label">{{ t('tickets.severity') }}</label>
       <select
         id="severity-select"
         :value="modelValue.user_severity"
@@ -34,11 +34,11 @@
         :aria-invalid="showSeverityError"
         aria-describedby="severity-error"
       >
-        <option value="" disabled>Select severity</option>
+        <option value="" disabled>{{ t('tickets.select_severity') }}</option>
         <option v-for="sev in severities" :key="sev" :value="sev">{{ sevLabels[sev] }}</option>
       </select>
       <span v-if="showSeverityError" id="severity-error" class="category-wizard__error" role="alert">
-        Severity is required
+        {{ t('tickets.severity_required') }}
       </span>
     </div>
 
@@ -46,7 +46,7 @@
     <!-- @hlv TICKET-UI-MISSING-STEPS -->
     <div v-if="modelValue.category === 'bug'" class="category-wizard__conditional">
       <label for="steps-reproduce" class="category-wizard__label">
-        Steps to reproduce <span class="required" aria-hidden="true">*</span>
+        {{ t('tickets.steps_label') }} <span class="required" aria-hidden="true">*</span>
       </label>
       <textarea
         id="steps-reproduce"
@@ -54,12 +54,12 @@
         @input="onStepsInput"
         class="category-wizard__textarea"
         rows="4"
-        placeholder="1. Open...&#10;2. Click...&#10;3. Observe..."
+        :placeholder="t('tickets.steps_placeholder')"
         :aria-invalid="showStepsError"
         aria-describedby="steps-error"
       />
       <span v-if="showStepsError" id="steps-error" class="category-wizard__error" role="alert">
-        Steps to reproduce are required for bug reports
+        {{ t('tickets.steps_required') }}
       </span>
     </div>
 
@@ -67,7 +67,7 @@
     <!-- @hlv TICKET-UI-MISSING-EXPECTED -->
     <div v-if="modelValue.category === 'feature'" class="category-wizard__conditional">
       <label for="expected-behavior" class="category-wizard__label">
-        Expected behavior <span class="required" aria-hidden="true">*</span>
+        {{ t('tickets.expected_label') }} <span class="required" aria-hidden="true">*</span>
       </label>
       <textarea
         id="expected-behavior"
@@ -75,41 +75,44 @@
         @input="onExpectedInput"
         class="category-wizard__textarea"
         rows="4"
-        placeholder="Describe what you expected to happen..."
+        :placeholder="t('tickets.expected_placeholder')"
         :aria-invalid="showExpectedError"
         aria-describedby="expected-error"
       />
       <span v-if="showExpectedError" id="expected-error" class="category-wizard__error" role="alert">
-        Expected behavior is required for feature requests
+        {{ t('tickets.expected_required') }}
       </span>
     </div>
 
     <!-- @ctx: conditional fields — performance shows duration fields -->
     <div v-if="modelValue.category === 'performance'" class="category-wizard__conditional">
-      <label for="expected-duration" class="category-wizard__label">Expected duration</label>
+      <label for="expected-duration" class="category-wizard__label">{{ t('tickets.expected_duration') }}</label>
       <input
         id="expected-duration"
         type="text"
         :value="modelValue.expected_duration || ''"
         @input="onExpectedDurationInput"
         class="category-wizard__input"
-        placeholder="e.g. 2s, 500ms"
+        :placeholder="t('tickets.expected_duration_placeholder')"
       />
-      <label for="actual-duration" class="category-wizard__label">Actual duration</label>
+      <label for="actual-duration" class="category-wizard__label">{{ t('tickets.actual_duration') }}</label>
       <input
         id="actual-duration"
         type="text"
         :value="modelValue.actual_duration || ''"
         @input="onActualDurationInput"
         class="category-wizard__input"
-        placeholder="e.g. 15s, 3000ms"
+        :placeholder="t('tickets.actual_duration_placeholder')"
       />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import { computed } from 'vue'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   modelValue: {
@@ -135,21 +138,21 @@ const emit = defineEmits<{
 const categories = ['bug', 'performance', 'question', 'feature', 'documentation', 'access'] as const
 const severities = ['critical', 'high', 'medium', 'low'] as const
 
-const catLabels: Record<string, string> = {
-  bug: 'Bug',
-  performance: 'Performance',
-  question: 'Question',
-  feature: 'Feature Request',
-  documentation: 'Documentation',
-  access: 'Access Issue'
-}
+const catLabels = computed<Record<string, string>>(() => ({
+  bug: t('tickets.cat_bug'),
+  performance: t('tickets.cat_performance'),
+  question: t('tickets.cat_question'),
+  feature: t('tickets.cat_feature'),
+  documentation: t('tickets.cat_documentation'),
+  access: t('tickets.cat_access')
+}))
 
-const sevLabels: Record<string, string> = {
-  critical: 'Critical',
-  high: 'High',
-  medium: 'Medium',
-  low: 'Low'
-}
+const sevLabels = computed<Record<string, string>>(() => ({
+  critical: t('tickets.sev_critical'),
+  high: t('tickets.sev_high'),
+  medium: t('tickets.sev_medium'),
+  low: t('tickets.sev_low')
+}))
 
 const showCategoryError = computed(() => !!props.errors.category)
 const showSeverityError = computed(() => !!props.errors.severity)

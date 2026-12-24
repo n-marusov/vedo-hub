@@ -27,7 +27,7 @@
                     class="cm-new-comment__input"
                     :placeholder="t('comments.write_placeholder')"
                     rows="3"
-                    aria-label="New comment"
+                    :aria-label="t('comments.new_comment_label')"
                     :disabled="loading"
                     @keydown.enter.exact.prevent="submitComment"
                 />

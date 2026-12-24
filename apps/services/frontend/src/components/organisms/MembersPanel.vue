@@ -1,18 +1,18 @@
 <!-- MembersPanel.vue -->
 <template>
-  <div class="members-panel" role="region" :aria-label="'Members panel'">
+  <div class="members-panel" role="region" :aria-label="t('members.panel_label')">
     <div class="members-panel__header">
-      <h3>Members</h3>
-      <Badge :text="String(totalCount)" variant="info" label="Member count" />
+      <h3>{{ t('members.title') }}</h3>
+      <Badge :text="String(totalCount)" variant="info" :label="t('members.member_count')" />
     </div>
     <table class="members-panel__table">
       <thead>
         <tr>
-          <th scope="col">Avatar</th>
-          <th scope="col">Name</th>
-          <th scope="col">Role</th>
-          <th scope="col">Joined</th>
-          <th scope="col">Actions</th>
+          <th scope="col">{{ t('members.col_avatar') }}</th>
+          <th scope="col">{{ t('members.col_name') }}</th>
+          <th scope="col">{{ t('members.col_role') }}</th>
+          <th scope="col">{{ t('members.col_joined') }}</th>
+          <th scope="col">{{ t('members.col_actions') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -24,14 +24,14 @@
               v-if="member.can_edit"
               :model-value="member.role"
               :options="roleOptions"
-              label="Role"
+              :label="t('members.col_role')"
               @update:model-value="$emit('role-change', member.user_id, $event)"
             />
-            <span v-else>{{ member.role }}</span>
+            <span v-else>{{ roleLabel(member.role) }}</span>
           </td>
           <td>{{ formatDate(member.joined_at) }}</td>
           <td>
-            <GhostButton v-if="member.can_edit" @click="$emit('remove', member.user_id)">Remove</GhostButton>
+            <GhostButton v-if="member.can_edit" @click="$emit('remove', member.user_id)">{{ t('members.remove') }}</GhostButton>
           </td>
         </tr>
       </tbody>
@@ -40,10 +40,20 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
+import { computed } from 'vue'
 import Avatar from '../ui-kit/Avatar.vue'
 import Badge from '../ui-kit/Badge.vue'
 import GhostButton from '../ui-kit/GhostButton.vue'
 import Select from '../ui-kit/Select.vue'
+
+const { t } = useI18n()
+
+function roleLabel(role: string): string {
+  const key = `members.role_${role.toLowerCase()}`
+  const label = t(key)
+  return label === key ? role : label
+}
 
 defineProps<{
   members: Array<{
@@ -62,12 +72,12 @@ defineEmits<{
   remove: [userId: string]
 }>()
 
-const roleOptions = [
-  { value: 'Viewer', label: 'Viewer' },
-  { value: 'Editor', label: 'Editor' },
-  { value: 'Maintainer', label: 'Maintainer' },
-  { value: 'Owner', label: 'Owner' }
-]
+const roleOptions = computed(() => [
+  { value: 'Viewer', label: t('members.role_viewer') },
+  { value: 'Editor', label: t('members.role_editor') },
+  { value: 'Maintainer', label: t('members.role_maintainer') },
+  { value: 'Owner', label: t('members.role_owner') }
+])
 
 function formatDate(date: string): string {
   return new Date(date).toLocaleDateString()

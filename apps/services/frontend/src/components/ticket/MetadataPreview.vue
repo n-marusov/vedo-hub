@@ -5,8 +5,8 @@
 <template>
   <details class="metadata-preview">
     <summary class="metadata-preview__summary">
-      <span>Auto-captured metadata</span>
-      <span class="metadata-preview__badge">{{ itemCount }} fields</span>
+      <span>{{ t('tickets.metadata_title') }}</span>
+      <span class="metadata-preview__badge">{{ t('tickets.metadata_fields', { count: String(itemCount) }) }}</span>
     </summary>
     <div class="metadata-preview__content">
       <dl class="metadata-preview__list">
@@ -20,7 +20,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import { computed } from 'vue'
+
+const { t } = useI18n()
 
 // @ctx: metadata capture — version, environment, user_agent, trace_id, page_url
 // @hlv metadata auto-capture
@@ -34,11 +37,23 @@ const props = defineProps<{
 }>()
 
 const metadataItems = computed(() => [
-  { label: 'VEDO Version', value: props.version || 'unknown' },
-  { label: 'Environment', value: props.environment || 'unknown' },
-  { label: 'User Agent', value: props.userAgent || 'unknown' },
-  { label: 'Trace ID', value: props.traceId || 'not available' },
-  { label: 'Page URL', value: props.pageUrl || 'not available' }
+  { label: t('tickets.metadata_version'), value: props.version || t('tickets.metadata_unknown') },
+  {
+    label: t('tickets.metadata_environment'),
+    value: props.environment || t('tickets.metadata_unknown')
+  },
+  {
+    label: t('tickets.metadata_user_agent'),
+    value: props.userAgent || t('tickets.metadata_unknown')
+  },
+  {
+    label: t('tickets.metadata_trace_id'),
+    value: props.traceId || t('tickets.metadata_not_available')
+  },
+  {
+    label: t('tickets.metadata_page_url'),
+    value: props.pageUrl || t('tickets.metadata_not_available')
+  }
 ])
 
 const itemCount = computed(() => metadataItems.value.length)

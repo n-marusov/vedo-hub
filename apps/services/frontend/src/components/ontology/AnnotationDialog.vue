@@ -1,12 +1,12 @@
 <!-- @m4 — Annotation Dialog -->
 <!-- @hlv:artifact annotation-dialog implements GUI-OW-001 -->
 <template>
-  <Dialog :open="open" title="Annotation" size="sm" :modal="true" @close="$emit('close')">
+  <Dialog :open="open" :title="t('annotation.title')" size="sm" :modal="true" @close="$emit('close')">
     <div class="annotation-form">
       <div class="form-group">
-        <label class="form-label">Annotation Property</label>
+        <label class="form-label">{{ t('annotation.property') }}</label>
         <select v-model="annotationProperty" class="form-select" :disabled="submitting">
-          <option value="">— Select —</option>
+          <option value="">{{ t('annotation.select') }}</option>
           <option value="rdfs:label">rdfs:label</option>
           <option value="rdfs:comment">rdfs:comment</option>
           <option value="rdfs:seeAlso">rdfs:seeAlso</option>
@@ -16,23 +16,23 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label">Value</label>
+        <label class="form-label">{{ t('annotation.value') }}</label>
         <input
           v-model="value"
           type="text"
           class="form-input"
-          placeholder="Annotation value"
+          :placeholder="t('annotation.value_placeholder')"
           :disabled="submitting"
         />
       </div>
 
       <div class="form-group">
-        <label class="form-label">Language</label>
+        <label class="form-label">{{ t('annotation.language') }}</label>
         <input
           v-model="language"
           type="text"
           class="form-input form-input--sm"
-          placeholder="e.g. en (optional)"
+          :placeholder="t('annotation.language_placeholder')"
           maxlength="5"
           :disabled="submitting"
         />
@@ -40,8 +40,8 @@
     </div>
 
     <template #footer>
-      <GhostButton :disabled="submitting" @click="$emit('close')">Cancel</GhostButton>
-      <PrimaryButton :loading="submitting" @click="submit">Save</PrimaryButton>
+      <GhostButton :disabled="submitting" @click="$emit('close')">{{ t('common.cancel') }}</GhostButton>
+      <PrimaryButton :loading="submitting" @click="submit">{{ t('common.save') }}</PrimaryButton>
     </template>
   </Dialog>
 </template>
@@ -51,12 +51,14 @@ import Dialog from '@/components/ui-kit/Dialog.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'
+import { useI18n } from '@/composables/useI18n'
 import { ref } from 'vue'
 
 defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: []; saved: [] }>()
 
 const { addError } = useErrorPresentation()
+const { t } = useI18n()
 
 const annotationProperty = ref('')
 const value = ref('')
@@ -74,7 +76,7 @@ async function submit(): Promise<void> {
   )
 
   if (!annotationProperty.value || !value.value.trim()) {
-    addError('ANNOTATION-VALIDATION', 'Property and value are required')
+    addError('ANNOTATION-VALIDATION', t('annotation.required'))
     return
   }
 

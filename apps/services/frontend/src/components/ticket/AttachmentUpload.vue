@@ -5,7 +5,7 @@
 <template>
   <div class="attachment-upload" role="group" aria-labelledby="attachment-title">
     <h3 id="attachment-title" class="attachment-upload__title">
-      Attachments ({{ files.length }}/10)
+      {{ t('tickets.attachments_title', { count: String(files.length) }) }}
     </h3>
 
     <div
@@ -17,7 +17,7 @@
       @click="triggerInput"
       role="button"
       tabindex="0"
-      aria-label="Click or drag files to attach"
+      :aria-label="t('tickets.attachments_dropzone_label')"
       @keydown.enter="triggerInput"
       @keydown.space.prevent="triggerInput"
     >
@@ -29,18 +29,18 @@
         @change="onFileSelect"
         aria-hidden="true"
       />
-      <span class="attachment-upload__hint">Click or drag files here (max 10 files, 10 MB each)</span>
+      <span class="attachment-upload__hint">{{ t('tickets.attachments_hint') }}</span>
     </div>
 
     <!-- @ctx: file list with remove action -->
-    <ul v-if="files.length > 0" class="attachment-upload__list" aria-label="Attached files">
+    <ul v-if="files.length > 0" class="attachment-upload__list" :aria-label="t('tickets.attachments_list_label')">
       <li v-for="(file, index) in files" :key="file.name + file.size" class="attachment-upload__item">
         <span class="attachment-upload__filename">{{ file.name }}</span>
         <span class="attachment-upload__size">{{ formatSize(file.size) }}</span>
         <button
           class="attachment-upload__remove"
           @click="removeFile(index)"
-          :aria-label="`Remove ${file.name}`"
+          :aria-label="t('tickets.attachments_remove', { name: file.name })"
         >
           ✕
         </button>
@@ -57,7 +57,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import { ref } from 'vue'
+
+const { t } = useI18n()
 
 const MAX_FILES = 10
 const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10 MB
@@ -88,7 +91,10 @@ function validateAndAdd(newFiles: FileList | File[]) {
   // @ctx: count limit check
   // @hlv TICKET-UI-TOO-MANY-FILES
   if (files.value.length + fileArray.length > MAX_FILES) {
-    error.value = `Cannot attach more than ${MAX_FILES} files. You have ${files.value.length} already.`
+    error.value = t('tickets.attachments_too_many', {
+      max: String(MAX_FILES),
+      current: String(files.value.length)
+    })
     emit('error', 'TICKET-UI-TOO-MANY-FILES')
     return
   }
@@ -98,7 +104,10 @@ function validateAndAdd(newFiles: FileList | File[]) {
     // @ctx: size limit check
     // @hlv TICKET-UI-FILE-TOO-LARGE
     if (file.size > MAX_FILE_SIZE) {
-      error.value = `File "${file.name}" exceeds 10 MB limit (${formatSize(file.size)}).`
+      error.value = t('tickets.attachments_too_large', {
+        name: file.name,
+        size: formatSize(file.size)
+      })
       emit('error', 'TICKET-UI-FILE-TOO-LARGE')
       continue
     }

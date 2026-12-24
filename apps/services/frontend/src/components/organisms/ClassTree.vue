@@ -3,20 +3,20 @@
 <template>
   <div class="class-tree">
     <div class="class-tree__header">
-      <h3 class="class-tree__title">Classes</h3>
+      <h3 class="class-tree__title">{{ t('class_tree.title') }}</h3>
       <SearchInput
         :model-value="filter"
-        placeholder="Filter classes..."
-        label="Filter classes"
+        :placeholder="t('class_tree.filter_placeholder')"
+        :label="t('class_tree.filter_label')"
         @update:model-value="filter = $event"
       />
       <div v-if="lastUndo" class="class-tree__undo">
-        <button class="class-tree__undo-btn" @click="undoDrop" title="Undo last move">
-          ↩ Undo
+        <button class="class-tree__undo-btn" @click="undoDrop" :title="t('class_tree.undo_title')">
+          {{ t('class_tree.undo') }}
         </button>
       </div>
     </div>
-    <ul class="class-tree__list" role="tree" aria-label="Class hierarchy">
+    <ul class="class-tree__list" role="tree" :aria-label="t('class_tree.hierarchy')">
       <li
         v-for="node in filteredNodes"
         :key="node.id"
@@ -39,7 +39,7 @@
           <button
             v-if="node.children?.length"
             class="class-tree__toggle"
-            :aria-label="node.expanded ? 'Collapse' : 'Expand'"
+            :aria-label="node.expanded ? t('class_tree.collapse') : t('class_tree.expand')"
             @click.stop="toggleNode(node)"
           >
             {{ node.expanded ? '▼' : '▶' }}
@@ -72,7 +72,7 @@
               <button
                 v-if="child.children?.length"
                 class="class-tree__toggle"
-                :aria-label="child.expanded ? 'Collapse' : 'Expand'"
+                :aria-label="child.expanded ? t('class_tree.collapse') : t('class_tree.expand')"
                 @click.stop="toggleNode(child)"
               >
                 {{ child.expanded ? '▼' : '▶' }}
@@ -113,6 +113,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
 import { computed, ref } from 'vue'
 import SearchInput from '../ui-kit/SearchInput.vue'
@@ -131,6 +132,8 @@ interface UndoState {
   oldParentId: string | null
   sourceNode: TreeNode
 }
+
+const { t } = useI18n()
 
 const props = defineProps<{
   nodes: TreeNode[]

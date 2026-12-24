@@ -18,24 +18,24 @@
     <div class="ticket-detail__meta">
       <span class="ticket-detail__id">ID: {{ ticket.id }}</span>
       <time class="ticket-detail__date" :datetime="ticket.created_at">
-        Created {{ formatDate(ticket.created_at) }}
+        {{ t('tickets.detail_created', { date: formatDate(ticket.created_at) }) }}
       </time>
     </div>
 
     <!-- Description -->
     <div class="ticket-detail__section">
-      <h3 class="ticket-detail__section-title">Description</h3>
+      <h3 class="ticket-detail__section-title">{{ t('tickets.detail_description') }}</h3>
       <p class="ticket-detail__description">{{ ticket.description }}</p>
     </div>
 
     <!-- Conditional fields -->
     <div v-if="ticket.steps_to_reproduce" class="ticket-detail__section">
-      <h3 class="ticket-detail__section-title">Steps to Reproduce</h3>
+      <h3 class="ticket-detail__section-title">{{ t('tickets.detail_steps') }}</h3>
       <pre class="ticket-detail__pre">{{ ticket.steps_to_reproduce }}</pre>
     </div>
 
     <div v-if="ticket.expected_behavior" class="ticket-detail__section">
-      <h3 class="ticket-detail__section-title">Expected Behavior</h3>
+      <h3 class="ticket-detail__section-title">{{ t('tickets.detail_expected') }}</h3>
       <p class="ticket-detail__description">{{ ticket.expected_behavior }}</p>
     </div>
 
@@ -67,54 +67,55 @@
         class="btn btn--ghost btn--danger"
         @click="onClose"
       >
-        Close Ticket
+        {{ t('tickets.detail_close') }}
       </button>
       <button
         v-if="ticket.status === 'closed'"
         class="btn btn--primary"
         @click="onReopen"
       >
-        Reopen Ticket
+        {{ t('tickets.detail_reopen') }}
       </button>
     </div>
 
     <!-- Confirmation dialog for close -->
     <Dialog
       :open="showCloseConfirm"
-      title="Close Ticket"
+      :title="t('tickets.detail_confirm_close_title')"
       size="sm"
       :modal="true"
       @close="showCloseConfirm = false"
     >
-      <p>Are you sure you want to close this ticket?</p>
+      <p>{{ t('tickets.detail_confirm_close_text') }}</p>
       <div class="ticket-detail__dialog-actions">
-        <button class="btn btn--ghost" @click="showCloseConfirm = false">Cancel</button>
-        <button class="btn btn--primary" @click="confirmClose">Close</button>
+        <button class="btn btn--ghost" @click="showCloseConfirm = false">{{ t('common.cancel') }}</button>
+        <button class="btn btn--primary" @click="confirmClose">{{ t('tickets.detail_confirm_close') }}</button>
       </div>
     </Dialog>
 
     <!-- Confirmation dialog for reopen -->
     <Dialog
       :open="showReopenConfirm"
-      :title="ticket?.system_priority === 'p0' ? 'Reopen P0 Ticket' : 'Reopen Ticket'"
+      :title="ticket?.system_priority === 'p0' ? t('tickets.detail_reopen_p0_title') : t('tickets.detail_reopen_title')"
       size="sm"
       :modal="true"
       @close="showReopenConfirm = false"
     >
       <p v-if="ticket?.system_priority === 'p0'">
-        This is a P0 ticket. Reopening requires support engineer confirmation.
+        {{ t('tickets.detail_reopen_p0_text') }}
       </p>
-      <p v-else>Are you sure you want to reopen this ticket?</p>
+      <p v-else>{{ t('tickets.detail_confirm_reopen_text') }}</p>
       <div class="ticket-detail__dialog-actions">
-        <button class="btn btn--ghost" @click="showReopenConfirm = false">Cancel</button>
-        <button class="btn btn--primary" @click="confirmReopen">Reopen</button>
+        <button class="btn btn--ghost" @click="showReopenConfirm = false">{{ t('common.cancel') }}</button>
+        <button class="btn btn--primary" @click="confirmReopen">{{ t('tickets.detail_confirm_reopen') }}</button>
       </div>
     </Dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { useI18n } from '@/composables/useI18n'
+import { computed, ref } from 'vue'
 import Dialog from '../ui-kit/Dialog.vue'
 import MetadataPreview from './MetadataPreview.vue'
 import TicketComments from './TicketComments.vue'
@@ -139,6 +140,8 @@ interface TicketDetailData {
   comments?: Array<{ author: string; text: string; created_at: string }>
 }
 
+const { t } = useI18n()
+
 const props = defineProps<{
   ticket: TicketDetailData | null
 }>()
@@ -155,30 +158,30 @@ const emit = defineEmits<{
 const showCloseConfirm = ref(false)
 const showReopenConfirm = ref(false)
 
-const statusLabels: Record<string, string> = {
-  new: 'New',
-  in_review: 'In Review',
-  in_progress: 'In Progress',
-  resolved: 'Resolved',
-  closed: 'Closed',
-  reopened: 'Reopened'
-}
+const statusLabels = computed<Record<string, string>>(() => ({
+  new: t('tickets.status_new'),
+  in_review: t('tickets.status_in_review'),
+  in_progress: t('tickets.status_in_progress'),
+  resolved: t('tickets.status_resolved'),
+  closed: t('tickets.status_closed'),
+  reopened: t('tickets.status_reopened')
+}))
 
-const catLabels: Record<string, string> = {
-  bug: 'Bug',
-  performance: 'Performance',
-  question: 'Question',
-  feature: 'Feature',
-  documentation: 'Documentation',
-  access: 'Access'
-}
+const catLabels = computed<Record<string, string>>(() => ({
+  bug: t('tickets.cat_bug'),
+  performance: t('tickets.cat_performance'),
+  question: t('tickets.cat_question'),
+  feature: t('tickets.cat_feature'),
+  documentation: t('tickets.cat_documentation'),
+  access: t('tickets.cat_access')
+}))
 
 function statusLabel(status: string): string {
-  return statusLabels[status] || status
+  return statusLabels.value[status] || status
 }
 
 function catLabel(category: string): string {
-  return catLabels[category] || category
+  return catLabels.value[category] || category
 }
 
 function formatDate(iso: string): string {

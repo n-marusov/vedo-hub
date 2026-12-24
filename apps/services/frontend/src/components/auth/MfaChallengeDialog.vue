@@ -1,12 +1,12 @@
 <!-- @m4 — MFA Challenge Dialog -->
 <!-- @hlv:artifact mfa-challenge-dialog implements GUI-OW-001 -->
 <template>
-  <Dialog :open="open" title="Two-Factor Authentication" size="sm" :modal="true" @close="$emit('close')">
+  <Dialog :open="open" :title="t('mfa.title')" size="sm" :modal="true" @close="$emit('close')">
     <div class="mfa-form">
-      <p class="mfa-description">Enter the 6-digit code from your authenticator app.</p>
+      <p class="mfa-description">{{ t('mfa.description') }}</p>
 
       <div class="form-group">
-        <label class="form-label">Verification Code</label>
+        <label class="form-label">{{ t('mfa.code_label') }}</label>
         <input
           ref="codeInput"
           v-model="code"
@@ -23,14 +23,14 @@
       </div>
 
       <button class="resend-link" :disabled="verifying || resendCooldown > 0" @click="resendCode">
-        {{ resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : 'Resend code' }}
+        {{ resendCooldown > 0 ? t('mfa.resend_in', { seconds: String(resendCooldown) }) : t('mfa.resend') }}
       </button>
     </div>
 
     <template #footer>
-      <GhostButton :disabled="verifying" @click="$emit('close')">Cancel</GhostButton>
+      <GhostButton :disabled="verifying" @click="$emit('close')">{{ t('common.cancel') }}</GhostButton>
       <PrimaryButton :loading="verifying" :disabled="code.length !== 6" @click="verify">
-        {{ verifying ? 'Verifying...' : 'Verify' }}
+        {{ verifying ? t('common.verifying') : t('common.verify') }}
       </PrimaryButton>
     </template>
   </Dialog>
@@ -41,12 +41,14 @@ import Dialog from '@/components/ui-kit/Dialog.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'
+import { useI18n } from '@/composables/useI18n'
 import { onMounted, ref } from 'vue'
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: []; verified: [] }>()
 
 const { addError } = useErrorPresentation()
+const { t } = useI18n()
 
 const code = ref('')
 const verifying = ref(false)
@@ -78,7 +80,7 @@ async function verify(): Promise<void> {
   )
 
   if (code.value.length !== 6) {
-    errorMessage.value = 'Please enter a 6-digit code'
+    errorMessage.value = t('mfa.error_length')
     return
   }
 
@@ -98,7 +100,7 @@ async function verify(): Promise<void> {
     reset()
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
-    errorMessage.value = 'Invalid code. Please try again.'
+    errorMessage.value = t('mfa.error_invalid')
     addError('MFA-VERIFY-FAILED', msg)
     console.error(
       JSON.stringify({

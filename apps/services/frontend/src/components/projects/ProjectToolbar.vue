@@ -5,8 +5,8 @@
     <SearchInput
       :model-value="searchQuery"
       class="pp-search"
-      label="Search projects"
-      placeholder="Search projects"
+      :label="t('projects.search_label')"
+      :placeholder="t('projects.search_placeholder')"
       clearable
       @update:model-value="$emit('update:searchQuery', $event)"
     />
@@ -17,7 +17,7 @@
       </button>
       <span class="pp-sort-divider" aria-hidden="true"></span>
       <button class="pp-sort-btn" type="button" @click="$emit('toggle-dir')">
-        <span class="pp-sort-label">{{ sortDir === 'ASC' ? 'Ascending' : 'Descending' }}</span>
+        <span class="pp-sort-label">{{ sortDir === 'ASC' ? t('groups.sort_ascending') : t('groups.sort_descending') }}</span>
         <ChevronDown :size="12" class="pp-sort-chevron" aria-hidden="true" />
       </button>
     </div>
@@ -26,7 +26,10 @@
 
 <script setup lang="ts">
 import SearchInput from '@/components/ui-kit/SearchInput.vue'
+import { useI18n } from '@/composables/useI18n'
 import { ChevronDown } from '@lucide/vue'
+
+const { t } = useI18n()
 
 defineProps<{
   searchQuery: string

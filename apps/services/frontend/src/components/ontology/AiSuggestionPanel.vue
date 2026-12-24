@@ -1,15 +1,15 @@
 <!-- @ctx: Organism AiSuggestionPanel — AI-powered class/property/relationship suggestions with accept/reject -->
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
 <template>
-  <div class="ai-suggestions" role="region" aria-label="AI suggestions">
+  <div class="ai-suggestions" role="region" :aria-label="t('ai_suggestions.label')">
     <!-- Header -->
     <div class="ai-suggestions__header">
       <h3 class="ai-suggestions__title">
         <Zap :size="14" class="ai-suggestions__icon" />
-        AI Suggestions
+        {{ t('ai_suggestions.title') }}
       </h3>
       <span v-if="acceptedCount > 0" class="ai-suggestions__accepted-badge">
-        {{ acceptedCount }} accepted
+        {{ t('ai_suggestions.accepted_count', { count: String(acceptedCount) }) }}
       </span>
     </div>
 
@@ -22,7 +22,7 @@
         :disabled="isRequesting"
         @click="fetchSuggestions('class')"
       >
-        Suggest subclasses
+        {{ t('ai_suggestions.suggest_subclasses') }}
       </button>
       <button
         class="ai-suggestions__action-btn"
@@ -31,7 +31,7 @@
         :disabled="isRequesting"
         @click="fetchSuggestions('property')"
       >
-        Suggest properties
+        {{ t('ai_suggestions.suggest_properties') }}
       </button>
       <button
         class="ai-suggestions__action-btn"
@@ -40,26 +40,26 @@
         :disabled="isRequesting"
         @click="fetchSuggestions('relationship')"
       >
-        Suggest relationships
+        {{ t('ai_suggestions.suggest_relationships') }}
       </button>
     </div>
 
     <!-- Loading state -->
     <div v-if="loading" class="ai-suggestions__loading">
       <span class="btn-spinner"></span>
-      <span class="ai-suggestions__loading-text">Generating suggestions...</span>
+      <span class="ai-suggestions__loading-text">{{ t('ai_suggestions.generating') }}</span>
     </div>
 
     <!-- Error state -->
     <div v-if="errorMsg" class="ai-suggestions__error">
       <span class="ai-suggestions__error-icon">!</span>
       <span class="ai-suggestions__error-text">{{ errorMsg }}</span>
-      <button class="ai-suggestions__retry-btn" type="button" @click="retry">Retry</button>
+      <button class="ai-suggestions__retry-btn" type="button" @click="retry">{{ t('ai_suggestions.retry') }}</button>
     </div>
 
     <!-- Empty state -->
     <div v-if="!loading && !errorMsg && suggestions.length === 0 && !isRequesting" class="ai-suggestions__empty">
-      <p class="ai-suggestions__empty-text">Select a class and request suggestions to get AI-powered recommendations.</p>
+      <p class="ai-suggestions__empty-text">{{ t('ai_suggestions.empty') }}</p>
     </div>
 
     <!-- Suggestions list -->
@@ -75,7 +75,7 @@
           <span class="ai-suggestion-item__type-badge" :class="`ai-suggestion-item__type-badge--${suggestion.type}`">
             {{ typeLabel(suggestion.type) }}
           </span>
-          <span class="ai-suggestion-item__confidence" :title="`Confidence: ${Math.round(suggestion.confidence * 100)}%`">
+          <span class="ai-suggestion-item__confidence" :title="t('ai_suggestions.confidence', { value: String(Math.round(suggestion.confidence * 100)) })">
             {{ Math.round(suggestion.confidence * 100) }}%
           </span>
         </div>
@@ -83,7 +83,7 @@
         <div class="ai-suggestion-item__label">{{ suggestion.label }}</div>
         <div v-if="suggestion.description" class="ai-suggestion-item__desc">{{ suggestion.description }}</div>
         <div v-if="suggestion.parentLabel" class="ai-suggestion-item__parent">
-          Parent: <code>{{ suggestion.parentLabel }}</code>
+          {{ t('ai_suggestions.parent', { label: '' }) }}<code>{{ suggestion.parentLabel }}</code>
         </div>
         <div class="ai-suggestion-item__rationale">{{ suggestion.rationale }}</div>
 
@@ -96,7 +96,7 @@
             @click="acceptSuggestion(suggestion)"
           >
             <span v-if="acceptingId === suggestion.id" class="btn-spinner"></span>
-            {{ acceptingId === suggestion.id ? 'Applying...' : 'Accept' }}
+            {{ acceptingId === suggestion.id ? t('ai_suggestions.applying') : t('ai_suggestions.accept') }}
           </button>
           <button
             v-else
@@ -104,7 +104,7 @@
             type="button"
             disabled
           >
-            ✓ Accepted
+            ✓ {{ t('ai_suggestions.accepted') }}
           </button>
           <button
             class="ai-suggestion-item__reject-btn"
@@ -112,7 +112,7 @@
             :disabled="acceptingId === suggestion.id"
             @click="rejectSuggestion(suggestion.id)"
           >
-            Dismiss
+            {{ t('ai_suggestions.dismiss') }}
           </button>
         </div>
       </div>
@@ -121,6 +121,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import { Zap } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { suggestClasses, suggestProperties, suggestRelationships } from '../../api/ai'
@@ -140,6 +141,7 @@ const emit = defineEmits<{
 }>()
 
 const { addError } = useErrorPresentation()
+const { t } = useI18n()
 
 // ── State ──────────────────────────────────────────────────────────────────
 
@@ -158,11 +160,11 @@ const acceptedCount = computed(() => acceptedIds.value.size)
 function typeLabel(type: string): string {
   switch (type) {
     case 'class':
-      return 'Class'
+      return t('sequence_preview.op_class')
     case 'property':
-      return 'Property'
+      return t('sequence_preview.op_property')
     case 'relationship':
-      return 'Relationship'
+      return t('ai_suggestions.relationship')
     default:
       return type
   }

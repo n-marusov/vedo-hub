@@ -1,31 +1,31 @@
 <!-- @m4 — Create Property Dialog -->
 <!-- @hlv:artifact create-property-dialog implements GUI-OW-001 -->
 <template>
-  <Dialog :open="open" title="Create Property" size="md" :modal="true" @close="$emit('close')">
+  <Dialog :open="open" :title="t('create_property.title')" size="md" :modal="true" @close="$emit('close')">
     <div class="create-property-form">
       <div class="form-tabs">
         <button
           :class="['tab', { 'tab--active': activeTab === 'config' }]"
           @click="activeTab = 'config'"
         >
-          Config
+          {{ t('create_property.config') }}
         </button>
         <button
           :class="['tab', { 'tab--active': activeTab === 'preview' }]"
           @click="activeTab = 'preview'"
         >
-          Preview
+          {{ t('create_property.preview') }}
         </button>
       </div>
 
       <div v-if="activeTab === 'config'" class="tab-content">
         <div class="form-group">
-          <label class="form-label">Property Name</label>
+          <label class="form-label">{{ t('create_property.name') }}</label>
           <input
             v-model="propertyName"
             type="text"
             class="form-input"
-            placeholder="e.g. hasName"
+            :placeholder="t('create_property.name_placeholder')"
             :disabled="submitting"
             @keyup.enter="submit"
           />
@@ -33,32 +33,32 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label">Property Type</label>
+          <label class="form-label">{{ t('create_property.type') }}</label>
           <select v-model="propertyType" class="form-select" :disabled="submitting">
-            <option value="object">Object Property</option>
-            <option value="datatype">Datatype Property</option>
-            <option value="annotation">Annotation Property</option>
+            <option value="object">{{ t('create_property.object') }}</option>
+            <option value="datatype">{{ t('create_property.datatype') }}</option>
+            <option value="annotation">{{ t('create_property.annotation') }}</option>
           </select>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Domain</label>
+          <label class="form-label">{{ t('create_property.domain') }}</label>
           <input
             v-model="domain"
             type="text"
             class="form-input"
-            placeholder="e.g. Person"
+            :placeholder="t('create_property.domain_placeholder')"
             :disabled="submitting"
           />
         </div>
 
         <div class="form-group">
-          <label class="form-label">Range</label>
+          <label class="form-label">{{ t('create_property.range') }}</label>
           <input
             v-model="range"
             type="text"
             class="form-input"
-            :placeholder="propertyType === 'datatype' ? 'e.g. xsd:string' : 'e.g. Organization'"
+            :placeholder="propertyType === 'datatype' ? t('create_property.range_datatype_placeholder') : t('create_property.range_object_placeholder')"
             :disabled="submitting"
           />
         </div>
@@ -72,8 +72,8 @@
     </div>
 
     <template #footer>
-      <GhostButton :disabled="submitting" @click="$emit('close')">Cancel</GhostButton>
-      <PrimaryButton :loading="submitting" @click="submit">{{ submitting ? 'Creating...' : 'Create' }}</PrimaryButton>
+      <GhostButton :disabled="submitting" @click="$emit('close')">{{ t('common.cancel') }}</GhostButton>
+      <PrimaryButton :loading="submitting" @click="submit">{{ submitting ? t('common.creating') : t('common.create') }}</PrimaryButton>
     </template>
   </Dialog>
 </template>
@@ -86,12 +86,14 @@ import Dialog from '@/components/ui-kit/Dialog.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'
+import { useI18n } from '@/composables/useI18n'
 import { ref } from 'vue'
 
 const props = defineProps<{ open: boolean; ontologyId: string }>()
 const emit = defineEmits<{ close: []; created: [propertyName: string] }>()
 
 const { addError } = useErrorPresentation()
+const { t } = useI18n()
 
 const activeTab = ref<'config' | 'preview'>('config')
 const propertyName = ref('')
@@ -131,7 +133,7 @@ async function submit(): Promise<void> {
   if (!propertyName.value.trim()) {
     validationError.value = {
       field: 'name',
-      message: 'Property name is required'
+      message: t('create_property.name_required')
     }
     return
   }

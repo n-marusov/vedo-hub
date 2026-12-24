@@ -1,14 +1,14 @@
 <!-- CommitHistory.vue -->
 <template>
-  <div class="commit-history" role="region" :aria-label="'Commit history'">
+  <div class="commit-history" role="region" :aria-label="t('versioning.commit_history_label')">
     <table class="commit-history__table">
       <thead>
         <tr>
-          <th scope="col">Author</th>
-          <th scope="col">Message</th>
-          <th scope="col">SHA</th>
-          <th scope="col">Date</th>
-          <th scope="col">Branch</th>
+          <th scope="col">{{ t('versioning.col_author') }}</th>
+          <th scope="col">{{ t('versioning.col_message') }}</th>
+          <th scope="col">{{ t('versioning.col_sha') }}</th>
+          <th scope="col">{{ t('versioning.col_date') }}</th>
+          <th scope="col">{{ t('versioning.col_branch') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -22,14 +22,17 @@
       </tbody>
     </table>
     <div v-if="!commits.length" class="commit-history__empty">
-      No commits yet. Start by creating a class.
+      {{ t('versioning.no_commits_hint') }}
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import Avatar from '../ui-kit/Avatar.vue'
 import Badge from '../ui-kit/Badge.vue'
+
+const { t } = useI18n()
 
 defineProps<{
   commits: Array<{ author: string; message: string; sha: string; date: string; branch: string }>
