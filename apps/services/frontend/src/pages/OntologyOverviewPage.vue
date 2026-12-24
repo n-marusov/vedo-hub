@@ -10,8 +10,10 @@
 
     <template v-else>
       <PageHeader
+        :icon="FileText"
         :eyebrow="t('overview.eyebrow')"
         :title="project?.name || projectId"
+        :hint="t('overview.page_hint')"
         :subtitle="project?.description ?? undefined"
         :breadcrumbs="[
           { label: t('nav.workspace'), to: '/dashboard/home' },
@@ -137,6 +139,7 @@ import OnboardingChecklist, {
 } from '@/components/organisms/OnboardingChecklist.vue'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
+import { FileText } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 

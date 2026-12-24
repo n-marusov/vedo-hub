@@ -3,6 +3,7 @@
     <PageHeader
       :icon="History"
       :title="t('nav.commits')"
+      :hint="t('commits.page_hint')"
       :breadcrumbs="[
         { label: t('nav.workspace'), to: '/dashboard/home' },
         { label: t('nav.commits') }

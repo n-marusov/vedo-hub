@@ -4,8 +4,10 @@
 <template>
     <PageShell class="comments-page" :aria-label="t('comments.page_label')">
         <PageHeader
+            :icon="MessageSquare"
             title-class="cm-page-title"
             :title="t('nav.comments')"
+            :hint="t('comments.page_hint')"
             :breadcrumbs="[
                 { label: t('nav.workspace'), to: '/dashboard/home' },
                 { label: t('nav.comments') }
@@ -59,6 +61,7 @@ import PageShell from '@/components/layout/PageShell.vue'
 import Comments from '@/components/organisms/Comments.vue'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
+import { MessageSquare } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 

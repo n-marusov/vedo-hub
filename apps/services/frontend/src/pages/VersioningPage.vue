@@ -2,7 +2,9 @@
 <template>
   <PageShell class="version-page" :aria-label="t('versioning.page_label')">
     <PageHeader
+      :icon="GitBranch"
       :title="titles[view] || t('versioning.title_commits')"
+      :hint="t('versioning.page_hint')"
       :breadcrumbs="[
         { label: t('nav.workspace'), to: '/dashboard/home' },
         { label: String(ontologyId), to: { name: 'ontology-workspace', params: { id: ontologyId } } },

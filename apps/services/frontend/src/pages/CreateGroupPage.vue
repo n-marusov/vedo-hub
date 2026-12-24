@@ -1,9 +1,10 @@
 <template>
   <PageShell class="create-group-page" :aria-label="t('groups.create_title')">
     <PageHeader
+      :icon="UsersRound"
       title-class="cgp-title"
       :title="t('groups.create_title')"
-      :subtitle="t('groups.create_description')"
+      :hint="t('groups.create_description')"
       :breadcrumbs="[
         { label: t('groups.breadcrumb_workspace'), to: '/dashboard/home' },
         { label: t('groups.breadcrumb_groups'), to: '/dashboard/groups' },
@@ -112,7 +113,7 @@ import { useI18n } from '@/composables/useI18n'
 import { useToast } from '@/composables/useToast'
 import { getPublicDomain } from '@/config'
 import { slugify } from '@/utils/slug'
-import { FolderTree, Globe, Lock, Loader as Spinner, Users } from '@lucide/vue'
+import { FolderTree, Globe, Lock, Loader as Spinner, Users, UsersRound } from '@lucide/vue'
 import type { Component } from 'vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

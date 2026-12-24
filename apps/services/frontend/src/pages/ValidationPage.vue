@@ -5,6 +5,7 @@
     <PageHeader
       :icon="Shield"
       :title="t('validation.title')"
+      :hint="t('validation.page_hint')"
       :breadcrumbs="[
         { label: t('nav.workspace'), to: '/dashboard/home' },
         { label: ontologyId || '—', to: { name: 'ontology-workspace', params: { id: ontologyId } } },

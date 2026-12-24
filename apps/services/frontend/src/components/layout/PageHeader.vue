@@ -9,10 +9,13 @@
         class="page-header__crumbs"
       />
       <p v-if="eyebrow" class="page-header__eyebrow">{{ eyebrow }}</p>
-      <h1 :class="['page-header__title', titleClass]">
-        <component :is="icon" v-if="icon" :size="22" class="page-header__title-icon" aria-hidden="true" />
-        <span>{{ title }}</span>
-      </h1>
+      <div class="page-header__title-row">
+        <h1 :class="['page-header__title', titleClass]">
+          <component :is="icon" v-if="icon" :size="22" class="page-header__title-icon" aria-hidden="true" />
+          <span>{{ title }}</span>
+        </h1>
+        <InfoHint v-if="hint" :text="hint" />
+      </div>
       <p v-if="subtitle" class="page-header__subtitle">{{ subtitle }}</p>
     </div>
     <div v-if="$slots.actions" class="page-header__actions"><slot name="actions" /></div>
@@ -21,11 +24,13 @@
 
 <script setup lang="ts">
 import Breadcrumbs, { type BreadcrumbItem } from '@/components/ui-kit/Breadcrumbs.vue'
+import InfoHint from '@/components/ui-kit/InfoHint.vue'
 import type { Component } from 'vue'
 
 defineProps<{
   title: string
   subtitle?: string
+  hint?: string
   eyebrow?: string
   titleClass?: string
   icon?: Component
@@ -58,6 +63,14 @@ defineProps<{
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--primary-text);
+}
+
+.page-header__title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .page-header__title {

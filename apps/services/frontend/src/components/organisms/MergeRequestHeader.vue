@@ -3,8 +3,12 @@
   <header class="mr-header" data-testid="mr-detail-header">
     <div class="mr-header__top">
       <div class="mr-header__title-wrap">
-        <h1 class="mr-header__title">{{ mr.title }}</h1>
+        <h1 class="mr-header__title">
+          <GitMerge :size="22" class="mr-header__title-icon" aria-hidden="true" />
+          <span>{{ mr.title }}</span>
+        </h1>
         <Badge :text="stateLabel" :variant="stateVariant" />
+        <InfoHint :text="t('merge_requests.detail_hint')" />
       </div>
       <div class="mr-header__meta">
         <span class="mr-header__author">{{ t('merge_requests.created_by', { author: mr.authorName || '—' }) }}</span>
@@ -45,8 +49,9 @@
 <script setup lang="ts">
 import type { MergeRequestInfo } from '@/api/merge-requests'
 import Badge from '@/components/ui-kit/Badge.vue'
+import InfoHint from '@/components/ui-kit/InfoHint.vue'
 import { useI18n } from '@/composables/useI18n'
-import { ArrowRight } from '@lucide/vue'
+import { ArrowRight, GitMerge } from '@lucide/vue'
 import { computed } from 'vue'
 
 const props = defineProps<{
@@ -123,12 +128,20 @@ function focusTab(event: KeyboardEvent, delta: number): void {
 }
 
 .mr-header__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
   font-family: var(--font-family-heading);
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-semibold);
   letter-spacing: -0.02em;
   line-height: 1.25;
+}
+
+.mr-header__title-icon {
+  flex-shrink: 0;
+  color: var(--primary-text);
 }
 
 .mr-header__meta {

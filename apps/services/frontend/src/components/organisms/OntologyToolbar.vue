@@ -3,6 +3,7 @@
 <template>
   <div class="ontology-toolbar" role="toolbar" :aria-label="t('ontology_workspace.toolbar_label')">
     <div class="ontology-toolbar__left">
+      <FolderTree :size="18" class="ontology-toolbar__icon" aria-hidden="true" />
       <span class="ontology-toolbar__ontology">{{ ontologyName || ontologyId }}</span>
       <router-link
         class="ontology-toolbar__overview"
@@ -105,7 +106,7 @@ import DropdownMenu, {
 } from '@/components/ui-kit/DropdownMenu.vue'
 import { useI18n } from '@/composables/useI18n'
 import type { RefType } from '@/composables/useVersionContext'
-import { Plus, Zap } from '@lucide/vue'
+import { FolderTree, Plus, Zap } from '@lucide/vue'
 import { computed } from 'vue'
 
 const props = withDefaults(
@@ -193,6 +194,11 @@ function onCreateSelect(item: DropdownMenuItem): void {
   align-items: center;
   gap: var(--space-2);
   flex-wrap: wrap;
+}
+
+.ontology-toolbar__icon {
+  flex-shrink: 0;
+  color: var(--primary-text);
 }
 
 .ontology-toolbar__ontology {

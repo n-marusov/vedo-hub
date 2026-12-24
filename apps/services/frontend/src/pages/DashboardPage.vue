@@ -3,8 +3,10 @@
 <template>
   <PageShell class="dash-page" width="wide" :aria-label="t('dashboard.page_label')">
     <PageHeader
+      :icon="LayoutDashboard"
       title-class="dash-title"
       :title="t('nav.home')"
+      :hint="t('dashboard.page_hint')"
       :breadcrumbs="[
         { label: t('dashboard.breadcrumb_workspace'), to: '/dashboard/home' },
         { label: t('dashboard.breadcrumb_home') }
@@ -88,7 +90,15 @@ import PageShell from '@/components/layout/PageShell.vue'
 import { useCurrentUser } from '@/composables/useCurrentUser'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
-import { AlertCircle, Folder, GitMerge, MessageSquare, User, UserCheck } from '@lucide/vue'
+import {
+  AlertCircle,
+  Folder,
+  GitMerge,
+  LayoutDashboard,
+  MessageSquare,
+  User,
+  UserCheck
+} from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 

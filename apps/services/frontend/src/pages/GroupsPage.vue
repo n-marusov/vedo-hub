@@ -1,8 +1,10 @@
 <template>
   <PageShell class="groups-page" :aria-label="t('groups.page_label')">
     <PageHeader
+      :icon="Layers"
       class="gp-top"
       :title="t('groups.title')"
+      :hint="t('groups.page_hint')"
       :breadcrumbs="[
         { label: t('groups.breadcrumb_workspace'), to: '/dashboard/home' },
         { label: t('groups.breadcrumb_groups') }
@@ -55,7 +57,7 @@
     </div>
 
     <!-- Error state -->
-    <div v-else-if="error" class="gp-error" role="alert">
+    <div v-else-if="error" class="gp-error page-state-card">
       <ErrorState
         :title="t('groups.load_error')"
         :message="error"
@@ -65,8 +67,11 @@
     </div>
 
     <!-- Empty state -->
-    <div v-else-if="groupRows.length === 0" class="gp-empty">
-      <EmptyState :title="t('groups.no_groups')" />
+    <div v-else-if="groupRows.length === 0" class="gp-empty page-state-card">
+      <EmptyState
+        :title="t('groups.no_groups')"
+        :description="t('groups.empty_hint')"
+      />
     </div>
 
     <!-- Data state -->
@@ -135,6 +140,7 @@ import {
   Folder,
   FolderTree,
   Globe,
+  Layers,
   Lock,
   Plus,
   Star,
@@ -531,18 +537,6 @@ function deriveSlug(name: string): string {
 
 .gp-skeleton-row {
   opacity: 0.65;
-}
-
-.gp-error,
-.gp-empty {
-  padding: var(--space-8);
-  text-align: center;
-  color: var(--text-secondary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
 }
 
 @media (max-width: 768px) {

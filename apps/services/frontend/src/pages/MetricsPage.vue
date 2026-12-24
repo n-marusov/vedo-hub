@@ -5,6 +5,7 @@
     <PageHeader
       :icon="ChartColumn"
       :title="t('metrics.title')"
+      :hint="t('metrics.page_hint')"
       :breadcrumbs="[
         { label: t('nav.workspace'), to: '/dashboard/home' },
         { label: ontologyId || '—', to: { name: 'ontology-workspace', params: { id: ontologyId } } },

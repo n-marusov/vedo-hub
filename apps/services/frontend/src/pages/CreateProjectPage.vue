@@ -1,9 +1,10 @@
 <template>
   <PageShell class="create-project-page" :aria-label="t('projects.create_title')">
     <PageHeader
+      :icon="FolderPlus"
       title-class="cpp-title"
       :title="t('projects.create_title')"
-      :subtitle="t('projects.create_description')"
+      :hint="t('projects.create_description')"
       :breadcrumbs="[
         { label: t('projects.breadcrumb_workspace'), to: '/dashboard/home' },
         { label: t('projects.breadcrumb_projects'), to: '/dashboard/projects' },
@@ -142,7 +143,7 @@ import { useI18n } from '@/composables/useI18n'
 import { useToast } from '@/composables/useToast'
 import { getPublicDomain } from '@/config'
 import { slugify } from '@/utils/slug'
-import { Globe, Lock, Shield, Loader as Spinner } from '@lucide/vue'
+import { FolderPlus, Globe, Lock, Shield, Loader as Spinner } from '@lucide/vue'
 import type { Component } from 'vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'

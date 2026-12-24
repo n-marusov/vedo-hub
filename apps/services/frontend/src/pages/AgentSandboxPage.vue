@@ -2,8 +2,10 @@
 <template>
   <PageShell class="agent-page" width="narrow" :aria-label="t('agent.sandbox_page_label')">
     <PageHeader
+      :icon="Bot"
       :eyebrow="t('agent.policy_label')"
       :title="t('agent.sandbox_title')"
+      :hint="t('agent.sandbox_page_hint')"
       :breadcrumbs="[
         { label: t('nav.workspace'), to: '/dashboard/home' },
         { label: t('agent.sandbox_label'), to: projectId ? `/project/${projectId}/overview` : '/dashboard/home' },
@@ -113,6 +115,7 @@ import AgentSandboxPanel, {
 import Badge from '@/components/ui-kit/Badge.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import { useI18n } from '@/composables/useI18n'
+import { Bot } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 

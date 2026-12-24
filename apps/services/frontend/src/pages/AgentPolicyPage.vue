@@ -2,7 +2,9 @@
 <template>
   <PageShell class="agent-policy-page" width="narrow" :aria-label="t('agent.policy_page_label')">
     <PageHeader
+      :icon="ShieldCheck"
       :title="t('agent.policy_title')"
+      :hint="t('agent.policy_page_hint')"
       :breadcrumbs="[
         { label: t('nav.workspace'), to: '/dashboard/home' },
         { label: t('agent.policy_title') }
@@ -26,6 +28,7 @@ import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import AgentPolicyView, { type PolicyAuditEntry } from '@/components/organisms/AgentPolicyView.vue'
 import { useI18n } from '@/composables/useI18n'
+import { ShieldCheck } from '@lucide/vue'
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 

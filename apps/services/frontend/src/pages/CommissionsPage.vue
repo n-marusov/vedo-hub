@@ -2,7 +2,9 @@
 <template>
   <PageShell class="commissions-page" width="narrow" :aria-label="t('social.commissions_page_label')">
     <PageHeader
+      :icon="Wallet"
       :title="t('social.commissions_title')"
+      :hint="t('social.commissions_page_hint')"
       :breadcrumbs="[
         { label: t('nav.workspace'), to: '/dashboard/home' },
         { label: t('social.commissions_title') }
@@ -31,6 +33,7 @@ import CommissionsPanel, {
   type CommissionSummary
 } from '@/components/organisms/CommissionsPanel.vue'
 import { useI18n } from '@/composables/useI18n'
+import { Wallet } from '@lucide/vue'
 import { onMounted, ref } from 'vue'
 
 const { t } = useI18n()

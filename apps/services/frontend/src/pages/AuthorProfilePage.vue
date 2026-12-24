@@ -1,12 +1,15 @@
 <!-- @ctx: Public author profile page — accessible without auth, hides private fields (US-social.profiles.view-author-profile) -->
 <template>
   <PageShell class="profile-page" width="narrow" :aria-label="t('social.profile_page_label')">
-    <Breadcrumbs
-      :items="[
-        { label: t('nav.workspace'), to: '/dashboard/home' },
-        { label: t('social.profile_page_label') }
-      ]"
-    />
+    <div class="profile-page__crumbs">
+      <Breadcrumbs
+        :items="[
+          { label: t('nav.workspace'), to: '/dashboard/home' },
+          { label: t('social.profile_page_label') }
+        ]"
+      />
+      <InfoHint :text="t('social.profile_page_hint')" />
+    </div>
     <p v-if="loading" class="profile-page__state" role="status">{{ t("common.loading") }}</p>
     <div v-else-if="error" class="profile-page__state profile-page__state--error" role="alert">
       <span>{{ error }}</span>
@@ -80,6 +83,7 @@ import {
 import PageShell from '@/components/layout/PageShell.vue'
 import SponsorshipPanel from '@/components/organisms/SponsorshipPanel.vue'
 import Breadcrumbs from '@/components/ui-kit/Breadcrumbs.vue'
+import InfoHint from '@/components/ui-kit/InfoHint.vue'
 import { useI18n } from '@/composables/useI18n'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -143,6 +147,13 @@ onMounted(loadProfile)
 </script>
 
 <style scoped>
+.profile-page__crumbs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
 .profile-page__header {
   display: flex;
   align-items: center;

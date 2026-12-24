@@ -35,7 +35,7 @@
     "OnboardingChecklist",
     "ReleaseList"
   ],
-  "componentCount": 161,
+  "componentCount": 162,
   "components": [
     {
       "name": "App",
@@ -492,6 +492,7 @@
       "props": [
         "title",
         "subtitle",
+        "hint",
         "eyebrow",
         "titleClass",
         "icon",
@@ -2962,6 +2963,20 @@
         "disabled",
         "size"
       ],
+      "testids": []
+    },
+    {
+      "name": "InfoHint",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/InfoHint.vue",
+      "core": false,
+      "props": [
+        "text",
+        "label"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
       "testids": []
     },
     {

@@ -2,7 +2,9 @@
 <template>
   <PageShell class="issues-page" width="narrow" :aria-label="t('social.issues_page_label')">
     <PageHeader
+      :icon="CircleDot"
       :title="t('social.issues_title')"
+      :hint="t('social.issues_page_hint')"
       :breadcrumbs="[
         { label: t('nav.workspace'), to: '/dashboard/home' },
         { label: projectId || '—', to: `/project/${projectId}/overview` },
@@ -54,6 +56,7 @@ import PageShell from '@/components/layout/PageShell.vue'
 import IssueForm from '@/components/organisms/IssueForm.vue'
 import IssueList, { type IssueSummary } from '@/components/organisms/IssueList.vue'
 import { useI18n } from '@/composables/useI18n'
+import { CircleDot } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 

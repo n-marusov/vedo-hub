@@ -5,6 +5,7 @@
     <PageHeader
       :icon="Shield"
       :title="t('shacl.title')"
+      :hint="t('shacl.page_hint')"
       :breadcrumbs="[
         { label: t('nav.workspace'), to: { name: 'ontology-workspace', params: { id: ontologyId } } },
         { label: ontologyName || ontologyId, to: { name: 'ontology-workspace', params: { id: ontologyId } } },

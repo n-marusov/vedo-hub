@@ -4,6 +4,7 @@
     <PageHeader
       :icon="Users"
       :title="t('members.title')"
+      :hint="t('members.page_hint')"
       :breadcrumbs="[
         { label: t('nav.workspace'), to: '/dashboard/home' },
         { label: projectId || '—', to: { name: 'ontology-workspace', params: { id: projectId } } },

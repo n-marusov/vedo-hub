@@ -4,8 +4,10 @@
 <template>
     <PageShell class="dp-page" :aria-label="t('deployments.page_label')">
         <PageHeader
+            :icon="Cloud"
             title-class="dp-page-title"
             :title="t('nav.deployments')"
+            :hint="t('deployments.page_hint')"
             :breadcrumbs="[
                 { label: t('nav.workspace'), to: '/dashboard/home' },
                 { label: t('nav.deployments') }
@@ -51,6 +53,7 @@ import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import Deployments from '@/components/organisms/Deployments.vue'
 import { useI18n } from '@/composables/useI18n'
+import { Cloud } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 
 const { t } = useI18n()

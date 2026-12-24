@@ -3,8 +3,10 @@
 <template>
   <PageShell class="projects-page" :aria-label="t('projects.page_label')">
     <PageHeader
+      :icon="Folder"
       class="pp-top"
       :title="t('projects.title')"
+      :hint="t('projects.page_hint')"
       :breadcrumbs="[
         { label: t('projects.breadcrumb_workspace'), to: '/dashboard/home' },
         { label: t('projects.breadcrumb_projects') }
@@ -38,6 +40,7 @@
     <ProjectEmptyState
       v-else-if="error"
       tone="error"
+      :description="error ?? undefined"
       @retry="fetchProjects"
     />
 
@@ -70,7 +73,7 @@ import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
-import { GitFork, Plus } from '@lucide/vue'
+import { Folder, GitFork, Plus } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 

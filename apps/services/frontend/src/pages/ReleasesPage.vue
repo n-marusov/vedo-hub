@@ -2,8 +2,10 @@
 <template>
   <PageShell class="releases-page" data-testid="releases-page" :aria-label="t('releases.page_label')">
     <PageHeader
+      :icon="Tag"
       :eyebrow="t('releases.eyebrow')"
       :title="t('releases.title')"
+      :hint="t('releases.page_hint')"
       :breadcrumbs="[
         { label: t('nav.workspace'), to: '/dashboard/home' },
         { label: projectId || '—', to: `/project/${projectId}/overview` },
@@ -93,6 +95,7 @@ import StarButton from '@/components/organisms/StarButton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useToast } from '@/composables/useToast'
 import { logUiEvent } from '@/utils/structured-logger'
+import { Tag } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 

@@ -4,7 +4,7 @@
     <PageHeader
       :icon="InboxIcon"
       :title="t('inbox.title')"
-      :subtitle="t('inbox.description')"
+      :hint="t('inbox.description')"
       :breadcrumbs="[
         { label: t('nav.workspace'), to: '/dashboard/home' },
         { label: t('inbox.title') }

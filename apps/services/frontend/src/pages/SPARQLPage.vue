@@ -4,6 +4,7 @@
     <PageHeader
       :icon="Search"
       :title="t('sparql.title')"
+      :hint="t('sparql.page_hint')"
       :breadcrumbs="[
         { label: t('nav.workspace'), to: '/dashboard/home' },
         { label: String(projectId), to: { name: 'ontology-workspace', params: { id: projectId } } },

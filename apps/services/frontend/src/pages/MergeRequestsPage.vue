@@ -4,8 +4,10 @@
 <template>
     <PageShell class="mr-page" :aria-label="t('merge_requests.page_label')">
         <PageHeader
+            :icon="GitMerge"
             title-class="mr-title"
             :title="t('merge_requests.title')"
+            :hint="t('merge_requests.page_hint')"
             :breadcrumbs="[
                 { label: t('nav.workspace'), to: '/dashboard/home' },
                 { label: t('merge_requests.title') }
@@ -74,6 +76,7 @@ import MergeRequests from '@/components/organisms/MergeRequests.vue'
 import Tab from '@/components/ui-kit/Tab.vue'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
+import { GitMerge } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
