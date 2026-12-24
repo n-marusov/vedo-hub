@@ -109,10 +109,10 @@ onMounted(fetchIssues)
 
 <style scoped>
 .issues-page {
-  padding: 24px 32px;
+  padding: var(--space-6) var(--space-8);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
   max-width: 900px;
 }
 
@@ -120,42 +120,64 @@ onMounted(fetchIssues)
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
+  flex-wrap: wrap;
 }
 
 .issues-page__title {
   margin: 0;
-  font-family: var(--font-family-mono);
-  font-size: 22px;
-  font-weight: 600;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.02em;
 }
 
 .issues-page__create {
-  padding: 6px 12px;
-  border: 0;
-  border-radius: 6px;
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--primary-border);
+  border-radius: var(--radius-md);
   background: var(--primary);
-  color: var(--text-inverse);
-  font-size: var(--font-size-sm);
+  color: var(--primary-foreground);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.issues-page__create:hover {
+  background: var(--primary-hover);
+}
+
+.issues-page__create:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .issues-page__detail {
-  padding: 12px;
+  padding: var(--space-4);
   border: 1px solid var(--border-default);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   background: var(--card);
+  box-shadow: var(--shadow-sm);
 }
 
 .issues-page__detail-title {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-2);
   font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
 }
 
 .issues-page__detail-body {
   margin: 0;
   font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
   color: var(--text-secondary);
   white-space: pre-wrap;
+}
+
+@media (max-width: 768px) {
+  .issues-page { padding: var(--space-4); }
 }
 </style>

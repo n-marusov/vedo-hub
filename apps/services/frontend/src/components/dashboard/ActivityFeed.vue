@@ -105,7 +105,7 @@ defineEmits<{ 'update:filter': [value: string] }>()
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 28px;
+  min-height: var(--control-height-sm);
 }
 .activity-icon {
   display: inline-flex;

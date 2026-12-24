@@ -143,7 +143,7 @@ function statusIcon(type: string) {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
   color: var(--text-secondary);
 }

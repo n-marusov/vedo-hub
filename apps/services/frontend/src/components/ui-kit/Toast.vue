@@ -115,8 +115,8 @@ watch(toastVisible, (visible) => {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 28px;
-  height: 28px;
+  width: var(--control-height-sm);
+  height: var(--control-height-sm);
   border-radius: var(--radius-sm);
   color: var(--text-muted);
   transition:

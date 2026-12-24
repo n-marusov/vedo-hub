@@ -45,9 +45,9 @@
 
 | Компонент | Sizes | Обязательные состояния | Доступность |
 |---|---|---|---|
-| Button (PrimaryButton, GhostButton, IconButton) | sm 32px, md 36px, lg 44px (mobile hit area ≥ var(--touch-target)) | default, hover, active, focus-visible, disabled, loading, destructive | `:disabled`/`aria-disabled`, `aria-busy` при loading, иконка-контрол с accessible name |
-| Input (TextInput, InputGroup, SearchInput) | sm 32px, md 36px, lg 44px | default, hover, focus-visible, error, disabled, readonly, filled | label, `aria-describedby` для hint/error, `aria-invalid`, ошибка текстом |
-| Select | sm 32px, md 36px, lg 44px | closed, open, hover, focus-visible, error, disabled | label, `aria-expanded`, `aria-controls`, option roles |
+| Button (PrimaryButton, GhostButton, IconButton) | sm 32px, md 40px, lg 44px (mobile hit area ≥ var(--touch-target)) | default, hover, active, focus-visible, disabled, loading, destructive | `:disabled`/`aria-disabled`, `aria-busy` при loading, иконка-контрол с accessible name |
+| Input (TextInput, InputGroup, SearchInput) | sm 32px, md 40px, lg 44px | default, hover, focus-visible, error, disabled, readonly, filled | label, `aria-describedby` для hint/error, `aria-invalid`, ошибка текстом |
+| Select | sm 32px, md 40px, lg 44px | closed, open, hover, focus-visible, error, disabled | label, `aria-expanded`, `aria-controls`, option roles |
 | DropdownMenu | trigger + menu, item 36px min | closed, open, hover, focus-visible, disabled, selected, danger | trigger `aria-haspopup="menu"`, `aria-expanded`, `aria-controls`; `role="menu"`/`menuitem`; ArrowUp/Down/Home/End, Enter/Space, Escape closes with focus return, outside click closes, disabled items skipped |
 | Dialog | max-width 480/640/800px | closed, open, entering, focus-trapped, error | `role="dialog"`, `aria-modal="true"`, `aria-labelledby`/`aria-describedby`, focus inside, Tab trap, Esc close, focus return |
 | Tabs (Tab / SegmentedControl) | sm/md | default, hover, active/selected, focus-visible, disabled | `role="tablist"`, `role="tab"`, `aria-selected`, arrow-key navigation |

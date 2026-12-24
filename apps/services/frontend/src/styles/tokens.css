@@ -180,6 +180,9 @@
 	--workspace-inspector-width: 340px;
 	--workspace-bottom-height: 220px;
 	--drawer-breakpoint: 1024px;
+	--control-height-sm: 32px;
+	--control-height-md: 40px;
+	--control-height-lg: 44px;
 	--touch-target: 44px;
 	--brand-mark-on-dark-frame: #8FA4FF;
 	--brand-mark-on-dark-accent: #4FD1E0;
@@ -370,6 +373,9 @@
 	--workspace-inspector-width: 340px;
 	--workspace-bottom-height: 220px;
 	--drawer-breakpoint: 1024px;
+	--control-height-sm: 32px;
+	--control-height-md: 40px;
+	--control-height-lg: 44px;
 	--touch-target: 44px;
 	--brand-mark-on-dark-frame: #8FA4FF;
 	--brand-mark-on-dark-accent: #4FD1E0;

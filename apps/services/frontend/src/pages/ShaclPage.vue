@@ -149,44 +149,46 @@ async function runValidation(): Promise<void> {
 
 <style scoped>
 .shacl-page {
-  padding: 24px 32px;
+  padding: var(--space-6) var(--space-8);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--space-4);
 }
 
 .shacl-title-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 8px;
+  gap: var(--space-3);
+  flex-wrap: wrap;
 }
 
 .shacl-title-wrap {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .shacl-title {
   margin: 0;
-  font-family: var(--font-family-mono);
-  font-size: 20px;
-  font-weight: 600;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.02em;
 }
 
-/* Breadcrumbs */
 .shacl-breadcrumbs {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-family: var(--font-family-mono);
-  font-size: 12px;
-  color: var(--muted-foreground);
+  gap: var(--space-1);
+  flex-wrap: wrap;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
 }
 
 .breadcrumb-link {
-  color: var(--primary);
+  color: var(--primary-text);
   text-decoration: none;
 }
 
@@ -195,102 +197,80 @@ async function runValidation(): Promise<void> {
 }
 
 .breadcrumb-sep {
-  color: var(--muted-foreground);
+  color: var(--text-muted);
 }
 
 .breadcrumb-current {
-  color: var(--foreground);
+  color: var(--text-primary);
+  font-weight: var(--font-weight-medium);
 }
 
-/* Loading skeleton */
 .shacl-loading {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .skeleton-rule {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 16px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  padding: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .skeleton-line {
   height: 12px;
-  border-radius: 4px;
-  background: var(--surface-tertiary);
+  border-radius: var(--radius-sm);
+  background: var(--muted);
   animation: pulse 1.5s ease-in-out infinite;
 }
 
-.skeleton-line--title {
-  width: 40%;
-  height: 16px;
-}
+.skeleton-line--title { width: 40%; height: 16px; }
+.skeleton-line--detail { width: 70%; }
 
-.skeleton-line--detail {
-  width: 70%;
-}
-
-/* Error state */
-.shacl-error {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 48px 24px;
-  text-align: center;
-}
-
-.error-icon {
-  color: var(--danger);
-}
-
-.error-message {
-  font-family: var(--font-family-mono);
-  font-size: 14px;
-  color: var(--muted-foreground);
-  max-width: 400px;
-}
-
-/* Empty state */
+.shacl-error,
 .shacl-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding: 48px 24px;
+  gap: var(--space-3);
+  padding: var(--space-12) var(--space-6);
   text-align: center;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--card);
 }
 
-.empty-icon {
-  color: var(--muted-foreground);
-}
+.error-icon { color: var(--destructive-text); }
+.empty-icon { color: var(--text-muted); }
 
+.error-message,
 .empty-message {
-  font-family: var(--font-family-mono);
-  font-size: 14px;
-  color: var(--muted-foreground);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+  color: var(--text-secondary);
+  max-width: 48ch;
 }
 
-/* Content area */
 .shacl-content {
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
   background: var(--card);
   overflow: hidden;
+  box-shadow: var(--shadow-sm);
 }
 
 @keyframes pulse {
-  0%, 100% { opacity: 0.5; }
-  50% { opacity: 1; }
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.8; }
 }
 
 .warning { color: var(--warning); }
 
 @media (max-width: 768px) {
-  .shacl-page { padding: 16px; }
+  .shacl-page { padding: var(--space-4); }
 }
 </style>

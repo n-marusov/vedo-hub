@@ -46,10 +46,10 @@ const descriptionId = computed(() => `oauth-desc-${props.provider}`)
   justify-content: center;
   gap: var(--space-2);
   width: 100%;
-  min-height: var(--touch-target);
+  min-height: var(--control-height-lg);
   padding: 0 var(--space-4);
   font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-base);
   font-weight: var(--font-weight-medium);
   border-radius: var(--radius-md);
   border: 1px solid var(--border-default);

@@ -34,14 +34,17 @@ function goHome(): void {
   text-align: center;
   background: var(--background);
 }
+
 .nf-code {
   margin: 0;
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-heading);
   font-size: 72px;
   font-weight: var(--font-weight-bold);
+  letter-spacing: -0.04em;
   line-height: 1;
   color: var(--primary-text);
 }
+
 .nf-message {
   margin: 0;
   max-width: 48ch;

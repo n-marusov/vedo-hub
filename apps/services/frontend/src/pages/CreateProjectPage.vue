@@ -338,251 +338,332 @@ onMounted(() => {
 
 <style scoped>
 .create-project-page {
-  padding: 24px 32px;
-  max-width: 720px;
+  padding: var(--space-6) var(--space-8);
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
 .cpp-breadcrumbs {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 16px;
+  gap: var(--space-1);
+  flex-wrap: wrap;
 }
 
 .cpp-breadcrumb-text,
 .cpp-breadcrumb-link {
-  font-family: var(--font-family-mono);
-  font-size: 11px;
-  color: var(--muted-foreground);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
 }
 
 .cpp-breadcrumb-link {
+  color: var(--text-secondary);
   text-decoration: none;
+  transition: color var(--transition-fast);
 }
 
 .cpp-breadcrumb-link:hover {
-  color: var(--foreground);
+  color: var(--text-primary);
+  text-decoration: none;
 }
 
 .cpp-breadcrumb-current {
-  font-family: var(--font-family-mono);
-  font-size: 11px;
-  color: var(--foreground);
-  font-weight: 600;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
 }
 
 .cpp-breadcrumb-sep {
-  color: var(--muted-foreground);
+  color: var(--text-muted);
   flex-shrink: 0;
 }
 
 .cpp-title {
-  margin: 0 0 8px 0;
-  font-family: var(--font-family-mono);
-  font-size: 24px;
-  font-weight: 600;
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
 }
 
 .cpp-desc {
-  margin: 0 0 24px 0;
-  font-family: var(--font-family-mono);
-  font-size: 14px;
-  color: var(--muted-foreground);
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-normal);
+  color: var(--text-secondary);
 }
 
 .cpp-card {
   background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 24px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--space-6);
 }
 
 .cpp-field {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .cpp-label {
-  font-family: var(--font-family-mono);
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--foreground);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
 }
 
-.cpp-input,
-.cpp-select {
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 6px;
-  border: 1px solid var(--input, var(--border));
-  background: var(--card);
-  color: var(--foreground);
-  font-family: var(--font-family-mono);
-  font-size: 13px;
-}
-
-.cpp-input::placeholder {
-  color: var(--muted-foreground);
+.cpp-select-wrap {
+  position: relative;
+  display: flex;
 }
 
 .cpp-select {
   width: 100%;
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background: var(--surface-sunken);
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
   cursor: pointer;
-  appearance: auto;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.cpp-select:hover:not(:disabled) {
+  border-color: var(--primary-border);
+}
+
+.cpp-select:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .cpp-select:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
 .cpp-select option {
-  color: var(--foreground);
+  color: var(--text-primary);
   background: var(--card);
+}
+
+.cpp-input,
+.cpp-textarea {
+  width: 100%;
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background: var(--surface-sunken);
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+  transition: border-color var(--transition-fast);
+}
+
+.cpp-input:hover:not(:disabled),
+.cpp-textarea:hover:not(:disabled) {
+  border-color: var(--primary-border);
+}
+
+.cpp-input:focus-visible,
+.cpp-textarea:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.cpp-input:disabled,
+.cpp-textarea:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cpp-input::placeholder,
+.cpp-textarea::placeholder {
+  color: var(--text-muted);
 }
 
 .cpp-textarea {
-  padding: 8px 12px;
-  border-radius: 6px;
-  border: 1px solid var(--input, var(--border));
-  background: var(--card);
-  color: var(--foreground);
-  font-family: var(--font-family-mono);
-  font-size: 13px;
+  padding: var(--space-3);
+  min-height: 96px;
+  line-height: var(--line-height-normal);
   resize: vertical;
-  min-height: 60px;
-}
-
-.cpp-textarea::placeholder {
-  color: var(--muted-foreground);
 }
 
 .cpp-help-text {
   margin: 0;
-  font-family: var(--font-family-mono);
-  font-size: 12px;
-  color: var(--muted-foreground);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-normal);
+  color: var(--text-muted);
 }
 
 .cpp-error-text {
-	margin: 0;
-	font-family: var(--font-family-mono);
-	font-size: 12px;
-	color: var(--destructive);
+  margin: 0;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  color: var(--destructive-text);
 }
 
 .cpp-vis-options {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .cpp-vis-option {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 12px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--card);
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background: var(--surface-sunken);
   cursor: pointer;
-  transition: background 0.15s;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.cpp-vis-option:hover {
+  border-color: var(--primary-border);
 }
 
 .cpp-vis-option--selected {
-  background: var(--secondary);
-  border-color: var(--primary);
+  background: var(--primary-muted);
+  border-color: var(--primary-border);
 }
 
 .cpp-vis-radio {
   margin-top: 2px;
   accent-color: var(--primary);
+  flex-shrink: 0;
 }
 
 .cpp-vis-body {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0);
 }
 
 .cpp-vis-name {
-  font-family: var(--font-family-mono);
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--foreground);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
 }
 
 .cpp-vis-desc {
-  font-family: var(--font-family-mono);
-  font-size: 12px;
-  color: var(--muted-foreground);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  color: var(--text-secondary);
 }
 
 .cpp-vis-icon {
-  color: var(--muted-foreground);
+  color: var(--text-muted);
   flex-shrink: 0;
 }
 
 .cpp-separator {
   width: 100%;
   height: 1px;
-  background: var(--border);
+  background: var(--border-default);
 }
 
 .cpp-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 12px;
-  padding-top: 8px;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
 }
 
 .cpp-btn-cancel {
   display: inline-flex;
   align-items: center;
-  height: 36px;
-  padding: 0 16px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  background: var(--card);
-  color: var(--foreground);
-  font-family: var(--font-family-mono);
-  font-size: 14px;
-  font-weight: 500;
+  justify-content: center;
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: -0.005em;
   text-decoration: none;
   cursor: pointer;
+  transition: background-color var(--transition-fast);
 }
 
 .cpp-btn-cancel:hover {
-  background: var(--secondary);
+  background: var(--surface-hover);
+  text-decoration: none;
 }
 
 .cpp-btn-create {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 16px;
-  border-radius: 6px;
-  border: none;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--primary-border);
   background: var(--primary);
   color: var(--primary-foreground);
-  font-family: var(--font-family-mono);
-  font-size: 14px;
-  font-weight: 500;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: -0.005em;
   cursor: pointer;
+  transition: background-color var(--transition-fast);
 }
 
-.cpp-btn-create:hover {
+.cpp-btn-create:hover:not(:disabled) {
   background: var(--primary-hover);
 }
 
+.cpp-btn-create:active:not(:disabled) {
+  background: var(--primary-dark);
+}
+
 .cpp-btn-create:disabled {
-  opacity: 0.6;
+  opacity: 0.5;
   cursor: not-allowed;
+}
+
+.cpp-btn-cancel:focus-visible,
+.cpp-btn-create:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .create-project-page {
+    padding: var(--space-4);
+  }
+
+  .cpp-card {
+    padding: var(--space-4);
+  }
 }
 </style>

@@ -195,11 +195,11 @@ watch(error, (value) => {
 
 .panel-input {
   flex: 1;
-  min-height: 32px;
-  border: 1px solid var(--border);
+  min-height: var(--control-height-sm);
+  border: 1px solid var(--border-default);
   background: var(--surface-sunken);
-  color: var(--text-muted);
-  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   padding: 0 var(--space-3);
@@ -209,9 +209,9 @@ watch(error, (value) => {
 
 .public-tree-row {
   width: 100%;
-  border-radius: var(--radius-sm);
-  min-height: 34px;
-  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-2);
   display: flex;
   align-items: center;
   gap: var(--space-2);

@@ -271,14 +271,15 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocumentPointe
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  min-height: 32px;
-  padding: 0 var(--space-2);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--card);
-  color: var(--foreground);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs);
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
 }
 
@@ -338,7 +339,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocumentPointe
   border: 0;
   background: transparent;
   color: var(--foreground);
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
   outline: none;
 }
@@ -361,7 +362,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocumentPointe
   background: transparent;
   color: var(--foreground);
   text-align: left;
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
   cursor: pointer;
 }
@@ -410,13 +411,13 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocumentPointe
 }
 
 .revision-context__btn {
-  min-height: 32px;
+  min-height: var(--control-height-sm);
   padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--surface-secondary);
   color: var(--foreground);
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
   cursor: pointer;
 }

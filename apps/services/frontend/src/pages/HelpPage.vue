@@ -133,8 +133,9 @@ const developerGuideUrl = computed(() => 'http://localhost:5001')
   font-size: var(--font-size-sm);
 }
 .help-shortcut dd {
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
   text-align: right;
+  font-family: var(--font-family-sans);
 }
 kbd {
   font-family: var(--font-family-mono);

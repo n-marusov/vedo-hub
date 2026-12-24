@@ -118,7 +118,7 @@ function statusIcon(type: string) {
   border-radius: var(--radius-full);
   padding: 1px 8px;
   background: var(--muted);
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
 }
 
@@ -138,7 +138,7 @@ function statusIcon(type: string) {
   background: transparent;
   color: var(--foreground);
   text-align: left;
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
   cursor: pointer;
 }

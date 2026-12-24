@@ -97,7 +97,7 @@ const doneCount = computed(() => props.items.filter((item) => item.completed).le
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
   cursor: pointer;
 }
@@ -144,7 +144,7 @@ const doneCount = computed(() => props.items.filter((item) => item.completed).le
 
 .onboarding__state {
   color: var(--text-muted);
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
 }
 </style>

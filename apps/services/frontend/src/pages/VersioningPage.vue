@@ -527,122 +527,160 @@ watch(error, (err) => {
 
 <style scoped>
 .version-page {
-  padding: 24px 32px;
+  padding: var(--space-6) var(--space-8);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .version-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 16px;
+  gap: var(--space-3);
+  flex-wrap: wrap;
 }
 
 .version-title {
   margin: 0;
-  font-family: var(--font-family-mono);
-  font-size: 20px;
-  font-weight: 600;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.02em;
 }
 
 .version-error {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border-error);
+  border-radius: var(--radius-lg);
+  background: var(--status-error-bg);
   color: var(--foreground);
-  font-family: var(--font-family-mono);
-  font-size: 14px;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
 }
 
 .retry-btn {
-  height: 32px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
+  min-height: var(--control-height-sm);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
   background: var(--card);
-  color: var(--foreground);
-  font-family: var(--font-family-mono);
-  font-size: 12px;
-  padding: 0 12px;
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  padding: 0 var(--space-3);
   cursor: pointer;
+  transition: background-color var(--transition-fast);
 }
 
 .retry-btn:hover {
-  background: var(--secondary);
+  background: var(--surface-hover);
+}
+
+.retry-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .branch-badge {
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   border: 1px solid var(--primary-border);
   color: var(--primary-text);
-  padding: 2px 8px;
-  font-family: var(--font-family-mono);
-  font-size: 11px;
+  padding: 2px var(--space-2);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
 }
 
 .version-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .tab {
-  height: 30px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  padding: 0 10px;
-  color: var(--muted-foreground);
-  font-family: var(--font-family-mono);
-  font-size: 12px;
+  min-height: var(--control-height-sm);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  padding: 0 var(--space-3);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.tab:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .tab--active {
   border-color: var(--primary-border);
   color: var(--primary-text);
-  background: var(--surface-raised);
+  background: var(--primary-muted);
 }
 
 .filter-row {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding-bottom: 16px;
+  gap: var(--space-4);
+  flex-wrap: wrap;
 }
 
 .fill { flex: 1; }
 
 .filter-box {
-  height: 36px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 0 10px;
+  min-height: var(--control-height-md);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-3);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-width: 180px;
+  gap: var(--space-2);
+  min-width: 200px;
+  background: var(--surface-sunken);
+  transition: border-color var(--transition-fast);
+}
+
+.filter-box:focus-within {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px var(--primary-muted);
 }
 
 .filter-box--wide { width: 520px; }
 
 .filter-text {
-  font-family: var(--font-family-mono);
-  font-size: 13px;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
 }
+
 .filter-select:focus-visible,
 .filter-input:focus-visible {
-  outline: 2px solid var(--ring);
+  outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
 
 .version-card {
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
   background: var(--card);
   overflow: hidden;
+  box-shadow: var(--shadow-sm);
 }
 
 .filter-select,
@@ -651,32 +689,38 @@ watch(error, (err) => {
   min-width: 0;
   border: 0;
   background: transparent;
-  color: var(--foreground);
-  font-family: var(--font-family-mono);
-  font-size: 13px;
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
   outline: none;
 }
 
-.muted { color: var(--muted-foreground); }
+.muted { color: var(--text-muted); }
 
-/* @m4 Skeleton loading */
 .version-loading {
-  padding: 16px;
+  padding: var(--space-4);
 }
+
 .version-loading .skeleton {
   height: 48px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: var(--muted);
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
+  animation: pulse 1.5s ease-in-out infinite;
 }
+
 .version-loading .skeleton:last-child {
   margin-bottom: 0;
 }
 
+@keyframes pulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.8; }
+}
+
 @media (max-width: 1000px) {
   .filter-row {
-    flex-wrap: wrap;
-    gap: 10px;
+    gap: var(--space-2);
   }
   .fill { display: none; }
   .filter-box,
@@ -687,6 +731,6 @@ watch(error, (err) => {
 }
 
 @media (max-width: 768px) {
-  .version-page { padding: 16px; }
+  .version-page { padding: var(--space-4); }
 }
 </style>

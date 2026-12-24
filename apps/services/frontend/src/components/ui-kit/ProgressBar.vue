@@ -65,7 +65,8 @@ const clampedValue = computed(() => Math.max(0, Math.min(100, props.value)))
 .progress__label {
   font-size: var(--font-size-xs);
   color: var(--text-muted);
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   min-width: 32px;
   text-align: right;

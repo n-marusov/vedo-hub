@@ -127,182 +127,210 @@ function onCustomInput(index: number, value: string) {
 .conflict-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
+  background: color-mix(in srgb, var(--background) 78%, transparent);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: var(--z-modal, 1000);
+  padding: var(--space-4);
+  z-index: var(--z-modal);
 }
 
 .conflict-modal {
-  width: 560px;
-  max-width: 90vw;
+  width: min(640px, calc(100vw - 32px));
   max-height: 85vh;
-  background: var(--surface-primary);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl, 12px);
+  background: var(--surface-overlay);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xl);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+  font-family: var(--font-family-sans);
 }
 
 .conflict-modal__header {
-  padding: var(--space-4, 16px) var(--space-6, 24px);
-  border-bottom: 1px solid var(--border);
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--border-default);
 }
 
 .conflict-modal__title {
-  font-size: var(--font-size-lg, 16px);
-  font-weight: var(--font-weight-semibold, 600);
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.015em;
   color: var(--text-primary);
   margin: 0 0 var(--space-1);
 }
 
 .conflict-modal__desc {
-  font-size: var(--font-size-sm, 13px);
-  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
   margin: 0;
 }
 
 .conflict-modal__list {
   flex: 1;
   overflow-y: auto;
-  padding: var(--space-4, 16px) var(--space-6, 24px);
+  padding: var(--space-4) var(--space-6);
   display: flex;
   flex-direction: column;
-  gap: var(--space-4, 16px);
+  gap: var(--space-4);
 }
 
 .conflict-item {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md, 8px);
-  padding: var(--space-3, 12px);
-  background: rgba(245, 158, 11, 0.04);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  background: var(--card);
 }
 
 .conflict-item__header {
   display: flex;
   align-items: center;
-  gap: var(--space-2, 8px);
-  margin-bottom: var(--space-2, 8px);
-  font-size: var(--font-size-sm, 13px);
-  font-weight: var(--font-weight-medium, 500);
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--warning);
 }
 
-.conflict-item__icon {
-  flex-shrink: 0;
-}
+.conflict-item__icon { flex-shrink: 0; }
 
 .conflict-item__entity {
   font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs, 12px);
+  font-size: var(--font-size-xs);
 }
 
 .conflict-item__values {
   display: flex;
-  gap: var(--space-2, 8px);
+  gap: var(--space-3);
 }
 
 .conflict-item__value {
   flex: 1;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm, 6px);
-  padding: var(--space-2, 8px);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  padding: var(--space-3);
   display: flex;
   flex-direction: column;
-  gap: var(--space-1, 4px);
+  gap: var(--space-2);
 }
 
 .conflict-item__file {
-  font-size: var(--font-size-xs, 12px);
+  font-size: var(--font-size-xs);
   color: var(--text-muted);
 }
 
 .conflict-item__label {
-  font-size: var(--font-size-sm, 13px);
-  font-weight: var(--font-weight-medium, 500);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--text-primary);
 }
 
 .conflict-item__choose {
-  margin-top: var(--space-1, 4px);
-  padding: var(--space-1, 4px) var(--space-2, 8px);
-  border-radius: var(--radius-sm, 6px);
-  border: 1px solid var(--border);
+  margin-top: var(--space-1);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
   background: transparent;
   color: var(--text-secondary);
-  font-size: var(--font-size-xs, 12px);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   align-self: flex-start;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .conflict-item__choose:hover {
-  border-color: var(--primary);
-  color: var(--primary);
+  border-color: var(--primary-border);
+  color: var(--primary-text);
+}
+
+.conflict-item__choose:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .conflict-item__choose--selected {
-  border-color: var(--primary);
-  background: rgba(16, 185, 129, 0.1);
-  color: var(--primary);
+  border-color: var(--primary-border);
+  background: var(--primary-muted);
+  color: var(--primary-text);
 }
 
 .conflict-item__custom {
-  margin-top: var(--space-2, 8px);
+  margin-top: var(--space-3);
   display: flex;
   flex-direction: column;
-  gap: var(--space-1, 4px);
+  gap: var(--space-2);
 }
 
 .conflict-item__custom-label {
   display: flex;
   align-items: center;
-  gap: var(--space-1, 4px);
-  font-size: var(--font-size-sm, 13px);
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
   color: var(--text-secondary);
   cursor: pointer;
 }
 
 .conflict-item__custom-input {
-  padding: var(--space-1, 4px) var(--space-2, 8px);
-  font-size: var(--font-size-sm, 13px);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm, 6px);
-  background: var(--surface-primary);
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  font-size: var(--font-size-base);
+  font-family: var(--font-family-sans);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
   color: var(--text-primary);
 }
 
-.conflict-item__custom-input:focus {
-  outline: none;
-  border-color: var(--primary);
+.conflict-item__custom-input:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .conflict-modal__footer {
   display: flex;
   justify-content: flex-end;
-  gap: var(--space-2, 8px);
-  padding: var(--space-4, 16px) var(--space-6, 24px);
-  border-top: 1px solid var(--border);
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--border-default);
 }
 
 .conflict-btn {
-  padding: var(--space-2, 8px) var(--space-4, 16px);
-  border-radius: var(--radius-md, 8px);
-  font-size: var(--font-size-sm, 13px);
-  font-weight: var(--font-weight-medium, 500);
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: -0.005em;
   cursor: pointer;
-  transition: all var(--transition-fast, 0.15s);
-  border: none;
+  border: 1px solid transparent;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.conflict-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .conflict-btn--primary {
   background: var(--primary);
-  color: var(--text-inverse);
+  border-color: var(--primary-border);
+  color: var(--primary-foreground);
 }
 
-.conflict-btn--primary:hover:not(:disabled) {
-  background: var(--primary-hover);
-}
+.conflict-btn--primary:hover:not(:disabled) { background: var(--primary-hover); }
 
 .conflict-btn--primary:disabled {
   opacity: 0.5;
@@ -311,11 +339,13 @@ function onCustomInput(index: number, value: string) {
 
 .conflict-btn--secondary {
   background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text-secondary);
+  border-color: var(--border-default);
+  color: var(--text-primary);
 }
 
-.conflict-btn--secondary:hover {
-  background: var(--surface-secondary);
+.conflict-btn--secondary:hover { background: var(--surface-hover); }
+
+@media (max-width: 640px) {
+  .conflict-item__values { flex-direction: column; }
 }
 </style>

@@ -182,7 +182,7 @@ function formatDate(value: string): string {
   border-radius: var(--radius-md);
   background: var(--card);
   color: var(--foreground);
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
   cursor: pointer;
 }
@@ -309,7 +309,7 @@ function formatDate(value: string): string {
 }
 
 .checks-list__status {
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
   color: var(--text-muted);
 }

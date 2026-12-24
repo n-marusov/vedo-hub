@@ -226,9 +226,9 @@ function resultIcon(type: CommandItem['type']) {
   min-width: 0;
   border: 0;
   background: transparent;
-  color: var(--foreground);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-sm);
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
   outline: none;
 }
 
@@ -253,14 +253,15 @@ function resultIcon(type: CommandItem['type']) {
 }
 
 .command-palette__scope {
-  min-height: 28px;
-  padding: 0 var(--space-2);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs, 10px);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
 }
 
@@ -292,13 +293,15 @@ function resultIcon(type: CommandItem['type']) {
 }
 
 .command-palette__retry {
-  min-height: 28px;
-  padding: 0 var(--space-2);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--card);
-  color: var(--foreground);
-  font-size: var(--font-size-xs);
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
 }
 
@@ -357,8 +360,8 @@ function resultIcon(type: CommandItem['type']) {
 }
 
 .command-palette__option-type {
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs, 10px);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
   color: var(--text-muted);
   white-space: nowrap;
 }

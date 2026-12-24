@@ -66,16 +66,16 @@ const errorId = computed(() => `${inputId.value}-error`)
   font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
-  color: var(--text-secondary);
+  color: var(--text-primary);
 }
 
 .input-group__wrap {
   display: flex;
   align-items: center;
-  min-height: 36px;
+  min-height: var(--control-height-md);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  background-color: var(--card);
+  background-color: var(--surface-sunken);
   overflow: hidden;
   transition:
     border-color var(--transition-fast),
@@ -92,9 +92,9 @@ const errorId = computed(() => `${inputId.value}-error`)
 }
 
 .input-group__prefix {
-  padding: 0 var(--space-2);
+  padding: 0 0 0 var(--space-3);
   font-size: var(--font-size-sm);
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   color: var(--text-muted);
   white-space: nowrap;
   user-select: none;
@@ -103,13 +103,13 @@ const errorId = computed(() => `${inputId.value}-error`)
 .input-group__input {
   flex: 1;
   min-width: 0;
-  min-height: 34px;
+  min-height: calc(var(--control-height-md) - 2px);
   padding: 0 var(--space-3);
   border: none;
   outline: none;
   background: transparent;
-  font-size: var(--font-size-sm);
-  font-family: var(--font-family-mono);
+  font-size: var(--font-size-base);
+  font-family: var(--font-family-sans);
   color: var(--text-primary);
 }
 

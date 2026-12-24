@@ -72,7 +72,7 @@ const describedBy = computed(() => {
   font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
-  color: var(--text-secondary);
+  color: var(--text-primary);
 }
 
 .input {
@@ -81,16 +81,16 @@ const describedBy = computed(() => {
   padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  background-color: var(--card);
+  background-color: var(--surface-sunken);
   color: var(--text-primary);
   transition:
     border-color var(--transition-fast),
     box-shadow var(--transition-fast);
 }
 
-.input--sm { min-height: 32px; font-size: var(--font-size-sm); }
-.input--md { min-height: 36px; }
-.input--lg { min-height: var(--touch-target); }
+.input--sm { min-height: var(--control-height-sm); font-size: var(--font-size-sm); }
+.input--md { min-height: var(--control-height-md); }
+.input--lg { min-height: var(--control-height-lg); }
 
 .input::placeholder {
   color: var(--text-muted);
@@ -103,12 +103,11 @@ const describedBy = computed(() => {
 .input:focus {
   outline: none;
   border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px var(--primary-muted);
 }
 
 .input:focus-visible {
   outline: 2px solid var(--border-focus);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 
 .input:disabled,

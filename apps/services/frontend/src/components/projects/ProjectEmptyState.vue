@@ -49,14 +49,16 @@ defineEmits<{ retry: [] }>()
   font-size: var(--font-size-sm);
 }
 .retry-btn {
-  min-height: 36px;
+  min-height: var(--control-height-md);
   padding: 0 var(--space-4);
+  border: 1px solid var(--primary-border);
   border-radius: var(--radius-md);
   background: var(--primary);
   color: var(--primary-foreground);
   font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-base);
   font-weight: var(--font-weight-medium);
+  cursor: pointer;
 }
 .retry-btn:hover {
   background: var(--primary-hover);

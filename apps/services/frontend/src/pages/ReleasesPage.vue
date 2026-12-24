@@ -225,10 +225,10 @@ onMounted(() => {
 
 <style scoped>
 .releases-page {
-  padding: var(--space-4) var(--space-6);
+  padding: var(--space-6) var(--space-8);
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
 .releases-page__header {
@@ -242,16 +242,19 @@ onMounted(() => {
 .releases-page__eyebrow {
   margin: 0;
   color: var(--text-muted);
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 .releases-page__title {
   margin: var(--space-1) 0 0;
+  font-family: var(--font-family-heading);
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.02em;
 }
 
 .releases-page__actions {
@@ -261,15 +264,24 @@ onMounted(() => {
 }
 
 .releases-page__btn {
-  min-height: 34px;
-  padding: 0 var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-4);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  background: var(--card);
-  color: var(--foreground);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.releases-page__btn:hover:not(:disabled) {
+  background: var(--surface-hover);
 }
 
 .releases-page__btn--primary {
@@ -278,29 +290,37 @@ onMounted(() => {
   color: var(--primary-foreground);
 }
 
+.releases-page__btn--primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
 .releases-page__btn:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
 .releases-page__btn:focus-visible {
-  outline: 2px solid var(--ring);
+  outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
 
 .releases-page__explanation {
   margin: 0;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--status-warning);
   border-radius: var(--radius-md);
   background: var(--status-warning-bg);
-  color: var(--foreground);
-  font-size: var(--font-size-xs);
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
 }
 
 .releases-page__state {
-  padding: var(--space-6);
+  padding: var(--space-8);
   text-align: center;
-  color: var(--text-muted);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--card);
 }
 
 .releases-page__state--error {
@@ -314,7 +334,7 @@ onMounted(() => {
 
 @media (max-width: 640px) {
   .releases-page {
-    padding: var(--space-3);
+    padding: var(--space-4);
   }
 }
 </style>

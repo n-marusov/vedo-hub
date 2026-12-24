@@ -165,13 +165,13 @@ function submitDialog(): void {
 }
 
 .review-actions__btn {
-  min-height: 34px;
+  min-height: var(--control-height-sm);
   padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--card);
-  color: var(--foreground);
-  font-family: var(--font-family-mono);
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
   cursor: pointer;
 }
@@ -221,7 +221,7 @@ function submitDialog(): void {
   border-radius: var(--radius-md);
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
   resize: vertical;
 }

@@ -179,14 +179,15 @@ function focusTab(event: KeyboardEvent, delta: number): void {
 }
 
 .mr-header__tab {
-  min-height: 34px;
+  min-height: var(--control-height-sm);
   padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
 }
 

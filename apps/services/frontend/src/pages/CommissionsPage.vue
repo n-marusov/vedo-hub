@@ -79,23 +79,29 @@ onMounted(loadCommissions)
 
 <style scoped>
 .commissions-page {
-  padding: 24px 32px;
+  padding: var(--space-6) var(--space-8);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
   max-width: 860px;
 }
 
 .commissions-page__title {
   margin: 0;
-  font-family: var(--font-family-mono);
-  font-size: 22px;
-  font-weight: 600;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
 }
 
 .commissions-page__message {
   margin: 0;
   font-size: var(--font-size-sm);
-  color: var(--status-success);
+  color: var(--success);
+}
+
+@media (max-width: 768px) {
+  .commissions-page { padding: var(--space-4); }
 }
 </style>

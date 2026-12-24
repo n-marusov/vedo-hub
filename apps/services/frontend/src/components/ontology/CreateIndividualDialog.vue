@@ -145,64 +145,67 @@ function reset(): void {
 .create-individual-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .form-group {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-2);
 }
 
 .form-label {
-  font-family: var(--font-family-mono);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--foreground);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
 }
 
-.form-input {
-  height: 36px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--foreground);
-  padding: 0 10px;
-  font-family: var(--font-family-mono);
-  font-size: 13px;
+.form-input,
+.form-select {
+  min-height: var(--control-height-md);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background: var(--surface-sunken);
+  color: var(--text-primary);
+  padding: 0 var(--space-3);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
   outline: none;
+  transition: border-color var(--transition-fast);
 }
 
-.form-input:focus {
-  border-color: var(--primary);
+.form-input:hover:not(:disabled),
+.form-select:hover:not(:disabled) {
+  border-color: var(--primary-border);
+}
+
+.form-input:focus-visible,
+.form-select:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.form-input::placeholder {
+  color: var(--text-muted);
 }
 
 .form-input--sm {
   flex: 1;
-}
-
-.form-select {
-  height: 36px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--foreground);
-  padding: 0 10px;
-  font-family: var(--font-family-mono);
-  font-size: 13px;
-  outline: none;
+  min-height: var(--control-height-sm);
+  font-size: var(--font-size-sm);
 }
 
 .form-error {
-  font-family: var(--font-family-mono);
-  font-size: 11px;
-  color: var(--danger);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  color: var(--destructive-text);
   margin: 0;
 }
 
 .pv-row {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
 }
 </style>

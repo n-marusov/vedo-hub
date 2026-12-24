@@ -82,9 +82,9 @@ defineEmits<{
 }
 
 .dc-status {
-    font-family: var(--font-family-mono);
-    font-size: 11px;
-    font-weight: 600;
+    font-family: var(--font-family-sans);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
     color: var(--status-done);
 }
 
@@ -123,15 +123,15 @@ defineEmits<{
 }
 
 .dc-meta {
-    font-family: var(--font-family-mono);
-    font-size: 11px;
-    color: var(--muted-foreground);
+    font-family: var(--font-family-sans);
+    font-size: var(--font-size-xs);
+    color: var(--text-secondary);
 }
 
 .dc-meta-dot {
-    font-family: var(--font-family-mono);
-    font-size: 11px;
-    color: var(--muted-foreground);
+    font-family: var(--font-family-sans);
+    font-size: var(--font-size-xs);
+    color: var(--text-muted);
 }
 
 .dc-delete-btn {

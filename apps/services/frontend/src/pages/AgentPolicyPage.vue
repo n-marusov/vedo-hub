@@ -66,17 +66,23 @@ onMounted(loadPolicy)
 
 <style scoped>
 .agent-policy-page {
-  padding: 24px 32px;
+  padding: var(--space-6) var(--space-8);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
   max-width: 900px;
 }
 
 .agent-policy-page__title {
   margin: 0;
-  font-family: var(--font-family-mono);
-  font-size: 22px;
-  font-weight: 600;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+@media (max-width: 768px) {
+  .agent-policy-page { padding: var(--space-4); }
 }
 </style>

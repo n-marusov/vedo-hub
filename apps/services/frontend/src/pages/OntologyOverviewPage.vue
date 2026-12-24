@@ -310,10 +310,11 @@ onMounted(() => {
 .overview-page__eyebrow {
   margin: 0;
   color: var(--text-muted);
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
 }
 
 .overview-page__title {
@@ -331,16 +332,23 @@ onMounted(() => {
 .overview-page__btn {
   display: inline-flex;
   align-items: center;
-  min-height: 34px;
-  padding: 0 var(--space-3);
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-4);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  background: var(--card);
-  color: var(--foreground);
+  background: transparent;
+  color: var(--text-primary);
   text-decoration: none;
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.overview-page__btn:hover {
+  background: var(--surface-hover);
+  text-decoration: none;
 }
 
 .overview-page__btn:focus-visible {

@@ -335,65 +335,72 @@ function onFormatQuery(q: string): void {
 
 <style scoped>
 .spq-page {
-  padding: 24px 32px;
+  padding: var(--space-6) var(--space-8);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--space-4);
 }
 
 .spq-title-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 16px;
+  gap: var(--space-3);
+  flex-wrap: wrap;
 }
 
 .spq-title-wrap {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
-.spq-title-icon { color: var(--primary); }
+.spq-title-icon { color: var(--primary-text); }
 
 .spq-title {
   margin: 0;
-  font-family: var(--font-family-mono);
-  font-size: 20px;
-  font-weight: 600;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.02em;
 }
 
 .spq-readonly {
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   border: 1px solid var(--info);
   color: var(--info);
-  font-family: var(--font-family-mono);
-  font-size: 11px;
-  padding: 4px 10px;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  padding: 4px var(--space-3);
 }
 
 .spq-context {
-  border-radius: 6px;
-  background: var(--surface-hover);
-  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background: var(--surface-secondary);
+  padding: var(--space-3) var(--space-4);
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
+  flex-wrap: wrap;
 }
 
 .context-label {
-  color: var(--muted-foreground);
-  font-family: var(--font-family-mono);
-  font-size: 12px;
+  color: var(--text-secondary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
 }
 
 .context-badge {
-  border-radius: 999px;
-  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-default);
   background: var(--surface-sunken);
-  padding: 2px 8px;
-  font-family: var(--font-family-mono);
-  font-size: 11px;
+  padding: 2px var(--space-2);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
 }
 
 .context-badge--primary {
@@ -404,69 +411,70 @@ function onFormatQuery(q: string): void {
 .spq-workspace {
   display: grid;
   grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--space-4);
   align-items: start;
 }
 
 .spq-side {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .spq-schema-error {
   margin: 0;
   font-size: var(--font-size-xs);
-  color: var(--status-error);
+  color: var(--destructive-text);
 }
 
 .spq-editor {
-  border-radius: 12px;
-  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-default);
   background: var(--card);
   overflow: hidden;
+  box-shadow: var(--shadow-sm);
 }
 
 .spq-error {
   margin: 0;
-  color: var(--destructive);
-  font-family: var(--font-family-mono);
-  font-size: 13px;
+  color: var(--destructive-text);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
 }
 
 .card {
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
 }
 
-.muted { color: var(--muted-foreground); }
+.muted { color: var(--text-muted); }
 
 .spq-loading {
-  padding: 12px 16px;
-  border-radius: 8px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
   background: var(--primary-muted);
   border: 1px solid var(--primary-border);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .spq-loading-text {
-  font-family: var(--font-family-mono);
-  font-size: 13px;
-  color: var(--info);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  color: var(--primary-text);
 }
 
 .query-results-table {
-  border-radius: 12px;
-  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-default);
   background: var(--card);
   overflow: hidden;
-  padding: 12px;
+  padding: var(--space-3);
 }
 
 @media (max-width: 900px) {
-  .spq-page { padding: 16px; }
-  .spq-title-row { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .spq-page { padding: var(--space-4); }
+  .spq-title-row { flex-direction: column; align-items: flex-start; gap: var(--space-2); }
   .spq-context { flex-wrap: wrap; }
   .spq-workspace { grid-template-columns: 1fr; }
 }

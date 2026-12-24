@@ -223,249 +223,328 @@ watch(
 
 <style scoped>
 .fork-dialog-overlay {
-	position: fixed;
-	inset: 0;
-	z-index: 1000;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	background: rgba(0, 0, 0, 0.5);
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--background) 78%, transparent);
+  backdrop-filter: blur(4px);
 }
 
 .fork-dialog-box {
-	width: 720px;
-	max-height: 80vh;
-	overflow-y: auto;
-	background: var(--card);
-	border: 1px solid var(--border);
-	border-radius: 12px;
-	padding: 24px;
-	display: flex;
-	flex-direction: column;
-	gap: 20px;
+  width: min(760px, calc(100vw - 32px));
+  max-height: 85vh;
+  overflow-y: auto;
+  background: var(--surface-overlay);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xl);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  font-family: var(--font-family-sans);
 }
 
 .fork-dialog-header {
-	position: relative;
+  position: relative;
+  padding-right: var(--space-8);
 }
 
 .fork-dialog-title {
-	margin: 0;
-	font-family: var(--font-family-mono);
-	font-size: 20px;
-	font-weight: 600;
-	color: var(--foreground);
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
 }
 
 .fork-dialog-desc {
-	margin: 4px 0 0;
-	font-family: var(--font-family-mono);
-	font-size: 12px;
-	color: var(--muted-foreground);
+  margin: var(--space-1) 0 0;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
 }
 
 .fork-dialog-close {
-	position: absolute;
-	top: 0;
-	right: 0;
-	background: none;
-	border: none;
-	cursor: pointer;
-	color: var(--muted-foreground);
-	padding: 4px;
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--control-height-md);
+  height: var(--control-height-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  color: var(--text-muted);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.fork-dialog-close:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.fork-dialog-close:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .fork-dialog-search {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	border: 1px solid var(--input);
-	border-radius: 8px;
-	padding: 4px 12px;
-	background: var(--card);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-md);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-3);
+  background: var(--surface-sunken);
+  transition: border-color var(--transition-fast);
+}
+
+.fork-dialog-search:focus-within {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px var(--primary-muted);
 }
 
 .fork-search-icon {
-	color: var(--muted-foreground);
-	flex-shrink: 0;
+  color: var(--text-muted);
+  flex-shrink: 0;
 }
 
 .fork-search-input {
-	flex: 1;
-	border: none;
-	background: transparent;
-	font-family: var(--font-family-mono);
-	font-size: 12px;
-	color: var(--foreground);
-	outline: none;
-	padding: 4px 0;
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+  color: var(--text-primary);
+  outline: none;
+  padding: 0;
 }
 
 .fork-search-input::placeholder {
-	color: var(--muted-foreground);
+  color: var(--text-muted);
 }
 
 .fork-dialog-loading,
 .fork-dialog-empty {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	padding: 32px;
-	gap: 8px;
-	color: var(--muted-foreground);
-	font-family: var(--font-family-mono);
-	font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8) var(--space-4);
+  gap: var(--space-2);
+  color: var(--text-secondary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
 }
 
 .fork-empty-icon {
-	opacity: 0.5;
+  opacity: 0.5;
 }
 
 .fork-dialog-error {
-	background: var(--secondary);
-	border-radius: 8px;
-	padding: 12px;
-	display: flex;
-	align-items: center;
-	gap: 12px;
+  background: var(--surface-secondary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 .fork-error-text {
-	flex: 1;
-	margin: 0;
-	font-family: var(--font-family-mono);
-	font-size: 12px;
-	color: var(--destructive);
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  color: var(--destructive-text);
 }
 
 .fork-retry-btn {
-	border: 1px solid var(--border);
-	background: var(--card);
-	border-radius: 8px;
-	padding: 4px 12px;
-	cursor: pointer;
-	font-family: var(--font-family-mono);
-	font-size: 12px;
-	color: var(--foreground);
+  min-height: var(--control-height-sm);
+  border: 1px solid var(--border-default);
+  background: var(--card);
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-3);
+  cursor: pointer;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+  transition: background-color var(--transition-fast);
+}
+
+.fork-retry-btn:hover {
+  background: var(--surface-hover);
+}
+
+.fork-retry-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .fork-dialog-grid {
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 .fork-dialog-row {
-	display: flex;
-	gap: 12px;
+  display: flex;
+  gap: var(--space-3);
 }
 
 .fork-demo-card {
-	flex: 1;
-	background: var(--card);
-	border: 1px solid var(--border);
-	border-radius: 8px;
-	padding: 12px;
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
+  flex: 1;
+  background: var(--card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.fork-demo-card:hover {
+  border-color: var(--primary-border);
+  background: var(--surface-hover);
 }
 
 .fork-card-icon {
-	color: var(--primary);
+  color: var(--primary-text);
 }
 
 .fork-card-name {
-	margin: 0;
-	font-family: var(--font-family-mono);
-	font-size: 13px;
-	font-weight: 600;
-	color: var(--foreground);
+  margin: 0;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
 }
 
 .fork-card-desc {
-	margin: 0;
-	font-family: var(--font-family-mono);
-	font-size: 10px;
-	color: var(--muted-foreground);
+  margin: 0;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  color: var(--text-secondary);
 }
 
 .fork-card-meta {
-	display: flex;
-	gap: 6px;
-	align-items: center;
-	padding-bottom: 8px;
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding-bottom: var(--space-2);
+  flex-wrap: wrap;
 }
 
 .fork-card-badge {
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
-	background: var(--secondary);
-	border-radius: 4px;
-	padding: 2px 6px;
-	font-family: var(--font-family-mono);
-	font-size: 9px;
-	color: var(--muted-foreground);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: var(--muted);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-full);
+  padding: 2px var(--space-2);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-secondary);
 }
 
 .fork-card-sep {
-	height: 1px;
-	background: var(--border);
-	width: 100%;
+  height: 1px;
+  background: var(--border-default);
+  width: 100%;
 }
 
 .fork-card-btn {
-	width: 100%;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 4px;
-	background: var(--primary);
-	color: var(--primary-foreground);
-	border: none;
-	border-radius: 6px;
-	padding: 4px 8px;
-	cursor: pointer;
-	font-family: var(--font-family-mono);
-	font-size: 12px;
-	font-weight: 500;
+  width: 100%;
+  min-height: var(--control-height-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  background: var(--primary);
+  border: 1px solid var(--primary-border);
+  color: var(--primary-foreground);
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-3);
+  cursor: pointer;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  transition: background-color var(--transition-fast);
+}
+
+.fork-card-btn:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.fork-card-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .fork-card-btn:disabled {
-	opacity: 0.6;
-	cursor: not-allowed;
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .fork-spin {
-	animation: spin 1s linear infinite;
+  animation: spin 1s linear infinite;
 }
 
 @keyframes spin {
-	from {
-		transform: rotate(0deg);
-	}
-	to {
-		transform: rotate(360deg);
-	}
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 .fork-dialog-actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
 }
 
 .fork-cancel-btn {
-	border: 1px solid var(--border);
-	background: transparent;
-	border-radius: 6px;
-	padding: 8px 16px;
-	cursor: pointer;
-	font-family: var(--font-family-mono);
-	font-size: 14px;
-	font-weight: 500;
-	color: var(--foreground);
+  min-height: var(--control-height-md);
+  border: 1px solid var(--border-default);
+  background: transparent;
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-4);
+  cursor: pointer;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+  transition: background-color var(--transition-fast);
+}
+
+.fork-cancel-btn:hover {
+  background: var(--surface-hover);
+}
+
+.fork-cancel-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fork-spin { animation: none; }
 }
 </style>

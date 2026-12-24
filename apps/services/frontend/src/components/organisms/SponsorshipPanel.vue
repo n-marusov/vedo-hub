@@ -84,65 +84,84 @@ function submit(): void {
 
 <style scoped>
 .sponsorship-panel {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-2);
-	padding: var(--space-3);
-	border: 1px solid var(--border-default);
-	border-radius: var(--radius-md);
-	background-color: var(--surface-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-secondary);
 }
 
 .sponsorship-panel__title {
-	margin: 0;
-	font-size: var(--font-size-base);
-	font-weight: var(--font-weight-semibold);
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
 }
 
 .sponsorship-panel__state {
-	margin: 0;
-	font-size: var(--font-size-sm);
-	color: var(--text-muted);
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
 }
 
-.sponsorship-panel__state--error {
-	color: var(--status-error);
-}
+.sponsorship-panel__state--error { color: var(--destructive-text); }
 
 .sponsorship-panel__tiers {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .sponsorship-panel__tier {
-	display: flex;
-	align-items: center;
-	gap: var(--space-1);
-	padding: var(--space-1) var(--space-2);
-	border: 1px solid var(--border-default);
-	border-radius: var(--radius-sm);
-	font-size: var(--font-size-sm);
-	cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  transition: border-color var(--transition-fast);
 }
 
-.sponsorship-panel__amount {
-	color: var(--text-muted);
+.sponsorship-panel__tier:hover { border-color: var(--primary-border); }
+
+.sponsorship-panel__tier:focus-within {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
+
+.sponsorship-panel__amount { color: var(--text-muted); }
 
 .sponsorship-panel__submit {
-	align-self: flex-start;
-	padding: var(--space-1) var(--space-3);
-	border: 1px solid var(--border-default);
-	border-radius: var(--radius-sm);
-	background-color: var(--primary);
-	color: var(--text-inverse);
-	font-size: var(--font-size-sm);
-	cursor: pointer;
+  align-self: flex-start;
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--primary-border);
+  border-radius: var(--radius-md);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.sponsorship-panel__submit:hover:not(:disabled) { background: var(--primary-hover); }
+
+.sponsorship-panel__submit:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .sponsorship-panel__submit:disabled {
-	opacity: 0.5;
-	cursor: not-allowed;
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 </style>

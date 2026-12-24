@@ -268,14 +268,15 @@ onMounted(() => {
 
 .entity-history__btn,
 .entity-history__tab {
-  min-height: 28px;
-  padding: 0 var(--space-2);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--card);
-  color: var(--foreground);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs, 10px);
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
 }
 
@@ -343,7 +344,7 @@ onMounted(() => {
 
 .entity-history__meta {
   color: var(--text-muted);
-  font-size: var(--font-size-xs, 10px);
+  font-size: var(--font-size-xs);
 }
 
 .entity-history__blame-row {

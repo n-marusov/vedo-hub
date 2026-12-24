@@ -160,7 +160,7 @@ function onActionSelect(item: DropdownMenuItem): void {
   border-radius: var(--radius-md);
   background: var(--primary-muted);
   color: var(--primary-text);
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
 }
@@ -220,8 +220,9 @@ function onActionSelect(item: DropdownMenuItem): void {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
 .pp-row-created {

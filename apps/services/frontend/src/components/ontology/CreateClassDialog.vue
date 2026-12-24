@@ -207,12 +207,11 @@ function reset(): void {
 </script>
 
 <style scoped>
-/* ── Overlay ──────────────────────────────────────────────────────────────── */
-
 .dialog-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.55);
+  background: color-mix(in srgb, var(--background) 78%, transparent);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -220,15 +219,13 @@ function reset(): void {
   z-index: var(--z-modal);
 }
 
-/* ── Card ─────────────────────────────────────────────────────────────────── */
-
 .dialog-card {
   position: relative;
-  width: min(calc(100vw - 32px), 550px);
+  width: min(calc(100vw - 32px), 640px);
   max-height: 90vh;
   overflow-y: auto;
-  background: var(--surface);
-  color: var(--foreground);
+  background: var(--surface-overlay);
+  color: var(--text-primary);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-xl);
@@ -236,45 +233,48 @@ function reset(): void {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
 }
-
-/* ── Close button ─────────────────────────────────────────────────────────── */
 
 .dialog-close {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: var(--space-3);
+  right: var(--space-3);
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--control-height-md);
+  height: var(--control-height-md);
   border: none;
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
-  transition: background var(--transition-fast), color var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .dialog-close:hover {
-  background: var(--surface-variant);
-  color: var(--foreground);
+  background: var(--surface-hover);
+  color: var(--text-primary);
 }
 
-/* ── Header ───────────────────────────────────────────────────────────────── */
+.dialog-close:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
 
 .dialog-header {
   margin: 0;
-  font-size: var(--font-size-lg);
+  padding-right: var(--space-8);
+  font-size: var(--font-size-xl);
   font-weight: var(--font-weight-semibold);
-  font-family: var(--font-family-mono);
-  color: var(--foreground);
+  font-family: var(--font-family-heading);
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
   line-height: var(--line-height-tight);
 }
-
-/* ── Form ─────────────────────────────────────────────────────────────────── */
 
 .dialog-form {
   display: flex;
@@ -282,87 +282,82 @@ function reset(): void {
   gap: var(--space-4);
 }
 
-/* ── Field (label + input + hint/error) ───────────────────────────────────── */
-
 .form-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .ff-label {
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
-  color: var(--foreground);
+  color: var(--text-primary);
 }
 
 .ff-input {
   display: flex;
   align-items: center;
-  height: 36px;
-  padding: 4px 12px;
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  background: var(--surface);
-  color: var(--foreground);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-sm);
-  line-height: 1.4;
+  background: var(--surface-sunken);
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-normal);
   outline: none;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: border-color var(--transition-fast);
 }
 
-.ff-input::placeholder {
+.ff-input::placeholder,
+.ff-placeholder {
   color: var(--text-muted);
+  font-size: var(--font-size-base);
 }
 
-.ff-input:focus {
-  border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px var(--primary-muted);
+.ff-input:hover:not(:disabled) {
+  border-color: var(--primary-border);
 }
 
-.ff-input:disabled {
-  opacity: 0.6;
+.ff-input:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.ff-input:disabled,
+.ff-input--disabled {
+  background: var(--surface-secondary);
+  color: var(--text-muted);
+  opacity: 0.7;
   cursor: not-allowed;
 }
 
-.ff-input--disabled {
-  background: var(--surface-variant);
-  color: var(--text-muted);
-}
-
 .ff-placeholder {
-  color: var(--text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-base);
 }
-
-/* ── Textarea ─────────────────────────────────────────────────────────────── */
 
 .ff-textarea {
-  height: 80px;
-  padding: 10px 12px;
+  min-height: 96px;
+  padding: var(--space-3);
   resize: vertical;
   align-items: flex-start;
 }
 
-/* ── Hint / Error text ────────────────────────────────────────────────────── */
-
 .ff-hint {
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
   color: var(--text-muted);
-  line-height: var(--line-height-tight);
+  line-height: var(--line-height-normal);
 }
 
 .ff-error {
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
-  color: var(--error);
-  line-height: var(--line-height-tight);
+  color: var(--destructive-text);
+  line-height: var(--line-height-normal);
 }
-
-/* ── Select ───────────────────────────────────────────────────────────────── */
 
 .ff-select-wrapper {
   position: relative;
@@ -371,50 +366,54 @@ function reset(): void {
 
 .ff-select {
   width: 100%;
-  height: 36px;
-  padding: 4px 32px 4px 12px;
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-8) 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  background: var(--surface);
-  color: var(--foreground);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-sm);
+  background: var(--surface-sunken);
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
   outline: none;
   appearance: none;
   cursor: pointer;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: border-color var(--transition-fast);
 }
 
-.ff-select:focus {
-  border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px var(--primary-muted);
+.ff-select:hover:not(:disabled) {
+  border-color: var(--primary-border);
+}
+
+.ff-select:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .ff-select:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
 .ff-select-chevron {
   position: absolute;
-  right: 10px;
+  right: var(--space-3);
   top: 50%;
   transform: translateY(-50%);
   pointer-events: none;
   color: var(--text-muted);
 }
 
-/* ── Checkbox group ───────────────────────────────────────────────────────── */
-
 .form-checks {
   display: flex;
   gap: var(--space-6);
+  flex-wrap: wrap;
 }
 
 .check-item {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
+  min-height: var(--control-height-sm);
   cursor: pointer;
   user-select: none;
 }
@@ -435,54 +434,79 @@ function reset(): void {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--foreground);
+  background: var(--surface-sunken);
+  color: var(--primary-foreground);
   flex-shrink: 0;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.check-input:focus-visible + .check-box {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .check-input:checked + .check-box,
 .check-item:has(.check-input:checked) .check-box {
   background: var(--primary);
   border-color: var(--primary);
-  color: var(--primary-foreground);
+}
+
+.check-box::after {
+  content: "";
+  width: 5px;
+  height: 9px;
+  border-right: 2px solid var(--primary-foreground);
+  border-bottom: 2px solid var(--primary-foreground);
+  transform: rotate(45deg) translate(-1px, -1px) scale(0);
+}
+
+.check-input:checked + .check-box::after,
+.check-item:has(.check-input:checked) .check-box::after {
+  transform: rotate(45deg) translate(-1px, -1px) scale(1);
 }
 
 .check-label {
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-sm);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
   font-weight: var(--font-weight-normal);
-  color: var(--foreground);
+  color: var(--text-primary);
 }
-
-/* ── Actions ──────────────────────────────────────────────────────────────── */
 
 .dialog-actions {
   display: flex;
   justify-content: flex-end;
   gap: var(--space-2);
-  padding-top: var(--space-6);
+  padding-top: var(--space-4);
 }
-
-/* ── Buttons ──────────────────────────────────────────────────────────────── */
 
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: var(--space-2) var(--space-4);
-  border: none;
+  gap: var(--space-2);
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-4);
   border-radius: var(--radius-md);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-sm);
+  border: 1px solid transparent;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
   font-weight: var(--font-weight-medium);
-  line-height: var(--line-height-normal);
+  letter-spacing: -0.005em;
   cursor: pointer;
-  transition: background var(--transition-fast), opacity var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .btn:disabled {
@@ -490,18 +514,9 @@ function reset(): void {
   cursor: not-allowed;
 }
 
-.btn--ghost {
-  background: transparent;
-  color: var(--foreground);
-  border: 1px solid var(--border-default);
-}
-
-.btn--ghost:hover:not(:disabled) {
-  background: var(--surface-variant);
-}
-
 .btn--primary {
   background: var(--primary);
+  border-color: var(--primary-border);
   color: var(--primary-foreground);
 }
 
@@ -509,7 +524,15 @@ function reset(): void {
   background: var(--primary-hover);
 }
 
-/* ── Spinner ──────────────────────────────────────────────────────────────── */
+.btn--ghost {
+  background: transparent;
+  border-color: var(--border-default);
+  color: var(--text-primary);
+}
+
+.btn--ghost:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
 
 .btn-spinner {
   width: 14px;
@@ -521,8 +544,16 @@ function reset(): void {
 }
 
 @keyframes spin {
-  to {
-    transform: rotate(360deg);
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-spinner { animation: none; }
+}
+
+@media (max-width: 640px) {
+  .dialog-card {
+    padding: var(--space-4);
   }
 }
 </style>

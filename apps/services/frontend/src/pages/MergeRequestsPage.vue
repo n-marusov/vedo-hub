@@ -201,113 +201,128 @@ watch(error, (err) => {
 
 <style scoped>
 .mr-page {
-    padding: 24px 32px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
+  padding: var(--space-6) var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
 .mr-title-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
 }
 
 .mr-title-left {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 .mr-breadcrumbs {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-wrap: wrap;
 }
 
 .mr-crumb {
-    font-family: var(--font-family-mono);
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--muted-foreground);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
 }
 
 .mr-crumb-sep {
-    color: var(--muted-foreground);
-    flex-shrink: 0;
+  color: var(--text-muted);
+  flex-shrink: 0;
 }
 
 .mr-title {
-    margin: 0;
-    font-family: var(--font-family-mono);
-    font-size: 24px;
-    font-weight: 600;
-    color: var(--foreground);
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
 }
 
 .mr-project-select {
-    height: 36px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 0 12px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-family: var(--font-family-mono);
-    font-size: 13px;
-    color: var(--muted-foreground);
-    background: transparent;
+  min-height: var(--control-height-md);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  color: var(--text-primary);
+  background: var(--surface-sunken);
 }
 
 .mr-select-chevron {
-    flex-shrink: 0;
-    color: var(--muted-foreground);
+  flex-shrink: 0;
+  color: var(--text-muted);
 }
 
 .mr-section {
-    width: 100%;
+  width: 100%;
 }
 
-/* @m4 Skeleton loading */
 .skeleton-card {
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    animation: pulse 1.5s ease-in-out infinite;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-default);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  animation: pulse 1.5s ease-in-out infinite;
 }
+
 .skeleton-line {
-    height: 12px;
-    border-radius: 4px;
-    background: var(--muted);
+  height: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--muted);
 }
 .skeleton-line--wide { width: 70%; }
 .skeleton-line--med { width: 40%; }
+
 @keyframes pulse {
-    0%, 100% { opacity: 0.4; }
-    50% { opacity: 0.8; }
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.8; }
 }
 
-/* @m4 Error state */
 .error-state {
-    padding: 32px;
-    text-align: center;
-    font-family: var(--font-family-mono);
-    font-size: 14px;
-    color: var(--muted-foreground);
+  padding: var(--space-8);
+  text-align: center;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+  color: var(--text-secondary);
 }
+
 .retry-btn {
-    margin-top: 12px;
-    height: 32px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 0 12px;
-    font-family: var(--font-family-mono);
-    font-size: 12px;
-    background: var(--card);
-    color: var(--foreground);
-    cursor: pointer;
+  margin-top: var(--space-3);
+  min-height: var(--control-height-sm);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-3);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  background: var(--card);
+  color: var(--text-primary);
+  cursor: pointer;
 }
-.retry-btn:hover { background: var(--muted); }
+
+.retry-btn:hover { background: var(--surface-hover); }
+
+.retry-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .mr-page { padding: var(--space-4); }
+}
 </style>

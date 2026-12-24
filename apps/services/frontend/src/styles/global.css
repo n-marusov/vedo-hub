@@ -14,6 +14,11 @@ html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--header-height) + var(--space-2));
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -47,6 +52,7 @@ h6 {
   font-family: var(--font-family-heading);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-tight);
+  letter-spacing: -0.015em;
   color: var(--text-primary);
 }
 
@@ -81,9 +87,35 @@ a:hover {
 button {
   font-family: inherit;
   font-size: inherit;
+  line-height: inherit;
   cursor: pointer;
   border: none;
   background: none;
+}
+
+/* Form controls inherit the UI font by default; components add box styles. */
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+}
+
+::selection {
+  background: var(--primary-muted);
+  color: var(--text-primary);
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--primary);
 }
 
 /* Images */

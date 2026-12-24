@@ -37,9 +37,9 @@ defineEmits<{ click: [event: MouseEvent] }>()
     background-color var(--transition-fast),
     color var(--transition-fast);
 }
-.icon-btn--sm { width: 28px; height: 28px; }
-.icon-btn--md { width: 36px; height: 36px; }
-.icon-btn--lg { width: var(--touch-target); height: var(--touch-target); }
+.icon-btn--sm { width: var(--control-height-sm); height: var(--control-height-sm); }
+.icon-btn--md { width: var(--control-height-md); height: var(--control-height-md); }
+.icon-btn--lg { width: var(--control-height-lg); height: var(--control-height-lg); }
 .icon-btn:hover:not(.icon-btn--disabled) {
   background-color: var(--surface-hover);
   color: var(--text-primary);

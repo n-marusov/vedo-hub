@@ -228,88 +228,117 @@ function reset(): void {
 
 <style scoped>
 .sparql-builder {
-	padding: var(--space-3);
-	border: 1px solid var(--border-default);
-	border-radius: var(--radius-md);
-	background-color: var(--surface-secondary);
+  padding: var(--space-4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-secondary);
 }
 
 .sparql-builder__header {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	margin-bottom: var(--space-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
 }
 
 .sparql-builder__title {
-	margin: 0;
-	font-size: var(--font-size-sm);
-	font-weight: var(--font-weight-semibold);
+  margin: 0;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
 }
 
 .sparql-builder__grid {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-	gap: var(--space-3);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3);
 }
 
 .sparql-builder__field {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-1);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 .sparql-builder__label {
-	font-size: var(--font-size-xs);
-	color: var(--text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-secondary);
 }
 
 .sparql-builder__select,
 .sparql-builder__input {
-	padding: var(--space-1) var(--space-2);
-	border: 1px solid var(--border-default);
-	border-radius: var(--radius-sm);
-	background-color: var(--card);
-	color: var(--text-primary);
-	font-size: var(--font-size-sm);
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-sunken);
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+  transition: border-color var(--transition-fast);
+}
+
+.sparql-builder__select:hover,
+.sparql-builder__input:hover {
+  border-color: var(--primary-border);
+}
+
+.sparql-builder__select:focus-visible,
+.sparql-builder__input:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .sparql-builder__chips {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--space-1);
-	margin: 0;
-	padding: 0;
-	list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .sparql-builder__chip {
-	padding: var(--space-1) var(--space-2);
-	border: 1px solid var(--border-default);
-	border-radius: var(--radius-full);
-	background-color: var(--card);
-	color: var(--text-primary);
-	font-size: var(--font-size-xs);
-	cursor: grab;
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-full);
+  background-color: var(--card);
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  cursor: grab;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.sparql-builder__chip:hover:not(:disabled) {
+  border-color: var(--primary-border);
+  background: var(--surface-hover);
 }
 
 .sparql-builder__chip--selected {
-	border-color: var(--primary);
+  border-color: var(--primary-border);
+  background: var(--primary-muted);
+  color: var(--primary-text);
 }
 
 .sparql-builder__chip--blocked {
-	opacity: 0.5;
-	cursor: not-allowed;
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .sparql-builder__filter-row {
-	display: flex;
-	gap: var(--space-1);
+  display: flex;
+  gap: var(--space-2);
 }
 
 .sparql-builder__hint {
-	margin: 0;
-	font-size: var(--font-size-xs);
-	color: var(--text-muted);
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
 }
 </style>

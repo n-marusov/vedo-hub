@@ -202,32 +202,38 @@ function reset(): void {
 .form-group {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 .form-label {
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  color: var(--foreground);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
 }
 
 .form-input,
 .form-select {
-  min-height: 36px;
+  min-height: var(--control-height-md);
   border-radius: var(--radius-md);
   border: 1px solid var(--border-default);
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--surface-sunken);
+  color: var(--text-primary);
   padding: 0 var(--space-3);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-sm);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
   outline: none;
+  transition: border-color var(--transition-fast);
+}
+
+.form-input:hover:not(:disabled),
+.form-select:hover:not(:disabled) {
+  border-color: var(--primary-border);
 }
 
 .form-input:focus-visible,
 .form-select:focus-visible {
-  outline: 2px solid var(--ring);
+  outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
 
@@ -236,8 +242,9 @@ function reset(): void {
 }
 
 .form-textarea {
-  min-height: 80px;
-  padding: var(--space-2) var(--space-3);
+  min-height: 96px;
+  padding: var(--space-3);
+  line-height: var(--line-height-normal);
   resize: vertical;
 }
 
@@ -254,10 +261,10 @@ function reset(): void {
 
 .publish-error {
   margin: 0;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   background: var(--status-error-bg);
   color: var(--destructive-text);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
 }
 </style>

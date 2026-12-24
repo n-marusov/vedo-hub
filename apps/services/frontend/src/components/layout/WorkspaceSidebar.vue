@@ -217,7 +217,7 @@ function isActive(matches: string[]): boolean {
   background: var(--muted);
   border: 1px solid var(--border);
   color: var(--foreground);
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-3xs);
   font-variant-numeric: tabular-nums;
 }

@@ -99,9 +99,9 @@ function formatDate(dateStr: string): string {
 }
 
 .dp-show-stopped-text {
-    font-family: var(--font-family-mono);
-    font-size: 11px;
-    color: var(--muted-foreground);
+    font-family: var(--font-family-sans);
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
 }
 
 .dp-list {
@@ -112,10 +112,10 @@ function formatDate(dateStr: string): string {
 
 /* @m4 Empty state */
 .dp-empty {
-    padding: 32px;
+    padding: var(--space-8);
     text-align: center;
-    font-family: var(--font-family-mono);
-    font-size: 13px;
-    color: var(--muted-foreground);
+    font-family: var(--font-family-sans);
+    font-size: var(--font-size-base);
+    color: var(--text-secondary);
 }
 </style>

@@ -13,17 +13,27 @@ const { t } = useI18n()
 
 <style scoped>
 .page {
-  padding: 24px 32px;
+  padding: var(--space-6) var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
+
 .page-title {
-  margin: 0 0 16px;
-  font-family: var(--font-family-mono);
-  font-size: 24px;
-  font-weight: 600;
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.02em;
 }
+
 .page-empty {
-  color: var(--muted-foreground);
-  font-family: var(--font-family-mono);
-  font-size: 14px;
+  color: var(--text-secondary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+}
+
+@media (max-width: 768px) {
+  .page { padding: var(--space-4); }
 }
 </style>

@@ -332,32 +332,164 @@ function onClose() {
 </script>
 
 <style scoped>
-.ticket-create { display: flex; flex-direction: column; gap: var(--space-4); }
+.ticket-create {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
 .ticket-create__draft-banner {
-  padding: var(--space-3); background: var(--color-warning); border-radius: var(--radius-md);
-  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--status-warning-bg);
+  border: 1px solid var(--status-warning);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
-.ticket-create__draft-banner p { margin: 0; font-size: var(--font-size-sm); }
-.ticket-create__draft-actions { display: flex; gap: var(--space-2); }
-.ticket-create__form { display: flex; flex-direction: column; gap: var(--space-4); }
-.ticket-create__field { display: flex; flex-direction: column; gap: var(--space-1); }
-.ticket-create__label { font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
-.ticket-create__input, .ticket-create__textarea {
-  padding: var(--space-2) var(--space-3); border: 1px solid var(--border-default);
-  border-radius: var(--radius-md); font-size: var(--font-size-sm); font-family: inherit;
-  background: var(--surface-primary); color: var(--font-primary);
+
+.ticket-create__draft-banner p {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--text-primary);
 }
-.ticket-create__input--error, .ticket-create__textarea--error { border-color: var(--color-error); }
-.ticket-create__error { font-size: var(--font-size-xs); color: var(--color-error); }
-.ticket-create__actions { display: flex; justify-content: flex-end; gap: var(--space-2); padding-top: var(--space-2); }
+
+.ticket-create__draft-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.ticket-create__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ticket-create__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ticket-create__label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+}
+
+.ticket-create__input,
+.ticket-create__textarea {
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-base);
+  font-family: var(--font-family-sans);
+  background: var(--surface-sunken);
+  color: var(--text-primary);
+  transition: border-color var(--transition-fast);
+}
+
+.ticket-create__textarea {
+  padding: var(--space-3);
+  min-height: 120px;
+  line-height: var(--line-height-normal);
+  resize: vertical;
+}
+
+.ticket-create__input:hover:not(:disabled),
+.ticket-create__textarea:hover:not(:disabled) {
+  border-color: var(--primary-border);
+}
+
+.ticket-create__input:focus-visible,
+.ticket-create__textarea:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.ticket-create__input--error,
+.ticket-create__textarea--error {
+  border-color: var(--border-error);
+}
+
+.ticket-create__error {
+  font-size: var(--font-size-xs);
+  color: var(--destructive-text);
+}
+
+.ticket-create__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+}
+
 .ticket-create__submit-error {
-  padding: var(--space-3); background: var(--color-error); color: var(--font-on-error);
-  border-radius: var(--radius-md); font-size: var(--font-size-sm);
+  padding: var(--space-3) var(--space-4);
+  background: var(--status-error-bg);
+  border: 1px solid var(--border-error);
+  color: var(--destructive-text);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
 }
-.required { color: var(--color-error); }
-.btn { padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); font-size: var(--font-size-sm); cursor: pointer; border: none; }
-.btn--primary { background: var(--color-primary); color: var(--font-on-primary); }
-.btn--primary:disabled { opacity: 0.6; cursor: not-allowed; }
-.btn--ghost { background: transparent; color: var(--font-secondary); border: 1px solid var(--border-default); }
-.btn--sm { padding: var(--space-1) var(--space-2); font-size: var(--font-size-xs); }
+
+.required {
+  color: var(--destructive-text);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.btn--primary {
+  background: var(--primary);
+  border-color: var(--primary-border);
+  color: var(--primary-foreground);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.btn--primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--text-primary);
+  border: 1px solid var(--border-default);
+}
+
+.btn--ghost:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.btn--sm {
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  font-size: var(--font-size-sm);
+}
 </style>

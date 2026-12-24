@@ -106,65 +106,102 @@ function submit(): void {
 
 <style scoped>
 .issue-form {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
 .issue-form__field {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-1);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 .issue-form__label {
-	font-size: var(--font-size-xs);
-	color: var(--text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
 }
 
 .issue-form__control {
-	width: 100%;
-	padding: var(--space-2);
-	border: 1px solid var(--border-default);
-	border-radius: var(--radius-sm);
-	background-color: var(--card);
-	color: var(--text-primary);
-	font-size: var(--font-size-sm);
+  width: 100%;
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-sunken);
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+  transition: border-color var(--transition-fast);
+}
+
+.issue-form__control:hover:not(:disabled) {
+  border-color: var(--primary-border);
+}
+
+.issue-form__control:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .issue-form__control--textarea {
-	resize: vertical;
+  min-height: 120px;
+  padding: var(--space-3);
+  line-height: var(--line-height-normal);
+  resize: vertical;
 }
 
 .issue-form__error {
-	margin: 0;
-	font-size: var(--font-size-sm);
-	color: var(--status-error);
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--destructive-text);
 }
 
 .issue-form__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: var(--space-2);
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
 }
 
 .issue-form__btn {
-	padding: var(--space-1) var(--space-3);
-	border: 1px solid var(--border-default);
-	border-radius: var(--radius-sm);
-	background-color: var(--card);
-	color: var(--text-secondary);
-	font-size: var(--font-size-sm);
-	cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background-color: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.issue-form__btn:hover:not(:disabled) {
+  background-color: var(--surface-hover);
 }
 
 .issue-form__btn--primary {
-	background-color: var(--primary);
-	color: var(--text-inverse);
+  background-color: var(--primary);
+  border-color: var(--primary-border);
+  color: var(--primary-foreground);
+}
+
+.issue-form__btn--primary:hover:not(:disabled) {
+  background-color: var(--primary-hover);
+}
+
+.issue-form__btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .issue-form__btn:disabled {
-	opacity: 0.5;
-	cursor: not-allowed;
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 </style>

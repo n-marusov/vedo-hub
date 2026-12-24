@@ -220,7 +220,7 @@ watch(
   justify-content: center;
   background: var(--muted);
   border: 1px solid var(--border);
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-3xs);
 }
 </style>

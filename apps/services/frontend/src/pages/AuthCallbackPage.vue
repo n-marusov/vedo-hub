@@ -94,7 +94,7 @@ function retryLogin(): void {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .spinner { animation-duration: 2.4s; }
+  .spinner { animation: none; }
 }
 
 .callback-error {

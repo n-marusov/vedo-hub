@@ -60,15 +60,16 @@ defineEmits<{
 .pp-sort-btn {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  min-height: 36px;
+  gap: var(--space-2);
+  min-height: var(--control-height-md);
   padding: 0 var(--space-3);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  background: var(--card);
+  background: var(--surface-sunken);
   color: var(--text-primary);
   font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
+  cursor: pointer;
   transition:
     background-color var(--transition-fast),
     border-color var(--transition-fast);

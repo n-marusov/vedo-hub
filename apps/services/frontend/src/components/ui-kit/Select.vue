@@ -57,7 +57,7 @@ const errorId = computed(() => `${selectId.value}-error`)
   font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
-  color: var(--text-secondary);
+  color: var(--text-primary);
 }
 
 .select {
@@ -66,7 +66,7 @@ const errorId = computed(() => `${selectId.value}-error`)
   padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  background-color: var(--card);
+  background-color: var(--surface-sunken);
   color: var(--text-primary);
   cursor: pointer;
   transition:
@@ -74,9 +74,9 @@ const errorId = computed(() => `${selectId.value}-error`)
     box-shadow var(--transition-fast);
 }
 
-.select--sm { min-height: 32px; font-size: var(--font-size-sm); }
-.select--md { min-height: 36px; }
-.select--lg { min-height: var(--touch-target); }
+.select--sm { min-height: var(--control-height-sm); font-size: var(--font-size-sm); }
+.select--md { min-height: var(--control-height-md); }
+.select--lg { min-height: var(--control-height-lg); }
 
 .select:hover:not(:disabled) {
   border-color: var(--primary-border);
@@ -85,12 +85,11 @@ const errorId = computed(() => `${selectId.value}-error`)
 .select:focus {
   outline: none;
   border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px var(--primary-muted);
 }
 
 .select:focus-visible {
   outline: 2px solid var(--border-focus);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 
 .select:disabled {

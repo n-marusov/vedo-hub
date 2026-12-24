@@ -75,12 +75,16 @@ function toneFor(severity: string): 'neutral' | 'info' | 'success' | 'warning' |
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  min-height: 30px;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: transparent;
   color: var(--text-secondary);
-  font-size: var(--font-size-xs);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
 }
 .filter-btn:hover {
   background: var(--surface-hover);

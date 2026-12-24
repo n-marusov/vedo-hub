@@ -289,17 +289,19 @@ function resetUpload() {
 
 <style scoped>
 .uploader {
-  border: 2px dashed var(--border);
+  border: 2px dashed var(--border-default);
   border-radius: var(--radius-lg);
   padding: var(--space-6);
-  transition: all var(--transition-fast);
-  background: var(--surface-primary);
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+  background: var(--surface-sunken);
   position: relative;
 }
 
 .uploader--dragover {
-  border-color: var(--primary);
-  background: rgba(16, 185, 129, 0.05);
+  border-color: var(--primary-border);
+  background: var(--primary-muted);
 }
 
 .uploader--disabled {
@@ -308,8 +310,8 @@ function resetUpload() {
 }
 
 .uploader--error {
-  border-color: var(--status-error);
-  background: rgba(239, 68, 68, 0.05);
+  border-color: var(--border-error);
+  background: var(--status-error-bg);
 }
 
 .uploader__input {
@@ -350,15 +352,21 @@ function resetUpload() {
 .uploader__browse-link {
   background: none;
   border: none;
-  color: var(--primary);
+  color: var(--primary-text);
   cursor: pointer;
   font-size: inherit;
+  font-weight: var(--font-weight-medium);
   text-decoration: underline;
   padding: 0;
 }
 
 .uploader__browse-link:hover {
-  color: var(--primary-hover);
+  color: var(--primary-text);
+}
+
+.uploader__browse-link:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .uploader__formats {
@@ -448,32 +456,50 @@ function resetUpload() {
   margin-top: var(--space-2);
 }
 
-.uploader__retry-btn {
-  padding: var(--space-1) var(--space-3);
+.uploader__retry-btn,
+.uploader__dismiss-btn,
+.uploader__clear-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
   border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--surface-primary);
-  color: var(--text-primary);
-  cursor: pointer;
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.uploader__retry-btn {
+  border: 1px solid var(--border-default);
+  background: var(--card);
+  color: var(--text-primary);
 }
 
 .uploader__retry-btn:hover {
-  background: var(--surface-secondary);
+  background: var(--surface-hover);
 }
 
 .uploader__dismiss-btn {
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-md);
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
 }
 
 .uploader__dismiss-btn:hover {
   color: var(--text-primary);
+  background: var(--surface-hover);
+}
+
+.uploader__retry-btn:focus-visible,
+.uploader__dismiss-btn:focus-visible,
+.uploader__clear-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .uploader__success {
@@ -495,16 +521,12 @@ function resetUpload() {
 }
 
 .uploader__clear-btn {
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-default);
   background: transparent;
-  color: var(--primary);
-  cursor: pointer;
-  font-size: var(--font-size-sm);
+  color: var(--primary-text);
 }
 
 .uploader__clear-btn:hover {
-  background: rgba(16, 185, 129, 0.1);
+  background: var(--primary-muted);
 }
 </style>

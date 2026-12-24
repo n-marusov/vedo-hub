@@ -217,23 +217,40 @@ function onComment(text: string) {
 .ticket-detail__header { display: flex; flex-direction: column; gap: var(--space-2); }
 .ticket-detail__title { font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); margin: 0; }
 .ticket-detail__badges { display: flex; gap: var(--space-2); }
-.badge { font-size: var(--font-size-xs); padding: 2px var(--space-2); border-radius: var(--radius-full); font-weight: var(--font-weight-medium); }
-.badge--new { background: var(--color-info); color: var(--font-on-info); }
-.badge--in_progress { background: var(--color-warning); color: var(--font-on-warning); }
-.badge--resolved { background: var(--color-success); color: var(--font-on-success); }
-.badge--closed { background: var(--text-muted); color: var(--font-primary); }
-.badge--reopened { background: var(--color-warning); color: var(--font-on-warning); }
-.badge--priority { background: var(--color-error); color: var(--font-on-error); }
-.badge--category { background: var(--surface-tertiary); color: var(--font-secondary); }
+.badge { font-family: var(--font-family-sans); font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); padding: 2px var(--space-2); border-radius: var(--radius-full); border: 1px solid transparent; }
+.badge--new { background: var(--status-info-bg); color: var(--info); }
+.badge--in_progress { background: var(--status-warning-bg); color: var(--warning); }
+.badge--resolved { background: var(--status-success-bg); color: var(--success); }
+.badge--closed { background: var(--muted); color: var(--text-secondary); }
+.badge--reopened { background: var(--status-warning-bg); color: var(--warning); }
+.badge--priority { background: var(--status-error-bg); color: var(--destructive-text); }
+.badge--category { background: var(--muted); color: var(--text-secondary); }
 .ticket-detail__meta { display: flex; justify-content: space-between; font-size: var(--font-size-xs); color: var(--text-muted); }
 .ticket-detail__section { display: flex; flex-direction: column; gap: var(--space-1); }
 .ticket-detail__section-title { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); margin: 0; }
 .ticket-detail__description { font-size: var(--font-size-sm); margin: 0; white-space: pre-wrap; }
-.ticket-detail__pre { font-size: var(--font-size-sm); background: var(--surface-secondary); padding: var(--space-3); border-radius: var(--radius-md); white-space: pre-wrap; font-family: var(--font-mono); }
+.ticket-detail__pre { font-size: var(--font-size-sm); background: var(--surface-secondary); padding: var(--space-3); border-radius: var(--radius-md); white-space: pre-wrap; font-family: var(--font-family-mono); }
 .ticket-detail__actions { display: flex; gap: var(--space-2); justify-content: flex-end; padding-top: var(--space-2); }
 .ticket-detail__dialog-actions { display: flex; gap: var(--space-2); justify-content: flex-end; padding-top: var(--space-3); }
-.btn { padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); font-size: var(--font-size-sm); cursor: pointer; border: none; }
-.btn--primary { background: var(--color-primary); color: var(--font-on-primary); }
-.btn--ghost { background: transparent; color: var(--font-secondary); border: 1px solid var(--border-default); }
-.btn--danger { color: var(--color-error); border-color: var(--color-error); }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+.btn--primary { background: var(--primary); border-color: var(--primary-border); color: var(--primary-foreground); }
+.btn--primary:hover:not(:disabled) { background: var(--primary-hover); }
+.btn--ghost { background: transparent; color: var(--text-primary); border: 1px solid var(--border-default); }
+.btn--ghost:hover:not(:disabled) { background: var(--surface-hover); }
+.btn--danger { color: var(--destructive-text); border-color: var(--border-error); background: transparent; }
+.btn--danger:hover:not(:disabled) { background: var(--status-error-bg); }
+.btn:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
 </style>

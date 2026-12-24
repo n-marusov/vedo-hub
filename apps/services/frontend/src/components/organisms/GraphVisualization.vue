@@ -289,16 +289,27 @@ watch(depth, (val) => {
 }
 
 .graph-viz__tool {
-  width: 32px;
-  height: 32px;
+  width: var(--control-height-sm);
+  height: var(--control-height-sm);
   display: flex;
   align-items: center;
   justify-content: center;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  background: var(--surface-primary);
+  background: transparent;
+  color: var(--text-primary);
   cursor: pointer;
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-base);
+  transition: background-color var(--transition-fast);
+}
+
+.graph-viz__tool:hover {
+  background: var(--surface-hover);
+}
+
+.graph-viz__tool:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .graph-viz__depth-label,
@@ -312,19 +323,27 @@ watch(depth, (val) => {
 
 .graph-viz__depth,
 .graph-viz__filter {
-  padding: var(--space-1) var(--space-2);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-2);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  font-size: var(--font-size-xs);
-  background: var(--surface-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  background: var(--surface-sunken);
+  color: var(--text-primary);
 }
 
 .graph-viz__layout {
   margin-left: auto;
-  padding: var(--space-1) var(--space-2);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
+  cursor: pointer;
 }
 
 .graph-viz__canvas {

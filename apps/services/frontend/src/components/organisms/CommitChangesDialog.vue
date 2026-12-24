@@ -504,7 +504,7 @@ async function submit(): Promise<void> {
 
 .commit-dialog__change-type {
   color: var(--text-muted);
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
 }
 
 .commit-dialog__field {
@@ -522,16 +522,20 @@ async function submit(): Promise<void> {
 .commit-dialog__input,
 .commit-dialog__textarea {
   width: 100%;
-  padding: var(--space-2) var(--space-3);
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-family-mono);
+  background: var(--surface-sunken);
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
 }
 
 .commit-dialog__textarea {
+  min-height: 96px;
+  padding: var(--space-3);
+  line-height: var(--line-height-normal);
   resize: vertical;
 }
 

@@ -174,23 +174,19 @@ const operationColor = computed(() => operationColors[props.step.operation] || '
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-default);
   font-size: var(--font-size-sm);
-  transition: background var(--transition-fast);
+  transition: background-color var(--transition-fast);
 }
 
-.preview-row:hover {
-  background: var(--surface-secondary);
-}
+.preview-row:hover { background: var(--surface-hover); }
 
 .preview-row--excluded {
   opacity: 0.5;
   text-decoration: line-through;
 }
 
-.preview-row--duplicate {
-  background: rgba(245, 158, 11, 0.04);
-}
+.preview-row--duplicate { background: var(--status-warning-bg); }
 
 .preview-row__checkbox {
   width: 36px;
@@ -216,12 +212,20 @@ const operationColor = computed(() => operationColors[props.step.operation] || '
 .preview-row__toggle-box {
   width: 18px;
   height: 18px;
-  border: 2px solid var(--border);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.preview-row__toggle-input:focus-visible + .preview-row__toggle-box {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .preview-row__toggle-input:checked + .preview-row__toggle-box {
@@ -230,19 +234,22 @@ const operationColor = computed(() => operationColors[props.step.operation] || '
 }
 
 .preview-row__toggle-input:checked + .preview-row__toggle-box::after {
-  content: '✓';
-  color: white;
-  font-size: 12px;
+  content: "";
+  width: 5px;
+  height: 9px;
+  border-right: 2px solid var(--primary-foreground);
+  border-bottom: 2px solid var(--primary-foreground);
+  transform: rotate(45deg) translate(-1px, -1px);
 }
 
 .preview-row__operation {
-  width: 80px;
+  width: 84px;
   flex-shrink: 0;
 }
 
 .preview-row__op-badge {
   display: inline-block;
-  padding: 2px 8px;
+  padding: 2px var(--space-2);
   border-radius: var(--radius-full);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
@@ -250,30 +257,11 @@ const operationColor = computed(() => operationColors[props.step.operation] || '
   letter-spacing: 0.03em;
 }
 
-.preview-row__op-badge--class {
-  background: var(--status-info-bg);
-  color: var(--info);
-}
-
-.preview-row__op-badge--property {
-  background: var(--primary-muted);
-  color: var(--agent);
-}
-
-.preview-row__op-badge--individual {
-  background: var(--status-info-bg);
-  color: var(--tool);
-}
-
-.preview-row__op-badge--update {
-  background: var(--status-warning-bg);
-  color: var(--warning);
-}
-
-.preview-row__op-badge--delete {
-  background: var(--status-error-bg);
-  color: var(--status-error);
-}
+.preview-row__op-badge--class { background: var(--status-info-bg); color: var(--info); }
+.preview-row__op-badge--property { background: var(--primary-muted); color: var(--agent); }
+.preview-row__op-badge--individual { background: var(--status-info-bg); color: var(--tool); }
+.preview-row__op-badge--update { background: var(--status-warning-bg); color: var(--warning); }
+.preview-row__op-badge--delete { background: var(--status-error-bg); color: var(--status-error); }
 
 .preview-row__entity-id {
   width: 180px;
@@ -302,8 +290,9 @@ const operationColor = computed(() => operationColors[props.step.operation] || '
   border: none;
   color: var(--text-primary);
   cursor: pointer;
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
-  padding: 2px 4px;
+  padding: 2px var(--space-1);
   border-radius: var(--radius-sm);
   max-width: 100%;
   overflow: hidden;
@@ -311,8 +300,11 @@ const operationColor = computed(() => operationColors[props.step.operation] || '
   white-space: nowrap;
 }
 
-.preview-row__label-text:hover {
-  background: var(--surface-tertiary);
+.preview-row__label-text:hover { background: var(--surface-hover); }
+
+.preview-row__label-text:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .preview-row__edit-icon {
@@ -321,23 +313,26 @@ const operationColor = computed(() => operationColors[props.step.operation] || '
   flex-shrink: 0;
 }
 
-.preview-row__label-text:hover .preview-row__edit-icon {
-  opacity: 1;
-}
+.preview-row__label-text:hover .preview-row__edit-icon { opacity: 1; }
 
-.preview-row__edit {
-  width: 100%;
-}
+.preview-row__edit { width: 100%; }
 
 .preview-row__edit-input {
   width: 100%;
-  padding: var(--space-1) var(--space-2);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-2);
   font-size: var(--font-size-sm);
-  border: 1px solid var(--primary);
+  font-family: var(--font-family-sans);
+  border: 1px solid var(--border-focus);
   border-radius: var(--radius-sm);
-  background: var(--surface-primary);
+  background: var(--surface-sunken);
   color: var(--text-primary);
   outline: none;
+}
+
+.preview-row__edit-input:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .preview-row__context {
@@ -347,9 +342,9 @@ const operationColor = computed(() => operationColors[props.step.operation] || '
 
 .preview-row__context-tag {
   display: inline-block;
-  padding: 1px 6px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-tertiary);
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--muted);
   color: var(--text-secondary);
   font-size: var(--font-size-xs);
   max-width: 100%;
@@ -363,14 +358,11 @@ const operationColor = computed(() => operationColors[props.step.operation] || '
   font-size: var(--font-size-xs);
 }
 
-.preview-row__duplicate {
-  width: 90px;
-  flex-shrink: 0;
-}
+.preview-row__duplicate { width: 90px; flex-shrink: 0; }
 
 .badge--warning {
   display: inline-block;
-  padding: 1px 6px;
+  padding: 1px var(--space-2);
   border-radius: var(--radius-full);
   font-size: var(--font-size-xs);
   background: var(--status-warning-bg);
@@ -378,16 +370,13 @@ const operationColor = computed(() => operationColors[props.step.operation] || '
   white-space: nowrap;
 }
 
-.preview-row__source {
-  width: 100px;
-  flex-shrink: 0;
-}
+.preview-row__source { width: 100px; flex-shrink: 0; }
 
 .preview-row__source-badge {
   display: inline-block;
-  padding: 1px 6px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-tertiary);
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--muted);
   color: var(--text-muted);
   font-size: var(--font-size-xs);
   max-width: 100%;

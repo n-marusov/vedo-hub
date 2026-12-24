@@ -178,14 +178,15 @@ const tabs = computed(() => [
 }
 
 .property-panel__tab {
-  min-height: 28px;
-  padding: 0 var(--space-2);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs, 10px);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
 }
 

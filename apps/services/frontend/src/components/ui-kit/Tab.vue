@@ -71,7 +71,7 @@ function onKeydown(event: KeyboardEvent, index: number): void {
 }
 
 .tab {
-  min-height: 36px;
+  min-height: var(--control-height-md);
   padding: 0 var(--space-3);
   font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);

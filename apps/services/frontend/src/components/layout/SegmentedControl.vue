@@ -59,17 +59,17 @@ function onKeydown(event: KeyboardEvent, index: number): void {
 <style scoped>
 .segmented {
   display: inline-flex;
-  padding: 2px;
+  padding: 3px;
   gap: 2px;
   background: var(--surface-tertiary);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
 }
 .segmented__item {
-  min-height: 30px;
+  min-height: var(--control-height-sm);
   padding: 0 var(--space-3);
   font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
   color: var(--text-secondary);
   border-radius: var(--radius-sm);
@@ -86,8 +86,8 @@ function onKeydown(event: KeyboardEvent, index: number): void {
 }
 .segmented__item--active {
   background: var(--card);
-  color: var(--text-primary);
   box-shadow: var(--shadow-sm);
+  color: var(--text-primary);
 }
 .segmented__item:disabled {
   opacity: 0.5;

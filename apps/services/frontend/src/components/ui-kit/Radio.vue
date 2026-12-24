@@ -42,7 +42,7 @@ const radioId = computed(() => `radio-${props.name}-${props.value}`)
   min-height: var(--touch-target);
   cursor: pointer;
   font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-base);
   color: var(--text-primary);
 }
 
@@ -61,12 +61,12 @@ const radioId = computed(() => `radio-${props.name}-${props.value}`)
 .radio__dot {
   width: 18px;
   height: 18px;
-  border: 2px solid var(--border-default);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-full);
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--card);
+  background-color: var(--surface-sunken);
   transition: border-color var(--transition-fast);
 }
 

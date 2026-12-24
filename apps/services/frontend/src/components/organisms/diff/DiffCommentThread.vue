@@ -239,13 +239,14 @@ function formatDate(value: string): string {
 
 .diff-comments__input {
   width: 100%;
-  padding: var(--space-2);
+  min-height: var(--control-height-md);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs);
+  background: var(--surface-sunken);
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
   resize: vertical;
 }
 
@@ -260,13 +261,13 @@ function formatDate(value: string): string {
 }
 
 .diff-comments__btn {
-  min-height: 32px;
+  min-height: var(--control-height-sm);
   padding: 0 var(--space-3);
   border: 1px solid var(--primary-border);
   border-radius: var(--radius-md);
   background: var(--primary);
   color: var(--primary-foreground);
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
   cursor: pointer;
 }

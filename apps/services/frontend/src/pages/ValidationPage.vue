@@ -124,56 +124,61 @@ async function runValidation(): Promise<void> {
 
 <style scoped>
 .validation-page {
-  padding: 24px 32px;
+  padding: var(--space-6) var(--space-8);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--space-4);
 }
 
 .validation-title-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 16px;
+  gap: var(--space-3);
+  flex-wrap: wrap;
 }
 
 .validation-title-wrap {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .validation-title {
   margin: 0;
-  font-family: var(--font-family-mono);
-  font-size: 20px;
-  font-weight: 600;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.02em;
 }
 
 .validation-context {
-  border-radius: 6px;
-  background: var(--surface-hover);
-  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background: var(--surface-secondary);
+  padding: var(--space-3) var(--space-4);
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   flex-wrap: wrap;
 }
 
 .context-label,
 .context-time {
-  color: var(--muted-foreground);
-  font-family: var(--font-family-mono);
-  font-size: 12px;
+  color: var(--text-secondary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
 }
 
 .context-badge {
-  border-radius: 999px;
-  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-default);
   background: var(--surface-sunken);
-  padding: 2px 8px;
-  font-family: var(--font-family-mono);
-  font-size: 11px;
+  padding: 2px var(--space-2);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
 }
 
 .context-badge--primary {
@@ -184,27 +189,37 @@ async function runValidation(): Promise<void> {
 .validation-actions {
   display: flex;
   justify-content: flex-end;
-  padding-right: 8px;
+  padding-right: var(--space-2);
 }
 
 .run-btn {
-  height: 36px;
-  border-radius: 8px;
+  min-height: var(--control-height-md);
+  border-radius: var(--radius-md);
   background: var(--primary);
   color: var(--primary-foreground);
-  border: 1px solid var(--primary);
-  padding: 0 14px;
+  border: 1px solid var(--primary-border);
+  padding: 0 var(--space-4);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-family: var(--font-family-mono);
-  font-size: 14px;
-  font-weight: 500;
+  gap: var(--space-2);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.run-btn:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.run-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .run-btn:disabled {
-  opacity: 0.6;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
@@ -213,34 +228,39 @@ async function runValidation(): Promise<void> {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border-error);
   border-radius: var(--radius-md);
   color: var(--destructive-text);
-  background: var(--card);
+  background: var(--status-error-bg);
 }
 
 .validation-card {
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
   background: var(--card);
   overflow: hidden;
+  box-shadow: var(--shadow-sm);
 }
 
-/* @m4 Spinner */
 .spinning {
   animation: spin 1s linear infinite;
 }
+
 @keyframes spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
 
 .warning { color: var(--warning); }
-.muted { color: var(--muted-foreground); }
+.muted { color: var(--text-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .spinning { animation: none; }
+}
 
 @media (max-width: 768px) {
-  .validation-page { padding: 16px; }
+  .validation-page { padding: var(--space-4); }
   .validation-actions { justify-content: flex-start; padding-right: 0; }
 }
 </style>

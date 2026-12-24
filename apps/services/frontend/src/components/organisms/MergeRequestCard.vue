@@ -106,8 +106,8 @@ function statusVariant(status: string): 'success' | 'error' | 'info' | 'default'
 }
 
 .mrc-title {
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-sm);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
   font-weight: var(--font-weight-medium);
 }
 
@@ -120,9 +120,10 @@ function statusVariant(status: string): 'success' | 'error' | 'info' | 'default'
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
-  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
 }
 
 .mrc-body {
@@ -181,7 +182,7 @@ function statusVariant(status: string): 'success' | 'error' | 'info' | 'default'
 .mrc-empty {
   display: block;
   padding: var(--space-2) 0;
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
   color: var(--text-muted);
 }

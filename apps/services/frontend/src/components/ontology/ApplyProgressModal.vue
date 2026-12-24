@@ -197,129 +197,139 @@ useModalFocus(() => props.visible, { container: modalRef, onClose: handleEscape 
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
+  background: color-mix(in srgb, var(--background) 78%, transparent);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: var(--z-modal, 1000);
+  padding: var(--space-4);
+  z-index: var(--z-modal);
 }
 
 .modal {
-  width: 480px;
-  max-width: 90vw;
-  background: var(--surface-primary);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl, 12px);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  width: min(520px, calc(100vw - 32px));
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--surface-overlay);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xl);
+  font-family: var(--font-family-sans);
 }
 
 .modal__body {
-  padding: var(--space-6, 24px);
+  padding: var(--space-6);
   display: flex;
   flex-direction: column;
-  gap: var(--space-4, 16px);
+  gap: var(--space-4);
 }
 
 .modal__title {
-  font-size: var(--font-size-lg, 16px);
-  font-weight: var(--font-weight-semibold, 600);
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.015em;
   color: var(--text-primary);
   margin: 0;
   text-align: center;
 }
 
-.modal__title--success {
-  color: var(--success);
-}
-
-.modal__title--error {
-  color: var(--status-error);
-}
+.modal__title--success { color: var(--success); }
+.modal__title--error { color: var(--destructive-text); }
 
 .modal__desc {
-  font-size: var(--font-size-sm, 13px);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-normal);
   color: var(--text-secondary);
   margin: 0;
   text-align: center;
 }
 
 .modal__summary {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md, 8px);
-  padding: var(--space-3, 12px);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-secondary);
+  padding: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2, 8px);
+  gap: var(--space-2);
 }
 
 .modal__summary-row {
   display: flex;
   justify-content: space-between;
-  font-size: var(--font-size-sm, 13px);
+  font-size: var(--font-size-sm);
   color: var(--text-secondary);
 }
 
 .modal__summary-value {
-  font-weight: var(--font-weight-medium, 500);
+  font-weight: var(--font-weight-medium);
   color: var(--text-primary);
 }
 
 .modal__field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1, 4px);
+  gap: var(--space-2);
 }
 
 .modal__label {
-  font-size: var(--font-size-sm, 13px);
-  font-weight: var(--font-weight-medium, 500);
-  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
 }
 
 .modal__input {
-  padding: var(--space-2, 8px) var(--space-3, 12px);
-  font-size: var(--font-size-sm, 13px);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md, 8px);
-  background: var(--surface-primary);
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  font-size: var(--font-size-base);
+  font-family: var(--font-family-sans);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
   color: var(--text-primary);
   outline: none;
+  transition: border-color var(--transition-fast);
 }
 
-.modal__input:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+.modal__input:hover {
+  border-color: var(--primary-border);
+}
+
+.modal__input:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .modal__progress {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-2, 8px);
+  gap: var(--space-2);
 }
 
 .modal__progress-track {
   width: 100%;
-  height: 10px;
+  height: 8px;
   background: var(--surface-tertiary);
-  border-radius: var(--radius-full, 999px);
+  border-radius: var(--radius-full);
   overflow: hidden;
 }
 
 .modal__progress-fill {
   height: 100%;
   background: var(--primary);
-  border-radius: var(--radius-full, 999px);
+  border-radius: var(--radius-full);
   transition: width 0.3s ease;
 }
 
 .modal__progress-text {
-  font-size: var(--font-size-sm, 13px);
-  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
 }
 
 .modal__step-label {
-  font-size: var(--font-size-xs, 12px);
+  font-size: var(--font-size-xs);
   color: var(--text-muted);
   text-align: center;
   margin: 0;
@@ -332,9 +342,7 @@ useModalFocus(() => props.visible, { container: modalRef, onClose: handleEscape 
   color: var(--success);
 }
 
-.modal__error-icon {
-  color: var(--status-error);
-}
+.modal__error-icon { color: var(--destructive-text); }
 
 .modal__commit-link {
   display: flex;
@@ -344,30 +352,32 @@ useModalFocus(() => props.visible, { container: modalRef, onClose: handleEscape 
 .modal__commit-hash {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1, 4px);
-  padding: var(--space-1, 4px) var(--space-3, 12px);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md, 8px);
+  gap: var(--space-1);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-secondary);
   font-family: var(--font-family-mono);
-  font-size: var(--font-size-sm, 13px);
-  color: var(--primary);
+  font-size: var(--font-size-sm);
+  color: var(--primary-text);
   text-decoration: none;
 }
 
 .modal__commit-hash:hover {
-  background: rgba(16, 185, 129, 0.1);
+  background: var(--surface-hover);
 }
 
 .modal__partial {
-  border: 1px solid var(--warning);
-  border-radius: var(--radius-md, 8px);
-  padding: var(--space-2, 8px) var(--space-3, 12px);
-  background: rgba(245, 158, 11, 0.05);
+  border: 1px solid var(--status-warning);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  background: var(--status-warning-bg);
 }
 
 .modal__partial-text {
-  font-size: var(--font-size-sm, 13px);
-  color: var(--warning);
+  font-size: var(--font-size-sm);
+  color: var(--text-primary);
   margin: 0;
   text-align: center;
 }
@@ -375,32 +385,42 @@ useModalFocus(() => props.visible, { container: modalRef, onClose: handleEscape 
 .modal__footer {
   display: flex;
   justify-content: flex-end;
-  gap: var(--space-2, 8px);
-  margin-top: var(--space-2, 8px);
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
-.modal__footer--center {
-  justify-content: center;
-}
+.modal__footer--center { justify-content: center; }
 
 .modal__btn {
-  padding: var(--space-2, 8px) var(--space-4, 16px);
-  border-radius: var(--radius-md, 8px);
-  font-size: var(--font-size-sm, 13px);
-  font-weight: var(--font-weight-medium, 500);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: -0.005em;
   cursor: pointer;
-  transition: all var(--transition-fast, 0.15s);
-  border: none;
+  border: 1px solid transparent;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.modal__btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .modal__btn--primary {
   background: var(--primary);
-  color: var(--text-inverse);
+  border-color: var(--primary-border);
+  color: var(--primary-foreground);
 }
 
-.modal__btn--primary:hover:not(:disabled) {
-  background: var(--primary-hover);
-}
+.modal__btn--primary:hover:not(:disabled) { background: var(--primary-hover); }
 
 .modal__btn--primary:disabled {
   opacity: 0.5;
@@ -409,11 +429,13 @@ useModalFocus(() => props.visible, { container: modalRef, onClose: handleEscape 
 
 .modal__btn--secondary {
   background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text-secondary);
+  border-color: var(--border-default);
+  color: var(--text-primary);
 }
 
-.modal__btn--secondary:hover {
-  background: var(--surface-secondary);
+.modal__btn--secondary:hover { background: var(--surface-hover); }
+
+@media (prefers-reduced-motion: reduce) {
+  .modal__progress-fill { transition: none; }
 }
 </style>

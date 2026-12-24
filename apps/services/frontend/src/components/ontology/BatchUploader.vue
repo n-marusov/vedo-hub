@@ -273,21 +273,24 @@ function onConflictsApplied() {
 }
 
 .batch-uploader__dropzone {
-  border: 2px dashed var(--border);
-  border-radius: var(--radius-lg, 12px);
-  padding: var(--space-6, 24px);
+  border: 2px dashed var(--border-default);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-2, 8px);
+  gap: var(--space-2);
   cursor: pointer;
-  transition: all var(--transition-fast, 0.15s);
-  background: var(--surface-primary);
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+  background: var(--surface-sunken);
 }
 
+.batch-uploader__dropzone:hover,
 .batch-uploader__dropzone--active {
-  border-color: var(--primary);
-  background: rgba(16, 185, 129, 0.05);
+  border-color: var(--primary-border);
+  background: var(--primary-muted);
 }
 
 .batch-uploader__dropzone--disabled {
@@ -312,11 +315,17 @@ function onConflictsApplied() {
 .batch-uploader__browse-link {
   background: none;
   border: none;
-  color: var(--primary);
+  color: var(--primary-text);
   cursor: pointer;
   text-decoration: underline;
   font-size: inherit;
+  font-weight: var(--font-weight-medium);
   padding: 0;
+}
+
+.batch-uploader__browse-link:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .batch-uploader__drop-hint {
@@ -338,20 +347,20 @@ function onConflictsApplied() {
 .batch-uploader__file {
   display: flex;
   align-items: center;
-  gap: var(--space-2, 8px);
-  padding: var(--space-2, 8px) var(--space-3, 12px);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm, 6px);
-  font-size: var(--font-size-sm, 13px);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
 }
 
 .batch-uploader__file--success {
-  border-color: rgba(16, 185, 129, 0.3);
+  border-color: var(--status-success);
 }
 
 .batch-uploader__file--error {
-  border-color: rgba(239, 68, 68, 0.3);
-  background: rgba(239, 68, 68, 0.03);
+  border-color: var(--border-error);
+  background: var(--status-error-bg);
 }
 
 .batch-uploader__file-icon {
@@ -414,8 +423,8 @@ function onConflictsApplied() {
 }
 
 .batch-uploader__file-remove {
-  width: 24px;
-  height: 24px;
+  width: var(--control-height-sm);
+  height: var(--control-height-sm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -423,13 +432,18 @@ function onConflictsApplied() {
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm);
   flex-shrink: 0;
 }
 
 .batch-uploader__file-remove:hover {
-  background: var(--surface-secondary);
-  color: var(--status-error);
+  background: var(--surface-hover);
+  color: var(--destructive-text);
+}
+
+.batch-uploader__file-remove:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .batch-uploader__actions {
@@ -450,17 +464,20 @@ function onConflictsApplied() {
 
 .batch-uploader__upload-btn,
 .batch-uploader__cancel-btn {
-  padding: var(--space-2, 8px) var(--space-3, 12px);
-  border-radius: var(--radius-md, 8px);
-  font-size: var(--font-size-sm, 13px);
-  font-weight: var(--font-weight-medium, 500);
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
-  border: none;
+  border: 1px solid transparent;
 }
 
 .batch-uploader__upload-btn {
   background: var(--primary);
-  color: var(--text-inverse);
+  border-color: var(--primary-border);
+  color: var(--primary-foreground);
 }
 
 .batch-uploader__upload-btn:hover:not(:disabled) {
@@ -474,12 +491,18 @@ function onConflictsApplied() {
 
 .batch-uploader__cancel-btn {
   background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text-secondary);
+  border-color: var(--border-default);
+  color: var(--text-primary);
 }
 
 .batch-uploader__cancel-btn:hover {
-  background: var(--surface-secondary);
+  background: var(--surface-hover);
+}
+
+.batch-uploader__upload-btn:focus-visible,
+.batch-uploader__cancel-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .batch-uploader__retry {
@@ -488,17 +511,25 @@ function onConflictsApplied() {
 }
 
 .batch-uploader__retry-btn {
-  padding: var(--space-1, 4px) var(--space-3, 12px);
-  border-radius: var(--radius-md, 8px);
-  border: 1px solid var(--warning);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--status-warning);
   background: transparent;
   color: var(--warning);
-  font-size: var(--font-size-sm, 13px);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
 }
 
 .batch-uploader__retry-btn:hover {
-  background: rgba(245, 158, 11, 0.1);
+  background: var(--status-warning-bg);
+}
+
+.batch-uploader__retry-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .batch-uploader__preview {

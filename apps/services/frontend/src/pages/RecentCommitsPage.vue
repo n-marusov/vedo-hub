@@ -26,45 +26,50 @@ const { t } = useI18n()
 
 <style scoped>
 .rc-page {
-    padding: 24px 32px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
+  padding: var(--space-6) var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
 .rc-title-col {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 .rc-breadcrumbs {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-wrap: wrap;
 }
 
 .rc-crumb {
-    font-family: var(--font-family-mono);
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--muted-foreground);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
 }
 
 .rc-crumb-sep {
-    color: var(--muted-foreground);
-    flex-shrink: 0;
+  color: var(--text-muted);
+  flex-shrink: 0;
 }
 
 .rc-page-title {
-    margin: 0;
-    font-family: var(--font-family-mono);
-    font-size: 24px;
-    font-weight: 600;
-    color: var(--foreground);
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
 }
 
 .rc-recent-section {
-    width: 100%;
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  .rc-page { padding: var(--space-4); }
 }
 </style>

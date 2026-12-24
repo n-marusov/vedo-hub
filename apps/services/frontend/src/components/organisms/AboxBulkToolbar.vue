@@ -97,18 +97,31 @@ const { t } = useI18n()
 }
 
 .abox-bulk-toolbar__btn {
-	padding: var(--space-1) var(--space-2);
+	min-height: var(--control-height-sm);
+	padding: 0 var(--space-3);
 	border: 1px solid var(--border-default);
-	border-radius: var(--radius-sm);
+	border-radius: var(--radius-md);
 	background-color: var(--card);
-	color: var(--text-secondary);
-	font-size: var(--font-size-xs);
+	color: var(--text-primary);
+	font-family: var(--font-family-sans);
+	font-size: var(--font-size-sm);
+	font-weight: var(--font-weight-medium);
 	cursor: pointer;
+	transition: background-color var(--transition-fast);
+}
+
+.abox-bulk-toolbar__btn:hover:not(:disabled) {
+	background: var(--surface-hover);
+}
+
+.abox-bulk-toolbar__btn:focus-visible {
+	outline: 2px solid var(--border-focus);
+	outline-offset: 2px;
 }
 
 .abox-bulk-toolbar__btn--danger {
-	border-color: var(--status-error);
-	color: var(--status-error);
+	border-color: var(--border-error);
+	color: var(--destructive-text);
 }
 
 .abox-bulk-toolbar__btn:disabled {

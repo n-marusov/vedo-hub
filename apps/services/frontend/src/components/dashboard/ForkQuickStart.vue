@@ -106,9 +106,10 @@ defineProps<{
   gap: var(--space-3);
 }
 .fork-stat {
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-3xs);
-  color: var(--text-muted);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
 }
 .fork-card-domain {
   font-family: var(--font-family-mono);

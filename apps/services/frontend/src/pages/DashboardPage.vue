@@ -316,7 +316,7 @@ function formatTimeAgo(timestamp: string): string {
 }
 
 .avatar-initials {
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-bold);
 }
@@ -342,16 +342,24 @@ function formatTimeAgo(timestamp: string): string {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 36px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border);
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
+  background: transparent;
   color: var(--text-secondary);
   font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
   transition:
     background-color var(--transition-fast),
     color var(--transition-fast);
+}
+
+.status-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .status-btn:hover {

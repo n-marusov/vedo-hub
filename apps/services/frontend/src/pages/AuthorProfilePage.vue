@@ -136,62 +136,73 @@ onMounted(loadProfile)
 
 <style scoped>
 .profile-page {
-  padding: 24px 32px;
+  padding: var(--space-6) var(--space-8);
+  max-width: 900px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  max-width: 860px;
+  gap: var(--space-4);
 }
 
 .profile-page__header {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .profile-page__avatar {
   width: 64px;
   height: 64px;
-  border-radius: 50%;
+  border-radius: var(--radius-full);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--primary);
-  color: var(--text-inverse);
-  font-size: 24px;
-  font-weight: 600;
+  background: var(--primary-muted);
+  border: 1px solid var(--primary-border);
+  color: var(--primary-text);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
 }
 
 .profile-page__name {
   margin: 0;
-  font-size: 22px;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
 }
 
 .profile-page__handle,
 .profile-page__bio {
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--text-secondary);
   font-size: var(--font-size-sm);
 }
 
 .profile-page__stats {
   display: flex;
-  gap: 24px;
+  gap: var(--space-4);
+  flex-wrap: wrap;
 }
 
 .profile-page__stat {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 12px 16px;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border-default);
-  border-radius: 8px;
-  min-width: 120px;
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  min-width: 128px;
 }
 
 .profile-page__stat-value {
-  font-size: 20px;
-  font-weight: 600;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
 }
 
 .profile-page__stat-label {
@@ -200,8 +211,11 @@ onMounted(loadProfile)
 }
 
 .profile-page__section-title {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-family-heading);
   font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
 }
 
 .profile-page__list {
@@ -210,20 +224,22 @@ onMounted(loadProfile)
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
-.profile-page__onto {
+.profile-page__onto-item {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 10px 12px;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border-default);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
+  background: var(--card);
 }
 
 .profile-page__onto-name {
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
 }
 
 .profile-page__onto-desc {
@@ -234,20 +250,38 @@ onMounted(loadProfile)
 .profile-page__state {
   margin: 0;
   font-size: var(--font-size-sm);
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 .profile-page__state--error {
-  color: var(--status-error);
+  color: var(--destructive-text);
 }
 
 .profile-page__retry {
-  margin-left: 8px;
-  padding: 4px 10px;
+  margin-left: var(--space-2);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: var(--card);
-  color: var(--text-secondary);
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
+}
+
+.profile-page__retry:hover {
+  background: var(--surface-hover);
+}
+
+.profile-page__retry:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .profile-page { padding: var(--space-4); }
+  .profile-page__header { flex-direction: column; align-items: flex-start; }
 }
 </style>

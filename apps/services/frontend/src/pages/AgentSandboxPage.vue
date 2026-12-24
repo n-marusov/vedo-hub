@@ -253,9 +253,11 @@ onMounted(loadSandboxes)
 
 .agent-page__title {
   margin: 4px 0 0;
-  font-family: var(--font-family-mono);
-  font-size: 22px;
-  font-weight: 600;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
 }
 
 .agent-page__link {

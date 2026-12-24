@@ -80,16 +80,16 @@ defineProps<{
 }
 
 .ci-author {
-    font-family: var(--font-family-mono);
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--foreground);
+    font-family: var(--font-family-sans);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--text-primary);
 }
 
 .ci-handle {
-    font-family: var(--font-family-mono);
-    font-size: 11px;
-    color: var(--muted-foreground);
+    font-family: var(--font-family-sans);
+    font-size: var(--font-size-xs);
+    color: var(--text-muted);
 }
 
 .ci-spacer {
@@ -98,9 +98,9 @@ defineProps<{
 }
 
 .ci-timestamp {
-    font-family: var(--font-family-mono);
-    font-size: 11px;
-    color: var(--muted-foreground);
+    font-family: var(--font-family-sans);
+    font-size: var(--font-size-xs);
+    color: var(--text-muted);
     text-align: right;
     white-space: nowrap;
 }
@@ -113,10 +113,10 @@ defineProps<{
 }
 
 .ci-action {
-    font-family: var(--font-family-mono);
-    font-size: 11px;
-    color: var(--muted-foreground);
-    line-height: 1.4;
+    font-family: var(--font-family-sans);
+    font-size: var(--font-size-xs);
+    color: var(--text-secondary);
+    line-height: var(--line-height-normal);
     margin: 0;
 }
 
@@ -131,19 +131,19 @@ defineProps<{
 }
 
 .ci-commit-msg {
-    font-family: var(--font-family-mono);
-    font-size: 11px;
-    color: var(--foreground);
+    font-family: var(--font-family-sans);
+    font-size: var(--font-size-base);
+    color: var(--text-primary);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .ci-more-info {
-    font-family: var(--font-family-mono);
-    font-size: 11px;
-    color: var(--muted-foreground);
-    line-height: 1.4;
+    font-family: var(--font-family-sans);
+    font-size: var(--font-size-xs);
+    color: var(--text-secondary);
+    line-height: var(--line-height-normal);
     margin: 0;
 }
 </style>

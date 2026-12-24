@@ -221,15 +221,19 @@ function onCreateSelect(item: DropdownMenuItem): void {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  min-height: 32px;
+  min-height: var(--control-height-sm);
   padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--card);
-  color: var(--foreground);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs);
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
 }
 
 .toolbar-btn:hover:not(:disabled) {
@@ -250,6 +254,10 @@ function onCreateSelect(item: DropdownMenuItem): void {
   border-color: var(--primary-border);
   background: var(--primary);
   color: var(--primary-foreground);
+}
+
+.toolbar-btn--primary:hover:not(:disabled) {
+  background: var(--primary-hover);
 }
 
 .toolbar-btn--active {
@@ -273,14 +281,14 @@ function onCreateSelect(item: DropdownMenuItem): void {
 }
 
 .toolbar-create-dropdown button {
-  padding: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--foreground);
+  color: var(--text-primary);
   text-align: left;
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
   cursor: pointer;
 }
 

@@ -232,12 +232,13 @@ function onUserMenuSelect(item: DropdownMenuItem): void {
 
 .header-menu-btn {
   display: none;
-  width: 36px;
-  height: 36px;
+  width: var(--control-height-md);
+  height: var(--control-height-md);
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-md);
   color: var(--text-primary);
+  transition: background-color var(--transition-fast);
 }
 .header-icon-btn.header-search-trigger {
   display: none;
@@ -255,7 +256,7 @@ function onUserMenuSelect(item: DropdownMenuItem): void {
 }
 
 .header-brand {
-  height: 36px;
+  height: var(--control-height-md);
   border-radius: var(--radius-md);
   padding: 0 var(--space-2);
   display: flex;
@@ -263,6 +264,7 @@ function onUserMenuSelect(item: DropdownMenuItem): void {
   gap: var(--space-2);
   cursor: pointer;
   color: var(--text-primary);
+  transition: background-color var(--transition-fast);
 }
 .header-brand:hover {
   background: var(--surface-hover);
@@ -284,16 +286,18 @@ function onUserMenuSelect(item: DropdownMenuItem): void {
 .header-search {
   width: 480px;
   max-width: 40vw;
-  height: 36px;
+  height: var(--control-height-md);
   background: var(--surface-sunken);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   padding: 0 var(--space-3);
   display: flex;
   align-items: center;
   gap: var(--space-2);
   flex-shrink: 1;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 .header-search:focus-within {
   border-color: var(--border-focus);
@@ -311,8 +315,8 @@ function onUserMenuSelect(item: DropdownMenuItem): void {
   border: none;
   background: transparent;
   font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  color: var(--foreground);
+  font-size: var(--font-size-base);
+  color: var(--text-primary);
   outline: none;
 }
 .header-search-input::placeholder {
@@ -350,8 +354,8 @@ function onUserMenuSelect(item: DropdownMenuItem): void {
 
 .header-icon-btn,
 .header-avatar {
-  width: 34px;
-  height: 34px;
+  width: var(--control-height-md);
+  height: var(--control-height-md);
   border-radius: var(--radius-md);
   display: inline-flex;
   align-items: center;
@@ -370,7 +374,7 @@ function onUserMenuSelect(item: DropdownMenuItem): void {
 }
 
 .header-combo-btn {
-  height: 34px;
+  height: var(--control-height-md);
   border-radius: var(--radius-md);
   padding: 0 var(--space-2);
   display: inline-flex;
@@ -396,7 +400,7 @@ function onUserMenuSelect(item: DropdownMenuItem): void {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-3xs);
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
@@ -410,7 +414,7 @@ function onUserMenuSelect(item: DropdownMenuItem): void {
 }
 
 .header-avatar-initials {
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
   color: var(--primary-text);
@@ -428,14 +432,20 @@ function onUserMenuSelect(item: DropdownMenuItem): void {
 }
 
 .header-avatar-menu {
-  height: 36px;
+  height: var(--control-height-md);
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
   background: transparent;
   border: none;
+  border-radius: var(--radius-md);
   cursor: pointer;
-  padding: 0;
+  padding: 0 var(--space-1);
+  transition: background-color var(--transition-fast);
+}
+
+.header-avatar-menu:hover {
+  background: var(--surface-hover);
 }
 
 .header-avatar-chevron {

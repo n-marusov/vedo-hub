@@ -34,9 +34,10 @@ defineEmits<{
   justify-content: center;
   gap: var(--space-2);
   font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-base);
   font-weight: var(--font-weight-medium);
   line-height: 1;
+  letter-spacing: -0.005em;
   border-radius: var(--radius-md);
   border: 1px solid transparent;
   transition:
@@ -47,9 +48,9 @@ defineEmits<{
   white-space: nowrap;
 }
 
-.btn--sm { min-height: 32px; padding: 0 var(--space-3); font-size: var(--font-size-xs); }
-.btn--md { min-height: 36px; padding: 0 var(--space-4); }
-.btn--lg { min-height: var(--touch-target); padding: 0 var(--space-6); }
+.btn--sm { min-height: var(--control-height-sm); padding: 0 var(--space-3); font-size: var(--font-size-sm); }
+.btn--md { min-height: var(--control-height-md); padding: 0 var(--space-4); }
+.btn--lg { min-height: var(--control-height-lg); padding: 0 var(--space-6); }
 
 .btn--ghost {
   background-color: transparent;

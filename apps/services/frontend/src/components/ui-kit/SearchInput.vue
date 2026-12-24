@@ -2,7 +2,7 @@
 <!-- @ctx: UI-Kit SearchInput component — Lattice search field with lucide icon and clear/loading states -->
 <template>
   <div :class="['search-input', { 'search-input--disabled': disabled }]">
-    <Search :size="15" class="search-input__icon" aria-hidden="true" />
+    <Search :size="16" class="search-input__icon" aria-hidden="true" />
     <input
       :id="inputId"
       :value="modelValue"
@@ -65,11 +65,11 @@ const inputId = `search-input-${useId()}`
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 36px;
+  min-height: var(--control-height-md);
   padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  background-color: var(--card);
+  background-color: var(--surface-sunken);
   transition:
     border-color var(--transition-fast),
     box-shadow var(--transition-fast);
@@ -94,7 +94,7 @@ const inputId = `search-input-${useId()}`
   outline: none;
   background: transparent;
   font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-base);
   color: var(--text-primary);
   width: 100%;
   min-width: 0;

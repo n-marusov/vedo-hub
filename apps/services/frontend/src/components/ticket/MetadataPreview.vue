@@ -65,5 +65,5 @@ const itemCount = computed(() => metadataItems.value.length)
 .metadata-preview__list { display: grid; gap: var(--space-2); }
 .metadata-preview__item { display: flex; justify-content: space-between; }
 .metadata-preview__label { font-size: var(--font-size-xs); color: var(--text-muted); font-weight: var(--font-weight-medium); }
-.metadata-preview__value { font-size: var(--font-size-xs); color: var(--font-primary); font-family: var(--font-mono); }
+.metadata-preview__value { font-size: var(--font-size-xs); color: var(--text-primary); font-family: var(--font-family-sans); }
 </style>

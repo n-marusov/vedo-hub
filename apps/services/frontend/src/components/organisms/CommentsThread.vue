@@ -94,7 +94,7 @@ function mentionParts(text: string): Array<{ text: string; mention: boolean }> {
 .comments-thread__meta { display: flex; gap: var(--space-2); font-size: var(--font-size-xs); color: var(--text-secondary); margin-bottom: var(--space-1); }
 .comments-thread__text { font-size: var(--font-size-sm); }
 .comments-thread__mention { color: var(--primary-text); text-decoration: underline; }
-.comments-thread__resolved { padding: 1px 6px; border-radius: var(--radius-full); background: var(--status-success-bg); color: var(--foreground); font-size: var(--font-size-xs, 10px); }
+.comments-thread__resolved { padding: 1px var(--space-2); border-radius: var(--radius-full); background: var(--status-success-bg); color: var(--foreground); font-size: var(--font-size-xs); }
 .comments-thread__item--resolved { border-left: 3px solid var(--status-success); padding-left: var(--space-2); }
 .comments-thread__resolve { margin-top: var(--space-1); border: 0; background: transparent; color: var(--primary-text); font-size: var(--font-size-xs); cursor: pointer; }
 .comments-thread__input { display: flex; gap: var(--space-2); }

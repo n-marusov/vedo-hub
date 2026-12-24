@@ -53,7 +53,7 @@ defineEmits<{ retry: [] }>()
   color: var(--text-muted);
 }
 .error-state__retry {
-  min-height: 36px;
+  min-height: var(--control-height-md);
   margin-top: var(--space-2);
   padding: 0 var(--space-4);
   font-family: var(--font-family-sans);

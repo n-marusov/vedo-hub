@@ -203,8 +203,8 @@ function formatDate(value: string): string {
 }
 
 .inbox-item__kind {
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs, 10px);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-secondary);
@@ -252,14 +252,14 @@ function formatDate(value: string): string {
 }
 
 .inbox-item__action {
-  min-height: 28px;
-  padding: 0 var(--space-2);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--card);
   color: var(--foreground);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs, 10px);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
   cursor: pointer;
 }
 

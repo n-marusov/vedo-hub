@@ -230,10 +230,10 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .inbox-page {
-  padding: var(--space-4) var(--space-6);
+  padding: var(--space-6) var(--space-8);
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
 .inbox-page__header {
@@ -246,50 +246,66 @@ onBeforeUnmount(() => {
 
 .inbox-page__title {
   margin: 0;
-  font-size: var(--font-size-xl);
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.02em;
 }
 
 .inbox-page__hint {
   margin: var(--space-1) 0 0;
-  color: var(--text-muted);
-  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
 }
 
 .inbox-page__counter {
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-full);
+  border: 1px solid var(--border-default);
   background: var(--muted);
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
 }
 
 .inbox-page__filters {
   display: flex;
-  gap: var(--space-1);
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
 .inbox-page__filter {
-  min-height: 32px;
+  min-height: var(--control-height-sm);
   padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.inbox-page__filter:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
 }
 
 .inbox-page__filter--active {
   border-color: var(--primary-border);
-  background: var(--surface-raised);
+  background: var(--primary-muted);
   color: var(--primary-text);
 }
 
 .inbox-page__filter:focus-visible {
-  outline: 2px solid var(--ring);
+  outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
 
@@ -301,7 +317,7 @@ onBeforeUnmount(() => {
 
 @media (max-width: 640px) {
   .inbox-page {
-    padding: var(--space-3);
+    padding: var(--space-4);
   }
 }
 </style>

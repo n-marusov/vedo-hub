@@ -204,12 +204,24 @@ const { t } = useI18n()
 }
 
 .agent-policy__retry {
-	padding: var(--space-1) var(--space-2);
+	min-height: var(--control-height-sm);
+	padding: 0 var(--space-3);
 	border: 1px solid var(--border-default);
-	border-radius: var(--radius-sm);
+	border-radius: var(--radius-md);
 	background-color: var(--card);
-	color: var(--text-secondary);
-	font-size: var(--font-size-xs);
+	color: var(--text-primary);
+	font-family: var(--font-family-sans);
+	font-size: var(--font-size-sm);
+	font-weight: var(--font-weight-medium);
 	cursor: pointer;
+}
+
+.agent-policy__retry:hover {
+	background: var(--surface-hover);
+}
+
+.agent-policy__retry:focus-visible {
+	outline: 2px solid var(--border-focus);
+	outline-offset: 2px;
 }
 </style>

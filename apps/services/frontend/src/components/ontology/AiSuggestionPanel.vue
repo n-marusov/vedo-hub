@@ -310,11 +310,12 @@ function retry(): void {
 }
 
 .ai-suggestions__accepted-badge {
-  font-size: var(--font-size-xs, 12px);
-  color: var(--primary);
-  background: rgba(16, 185, 129, 0.1);
-  padding: 2px 8px;
-  border-radius: var(--radius-sm, 6px);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--primary-text);
+  background: var(--primary-muted);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
 }
 
 .ai-suggestions__actions {
@@ -330,7 +331,7 @@ function retry(): void {
   background: var(--surface-secondary);
   color: var(--text-primary);
   font-size: var(--font-size-sm, 13px);
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-sans);
   cursor: pointer;
   text-align: left;
   transition: border-color var(--transition-fast, 0.15s);
@@ -361,13 +362,13 @@ function retry(): void {
 .ai-suggestions__error {
   display: flex;
   align-items: center;
-  gap: var(--space-2, 8px);
-  padding: var(--space-2, 8px) var(--space-3, 12px);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  border-radius: var(--radius-md, 8px);
-  background: rgba(239, 68, 68, 0.05);
-  color: var(--status-error);
-  font-size: var(--font-size-sm, 13px);
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-error);
+  border-radius: var(--radius-md);
+  background: var(--status-error-bg);
+  color: var(--destructive-text);
+  font-size: var(--font-size-sm);
 }
 
 .ai-suggestions__error-icon {
@@ -376,10 +377,12 @@ function retry(): void {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
-  background: rgba(239, 68, 68, 0.15);
-  font-weight: 700;
-  font-size: 12px;
+  border-radius: var(--radius-full);
+  background: var(--status-error-bg);
+  border: 1px solid var(--border-error);
+  color: var(--destructive-text);
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-xs);
   flex-shrink: 0;
 }
 
@@ -388,17 +391,25 @@ function retry(): void {
 }
 
 .ai-suggestions__retry-btn {
-  padding: var(--space-1, 4px) var(--space-2, 8px);
-  border-radius: var(--radius-sm, 6px);
-  border: 1px solid var(--border);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
   background: transparent;
-  color: var(--text-secondary);
-  font-size: var(--font-size-xs, 12px);
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
 }
 
 .ai-suggestions__retry-btn:hover {
-  background: var(--surface-secondary);
+  background: var(--surface-hover);
+}
+
+.ai-suggestions__retry-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .ai-suggestions__empty {
@@ -432,8 +443,8 @@ function retry(): void {
 }
 
 .ai-suggestion-item--accepted {
-  border-color: var(--primary);
-  background: rgba(16, 185, 129, 0.05);
+  border-color: var(--primary-border);
+  background: var(--primary-muted);
 }
 
 .ai-suggestion-item__header {
@@ -504,16 +515,19 @@ function retry(): void {
 }
 
 .ai-suggestion-item__accept-btn {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-1, 4px);
-  padding: var(--space-1, 4px) var(--space-2, 8px);
-  border: 1px solid var(--primary);
-  border-radius: var(--radius-sm, 6px);
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--primary-border);
+  border-radius: var(--radius-md);
   background: var(--primary);
-  color: var(--text-inverse);
-  font-size: var(--font-size-xs, 12px);
-  font-weight: var(--font-weight-medium, 500);
+  color: var(--primary-foreground);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
 }
 
@@ -527,22 +541,34 @@ function retry(): void {
 }
 
 .ai-suggestion-item__accepted-btn {
-  padding: var(--space-1, 4px) var(--space-2, 8px);
-  border: 1px solid var(--primary);
-  border-radius: var(--radius-sm, 6px);
-  background: transparent;
-  color: var(--primary);
-  font-size: var(--font-size-xs, 12px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--primary-border);
+  border-radius: var(--radius-md);
+  background: var(--primary-muted);
+  color: var(--primary-text);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   cursor: default;
 }
 
 .ai-suggestion-item__reject-btn {
-  padding: var(--space-1, 4px) var(--space-2, 8px);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm, 6px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
-  font-size: var(--font-size-xs, 12px);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
 }
 

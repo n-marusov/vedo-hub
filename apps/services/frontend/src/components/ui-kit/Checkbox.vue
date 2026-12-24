@@ -39,7 +39,7 @@ const checkboxId = computed(() => `checkbox-${props.label.toLowerCase().replace(
   min-height: var(--touch-target);
   cursor: pointer;
   font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-base);
   color: var(--text-primary);
 }
 
@@ -58,12 +58,12 @@ const checkboxId = computed(() => `checkbox-${props.label.toLowerCase().replace(
 .checkbox__box {
   width: 18px;
   height: 18px;
-  border: 2px solid var(--border-default);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--card);
+  background-color: var(--surface-sunken);
   transition:
     background-color var(--transition-fast),
     border-color var(--transition-fast);
@@ -79,10 +79,12 @@ const checkboxId = computed(() => `checkbox-${props.label.toLowerCase().replace(
 }
 
 .checkbox input:checked + .checkbox__box::after {
-  content: "✓";
-  color: var(--primary-foreground);
-  font-size: 12px;
-  line-height: 1;
+  content: "";
+  width: 5px;
+  height: 9px;
+  border-right: 2px solid var(--primary-foreground);
+  border-bottom: 2px solid var(--primary-foreground);
+  transform: rotate(45deg) translate(-1px, -1px);
 }
 
 .checkbox input:focus-visible + .checkbox__box {

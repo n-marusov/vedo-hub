@@ -88,7 +88,8 @@ watch(
 .dialog-overlay {
   position: fixed;
   inset: 0;
-  background: color-mix(in srgb, var(--background) 72%, transparent);
+  background: color-mix(in srgb, var(--background) 78%, transparent);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -127,8 +128,9 @@ watch(
 .dialog__title {
   margin: 0;
   color: var(--foreground);
-  font-size: var(--font-size-lg);
+  font-size: calc(var(--font-size-lg) + 1px);
   font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.015em;
 }
 .dialog__description {
   margin: 0;
@@ -142,8 +144,8 @@ watch(
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: var(--control-height-md);
+  height: var(--control-height-md);
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;

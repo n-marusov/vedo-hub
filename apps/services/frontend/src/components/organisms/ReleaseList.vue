@@ -123,7 +123,8 @@ function formatDate(value: string): string {
   margin: 0;
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
-  font-family: var(--font-family-mono);
+  font-family: var(--font-family-heading);
+  letter-spacing: -0.01em;
 }
 
 .release-item__meta {
