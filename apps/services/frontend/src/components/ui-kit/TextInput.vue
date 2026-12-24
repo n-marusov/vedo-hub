@@ -79,9 +79,9 @@ const describedBy = computed(() => {
   font-family: var(--font-family-sans);
   font-size: var(--font-size-base);
   padding: 0 var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background-color: var(--surface-sunken);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background-color: color-mix(in srgb, var(--surface-sunken) 62%, var(--card));
   color: var(--text-primary);
   transition:
     border-color var(--transition-fast),
@@ -97,12 +97,13 @@ const describedBy = computed(() => {
 }
 
 .input:hover:not(:disabled) {
-  border-color: var(--primary-border);
+  border-color: var(--border-strong);
 }
 
 .input:focus {
   outline: none;
   border-color: var(--border-focus);
+  box-shadow: var(--focus-ring);
 }
 
 .input:focus-visible {

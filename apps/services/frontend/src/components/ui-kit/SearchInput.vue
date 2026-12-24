@@ -67,21 +67,21 @@ const inputId = `search-input-${useId()}`
   gap: var(--space-2);
   min-height: var(--control-height-md);
   padding: 0 var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background-color: var(--surface-sunken);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background-color: color-mix(in srgb, var(--surface-sunken) 62%, var(--card));
   transition:
     border-color var(--transition-fast),
     box-shadow var(--transition-fast);
 }
 
 .search-input:hover:not(.search-input--disabled) {
-  border-color: var(--primary-border);
+  border-color: var(--border-strong);
 }
 
 .search-input:focus-within {
   border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px var(--primary-muted);
+  box-shadow: var(--focus-ring);
 }
 
 .search-input--disabled {

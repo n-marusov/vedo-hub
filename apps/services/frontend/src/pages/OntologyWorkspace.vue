@@ -1578,7 +1578,7 @@ watch(selectedClassId, () => {
 
 .group-sidebar {
   width: 256px;
-  border-right: 1px solid var(--border);
+  border-right: 1px solid var(--border-subtle);
   padding: 14px;
 }
 
@@ -1595,8 +1595,8 @@ watch(selectedClassId, () => {
 .splitter {
   width: 8px;
   background: var(--surface-sunken);
-  border-left: 1px solid var(--border);
-  border-right: 1px solid var(--border);
+  border-left: 1px solid var(--border-subtle);
+  border-right: 1px solid var(--border-subtle);
   color: var(--text-muted);
   display: flex;
   align-items: center;
@@ -1612,7 +1612,7 @@ watch(selectedClassId, () => {
 
 .workspace-toolbar {
   height: 56px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-subtle);
   background: var(--card);
   display: flex;
   align-items: center;
@@ -1733,7 +1733,7 @@ watch(selectedClassId, () => {
 
 .class-panel {
   width: 320px;
-  border-right: 1px solid var(--border);
+  border-right: 1px solid var(--border-subtle);
   padding: 8px;
   display: flex;
   flex-direction: column;
@@ -1807,7 +1807,7 @@ watch(selectedClassId, () => {
 .graph-panel {
   flex: 1;
   min-width: 0;
-  border-right: 1px solid var(--border);
+  border-right: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   position: relative;
@@ -1924,7 +1924,7 @@ watch(selectedClassId, () => {
 
 .property-panel {
   width: 372px;
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--border-subtle);
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -2068,7 +2068,7 @@ watch(selectedClassId, () => {
   left: 0;
   flex-direction: column;
   background: var(--surface-secondary);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: 6px;
   padding: 4px;
   z-index: 100;
@@ -2268,7 +2268,7 @@ watch(selectedClassId, () => {
   flex-direction: column;
   gap: var(--space-2, 6px);
   padding: var(--space-3, 12px);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md, 8px);
   background: var(--surface-secondary);
 }
@@ -2545,8 +2545,8 @@ watch(selectedClassId, () => {
 }
 .splitter {
   background: var(--surface-sunken);
-  border-left: 1px solid var(--border);
-  border-right: 1px solid var(--border);
+  border-left: 1px solid var(--border-subtle);
+  border-right: 1px solid var(--border-subtle);
   color: var(--text-muted);
 }
 .workspace-readonly-banner {
@@ -2571,7 +2571,7 @@ watch(selectedClassId, () => {
     align-items: center;
     min-height: 32px;
     padding: 0 var(--space-2);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-subtle);
     border-radius: var(--radius-sm);
     background: var(--card);
     color: var(--text-primary);
@@ -2593,7 +2593,7 @@ watch(selectedClassId, () => {
   .property-panel {
     right: 0;
     width: min(var(--workspace-inspector-width), 88vw);
-    border-left: 1px solid var(--border);
+    border-left: 1px solid var(--border-subtle);
   }
   .class-panel--drawer-open,
   .property-panel--drawer-open { display: flex; flex-direction: column; }

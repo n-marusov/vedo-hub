@@ -47,9 +47,10 @@ defineEmits<{ open: [id: string] }>()
 <style scoped>
 .card {
   background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
   padding: var(--space-4);
+  box-shadow: var(--shadow-sm);
 }
 .section-header {
   display: flex;
@@ -62,6 +63,7 @@ defineEmits<{ open: [id: string] }>()
   margin: 0;
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.015em;
 }
 .onto-list {
   display: flex;
@@ -71,14 +73,20 @@ defineEmits<{ open: [id: string] }>()
 .onto-item {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   width: 100%;
-  min-height: 44px;
+  min-height: 52px;
   padding: var(--space-2);
-  border-radius: var(--radius-md);
+  border-radius: 12px;
   text-align: left;
   color: var(--text-primary);
-  transition: background-color var(--transition-fast);
+  border: 1px solid transparent;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+.onto-item:hover {
+  border-color: var(--border-subtle);
 }
 .onto-item:hover {
   background: var(--surface-hover);
@@ -88,6 +96,11 @@ defineEmits<{ open: [id: string] }>()
   outline-offset: -2px;
 }
 .onto-icon {
+  width: 32px;
+  height: 32px;
+  padding: 7px;
+  border-radius: 10px;
+  background: var(--primary-muted);
   color: var(--primary-text);
   flex-shrink: 0;
 }

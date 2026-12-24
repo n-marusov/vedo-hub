@@ -286,7 +286,7 @@ function retry(): void {
   flex-direction: column;
   gap: var(--space-3, 12px);
   padding: var(--space-3, 12px);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-subtle);
 }
 
 .ai-suggestions__header {
@@ -326,7 +326,7 @@ function retry(): void {
 
 .ai-suggestions__action-btn {
   padding: var(--space-2, 8px) var(--space-3, 12px);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md, 8px);
   background: var(--surface-secondary);
   color: var(--text-primary);
@@ -436,7 +436,7 @@ function retry(): void {
   flex-direction: column;
   gap: var(--space-1, 4px);
   padding: var(--space-2, 8px) var(--space-3, 12px);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md, 8px);
   background: var(--surface-secondary);
   transition: border-color var(--transition-fast, 0.15s);

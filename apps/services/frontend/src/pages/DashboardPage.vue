@@ -260,7 +260,10 @@ function formatTimeAgo(timestamp: string): string {
 
 <style scoped>
 .dash-page {
-  padding: var(--space-6) var(--space-8);
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: clamp(20px, 2.6vw, 32px);
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
@@ -268,13 +271,17 @@ function formatTimeAgo(timestamp: string): string {
 
 .dash-title {
   margin: 0;
-  font-size: var(--font-size-xl);
+  font-size: clamp(26px, 2.8vw, 34px);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.035em;
+  line-height: 1.1;
 }
 
 .card {
   background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
 }
 
 .dash-breadcrumbs {
@@ -297,28 +304,44 @@ function formatTimeAgo(timestamp: string): string {
 }
 
 .dash-greeting {
-  padding: var(--space-4);
+  position: relative;
+  overflow: hidden;
+  padding: var(--space-6);
   display: flex;
   align-items: center;
   gap: var(--space-4);
+  background:
+    radial-gradient(
+      420px 220px at 100% 0%,
+      color-mix(in srgb, var(--primary) 16%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--card) 82%, var(--primary) 18%),
+      var(--card)
+    );
 }
 
 .dash-avatar {
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-full);
-  background: var(--primary-muted);
-  color: var(--primary-text);
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  background: var(--gradient-primary);
+  color: var(--primary-foreground);
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--primary-border);
+  border: none;
+  box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--primary) 75%, transparent);
+  flex-shrink: 0;
 }
 
 .avatar-initials {
   font-family: var(--font-family-sans);
-  font-size: var(--font-size-xl);
+  font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
+  color: var(--primary-foreground);
 }
 
 .dash-greeting-text {
@@ -328,8 +351,9 @@ function formatTimeAgo(timestamp: string): string {
 
 .dash-name {
   margin: 0;
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.03em;
 }
 
 .dash-role {

@@ -64,9 +64,9 @@ const errorId = computed(() => `${selectId.value}-error`)
   font-family: var(--font-family-sans);
   font-size: var(--font-size-base);
   padding: 0 var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background-color: var(--surface-sunken);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background-color: color-mix(in srgb, var(--surface-sunken) 62%, var(--card));
   color: var(--text-primary);
   cursor: pointer;
   transition:
@@ -79,12 +79,13 @@ const errorId = computed(() => `${selectId.value}-error`)
 .select--lg { min-height: var(--control-height-lg); }
 
 .select:hover:not(:disabled) {
-  border-color: var(--primary-border);
+  border-color: var(--border-strong);
 }
 
 .select:focus {
   outline: none;
   border-color: var(--border-focus);
+  box-shadow: var(--focus-ring);
 }
 
 .select:focus-visible {

@@ -75,8 +75,9 @@ const { t } = useI18n()
 
 .card {
   background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
 }
 
 .widget {
@@ -89,15 +90,24 @@ const { t } = useI18n()
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  background:
+    linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--card) 92%, var(--primary) 8%),
+      var(--card)
+    );
   cursor: pointer;
   transition:
     border-color var(--transition-fast),
-    background-color var(--transition-fast);
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 .widget-card:hover {
-  border-color: var(--primary-border);
-  background: var(--surface-hover);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
 }
 
 .widget-card:focus-visible {
@@ -113,8 +123,9 @@ const { t } = useI18n()
 }
 
 .widget-title {
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
+  letter-spacing: 0.01em;
   color: var(--text-secondary);
 }
 
@@ -129,9 +140,10 @@ const { t } = useI18n()
 }
 
 .widget-value {
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--line-height-tight);
+  font-size: 30px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
 }
 

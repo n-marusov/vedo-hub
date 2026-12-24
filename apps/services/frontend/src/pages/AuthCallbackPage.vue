@@ -61,7 +61,7 @@ function retryLogin(): void {
   width: 100%;
   max-width: 420px;
   background: var(--card);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: var(--space-8);
   box-shadow: var(--shadow-lg);

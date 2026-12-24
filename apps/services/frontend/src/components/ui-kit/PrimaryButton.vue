@@ -51,6 +51,7 @@ defineEmits<{
   transition:
     background-color var(--transition-fast),
     border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
     color var(--transition-fast);
   cursor: pointer;
   white-space: nowrap;
@@ -61,17 +62,23 @@ defineEmits<{
 .btn--lg { min-height: var(--control-height-lg); padding: 0 var(--space-6); }
 
 .btn--primary {
-  background-color: var(--primary);
+  background: var(--gradient-primary);
   color: var(--primary-foreground);
-  border-color: var(--primary-border);
+  border-color: color-mix(in srgb, var(--primary) 72%, transparent);
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--primary) 28%, transparent),
+    0 6px 16px -10px color-mix(in srgb, var(--primary) 70%, transparent);
 }
 
 .btn--primary:hover:not(.btn--disabled) {
-  background-color: var(--primary-hover);
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+  box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--primary) 80%, transparent);
 }
 
 .btn--primary:active:not(.btn--disabled) {
-  background-color: var(--primary-dark);
+  background: var(--primary-dark);
+  box-shadow: none;
 }
 
 .btn:focus-visible {

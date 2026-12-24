@@ -33,6 +33,11 @@
 	--destructive-foreground: #FFFFFF;
 	--destructive-text: #FF8A8E;
 	--border: #5C667A;
+	--border-subtle: #232A36;
+	--border-strong: #343D4E;
+	--surface-glass: #10131AD9;
+	--gradient-primary: linear-gradient(135deg, #3F5BE0 0%, #5570E8 100%);
+	--focus-ring: 0 0 0 3px rgba(143, 164, 255, 0.22);
 	--input: #5C667A;
 	--ring: #8FA4FF;
 	--surface-raised: #161A23;
@@ -226,6 +231,11 @@
 	--destructive-foreground: #FFFFFF;
 	--destructive-text: #B42328;
 	--border: #7C879B;
+	--border-subtle: #E3E7EF;
+	--border-strong: #C6CCD8;
+	--surface-glass: #FFFFFFD9;
+	--gradient-primary: linear-gradient(135deg, #2F4AD0 0%, #2439B0 100%);
+	--focus-ring: 0 0 0 3px rgba(47, 74, 208, 0.2);
 	--input: #7C879B;
 	--ring: #2F4AD0;
 	--surface-raised: #FFFFFF;

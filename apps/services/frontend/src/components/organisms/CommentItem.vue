@@ -41,7 +41,7 @@ defineProps<{
   flex-direction: column;
   gap: 4px;
   padding: 12px 16px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-subtle);
   transition: background var(--transition-fast, 0.15s ease);
 }
 

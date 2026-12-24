@@ -533,7 +533,7 @@ function onConflictsApplied() {
 }
 
 .batch-uploader__preview {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-subtle);
   padding-top: var(--space-4, 16px);
 }
 </style>

@@ -91,7 +91,7 @@ const developerGuideUrl = computed(() => 'http://localhost:5001')
 }
 .help-card {
   background: var(--card);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
 }
@@ -141,7 +141,7 @@ kbd {
   font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
   background: var(--muted);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   padding: 1px 5px;
 }

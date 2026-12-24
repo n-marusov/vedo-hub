@@ -123,7 +123,7 @@ watch(error, (value) => {
 
 .public-header {
   height: var(--header-height);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-subtle);
   background: var(--card);
   padding: 0 var(--space-6);
   display: flex;
@@ -162,7 +162,7 @@ watch(error, (value) => {
 
 .public-readonly {
   border-radius: var(--radius-full);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   padding: var(--space-1) var(--space-3);
   font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
@@ -181,7 +181,7 @@ watch(error, (value) => {
 .public-class {
   width: var(--workspace-tree-width);
   flex-shrink: 0;
-  border-right: 1px solid var(--border);
+  border-right: 1px solid var(--border-subtle);
   padding: var(--space-2);
   overflow-y: auto;
 }
@@ -242,7 +242,7 @@ watch(error, (value) => {
 .public-graph {
   flex: 1;
   min-width: 0;
-  border-right: 1px solid var(--border);
+  border-right: 1px solid var(--border-subtle);
 }
 
 .graph-head,
@@ -259,7 +259,7 @@ watch(error, (value) => {
   font-size: var(--font-size-xs);
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .col-ind { width: 220px; }
@@ -269,7 +269,7 @@ watch(error, (value) => {
 .public-props {
   width: var(--workspace-inspector-width);
   flex-shrink: 0;
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--border-subtle);
   padding: var(--space-4);
   display: flex;
   flex-direction: column;
@@ -285,7 +285,7 @@ watch(error, (value) => {
 
 .prop-row {
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   padding: var(--space-2) var(--space-3);
   display: flex;
   align-items: center;
@@ -296,7 +296,7 @@ watch(error, (value) => {
 }
 
 .public-banner {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-subtle);
   background: var(--surface-tertiary);
   padding: var(--space-2) var(--space-4);
   display: flex;

@@ -55,9 +55,10 @@ function toneFor(severity: string): 'neutral' | 'info' | 'success' | 'warning' |
 <style scoped>
 .card {
   background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
   padding: var(--space-4);
+  box-shadow: var(--shadow-sm);
 }
 .attention-header {
   display: flex;
@@ -70,6 +71,7 @@ function toneFor(severity: string): 'neutral' | 'info' | 'success' | 'warning' |
   margin: 0;
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.015em;
 }
 .filter-btn {
   display: inline-flex;
@@ -103,7 +105,13 @@ function toneFor(severity: string): 'neutral' | 'info' | 'success' | 'warning' |
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 32px;
+  min-height: 40px;
+  padding: var(--space-2);
+  border-radius: 10px;
+  transition: background-color var(--transition-fast);
+}
+.attention-item:hover {
+  background: var(--surface-hover);
 }
 .attention-text {
   flex: 1;

@@ -70,7 +70,10 @@
         @click="$emit('navigate', '/dashboard/merge_requests')"
       >
         <GitMerge :size="16" aria-hidden="true" />
-        <span class="header-pill-badge" aria-hidden="true">{{ navCounts.mr }}</span>
+        <span
+          :class="['header-pill-badge', { 'header-pill-badge--active': Number(navCounts.mr) > 0 }]"
+          aria-hidden="true"
+        >{{ navCounts.mr }}</span>
       </button>
       <button
         class="header-combo-btn"
@@ -79,7 +82,10 @@
         @click="$emit('navigate', '/comments')"
       >
         <MessageSquare :size="16" aria-hidden="true" />
-        <span class="header-pill-badge" aria-hidden="true">{{ navCounts.comments }}</span>
+        <span
+          :class="['header-pill-badge', { 'header-pill-badge--active': Number(navCounts.comments) > 0 }]"
+          aria-hidden="true"
+        >{{ navCounts.comments }}</span>
       </button>
       <button
         class="header-icon-btn header-search-trigger"
@@ -220,10 +226,13 @@ function onUserMenuSelect(item: DropdownMenuItem): void {
 
 <style scoped>
 .shell-header {
+  position: relative;
+  z-index: var(--z-sticky);
   flex-shrink: 0;
   height: var(--header-height);
-  background: var(--card);
-  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 86%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border-subtle);
   padding: 0 var(--space-4);
   display: flex;
   align-items: center;
@@ -278,18 +287,19 @@ function onUserMenuSelect(item: DropdownMenuItem): void {
 .header-brand-text {
   font-family: var(--font-family-sans);
   font-size: var(--font-size-base);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.02em;
   color: var(--foreground);
   white-space: nowrap;
 }
 
 .header-search {
-  width: 480px;
-  max-width: 40vw;
+  width: 440px;
+  max-width: 38vw;
   height: var(--control-height-md);
-  background: var(--surface-sunken);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-sunken) 66%, var(--card));
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
   padding: 0 var(--space-3);
   display: flex;
   align-items: center;
@@ -297,11 +307,16 @@ function onUserMenuSelect(item: DropdownMenuItem): void {
   flex-shrink: 1;
   transition:
     border-color var(--transition-fast),
-    box-shadow var(--transition-fast);
+    box-shadow var(--transition-fast),
+    background-color var(--transition-fast);
+}
+.header-search:hover {
+  border-color: var(--border-strong);
 }
 .header-search:focus-within {
   border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px var(--primary-muted);
+  background: var(--card);
+  box-shadow: var(--focus-ring);
 }
 
 .header-search-icon {
@@ -315,7 +330,7 @@ function onUserMenuSelect(item: DropdownMenuItem): void {
   border: none;
   background: transparent;
   font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
+  font-size: var(--font-size-sm);
   color: var(--text-primary);
   outline: none;
 }
@@ -326,15 +341,16 @@ function onUserMenuSelect(item: DropdownMenuItem): void {
 .header-search-shortcut {
   height: 22px;
   min-width: 22px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--muted);
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--card);
+  color: var(--text-secondary);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0 var(--space-1);
   font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-3xs);
   font-weight: var(--font-weight-semibold);
 }
 
@@ -348,7 +364,7 @@ function onUserMenuSelect(item: DropdownMenuItem): void {
 .header-action-divider {
   width: 1px;
   height: 20px;
-  background: var(--border);
+  background: var(--border-subtle);
   margin: 0 var(--space-1);
 }
 
@@ -365,12 +381,16 @@ function onUserMenuSelect(item: DropdownMenuItem): void {
 
 .header-icon-btn {
   background: transparent;
-  border: none;
+  border: 1px solid transparent;
   cursor: pointer;
-  transition: background-color var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
 }
 .header-icon-btn:hover {
   background: var(--surface-hover);
+  border-color: var(--border-subtle);
 }
 
 .header-combo-btn {
@@ -382,20 +402,24 @@ function onUserMenuSelect(item: DropdownMenuItem): void {
   gap: var(--space-1);
   color: var(--text-primary);
   background: transparent;
-  border: none;
+  border: 1px solid transparent;
   cursor: pointer;
-  transition: background-color var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
 }
 .header-combo-btn:hover {
   background: var(--surface-hover);
+  border-color: var(--border-subtle);
 }
 
 .header-pill-badge {
   min-width: 20px;
   height: 20px;
   border-radius: var(--radius-full);
-  border: 1px solid var(--border);
-  background: var(--muted);
+  border: 1px solid var(--border-subtle);
+  background: var(--card);
+  color: var(--text-secondary);
   padding: 0 5px;
   display: inline-flex;
   align-items: center;
@@ -405,19 +429,24 @@ function onUserMenuSelect(item: DropdownMenuItem): void {
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
+.header-pill-badge--active {
+  background: var(--primary-muted);
+  border-color: transparent;
+  color: var(--primary-text);
+}
 
 .header-avatar {
   border-radius: var(--radius-full);
-  color: var(--muted-foreground);
-  background: var(--muted);
-  border: 1px solid var(--border);
+  color: var(--primary-foreground);
+  background: var(--gradient-primary);
+  border: none;
 }
 
 .header-avatar-initials {
   font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
-  color: var(--primary-text);
+  color: var(--primary-foreground);
 }
 
 .header-user-name {

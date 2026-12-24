@@ -140,7 +140,7 @@ watch(
   width: min(var(--sidebar-width), 82vw);
   height: 100%;
   background: var(--card);
-  border-right: 1px solid var(--border);
+  border-right: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-xl);
   display: flex;
   flex-direction: column;
@@ -153,7 +153,7 @@ watch(
   align-items: center;
   justify-content: space-between;
   padding: 0 var(--space-2) var(--space-2);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-subtle);
 }
 .drawer__title {
   font-family: var(--font-family-sans);
@@ -219,7 +219,7 @@ watch(
   align-items: center;
   justify-content: center;
   background: var(--muted);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   font-family: var(--font-family-sans);
   font-size: var(--font-size-3xs);
 }

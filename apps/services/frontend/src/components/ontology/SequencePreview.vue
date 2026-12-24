@@ -219,7 +219,7 @@ function deselectAll() {
 
 <style scoped>
 .preview {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   background: var(--surface-primary);
   overflow: hidden;
@@ -230,7 +230,7 @@ function deselectAll() {
   align-items: center;
   justify-content: space-between;
   padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-subtle);
   background: var(--surface-secondary);
 }
 
@@ -262,7 +262,7 @@ function deselectAll() {
 }
 
 .preview__group {
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .preview__group:last-child {
@@ -358,7 +358,7 @@ function deselectAll() {
   align-items: center;
   justify-content: space-between;
   padding: var(--space-3) var(--space-4);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-subtle);
   background: var(--surface-secondary);
 }
 
@@ -422,7 +422,7 @@ function deselectAll() {
 .preview__cancel-btn {
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-md);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   background: transparent;
   color: var(--text-secondary);
   font-size: var(--font-size-sm);

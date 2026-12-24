@@ -253,7 +253,7 @@ onBeforeUnmount(() => {
   padding: var(--space-1);
   list-style: none;
   background: var(--card);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-lg);
 }

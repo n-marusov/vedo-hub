@@ -38,7 +38,7 @@ withDefaults(
 .pane-layout__leading {
   width: var(--workspace-tree-width);
   flex-shrink: 0;
-  border-right: 1px solid var(--border);
+  border-right: 1px solid var(--border-subtle);
   background: var(--card);
   overflow-y: auto;
   min-height: 0;
@@ -54,7 +54,7 @@ withDefaults(
 .pane-layout__trailing {
   width: var(--workspace-inspector-width);
   flex-shrink: 0;
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--border-subtle);
   background: var(--card);
   overflow-y: auto;
   min-height: 0;

@@ -89,8 +89,8 @@ function isActive(matches: string[]): boolean {
 .shell-sidebar {
   width: var(--sidebar-width);
   height: 100%;
-  background: var(--card);
-  border-right: 1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 74%, var(--background));
+  border-right: 1px solid var(--border-subtle);
   padding: var(--space-4) var(--space-3);
   display: flex;
   flex-direction: column;
@@ -130,11 +130,11 @@ function isActive(matches: string[]): boolean {
 }
 
 .sidebar-header-text {
-  color: var(--muted-foreground);
+  color: var(--text-muted);
   font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
+  font-size: 10px;
   font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
@@ -146,28 +146,30 @@ function isActive(matches: string[]): boolean {
 
 .sidebar-item {
   width: 100%;
-  min-height: 38px;
-  border-radius: var(--radius-md);
+  min-height: 42px;
+  border-radius: 12px;
   padding: var(--space-2) var(--space-3);
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
   font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
   text-align: left;
   position: relative;
   background: transparent;
-  border: none;
+  border: 1px solid transparent;
   cursor: pointer;
   transition:
     background-color var(--transition-fast),
+    border-color var(--transition-fast),
     color var(--transition-fast);
 }
 
 .sidebar-item:hover {
   background: var(--surface-hover);
+  border-color: var(--border-subtle);
   color: var(--text-primary);
 }
 
@@ -179,15 +181,20 @@ function isActive(matches: string[]): boolean {
 .sidebar-item-indicator {
   display: none;
   position: absolute;
-  left: 0;
-  width: 2px;
-  height: 22px;
-  border-radius: 2px;
+  left: 3px;
+  width: 3px;
+  height: 18px;
+  border-radius: var(--radius-full);
   background: var(--primary);
 }
 
 .sidebar-item--active {
-  background: var(--primary-muted);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--primary) 20%, transparent),
+    color-mix(in srgb, var(--primary) 8%, transparent)
+  );
+  border-color: color-mix(in srgb, var(--primary) 28%, transparent);
   color: var(--primary-text);
   font-weight: var(--font-weight-semibold);
 }
@@ -214,9 +221,9 @@ function isActive(matches: string[]): boolean {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--muted);
-  border: 1px solid var(--border);
-  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
   font-family: var(--font-family-sans);
   font-size: var(--font-size-3xs);
   font-variant-numeric: tabular-nums;
@@ -225,7 +232,7 @@ function isActive(matches: string[]): boolean {
 .sidebar-divider {
   width: 100%;
   height: 1px;
-  background: var(--border);
+  background: var(--border-subtle);
   margin: var(--space-2) 0;
 }
 

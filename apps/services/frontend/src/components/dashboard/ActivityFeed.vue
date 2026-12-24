@@ -67,7 +67,7 @@ defineEmits<{ 'update:filter': [value: string] }>()
 <style scoped>
 .card {
   background: var(--card);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
 }

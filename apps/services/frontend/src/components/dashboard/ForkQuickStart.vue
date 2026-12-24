@@ -44,8 +44,9 @@ defineProps<{
 <style scoped>
 .card {
   background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
 }
 .dash-fork {
   padding: var(--space-4);
@@ -67,6 +68,7 @@ defineProps<{
   margin: 0;
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.015em;
 }
 .fork-desc {
   margin: var(--space-1) 0 0;
@@ -83,13 +85,18 @@ defineProps<{
   flex-direction: column;
   gap: var(--space-1);
   padding: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
-  transition: border-color var(--transition-fast);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-sunken) 68%, var(--card));
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
 }
 .fork-card:hover {
-  border-color: var(--primary-border);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
 }
 .fork-card-name {
   margin: 0;

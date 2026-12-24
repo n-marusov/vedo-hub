@@ -47,7 +47,7 @@ const { t } = useI18n()
   justify-content: space-between;
   gap: var(--space-4);
   flex-wrap: wrap;
-  padding: var(--space-2) 0 var(--space-4);
+  padding: var(--space-2) 0 var(--space-6);
 }
 .page-header__text {
   display: flex;
@@ -84,14 +84,17 @@ const { t } = useI18n()
 }
 .page-header__title {
   margin: 0;
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-semibold);
+  font-size: clamp(24px, 2.4vw, 30px);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
   color: var(--text-primary);
 }
 .page-header__subtitle {
   margin: 0;
   max-width: 72ch;
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-normal);
   color: var(--text-secondary);
 }
 .page-header__actions {

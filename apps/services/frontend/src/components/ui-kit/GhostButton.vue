@@ -43,6 +43,7 @@ defineEmits<{
   transition:
     background-color var(--transition-fast),
     border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
     color var(--transition-fast);
   cursor: pointer;
   white-space: nowrap;
@@ -53,17 +54,21 @@ defineEmits<{
 .btn--lg { min-height: var(--control-height-lg); padding: 0 var(--space-6); }
 
 .btn--ghost {
-  background-color: transparent;
-  color: var(--text-secondary);
+  background-color: color-mix(in srgb, var(--card) 72%, var(--surface-sunken));
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
 }
 
 .btn--ghost:hover:not(.btn--disabled) {
   background-color: var(--surface-hover);
+  border-color: var(--border-strong);
   color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn--ghost:active:not(.btn--disabled) {
   background-color: var(--surface-active);
+  box-shadow: none;
 }
 
 .btn:focus-visible {

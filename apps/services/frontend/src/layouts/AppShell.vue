@@ -305,7 +305,13 @@ function isInputFocused(): boolean {
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: var(--background);
+  background:
+    radial-gradient(
+      900px 480px at 72% -8%,
+      color-mix(in srgb, var(--primary) 8%, transparent),
+      transparent 68%
+    ),
+    var(--background);
   color: var(--foreground);
 }
 
@@ -321,7 +327,7 @@ function isInputFocused(): boolean {
   min-height: 0;
   height: 100%;
   overflow-y: auto;
-  background: var(--background);
+  background: transparent;
 }
 
 .shell-content:focus-visible {

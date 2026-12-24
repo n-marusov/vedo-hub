@@ -41,7 +41,7 @@ defineEmits<{ 'update:modelValue': [value: string] }>()
   flex-direction: column;
   min-height: 0;
   height: var(--workspace-bottom-height);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-subtle);
   background: var(--card);
 }
 .bottom-panel__body {
