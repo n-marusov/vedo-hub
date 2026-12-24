@@ -1,6 +1,6 @@
 // REST API client for global and project-scoped search.
 
-import { apiRequest, asNumber, asString, extractList, withQuery } from '@/api/http'
+import { apiRequest, asNumber, asRecord, asString, extractList, withQuery } from '@/api/http'
 
 export type SearchScope =
   | 'all'
@@ -12,6 +12,7 @@ export type SearchScope =
 
 export type SearchResultType =
   | 'project'
+  | 'group'
   | 'class'
   | 'property'
   | 'individual'
@@ -50,6 +51,7 @@ function normalizeResult(raw: RawRecord): SearchResultItem {
     id: asString(raw.id ?? raw.route ?? raw.label),
     type: ([
       'project',
+      'group',
       'class',
       'property',
       'individual',
@@ -108,6 +110,7 @@ export async function searchGlobal(
       queryLength: query.length
     }
   )
-  const items = extractList(data.items ?? data.results ?? data, normalizeResult)
-  return { items, total: asNumber(data.total, items.length) }
+  const payload = asRecord(data)
+  const items = extractList(payload.items ?? payload.results ?? payload, normalizeResult)
+  return { items, total: asNumber(payload.total, items.length) }
 }

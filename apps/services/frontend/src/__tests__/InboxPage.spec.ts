@@ -179,4 +179,22 @@ describe('InboxPage', () => {
     // then: error is shown honestly
     expect(wrapper.text()).toContain('Inbox unavailable')
   })
+
+  it('should re-fetch inbox items when Retry is activated after a failure', async () => {
+    // given: the first list request fails, the retry succeeds
+    const { listInbox } = await import('@/api/inbox')
+    vi.mocked(listInbox)
+      .mockRejectedValueOnce(new Error('Inbox unavailable'))
+      .mockResolvedValueOnce(items)
+    const wrapper = await renderPage()
+
+    // when: the error-state Retry button is activated
+    expect(wrapper.find('[data-testid="inbox-retry"]').exists()).toBe(true)
+    await wrapper.get('[data-testid="inbox-retry"]').trigger('click')
+    await flushPromises()
+
+    // then: the list is re-requested and items render
+    expect(listInbox).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-testid="inbox-item-in-1"]').exists()).toBe(true)
+  })
 })

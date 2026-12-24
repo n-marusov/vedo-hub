@@ -17,7 +17,6 @@
         <h1 class="dash-name">{{ displayName }}</h1>
         <p class="dash-role">{{ userRole }}</p>
       </div>
-      <button class="status-btn" type="button"><Smile :size="14" aria-hidden="true" />{{ t('dashboard.set_status') }}</button>
     </section>
 
     <ForkQuickStart
@@ -25,6 +24,10 @@
       :description="t('dashboard.fork_desc')"
       :projects="demoProjects"
     />
+
+    <p v-if="partialWarning" class="dash-partial" role="status" data-testid="dashboard-partial">
+      {{ partialWarning }}
+    </p>
 
     <DashboardKpiStrip
       :widgets="resolvedWidgets"
@@ -82,9 +85,9 @@ import { logUiEvent } from '@/utils/structured-logger'
 import {
   AlertCircle,
   ChevronRight,
+  Folder,
   GitMerge,
   MessageSquare,
-  Smile,
   User,
   UserCheck
 } from '@lucide/vue'
@@ -122,7 +125,8 @@ function mapWidgetIcon(iconName: string): typeof GitMerge {
   const icons: Record<string, typeof GitMerge> = {
     'git-merge': GitMerge,
     'user-check': UserCheck,
-    'message-square': MessageSquare
+    'message-square': MessageSquare,
+    folder: Folder
   }
   return icons[iconName] || GitMerge
 }
@@ -135,26 +139,39 @@ const resolvedWidgets = computed<DashboardWidgetItem[]>(() => {
   return widgets.map((w) => ({
     title: w.title,
     value: String(w.count),
-    subtitle: w.subtitle,
+    subtitle: w.error ? `${w.subtitle} · ${t('dashboard.widget_unavailable')}` : w.subtitle,
     time: w.time,
     icon: mapWidgetIcon(w.icon),
-    tone: w.icon === 'message-square' ? 'warning' : 'primary',
+    tone: w.error ? 'warning' : w.icon === 'message-square' ? 'warning' : 'primary',
     filter:
       w.icon === 'git-merge'
         ? 'review_requested'
         : w.icon === 'message-square'
           ? 'mentions'
-          : 'waiting_for_me'
+          : w.icon === 'folder'
+            ? 'projects'
+            : 'waiting_for_me'
   }))
 })
 
 function openWidget(widget: DashboardWidgetItem): void {
   logUiEvent('dashboard.widget.open', { widget: widget.filter })
+  if (widget.filter === 'projects') {
+    void router.push('/dashboard/projects')
+    return
+  }
   void router.push({
     path: '/dashboard/inbox',
     query: { filter: widget.filter }
   })
 }
+
+const partialWarning = computed(() => {
+  const errors = dashData.value?.errors ?? {}
+  const failedSources = Object.keys(errors)
+  if (failedSources.length === 0) return null
+  return t('dashboard.partial_warning', { sources: failedSources.join(', ') })
+})
 
 const resolvedAttentionItems = computed<DashboardAttentionItem[]>(() => {
   const items = dashData.value?.attentionItems

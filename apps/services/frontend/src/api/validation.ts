@@ -78,10 +78,25 @@ function normalizeCheck(raw: RawRecord): ValidationCheck {
   }
 }
 
+function normalizeSeverity(value: unknown): string {
+  const severity = asString(value ?? 'error').toLowerCase()
+  if (severity === 'violation') return 'error'
+  if (severity === 'warning') return 'warning'
+  return severity || 'error'
+}
+
 export function normalizeValidationReport(raw: RawRecord): ValidationReport {
-  const violations = Array.isArray(raw.violations)
-    ? raw.violations.map((v) => normalizeViolation((v ?? {}) as RawRecord))
-    : []
+  // ontology-service returns SHACL shape {conforms, results, entities_checked};
+  // gateway/normalized responses return {violations, blockingCount, ...}.
+  const sourceViolations = Array.isArray(raw.violations)
+    ? raw.violations
+    : Array.isArray(raw.results)
+      ? raw.results
+      : []
+  const violations = sourceViolations.map((item) => {
+    const normalized = normalizeViolation((item ?? {}) as RawRecord)
+    return { ...normalized, severity: normalizeSeverity(normalized.severity) }
+  })
   const checks = Array.isArray(raw.checks)
     ? raw.checks.map((c) => normalizeCheck((c ?? {}) as RawRecord))
     : undefined
@@ -93,8 +108,9 @@ export function normalizeValidationReport(raw: RawRecord): ValidationReport {
     raw.warningCount ?? raw.warning_count,
     violations.filter((v) => v.severity === 'warning').length
   )
+  const derivedStatus = raw.conforms === false || blockingCount > 0 ? 'failed' : 'passed'
   return {
-    status: asString(raw.status ?? (blockingCount > 0 ? 'failed' : 'passed')),
+    status: asString(raw.status ?? derivedStatus),
     violations,
     validatedAt: asString(raw.validatedAt ?? raw.validated_at ?? new Date().toISOString()),
     checks,
@@ -112,7 +128,11 @@ export async function runValidation(ontologyId: string, ref?: string): Promise<V
       url: withQuery(`/ontologies/${encodeURIComponent(ontologyId)}/validate`, {
         ref
       }),
-      headers: { 'Idempotency-Key': newIdempotencyKey() }
+      headers: {
+        'Content-Type': 'application/json',
+        'Idempotency-Key': newIdempotencyKey()
+      },
+      data: {}
     },
     { ontologyId, ref }
   )
@@ -129,7 +149,11 @@ export async function runProjectValidation(
     {
       method: 'POST',
       url: withQuery(`/projects/${encodeURIComponent(projectId)}/repository/validate`, { ref }),
-      headers: { 'Idempotency-Key': newIdempotencyKey() }
+      headers: {
+        'Content-Type': 'application/json',
+        'Idempotency-Key': newIdempotencyKey()
+      },
+      data: {}
     },
     { projectId, ref }
   )

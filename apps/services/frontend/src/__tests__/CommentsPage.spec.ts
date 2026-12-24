@@ -1,5 +1,6 @@
 // @m5 — CommentsPage spec (Q4).
-// Validates: REQ-USR.UI.gui-implementation
+// Validates: REQ-FR-ui.experience.gui-implementation
+// Validates: REQ-NFR-ui.usability.error-feedback
 // Verifies: add-comment flow, empty-input inline validation (no request),
 // entity scoping display, and reply linkage in the feed.
 import {
@@ -9,6 +10,19 @@ import {
 } from '@/__tests__/setup/mock-providers'
 import { afterEach, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
+
+const mockRoute = { params: { ontologyId: 'ont-1' }, query: {} } as {
+  params: Record<string, string>
+  query: Record<string, string>
+}
+
+vi.mock('vue-router', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('vue-router')>()
+  return {
+    ...actual,
+    useRoute: () => mockRoute
+  }
+})
 
 const listComments = vi.fn()
 const createComment = vi.fn()
@@ -22,6 +36,8 @@ describePage('CommentsPage', () => {
   afterEach(() => {
     resetMockResults()
     vi.clearAllMocks()
+    mockRoute.params = { ontologyId: 'ont-1' }
+    mockRoute.query = {}
   })
 
   async function mountPage(routeQuery: Record<string, string> = {}) {
@@ -94,7 +110,7 @@ describePage('CommentsPage', () => {
     await wrapper.find('.cm-new-comment__submit').trigger('click')
     await nextTick()
     await nextTick()
-    expect(createComment).toHaveBeenCalledWith('default', 'default', 'Need to add address property')
+    expect(createComment).toHaveBeenCalledWith('ont-1', 'ont-1', 'Need to add address property')
     // Feed refetched (second list call).
     expect(listComments).toHaveBeenCalledTimes(2)
   })
@@ -125,5 +141,19 @@ describePage('CommentsPage', () => {
     // Verify the page still renders without error and scope shows ontology.
     expect(wrapper.find('.cm-new-comment__input').exists()).toBe(true)
     expect(wrapper.find('.cm-scope').text()).toContain('ontology')
+  })
+
+  it('should explain and disable input when no project context is selected', async () => {
+    // given: the /comments page is opened without any project/ontology id
+    mockRoute.params = {}
+    mockRoute.query = {}
+
+    // when: the page mounts
+    const wrapper = await mountPage()
+
+    // then: no API call is issued and an explicit explanation replaces the form
+    expect(listComments).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-testid="comments-no-project"]').exists()).toBe(true)
+    expect(wrapper.find('.cm-new-comment__input').exists()).toBe(false)
   })
 })

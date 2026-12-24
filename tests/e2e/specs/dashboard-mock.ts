@@ -3,25 +3,32 @@ import type { Page } from '@playwright/test';
 export const DASHBOARD_REST_MOCK = {
   widgets: [
     {
-      title: 'Merge requests',
+      title: 'Review requested',
       count: 2,
       icon: 'git-merge',
-      subtitle: 'Awaiting review',
-      time: 'now',
+      subtitle: 'Merge requests awaiting your review',
+      time: '',
     },
     {
-      title: 'Merge requests',
+      title: 'Mentions',
       count: 1,
-      icon: 'git-merge',
-      subtitle: 'Review requested',
-      time: '1h ago',
+      icon: 'message-square',
+      subtitle: 'Mentions in discussions',
+      time: '',
     },
     {
-      title: 'Active Comments',
+      title: 'Waiting for me',
       count: 3,
-      icon: 'message-square',
-      subtitle: 'Unresolved threads',
-      time: '2h ago',
+      icon: 'user-check',
+      subtitle: 'Items waiting on your action',
+      time: '',
+    },
+    {
+      title: 'Projects',
+      count: 2,
+      icon: 'folder',
+      subtitle: 'Visible projects',
+      time: '',
     },
   ],
   demoProjects: [],
@@ -68,7 +75,11 @@ export async function registerDashboardMock(page: Page): Promise<void> {
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ data: DASHBOARD_REST_MOCK }),
+      body: JSON.stringify({
+        success: true,
+        data: DASHBOARD_REST_MOCK,
+        metadata: { partial: false, errors: {} },
+      }),
     });
   });
 }

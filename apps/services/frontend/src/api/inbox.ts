@@ -3,6 +3,7 @@
 import {
   apiRequest,
   asNumber,
+  asRecord,
   asString,
   extractList,
   newIdempotencyKey,
@@ -130,7 +131,10 @@ export async function markInboxRead(id: string): Promise<InboxItem> {
     },
     { id }
   )
-  return normalizeInboxItem(data.item ? (data.item as RawRecord) : data)
+  const payload = asRecord(data)
+  const item =
+    payload.item && typeof payload.item === 'object' ? (payload.item as RawRecord) : payload
+  return normalizeInboxItem(item)
 }
 
 export async function markInboxDone(id: string): Promise<InboxItem> {
@@ -144,7 +148,10 @@ export async function markInboxDone(id: string): Promise<InboxItem> {
     },
     { id }
   )
-  return normalizeInboxItem(data.item ? (data.item as RawRecord) : data)
+  const payload = asRecord(data)
+  const item =
+    payload.item && typeof payload.item === 'object' ? (payload.item as RawRecord) : payload
+  return normalizeInboxItem(item)
 }
 
 export async function getInboxCounters(): Promise<InboxCounters> {
@@ -152,5 +159,5 @@ export async function getInboxCounters(): Promise<InboxCounters> {
     method: 'GET',
     url: '/inbox/counters'
   })
-  return normalizeCounters(data)
+  return normalizeCounters(asRecord(data))
 }

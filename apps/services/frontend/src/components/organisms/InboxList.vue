@@ -2,9 +2,12 @@
 <template>
   <div class="inbox-list" role="region" :aria-label="t('inbox.list_label')">
     <p v-if="loading" class="inbox-list__state" role="status">{{ t('inbox.loading') }}</p>
-    <p v-else-if="error" class="inbox-list__state inbox-list__state--error" role="alert">
-      {{ error }}
-    </p>
+    <div v-else-if="error" class="inbox-list__state inbox-list__state--error" role="alert">
+      <p class="inbox-list__error-text">{{ error }}</p>
+      <button class="inbox-list__retry" type="button" data-testid="inbox-retry" @click="$emit('retry')">
+        {{ t('common.retry') }}
+      </button>
+    </div>
     <p v-else-if="items.length === 0" class="inbox-list__state" data-testid="inbox-empty">
       {{ t('inbox.empty') }}
     </p>
@@ -78,6 +81,7 @@ defineEmits<{
   open: [item: InboxItem]
   markRead: [item: InboxItem]
   markDone: [item: InboxItem]
+  retry: []
 }>()
 
 const { t } = useI18n()
@@ -114,6 +118,30 @@ function formatDate(value: string): string {
 
 .inbox-list__state--error {
   color: var(--destructive-text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.inbox-list__error-text {
+  margin: 0;
+}
+
+.inbox-list__retry {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.inbox-list__retry:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .inbox-list__items {

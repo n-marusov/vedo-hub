@@ -9,12 +9,17 @@ import {
   setMockOperationResult,
   waitForQuery
 } from '@/__tests__/setup/mock-providers'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
+
+vi.mock('@/api/validation', () => ({
+  runValidation: vi.fn()
+}))
 
 describePage('ValidationPage', () => {
   afterEach(() => {
     resetMockResults()
+    vi.clearAllMocks()
   })
 
   it('should render validation page layout', async () => {
@@ -90,5 +95,38 @@ describePage('ValidationPage', () => {
     await nextTick()
     // Component should render without crashing on mutation failure
     expect(wrapper.find('.validation-page').exists()).toBe(true)
+  })
+
+  it('should show an inline error and retry the request when validation fails', async () => {
+    // given: the validation API fails on the first call and succeeds on retry
+    const { runValidation } = await import('@/api/validation')
+    vi.mocked(runValidation)
+      .mockRejectedValueOnce(new Error('Validation service unavailable'))
+      .mockResolvedValueOnce({
+        status: 'passed',
+        violations: [],
+        validatedAt: '2026-12-24T00:00:00Z'
+      })
+    const ValidationPage = (await import('@/pages/ValidationPage.vue')).default
+    const wrapper = mountWithProviders(ValidationPage)
+    await waitForQuery()
+    await nextTick()
+
+    // when: the run button is clicked
+    await wrapper.get('.run-btn').trigger('click')
+    await waitForQuery()
+    await nextTick()
+
+    // then: an explicit error alert with Retry appears
+    expect(wrapper.find('[data-testid="validation-error"]').exists()).toBe(true)
+
+    // when: Retry is activated
+    await wrapper.get('[data-testid="validation-error"] button').trigger('click')
+    await waitForQuery()
+    await nextTick()
+
+    // then: the request is retried and the error clears
+    expect(runValidation).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-testid="validation-error"]').exists()).toBe(false)
   })
 })

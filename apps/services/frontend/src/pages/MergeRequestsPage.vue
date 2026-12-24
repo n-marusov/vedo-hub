@@ -36,10 +36,18 @@
             </div>
         </div>
 
+        <!-- @m4 Planned state (M10 MR workflow not implemented yet) -->
+        <div v-else-if="planned" class="mr-section" data-testid="mr-planned">
+            <div class="error-state" role="status">
+                <p>{{ t('merge_requests.planned_notice') }}</p>
+                <button class="retry-btn" type="button" @click="fetchMRs">{{ t('common.retry') }}</button>
+            </div>
+        </div>
+
         <!-- @m4 Error state -->
         <div v-else-if="error" class="mr-section">
-            <div class="error-state">
-                <p>{{ t('merge_requests.load_error') }}</p>
+            <div class="error-state" role="alert">
+                <p>{{ t('merge_requests.load_error') }}: {{ error }}</p>
                 <button class="retry-btn" type="button" @click="fetchMRs">{{ t('common.retry') }}</button>
             </div>
         </div>
@@ -55,12 +63,14 @@
 </template>
 
 <script setup lang="ts">
+import { mapApiError } from '@/api/errors'
 import { listMergeRequests } from '@/api/merge-requests'
 import type { MergeRequestInfo } from '@/api/merge-requests'
 import { type ProjectInfo, listProjects } from '@/api/org'
 import MergeRequests from '@/components/organisms/MergeRequests.vue'
 import Tab from '@/components/ui-kit/Tab.vue'
 import { useI18n } from '@/composables/useI18n'
+import { logUiEvent } from '@/utils/structured-logger'
 import { ChevronRight } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -79,6 +89,7 @@ const activeTab = ref('active')
 
 const loading = ref(false)
 const error = ref<string | null>(null)
+const planned = ref(false)
 const mrData = ref<MergeRequestInfo[]>([])
 const projects = ref<ProjectInfo[]>([])
 const selectedProjectId = ref(String(route.params.id || route.query.projectId || ''))
@@ -97,14 +108,25 @@ async function fetchProjects() {
 async function fetchMRs() {
   loading.value = true
   error.value = null
+  planned.value = false
   try {
     mrData.value = await listMergeRequests({
       projectId: effectiveProjectId.value || undefined,
       state: activeTab.value === 'all' ? undefined : activeTab.value
     })
   } catch (e: unknown) {
-    const err = e as { message?: string }
-    error.value = err.message ?? String(e)
+    const mapped = mapApiError(e)
+    if (mapped.code === 'unavailable') {
+      planned.value = true
+      mrData.value = []
+    } else {
+      error.value = mapped.message
+    }
+    logUiEvent(
+      'review.action_failed',
+      { action: 'list_merge_requests', errorKind: mapped.code },
+      'warn'
+    )
   } finally {
     loading.value = false
   }

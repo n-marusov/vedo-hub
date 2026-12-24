@@ -1,6 +1,6 @@
-// REST API client for dashboard aggregate data.
-// The backend aggregator endpoint is not implemented yet; callers receive a
-// typed ApiError (usually unavailable/404/501) and must render an honest state.
+// REST API client for dashboard aggregate data (GET /api/v1/dashboard).
+// The gateway returns partial data with metadata.errors when a sub-source is
+// unavailable; callers render per-widget markers and a partial warning.
 
 import { apiRequest } from '@/api/http'
 
@@ -10,6 +10,7 @@ export interface DashboardWidget {
   icon: string
   subtitle: string
   time: string
+  error?: string
 }
 
 export interface DemoProject {
@@ -49,6 +50,8 @@ export interface DashboardData {
   recentOntologies: RecentOntology[]
   activityFeed: ActivityItem[]
   attentionItems: AttentionItem[]
+  partial: boolean
+  errors: Record<string, string>
 }
 
 interface RawRecord {
@@ -61,6 +64,12 @@ export async function getDashboard(): Promise<DashboardData> {
     url: '/dashboard'
   })
   const record = data.data && typeof data.data === 'object' ? (data.data as RawRecord) : data
+  const metadata =
+    data.metadata && typeof data.metadata === 'object' ? (data.metadata as RawRecord) : {}
+  const errors =
+    metadata.errors && typeof metadata.errors === 'object'
+      ? (metadata.errors as Record<string, string>)
+      : {}
   return {
     widgets: Array.isArray(record.widgets) ? (record.widgets as DashboardWidget[]) : [],
     demoProjects: Array.isArray(record.demoProjects) ? (record.demoProjects as DemoProject[]) : [],
@@ -70,6 +79,8 @@ export async function getDashboard(): Promise<DashboardData> {
     activityFeed: Array.isArray(record.activityFeed) ? (record.activityFeed as ActivityItem[]) : [],
     attentionItems: Array.isArray(record.attentionItems)
       ? (record.attentionItems as AttentionItem[])
-      : []
+      : [],
+    partial: metadata.partial === true || Object.keys(errors).length > 0,
+    errors
   }
 }

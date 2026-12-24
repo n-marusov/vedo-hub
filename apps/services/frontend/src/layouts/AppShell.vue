@@ -243,9 +243,10 @@ function closeDrawer(reason: string): void {
   logUiEvent('shell.drawer.close', { reason })
 }
 
-function handleCreate(): void {
-  logUiEvent('shell.header.action', { action: 'create' }, 'debug')
-  router.push('/dashboard/projects')
+function handleCreate(target = 'new-project'): void {
+  const route = target === 'new-group' ? '/dashboard/groups/new' : '/dashboard/projects/new'
+  logUiEvent('shell.header.action', { action: 'create', target }, 'debug')
+  router.push(route)
 }
 
 function handleHelp(): void {

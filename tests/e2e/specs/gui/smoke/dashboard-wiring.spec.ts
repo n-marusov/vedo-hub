@@ -14,11 +14,11 @@ test.describe('Dashboard Wiring', () => {
     const dashboard = new DashboardPage(page)
     await dashboard.goto()
     const widgets = dashboard.getWidgets()
-    await expect(widgets).toHaveCount(3)
-    // Widget titles from REST mock in api/dashboard.ts: 'Merge requests' (x2), 'Active Comments'
-    // NOTE: Two widgets share 'Merge requests' title — use .first() to avoid strict mode violation.
-    await expect(widgets.getByText('Merge requests', { exact: true }).first()).toBeVisible()
-    await expect(widgets.getByText('Active Comments', { exact: true })).toBeVisible()
+    await expect(widgets).toHaveCount(4)
+    await expect(widgets.getByText('Review requested', { exact: true })).toBeVisible()
+    await expect(widgets.getByText('Mentions', { exact: true })).toBeVisible()
+    await expect(widgets.getByText('Waiting for me', { exact: true })).toBeVisible()
+    await expect(widgets.getByText('Projects', { exact: true })).toBeVisible()
   })
 
   test('should show attention items with counts from API', async ({ page }) => {

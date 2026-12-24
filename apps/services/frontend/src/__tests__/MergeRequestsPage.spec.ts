@@ -3,6 +3,7 @@
 // After GREEN (Task 4.5): page should render MR sections, filter tabs, and data from API
 
 import { describePage, mountWithProviders, waitForQuery } from '@/__tests__/setup/mock-providers'
+import { ApiUnavailableError } from '@/api/errors'
 import { afterEach, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 
@@ -127,5 +128,19 @@ describePage('MergeRequestsPage', () => {
         wrapper.text().includes('No merge requests') ||
         wrapper.text().includes('merge')
     ).toBe(true)
+  })
+
+  it('should show a planned notice instead of a generic error when MR API is planned', async () => {
+    // given: the gateway returns the M10 planned 501 response
+    const { listMergeRequests } = await import('@/api/merge-requests')
+    vi.mocked(listMergeRequests).mockRejectedValue(new ApiUnavailableError())
+    const MergeRequestsPage = (await import('@/pages/MergeRequestsPage.vue')).default
+    const wrapper = mountWithProviders(MergeRequestsPage)
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    await nextTick()
+
+    // then: the planned state is rendered with a retry action
+    expect(wrapper.find('[data-testid="mr-planned"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="mr-planned"] button').exists()).toBe(true)
   })
 })

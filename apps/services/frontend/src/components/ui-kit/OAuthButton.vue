@@ -7,20 +7,26 @@
     :disabled="disabled"
     :aria-disabled="disabled"
     :aria-label="`Sign in with ${label}`"
+    :aria-describedby="description ? descriptionId : undefined"
+    :title="description || undefined"
     @click="$emit('click', $event)"
   >
     <span v-if="icon" class="oauth-btn__icon" aria-hidden="true">{{ icon }}</span>
     <span class="oauth-btn__label">{{ label }}</span>
+    <span v-if="description" :id="descriptionId" class="oauth-btn__description">{{ description }}</span>
   </button>
 </template>
 
 <script setup lang="ts">
-withDefaults(
+import { computed } from 'vue'
+
+const props = withDefaults(
   defineProps<{
     provider: 'vk' | 'yandex' | 'mailru' | 'google' | 'corporate_sso'
     label: string
     icon?: string
     disabled?: boolean
+    description?: string
     type?: 'button' | 'submit' | 'reset'
   }>(),
   { type: 'button' }
@@ -29,6 +35,8 @@ withDefaults(
 defineEmits<{
   click: [event: MouseEvent]
 }>()
+
+const descriptionId = computed(() => `oauth-desc-${props.provider}`)
 </script>
 
 <style scoped>
@@ -71,6 +79,18 @@ defineEmits<{
 
 .oauth-btn__icon {
   font-size: var(--font-size-lg);
+}
+
+.oauth-btn__description {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .oauth-btn--google { border-left-color: var(--oauth-google); }

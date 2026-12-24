@@ -32,6 +32,13 @@
       </button>
     </section>
 
+    <div v-if="error" class="validation-error" role="alert" data-testid="validation-error">
+      <span>{{ error }}</span>
+      <button class="run-btn" type="button" :disabled="loading" @click="runValidation">
+        {{ t('common.retry') }}
+      </button>
+    </div>
+
     <section class="validation-card">
       <ValidationReport v-if="validationResult" :summary="summary" :results="(validationResult.violations as unknown as Array<{ rule_id: string; rule_name: string; severity: string; focus_node: string; message: string }>)" />
     </section>
@@ -39,11 +46,13 @@
 </template>
 
 <script setup lang="ts">
+import { mapApiError } from '@/api/errors'
 import { runValidation as apiRunValidation } from '@/api/validation'
 import type { ValidationReport as ValidationReportPayload } from '@/api/validation'
 import ValidationReport from '@/components/organisms/ValidationReport.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useVersionContext } from '@/composables/useVersionContext'
+import { logUiEvent } from '@/utils/structured-logger'
 import { Calendar, Folder, GitBranch, Loader, Play, Shield } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -62,6 +71,7 @@ const branchLabel = computed(() => currentRef.value || workingBranch.value || 'm
 
 // @m4 — Validation migrated from GraphQL to REST
 const loading = ref(false)
+const error = ref<string | null>(null)
 
 const validationResult = ref<ValidationReportPayload | null>(null)
 
@@ -93,14 +103,8 @@ const lastValidatedAt = computed(() => {
 
 async function runValidation(): Promise<void> {
   loading.value = true
-  console.debug(
-    JSON.stringify({
-      level: 'debug',
-      msg: 'validation.run_started',
-      ontologyId: ontologyId.value,
-      ts: new Date().toISOString()
-    })
-  )
+  error.value = null
+  logUiEvent('review.action', { action: 'validate', projectId: ontologyId.value }, 'debug')
   try {
     const res = await apiRunValidation(ontologyId.value || 'default', currentRef.value ?? undefined)
     validationResult.value = res || {
@@ -109,14 +113,9 @@ async function runValidation(): Promise<void> {
       validatedAt: new Date().toISOString()
     }
   } catch (e) {
-    console.error(
-      JSON.stringify({
-        level: 'error',
-        msg: 'validation.run_failed',
-        error: String(e),
-        ts: new Date().toISOString()
-      })
-    )
+    const mapped = mapApiError(e)
+    error.value = mapped.message
+    logUiEvent('review.action_failed', { action: 'validate', errorKind: mapped.code }, 'warn')
   } finally {
     loading.value = false
   }
@@ -207,6 +206,18 @@ async function runValidation(): Promise<void> {
 .run-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.validation-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border-error);
+  border-radius: var(--radius-md);
+  color: var(--destructive-text);
+  background: var(--card);
 }
 
 .validation-card {

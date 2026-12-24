@@ -216,6 +216,10 @@ onMounted(() => {
   void resolveRole()
   void fetchReleases()
   void loadStarState()
+  if (route.query.publish === '1') {
+    showPublishDialog.value = true
+    logReleases('publish_dialog_open', { source: 'workspace' })
+  }
 })
 </script>
 

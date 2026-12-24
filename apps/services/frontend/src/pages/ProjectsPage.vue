@@ -50,7 +50,7 @@
         :key="p.id || p.name"
         :project="p"
         @open="openProject(p)"
-        @action="onProjectAction(p)"
+        @action="onProjectAction(p, $event)"
       />
     </section>
 
@@ -155,12 +155,21 @@ function openProject(project: ProjectRowModel): void {
   logUiEvent('projects.action', { action: 'open', projectId: project.id })
   router.push({
     name: 'ontology-workspace',
-    params: { id: project.slug || project.id }
+    params: { id: project.id }
   })
 }
 
-function onProjectAction(project: ProjectRowModel): void {
-  logUiEvent('projects.action', { action: 'menu', projectId: project.id })
+function onProjectAction(project: ProjectRowModel, action = 'open-workspace'): void {
+  logUiEvent('projects.action', { action, projectId: project.id })
+  if (action === 'open-overview') {
+    void router.push({ name: 'project-overview', params: { id: project.id } })
+    return
+  }
+  if (action === 'open-members') {
+    void router.push({ name: 'ontology-members', params: { id: project.id } })
+    return
+  }
+  openProject(project)
 }
 
 watch(projects, (val) => {

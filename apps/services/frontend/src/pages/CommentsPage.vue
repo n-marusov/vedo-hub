@@ -12,32 +12,38 @@
             <h1 class="cm-page-title">{{ t('nav.comments') }}</h1>
         </div>
 
-        <div v-if="loading" class="cm-loading">{{ t('comments.loading') }}</div>
-        <div v-else-if="error" class="cm-error">{{ t('comments.load_error', { error }) }}</div>
-        <div v-else-if="mutationError" class="cm-error">{{ t('comments.send_error', { error: mutationError }) }}</div>
-        <Comments v-else :comments="commentItems" class="cm-section" />
-
-        <div class="cm-new-comment">
-            <textarea
-                v-model="newCommentText"
-                class="cm-new-comment__input"
-                :placeholder="t('comments.write_placeholder')"
-                rows="3"
-                aria-label="New comment"
-                @keydown.enter.exact.prevent="submitComment"
-            />
-            <div v-if="commentError" class="validation-error" role="alert">
-                {{ commentError }}
-            </div>
-            <div class="cm-new-comment__footer">
-                <span class="cm-scope">
-                    {{ t('comments.scope_label') }}: {{ entityScopeLabel }}
-                </span>
-                <button class="cm-new-comment__submit" @click="submitComment">
-                    {{ t('comments.send') }}
-                </button>
-            </div>
+        <div v-if="!hasProjectContext" class="cm-error" role="status" data-testid="comments-no-project">
+            {{ t('comments.no_project_context') }}
         </div>
+        <template v-else>
+            <div v-if="loading" class="cm-loading">{{ t('comments.loading') }}</div>
+            <div v-else-if="error" class="cm-error" role="alert">{{ t('comments.load_error', { error }) }}</div>
+            <div v-else-if="mutationError" class="cm-error" role="alert">{{ t('comments.send_error', { error: mutationError }) }}</div>
+            <Comments v-else :comments="commentItems" class="cm-section" />
+
+            <div class="cm-new-comment">
+                <textarea
+                    v-model="newCommentText"
+                    class="cm-new-comment__input"
+                    :placeholder="t('comments.write_placeholder')"
+                    rows="3"
+                    aria-label="New comment"
+                    :disabled="loading"
+                    @keydown.enter.exact.prevent="submitComment"
+                />
+                <div v-if="commentError" class="validation-error" role="alert">
+                    {{ commentError }}
+                </div>
+                <div class="cm-new-comment__footer">
+                    <span class="cm-scope">
+                        {{ t('comments.scope_label') }}: {{ entityScopeLabel }}
+                    </span>
+                    <button class="cm-new-comment__submit" :disabled="loading" @click="submitComment">
+                        {{ t('comments.send') }}
+                    </button>
+                </div>
+            </div>
+        </template>
     </div>
 </template>
 
@@ -47,23 +53,44 @@ import {
   createComment as apiCreateComment,
   listComments as apiListComments
 } from '@/api/comments'
+import { mapApiError } from '@/api/errors'
 import Comments from '@/components/organisms/Comments.vue'
 import { useI18n } from '@/composables/useI18n'
+import { logUiEvent } from '@/utils/structured-logger'
 import { ChevronRight } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 const { t } = useI18n()
 const route = useRoute()
-const ontologyId = (route.params.ontologyId as string) || 'default'
+// Comments require an explicit project/ontology context. Never fall back to
+// the legacy `default` id — without context the page explains and disables input.
+const ontologyId = computed(() => {
+  const raw =
+    (route.params.ontologyId as string) ||
+    (route.params.id as string) ||
+    (route.query.ontologyId as string) ||
+    (route.query.projectId as string) ||
+    ''
+  return raw === 'default' ? '' : raw
+})
+const hasProjectContext = computed(() => ontologyId.value.length > 0)
 // Entity scoping: the route may carry an optional entity context (e.g.
 // ?entityId=cls-42&entityType=class). When absent, comments are scoped to the
 // ontology itself.
-const entityId = ref<string>((route.query.entityId as string) || ontologyId)
+const entityId = ref<string>((route.query.entityId as string) || '')
 const entityType = ref<string>((route.query.entityType as string) || 'ontology')
 
+watch(
+  ontologyId,
+  (value) => {
+    if (!entityId.value) entityId.value = value
+  },
+  { immediate: true }
+)
+
 const entityScopeLabel = computed(() => {
-  if (entityType.value === 'class' && entityId.value !== ontologyId) {
+  if (entityType.value === 'class' && entityId.value !== ontologyId.value) {
     return t('comments.scope_class', { id: entityId.value })
   }
   return t('comments.scope_ontology')
@@ -76,20 +103,36 @@ const error = ref<string | null>(null)
 const feedData = ref<CommentInfo[]>([])
 
 async function fetchFeed() {
+  if (!hasProjectContext.value) {
+    feedData.value = []
+    loading.value = false
+    return
+  }
   loading.value = true
   error.value = null
   try {
-    const result = await apiListComments(ontologyId, entityId.value, 1, 50)
+    const result = await apiListComments(
+      ontologyId.value,
+      entityId.value || ontologyId.value,
+      1,
+      50
+    )
     feedData.value = result.comments
   } catch (e: unknown) {
-    error.value = e instanceof Error ? e.message : String(e)
+    const mapped = mapApiError(e)
+    error.value = mapped.message
+    logUiEvent('review.action_failed', { action: 'load_comments', errorKind: mapped.code }, 'warn')
   } finally {
     loading.value = false
   }
 }
 
 onMounted(() => {
-  fetchFeed()
+  if (hasProjectContext.value) void fetchFeed()
+})
+
+watch(ontologyId, () => {
+  if (hasProjectContext.value) void fetchFeed()
 })
 
 // Replies (parentCommentId set) are shown with an "in reply to" prefix.
@@ -116,14 +159,19 @@ async function submitComment() {
     commentError.value = t('comments.empty_error')
     return
   }
+  if (!hasProjectContext.value) {
+    commentError.value = t('comments.no_project_context')
+    return
+  }
   commentError.value = null
   try {
-    await apiCreateComment(ontologyId, entityId.value, text)
+    await apiCreateComment(ontologyId.value, entityId.value || ontologyId.value, text)
     newCommentText.value = ''
     await fetchFeed()
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : t('common.unknown_error')
-    mutationError.value = message
+    const mapped = mapApiError(err)
+    mutationError.value = mapped.message || t('common.unknown_error')
+    logUiEvent('review.action_failed', { action: 'submit_comment', errorKind: mapped.code }, 'warn')
   }
 }
 

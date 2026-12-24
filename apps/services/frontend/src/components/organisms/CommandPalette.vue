@@ -56,9 +56,12 @@
       <p v-if="loading" class="command-palette__state" role="status" data-testid="command-palette-loading">
         {{ t('palette.loading') }}
       </p>
-      <p v-else-if="error" class="command-palette__state command-palette__state--error" role="alert" data-testid="command-palette-error">
-        {{ error }}
-      </p>
+      <div v-else-if="error" class="command-palette__state command-palette__state--error" role="alert" data-testid="command-palette-error">
+        <span>{{ error }}</span>
+        <button class="command-palette__retry" type="button" data-testid="command-palette-retry" @click="retrySearch">
+          {{ t('common.retry') }}
+        </button>
+      </div>
 
       <ul
         id="command-palette-listbox"
@@ -113,6 +116,7 @@ import {
   GitBranch,
   GitCommit,
   GitMerge,
+  Layers,
   Search,
   Sparkles,
   Terminal
@@ -134,7 +138,8 @@ const {
   setScope,
   moveActive,
   executeItem,
-  executeActive
+  executeActive,
+  retrySearch
 } = useCommandPalette()
 
 const inputRef = ref<HTMLInputElement | null>(null)
@@ -165,6 +170,7 @@ function resultTypeLabel(type: CommandItem['type']): string {
   if (type === 'merge_request') return t('palette.type_merge_request')
   if (type === 'commit') return t('palette.type_commit')
   if (type === 'project') return t('palette.type_project')
+  if (type === 'group') return t('nav.groups')
   if (type === 'comment') return t('palette.type_comment')
   return t('palette.type_entity')
 }
@@ -174,6 +180,7 @@ function resultIcon(type: CommandItem['type']) {
   if (type === 'merge_request') return GitMerge
   if (type === 'commit') return GitCommit
   if (type === 'project') return GitBranch
+  if (type === 'group') return Layers
   if (type === 'comment') return Activity
   if (type === 'class' || type === 'property' || type === 'individual') return FileCode2
   return Sparkles
@@ -281,6 +288,26 @@ function resultIcon(type: CommandItem['type']) {
 
 .command-palette__state--error {
   color: var(--destructive-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.command-palette__retry {
+  min-height: 28px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+}
+
+.command-palette__retry:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .command-palette__list {

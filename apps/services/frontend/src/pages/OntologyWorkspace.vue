@@ -1148,7 +1148,10 @@ function onClassTreeMove(sourceId: string, newParentId: string | null) {
 
 async function fetchOntologyMeta() {
   const queryRef = typeof route.query.ref === 'string' ? route.query.ref : undefined
-  await loadFromRest(ontologyId.value, { ref: queryRef })
+  const loaded = await loadFromRest(ontologyId.value, { ref: queryRef })
+  if (loaded.projectId && loaded.projectId !== ontologyId.value) {
+    ontologyId.value = loaded.projectId
+  }
   navigationState.setSelectedRef(currentRef.value)
   draftState.setOntologyContext(ontologyId.value)
   await loadRefs(ontologyId.value)
@@ -1235,10 +1238,15 @@ async function handleCommitted(result: {
 function handlePublish(): void {
   if (isReadOnly.value) return
   logUiEvent(
-    'ui.workspace.publish_requested',
-    { ontologyId: ontologyId.value, ref: currentRef.value },
+    'workspace.publish.open',
+    { available: true, ontologyId: ontologyId.value, ref: currentRef.value },
     'debug'
   )
+  void router.push({
+    name: 'project-releases',
+    params: { id: ontologyId.value },
+    query: { publish: '1' }
+  })
 }
 
 async function handleSave(): Promise<void> {

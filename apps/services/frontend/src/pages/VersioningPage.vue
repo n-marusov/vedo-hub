@@ -29,7 +29,7 @@
 
     <!-- Error state -->
     <div v-else-if="error" class="version-error" role="alert">
-      <span>{{ t('versioning.load_error') }}</span>
+      <span>{{ error === t('merge_requests.planned_notice') ? error : `${t('versioning.load_error')}: ${error}` }}</span>
       <button class="retry-btn" type="button" @click="refetchAll">{{ t('common.retry') }}</button>
     </div>
 
@@ -106,6 +106,7 @@
 </template>
 
 <script setup lang="ts">
+import { mapApiError } from '@/api/errors'
 import { type MergeRequestInfo, listMergeRequests } from '@/api/merge-requests'
 import {
   type BranchInfo,
@@ -125,6 +126,7 @@ import SemanticDiffView from '@/components/organisms/SemanticDiffView.vue'
 import TagList from '@/components/organisms/TagList.vue'
 import { useI18n } from '@/composables/useI18n'
 import type { SemanticChange } from '@/types/diff'
+import { logUiEvent } from '@/utils/structured-logger'
 import { GitBranch, Search, User } from '@lucide/vue'
 import { useQuery } from '@vue/apollo-composable'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -218,7 +220,12 @@ async function fetchCompare() {
     const result = await compareRevisions(ontologyId.value, compareBase.value, compareTarget.value)
     compareData.value = { changes: result.changes }
   } catch (e: unknown) {
-    compareError.value = e instanceof Error ? e.message : String(e)
+    compareError.value = mapApiError(e).message
+    logUiEvent(
+      'review.action_failed',
+      { action: 'compare', errorKind: mapApiError(e).code },
+      'warn'
+    )
   } finally {
     compareLoading.value = false
   }
@@ -231,7 +238,12 @@ async function fetchCommits() {
     const result = await listCommits(ontologyId.value, undefined, 0, 50)
     commitsData.value = result.items
   } catch (e: unknown) {
-    commitsError.value = e instanceof Error ? e.message : String(e)
+    commitsError.value = mapApiError(e).message
+    logUiEvent(
+      'review.action_failed',
+      { action: 'load_commits', errorKind: mapApiError(e).code },
+      'warn'
+    )
   } finally {
     commitsLoading.value = false
   }
@@ -244,7 +256,12 @@ async function fetchBranches() {
     const result = await listBranches(ontologyId.value)
     branchesData.value = result.items
   } catch (e: unknown) {
-    branchesError.value = e instanceof Error ? e.message : String(e)
+    branchesError.value = mapApiError(e).message
+    logUiEvent(
+      'review.action_failed',
+      { action: 'load_branches', errorKind: mapApiError(e).code },
+      'warn'
+    )
   } finally {
     branchesLoading.value = false
   }
@@ -256,7 +273,12 @@ async function fetchTags() {
   try {
     tagsData.value = await listTags(ontologyId.value)
   } catch (e: unknown) {
-    tagsError.value = e instanceof Error ? e.message : String(e)
+    tagsError.value = mapApiError(e).message
+    logUiEvent(
+      'review.action_failed',
+      { action: 'load_tags', errorKind: mapApiError(e).code },
+      'warn'
+    )
   } finally {
     tagsLoading.value = false
   }
@@ -268,7 +290,14 @@ async function fetchMergeRequests() {
   try {
     mrData.value = await listMergeRequests({ projectId: ontologyId.value })
   } catch (e: unknown) {
-    mrError.value = e instanceof Error ? e.message : String(e)
+    const mapped = mapApiError(e)
+    mrError.value =
+      mapped.code === 'unavailable' ? t('merge_requests.planned_notice') : mapped.message
+    logUiEvent(
+      'review.action_failed',
+      { action: 'load_merge_requests', errorKind: mapped.code },
+      'warn'
+    )
   } finally {
     mrLoading.value = false
   }

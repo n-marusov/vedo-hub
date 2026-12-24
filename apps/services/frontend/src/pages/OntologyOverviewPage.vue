@@ -134,7 +134,9 @@ import { useRoute } from 'vue-router'
 
 const route = useRoute()
 const { t } = useI18n()
-const projectId = computed(() => String(route.params.id ?? ''))
+const routeProjectId = computed(() => String(route.params.id ?? ''))
+const canonicalProjectId = ref<string | null>(null)
+const projectId = computed(() => canonicalProjectId.value || routeProjectId.value)
 
 const loading = ref(false)
 const error = ref<string | null>(null)
@@ -202,8 +204,21 @@ async function fetchAll(): Promise<void> {
   error.value = null
   sectionErrors.value = {}
   try {
+    // Resolve metadata first so slug/ontology aliases collapse to the canonical
+    // project UUID before any project-scoped fan-out request is issued.
+    let overview: OntologyOverviewInfo
+    try {
+      overview = await getOntologyOverview(projectId.value)
+    } catch (projectError: unknown) {
+      const mapped = mapApiError(projectError)
+      error.value = mapped.code === 'unavailable' ? t('overview.unavailable') : mapped.message
+      return
+    }
+    project.value = overview
+    if (overview.id) canonicalProjectId.value = overview.id
+    const resolvedProjectId = canonicalProjectId.value || routeProjectId.value
+
     const [
-      projectResult,
       metricsResult,
       commitsResult,
       mrsResult,
@@ -211,22 +226,13 @@ async function fetchAll(): Promise<void> {
       validationResult,
       releasesResult
     ] = await Promise.allSettled([
-      getOntologyOverview(projectId.value),
-      getOntologyMetrics(projectId.value),
-      listCommits(projectId.value, undefined, 0, 5),
-      listMergeRequests({ projectId: projectId.value, perPage: 5 }),
-      listMembers(projectId.value),
-      getValidationHistory(projectId.value),
-      listReleases(projectId.value)
+      getOntologyMetrics(resolvedProjectId),
+      listCommits(resolvedProjectId, undefined, 0, 5),
+      listMergeRequests({ projectId: resolvedProjectId, perPage: 5 }),
+      listMembers(resolvedProjectId),
+      getValidationHistory(resolvedProjectId),
+      listReleases(resolvedProjectId)
     ])
-
-    if (projectResult.status === 'fulfilled') {
-      project.value = projectResult.value
-    } else {
-      const mapped = mapApiError(projectResult.reason)
-      error.value = mapped.code === 'unavailable' ? t('overview.unavailable') : mapped.message
-      return
-    }
     if (metricsResult.status === 'fulfilled') metrics.value = metricsResult.value
     else sectionErrors.value.metrics = true
     if (commitsResult.status === 'fulfilled') commits.value = commitsResult.value.items

@@ -27,16 +27,45 @@
       </span>
     </button>
     <div class="pp-row-menu-wrap">
-      <IconButton label="Project actions" size="sm" @click="$emit('action')">
-        <MoreVertical :size="16" aria-hidden="true" />
-      </IconButton>
+      <DropdownMenu
+        :items="actionItems"
+        :label="t('projects.project_actions')"
+        align="end"
+        @open="logUiEvent('projects.row_menu.open', { projectId: project.id }, 'debug')"
+        @close="logUiEvent('projects.row_menu.close', { projectId: project.id }, 'debug')"
+        @select="onActionSelect"
+      >
+        <template #trigger="{ attrs }">
+          <IconButton label="Project actions" size="sm" data-testid="project-row-actions" v-bind="attrs">
+            <MoreVertical :size="16" aria-hidden="true" />
+          </IconButton>
+        </template>
+      </DropdownMenu>
     </div>
   </article>
 </template>
 
 <script setup lang="ts">
+import DropdownMenu, {
+  type DropdownMenuEntry,
+  type DropdownMenuItem
+} from '@/components/ui-kit/DropdownMenu.vue'
 import IconButton from '@/components/ui-kit/IconButton.vue'
-import { BadgeCheck, GitFork, GitMerge, Globe, Lock, MoreVertical, Star } from '@lucide/vue'
+import { useI18n } from '@/composables/useI18n'
+import { logUiEvent } from '@/utils/structured-logger'
+import {
+  BadgeCheck,
+  Eye,
+  FolderOpen,
+  GitFork,
+  GitMerge,
+  Globe,
+  Lock,
+  MoreVertical,
+  Star,
+  Users
+} from '@lucide/vue'
+import { computed } from 'vue'
 
 export interface ProjectRowModel {
   id: string
@@ -53,12 +82,25 @@ export interface ProjectRowModel {
   logoLetter: string
 }
 
-defineProps<{ project: ProjectRowModel }>()
+const props = defineProps<{ project: ProjectRowModel }>()
 
-defineEmits<{
+const emit = defineEmits<{
   open: []
-  action: []
+  action: [actionId: string]
 }>()
+
+const { t } = useI18n()
+
+const actionItems = computed<DropdownMenuEntry[]>(() => [
+  { id: 'open-workspace', label: t('projects.action_workspace'), icon: FolderOpen },
+  { id: 'open-overview', label: t('projects.action_overview'), icon: Eye },
+  { id: 'open-members', label: t('nav.members'), icon: Users }
+])
+
+function onActionSelect(item: DropdownMenuItem): void {
+  emit('action', item.id)
+  void props.project.id
+}
 </script>
 
 <style scoped>

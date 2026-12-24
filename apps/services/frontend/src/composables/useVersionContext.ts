@@ -165,15 +165,16 @@ export function useVersionContext() {
         data.project && typeof data.project === 'object'
           ? (data.project as Record<string, unknown>)
           : data
+      const resolvedId = asString(source.id ?? '', '') || ontologyId
       const nextProjectName = asString(source.name ?? source.project_name ?? '', '')
       const nextWorkingBranch = asString(
         source.branch ?? source.default_branch ?? source.defaultBranch,
         'main'
       )
       const nextCommit = asString(source.commit ?? source.head_commit ?? '')
-      const requestedRef = options.ref ?? readSessionRef(ontologyId) ?? nextWorkingBranch
+      const requestedRef = options.ref ?? readSessionRef(resolvedId) ?? nextWorkingBranch
       context.value = {
-        ontologyId,
+        ontologyId: resolvedId,
         projectName: nextProjectName || context.value.projectName,
         workingBranch: nextWorkingBranch,
         ref: requestedRef,
@@ -181,6 +182,7 @@ export function useVersionContext() {
         commit: nextCommit
       }
       logTransition('load', null, requestedRef)
+      return { loading, error, projectId: resolvedId }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to load ontology metadata'
       error.value = message
@@ -191,7 +193,7 @@ export function useVersionContext() {
       loading.value = false
     }
 
-    return { loading, error }
+    return { loading, error, projectId: ontologyId }
   }
 
   async function loadRefs(ontologyId: string) {

@@ -97,11 +97,13 @@ test.describe('Screen Rendering', () => {
     await expect(page.getByText('Editor', { exact: true })).toBeVisible()
 
     // @ctx: GUI-DASH-001 Invariant 1 — zero-count widgets still render
-    // Note: DashboardPage uses getDashboard() which returns hardcoded widget
-    // titles "Merge requests" and "Active Comments" (see api/dashboard.ts).
-    // Two widgets share the 'Merge requests' title in api/dashboard.ts — use .first()
-    await expect(page.getByText('Merge requests', { exact: true }).first()).toBeVisible()
-    await expect(page.getByText('Active Comments', { exact: true })).toBeVisible()
+    // Gateway dashboard contract exposes Review requested, Mentions,
+    // Waiting for me, and Projects widgets.
+    const widgets = page.locator('.dash-widgets')
+    await expect(widgets.getByText('Review requested', { exact: true })).toBeVisible()
+    await expect(widgets.getByText('Mentions', { exact: true })).toBeVisible()
+    await expect(widgets.getByText('Waiting for me', { exact: true })).toBeVisible()
+    await expect(widgets.getByText('Projects', { exact: true })).toBeVisible()
   })
 
   test('workspace — 3-panel layout', async ({ page }) => {

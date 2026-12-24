@@ -341,6 +341,7 @@ export function useCommandPalette() {
     moveActive,
     executeItem,
     executeActive,
+    retrySearch: runSearch,
     resetCommandPalette
   }
 }

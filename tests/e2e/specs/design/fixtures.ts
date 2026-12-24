@@ -378,9 +378,32 @@ export async function installDesignFixtures(page: Page): Promise<void> {
     }
     if (url.pathname.includes('/repository/commits')) return json(route, COMMITS);
     if (url.pathname.includes('/repository/branches')) return json(route, BRANCHES);
-    if (url.pathname === '/api/v1/versioning/tags') return json(route, TAGS);
+    if (url.pathname === '/api/v1/versioning/tags') return json(route, { items: TAGS, total: TAGS.length });
+    if (url.pathname === '/api/v1/projects/ont-123/repository/validation/checks') {
+      return json(route, { success: true, data: { items: [] }, metadata: { total: 0 } });
+    }
+    if (url.pathname === '/api/v1/projects/ont-123/repository/validate') {
+      return json(route, { conforms: true, results: [], entities_checked: 2 });
+    }
+    if (url.pathname === '/api/v1/public/ontologies/pub-1') {
+      return json(route, {
+        id: 'pub-1',
+        name: 'Published Ontology',
+        description: 'Published snapshot',
+        class_count: 1,
+        property_count: 0,
+        individual_count: 0,
+        published_at: '2026-12-22T09:30:00Z',
+        format: 'turtle',
+        class_tree: [{ id: 'root-pub-1', label: 'owl:Thing', children: [] }]
+      });
+    }
     if (url.pathname === '/api/v1/dashboard') {
-      return json(route, { widgets: [], demoProjects: [], recentOntologies: [], activityFeed: [], attentionItems: [] });
+      return json(route, {
+        success: true,
+        data: { widgets: [], demoProjects: [], recentOntologies: [], activityFeed: [], attentionItems: [] },
+        metadata: { partial: false, errors: {} }
+      });
     }
 
     return json(route, { error: { message: `Unmocked endpoint: ${url.pathname}` } }, 404);

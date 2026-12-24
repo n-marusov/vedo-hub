@@ -20,9 +20,19 @@
             :provider="provider.id"
             :label="provider.label"
             :disabled="provider.disabled"
+            :description="provider.disabled ? unavailableReason : undefined"
             @click="handleLogin(provider.id)"
           />
         </div>
+        <p
+          v-if="hasDisabledProviders"
+          id="login-providers-unavailable"
+          class="login-providers-note"
+          role="note"
+          data-testid="oauth-unavailable-note"
+        >
+          {{ unavailableReason }}
+        </p>
 
         <div
           v-if="error"
@@ -47,9 +57,12 @@ import OAuthButton from '@/components/ui-kit/OAuthButton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
 import { AlertCircle } from '@lucide/vue'
-import { nextTick, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 
 const { t } = useI18n()
+
+const unavailableReason = computed(() => t('login.providers_unavailable'))
+const hasDisabledProviders = computed(() => providers.some((provider) => provider.disabled))
 
 const providers = [
   { id: 'vk' as const, label: 'VK ID', disabled: true },
@@ -89,6 +102,7 @@ async function handleLogin(providerId: string): Promise<void> {
 
   const provider = providers.find((p) => p.id === providerId)
   if (provider?.disabled) {
+    logUiEvent('auth.provider.unavailable', { provider: providerId }, 'debug')
     await showError(t('login.error_not_configured', { provider: provider.label }))
     logUiEvent('auth.login.failed', { provider: providerId, errorKind: 'not_configured' }, 'warn')
     return
@@ -175,6 +189,18 @@ async function handleLogin(providerId: string): Promise<void> {
   flex-direction: column;
   gap: var(--space-3);
   width: 100%;
+}
+
+.login-providers-note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--muted);
+  color: var(--text-secondary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-normal);
 }
 
 .login-error {

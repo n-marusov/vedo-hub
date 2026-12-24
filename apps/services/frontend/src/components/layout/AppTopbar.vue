@@ -42,9 +42,26 @@
     <div class="header-fill-spacer"></div>
 
     <div class="header-actions" :aria-label="t('header.actions')">
-      <button class="header-icon-btn" type="button" :aria-label="t('header.create')" @click="$emit('create')">
-        <Plus :size="15" aria-hidden="true" />
-      </button>
+      <DropdownMenu
+        :items="createMenuItems"
+        :label="t('header.create')"
+        align="end"
+        @open="logUiEvent('shell.create_menu.open', {}, 'debug')"
+        @close="logUiEvent('shell.create_menu.close', {}, 'debug')"
+        @select="onCreateSelect"
+      >
+        <template #trigger="{ attrs }">
+          <button
+            class="header-icon-btn"
+            type="button"
+            data-testid="header-create-trigger"
+            :aria-label="t('header.create')"
+            v-bind="attrs"
+          >
+            <Plus :size="15" aria-hidden="true" />
+          </button>
+        </template>
+      </DropdownMenu>
       <span class="header-action-divider" aria-hidden="true"></span>
       <button
         class="header-combo-btn"
@@ -70,34 +87,60 @@
       <button class="header-icon-btn" type="button" :aria-label="themeLabel" @click="$emit('toggle-theme')">
         <component :is="themeIcon" :size="16" aria-hidden="true" />
       </button>
-      <button class="header-avatar-menu" type="button" :aria-label="t('header.user_menu')">
-        <span class="header-avatar">
-          <span v-if="displayInitials && displayInitials !== '?'" class="header-avatar-initials">{{ displayInitials }}</span>
-          <User v-else :size="16" aria-hidden="true" />
-        </span>
-        <span v-if="displayName" class="header-user-name">{{ displayName }}</span>
-        <ChevronDown :size="12" class="header-avatar-chevron" aria-hidden="true" />
-      </button>
+      <DropdownMenu
+        :items="userMenuItems"
+        :label="t('header.user_menu')"
+        align="end"
+        @open="logUiEvent('shell.user_menu.open', {}, 'debug')"
+        @close="logUiEvent('shell.user_menu.close', {}, 'debug')"
+        @select="onUserMenuSelect"
+      >
+        <template #trigger="{ attrs }">
+          <button
+            class="header-avatar-menu"
+            type="button"
+            data-testid="header-user-trigger"
+            :aria-label="t('header.user_menu')"
+            v-bind="attrs"
+          >
+            <span class="header-avatar">
+              <span v-if="displayInitials && displayInitials !== '?'" class="header-avatar-initials">{{ displayInitials }}</span>
+              <User v-else :size="16" aria-hidden="true" />
+            </span>
+            <span v-if="displayName" class="header-user-name">{{ displayName }}</span>
+            <ChevronDown :size="12" class="header-avatar-chevron" aria-hidden="true" />
+          </button>
+        </template>
+      </DropdownMenu>
     </div>
   </header>
 </template>
 
 <script setup lang="ts">
+import { logout as keycloakLogout } from '@/auth/keycloak'
+import { logout as clearSession } from '@/auth/session'
 import BrandLogo from '@/components/brand/BrandLogo.vue'
+import DropdownMenu, {
+  type DropdownMenuEntry,
+  type DropdownMenuItem
+} from '@/components/ui-kit/DropdownMenu.vue'
 import { useI18n } from '@/composables/useI18n'
+import { logUiEvent } from '@/utils/structured-logger'
 import {
   ChevronDown,
   CircleHelp,
   GitMerge,
+  LogOut,
   Menu,
   MessageSquare,
   Plus,
   Search,
   User
 } from '@lucide/vue'
-import type { Component } from 'vue'
+import { type Component, computed } from 'vue'
+import { useRouter } from 'vue-router'
 
-defineProps<{
+const props = defineProps<{
   searchQuery: string
   themeLabel: string
   themeIcon: Component
@@ -107,10 +150,10 @@ defineProps<{
   drawerOpen: boolean
 }>()
 
-defineEmits<{
+const emit = defineEmits<{
   'update:searchQuery': [value: string]
   search: []
-  create: []
+  create: [target: string]
   help: []
   'toggle-theme': []
   'open-drawer': []
@@ -118,6 +161,34 @@ defineEmits<{
 }>()
 
 const { t } = useI18n()
+const router = useRouter()
+
+const createMenuItems = computed<DropdownMenuEntry[]>(() => [
+  { id: 'new-project', label: t('header.create_project'), icon: Plus },
+  { id: 'new-group', label: t('header.create_group'), icon: Plus }
+])
+
+const userMenuItems = computed<DropdownMenuEntry[]>(() => [
+  { id: 'user-info', label: props.displayName || t('header.user_menu'), disabled: true },
+  { divider: true },
+  { id: 'sign-out', label: t('header.sign_out'), icon: LogOut, danger: true }
+])
+
+function onCreateSelect(item: DropdownMenuItem): void {
+  emit('create', item.id)
+}
+
+function onUserMenuSelect(item: DropdownMenuItem): void {
+  if (item.id !== 'sign-out') return
+  logUiEvent('shell.user_menu.sign_out', {}, 'info')
+  clearSession()
+  const skipAuth = (window.__VEDO_CONFIG__?.SKIP_AUTH || 'false') === 'true'
+  if (skipAuth) {
+    void router.push('/login')
+    return
+  }
+  keycloakLogout()
+}
 </script>
 
 <style scoped>

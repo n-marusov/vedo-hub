@@ -61,7 +61,9 @@ const mockDashboardData = {
       properties: '5',
       domain: 'test'
     }
-  ]
+  ],
+  partial: false,
+  errors: {}
 }
 
 describePage('DashboardPage', () => {
@@ -162,7 +164,9 @@ describePage('DashboardPage', () => {
       attentionItems: [],
       activityFeed: [],
       recentOntologies: [],
-      demoProjects: []
+      demoProjects: [],
+      partial: false,
+      errors: {}
     })
     const DashboardPage = (await import('@/pages/DashboardPage.vue')).default
     const wrapper = mountWithProviders(DashboardPage)
@@ -185,5 +189,42 @@ describePage('DashboardPage', () => {
         wrapper.find('.dash-widgets').exists() ||
         wrapper.text().includes('error')
     ).toBe(true)
+  })
+
+  it('should show partial warning when a dashboard source is unavailable', async () => {
+    // given: the gateway returns partial data with per-source errors
+    const { getDashboard } = await import('@/api/dashboard')
+    vi.mocked(getDashboard).mockResolvedValue({
+      ...mockDashboardData,
+      partial: true,
+      errors: { projects: 'unavailable' }
+    })
+    const DashboardPage = (await import('@/pages/DashboardPage.vue')).default
+    const wrapper = mountWithProviders(DashboardPage)
+    await waitForQuery()
+    await nextTick()
+
+    // then: a visible partial warning is rendered
+    expect(wrapper.find('[data-testid="dashboard-partial"]').exists()).toBe(true)
+  })
+
+  it('should re-trigger the dashboard request when Retry is activated', async () => {
+    // given: the first load fails and the retry succeeds
+    const { getDashboard } = await import('@/api/dashboard')
+    vi.mocked(getDashboard)
+      .mockRejectedValueOnce(new Error('Network error'))
+      .mockResolvedValueOnce(mockDashboardData)
+    const DashboardPage = (await import('@/pages/DashboardPage.vue')).default
+    const wrapper = mountWithProviders(DashboardPage)
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    await nextTick()
+
+    // when: the error-state Retry button is clicked
+    await wrapper.get('.error-state button').trigger('click')
+    await waitForQuery()
+    await nextTick()
+
+    // then: the API is requested again
+    expect(getDashboard).toHaveBeenCalledTimes(2)
   })
 })

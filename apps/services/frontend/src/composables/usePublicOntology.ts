@@ -1,24 +1,27 @@
 // Composable for fetching public ontology data from the public-browse-api.
 //
 // Provides reactive state for the public ontology view: class tree, metadata.
-// Uses the public-browse-api REST surface (GET /api/v1/ontologies/{id}),
-// which serves published snapshots without authentication — NOT the
+// Uses the gateway public prefix (GET /api/v1/public/ontologies/{id}),
+// which proxies to public-browse-api without authentication — NOT the
 // ontology-service GraphQL endpoint (the `publicOntology` field never existed
 // in the graph-navigation-only schema; see ADR-DES.API.graphql-sparql-split-strategy).
 //
 // Contract (public-browse-api src/models.rs OntologyDetail):
-//   GET /api/v1/ontologies/{id}
+//   GET /api/v1/public/ontologies/{id}
 //   → { id, name, description, class_count, property_count, individual_count,
 //       published_at, format, class_tree }
 //
 // Properties are not served by public-browse-api yet; the page renders the
 // empty state until a public properties endpoint exists.
 
+import { mapApiError } from '@/api/errors'
 import axios from 'axios'
 import { ref } from 'vue'
 
 const PUBLIC_BASE = '/api/v1'
 
+// Dedicated anonymous client: never attaches the session token, so the
+// public view works without authentication.
 const api = axios.create({
   baseURL: PUBLIC_BASE,
   headers: { 'X-Requested-With': 'XMLHttpRequest' }
@@ -81,7 +84,9 @@ export function usePublicOntology(id: string) {
     loading.value = true
     error.value = null
     try {
-      const response = await api.get<PublicOntologyDetail>(`/ontologies/${encodeURIComponent(id)}`)
+      const response = await api.get<PublicOntologyDetail>(
+        `/public/ontologies/${encodeURIComponent(id)}`
+      )
       const detail = response.data
       metadata.value = {
         id: detail.id,
@@ -95,8 +100,9 @@ export function usePublicOntology(id: string) {
       classTree.value = detail.class_tree ?? []
       loading.value = false
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e)
-      error.value = msg
+      const mapped = mapApiError(e)
+      error.value =
+        mapped.code === 'not_found' ? 'PUBLISHED_ONTOLOGY_NOT_FOUND' : mapped.message || String(e)
       loading.value = false
     }
   }

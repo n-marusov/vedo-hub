@@ -15,9 +15,9 @@
     </div>
     <div v-else-if="error" class="public-error" role="alert">
       <ErrorState
-        title="Failed to load published ontology"
-        :message="error"
-        retry-label="Retry"
+        :title="t('public_ontology.load_failed')"
+        :message="error === 'PUBLISHED_ONTOLOGY_NOT_FOUND' ? t('public_ontology.not_found') : error"
+        :retry-label="t('common.retry')"
         @retry="reload"
       />
     </div>

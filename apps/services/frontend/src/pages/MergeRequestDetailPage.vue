@@ -370,7 +370,13 @@ async function fetchAll(): Promise<void> {
     resetStaleApprovalsIfNeeded()
   } catch (err: unknown) {
     const mapped = mapApiError(err)
-    error.value = mapped.code === 'unavailable' ? t('merge_requests.unavailable') : mapped.message
+    error.value =
+      mapped.code === 'unavailable' ? t('merge_requests.planned_notice') : mapped.message
+    logUiEvent(
+      'review.action_failed',
+      { action: 'load_merge_request', errorKind: mapped.code },
+      'warn'
+    )
     logMr('load_failed', { errorCode: mapped.code }, 'error')
   } finally {
     loading.value = false
@@ -393,8 +399,11 @@ async function handleApprove(): Promise<void> {
     }
     logMr('approve', { decision: 'approve' }, 'info')
   } catch (err: unknown) {
-    actionError.value = mapApiError(err).message
-    logMr('approve_failed', { errorCode: mapApiError(err).code }, 'error')
+    const mapped = mapApiError(err)
+    actionError.value =
+      mapped.code === 'unavailable' ? t('merge_requests.planned_notice') : mapped.message
+    logUiEvent('review.action_failed', { action: 'approve', errorKind: mapped.code }, 'warn')
+    logMr('approve_failed', { errorCode: mapped.code }, 'error')
   } finally {
     busy.value = false
   }
@@ -416,8 +425,15 @@ async function handleRequestChanges(comment: string): Promise<void> {
     ]
     logMr('request_changes', { decision: 'request_changes' }, 'info')
   } catch (err: unknown) {
-    actionError.value = mapApiError(err).message
-    logMr('request_changes_failed', { errorCode: mapApiError(err).code }, 'error')
+    const mapped = mapApiError(err)
+    actionError.value =
+      mapped.code === 'unavailable' ? t('merge_requests.planned_notice') : mapped.message
+    logUiEvent(
+      'review.action_failed',
+      { action: 'request_changes', errorKind: mapped.code },
+      'warn'
+    )
+    logMr('request_changes_failed', { errorCode: mapped.code }, 'error')
   } finally {
     busy.value = false
   }
@@ -431,8 +447,11 @@ async function handleComment(comment: string): Promise<void> {
     commentsError.value = null
     logMr('review_comment', { commentId: created.id }, 'info')
   } catch (err: unknown) {
-    actionError.value = mapApiError(err).message
-    logMr('review_comment_failed', { errorCode: mapApiError(err).code }, 'error')
+    const mapped = mapApiError(err)
+    actionError.value =
+      mapped.code === 'unavailable' ? t('merge_requests.planned_notice') : mapped.message
+    logUiEvent('review.action_failed', { action: 'review_comment', errorKind: mapped.code }, 'warn')
+    logMr('review_comment_failed', { errorCode: mapped.code }, 'error')
   }
 }
 
@@ -445,8 +464,11 @@ async function handleMerge(): Promise<void> {
     mr.value = { ...mr.value, ...merged }
     logMr('merge', {}, 'info')
   } catch (err: unknown) {
-    actionError.value = mapApiError(err).message
-    logMr('merge_failed', { errorCode: mapApiError(err).code }, 'error')
+    const mapped = mapApiError(err)
+    actionError.value =
+      mapped.code === 'unavailable' ? t('merge_requests.planned_notice') : mapped.message
+    logUiEvent('review.action_failed', { action: 'merge', errorKind: mapped.code }, 'warn')
+    logMr('merge_failed', { errorCode: mapped.code }, 'error')
   } finally {
     busy.value = false
   }
@@ -461,9 +483,13 @@ async function handleRerunChecks(): Promise<void> {
     checksError.value = null
     logMr('rerun_checks', { count: checks.value.length }, 'info')
   } catch (err: unknown) {
-    actionError.value = mapApiError(err).message
-    checksError.value = mapApiError(err).message
-    logMr('rerun_checks_failed', { errorCode: mapApiError(err).code }, 'error')
+    const mapped = mapApiError(err)
+    const message =
+      mapped.code === 'unavailable' ? t('merge_requests.planned_notice') : mapped.message
+    actionError.value = message
+    checksError.value = message
+    logUiEvent('review.action_failed', { action: 'rerun_checks', errorKind: mapped.code }, 'warn')
+    logMr('rerun_checks_failed', { errorCode: mapped.code }, 'error')
   } finally {
     busy.value = false
     checksLoading.value = false
@@ -478,8 +504,11 @@ async function handleAddComment(text: string): Promise<void> {
     commentsError.value = null
     logMr('comment_add', { commentId: created.id })
   } catch (err: unknown) {
-    commentsError.value = mapApiError(err).message
-    logMr('comment_failed', { errorCode: mapApiError(err).code }, 'error')
+    const mapped = mapApiError(err)
+    commentsError.value =
+      mapped.code === 'unavailable' ? t('merge_requests.comments_unavailable') : mapped.message
+    logUiEvent('review.action_failed', { action: 'add_comment', errorKind: mapped.code }, 'warn')
+    logMr('comment_failed', { errorCode: mapped.code }, 'error')
   }
 }
 

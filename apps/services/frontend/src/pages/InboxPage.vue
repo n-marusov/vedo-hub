@@ -39,6 +39,7 @@
       @open="openItem"
       @mark-read="markRead"
       @mark-done="markDone"
+      @retry="retryLoad"
     />
   </div>
 </template>
@@ -134,6 +135,12 @@ async function fetchItems(): Promise<void> {
   } finally {
     loading.value = false
   }
+}
+
+function retryLoad(): void {
+  logUiEvent('ui.inbox', { action: 'retry', filter: activeFilter.value }, 'debug')
+  void fetchItems()
+  void fetchCounters()
 }
 
 function setFilter(filter: InboxFilter): void {
