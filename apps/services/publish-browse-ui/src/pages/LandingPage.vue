@@ -131,137 +131,133 @@
 </template>
 
 <script setup lang="ts">
-import { type DemoOntology, VEDO_DEMOS } from "../data/demos";
-import {
-	apiDocsUrl,
-	landingConfig,
-	redirectToKeycloak,
-} from "../utils/keycloak";
+import { type DemoOntology, VEDO_DEMOS } from '../data/demos'
+import { apiDocsUrl, landingConfig, redirectToKeycloak } from '../utils/keycloak'
 
 const emit = defineEmits<{
-	openDemo: [demo: DemoOntology];
-}>();
+  openDemo: [demo: DemoOntology]
+}>()
 
-const appVersion = landingConfig().APP_VERSION ?? "dev";
+const appVersion = landingConfig().APP_VERSION ?? 'dev'
 
-const demos = VEDO_DEMOS;
+const demos = VEDO_DEMOS
 
-type RoleAction = "demos" | "catalog" | "register" | "api-docs" | "docs";
+type RoleAction = 'demos' | 'catalog' | 'register' | 'api-docs' | 'docs'
 
 const roles: Array<{
-	key: string;
-	title: string;
-	body: string;
-	cta: string;
-	action: RoleAction;
+  key: string
+  title: string
+  body: string
+  cta: string
+  action: RoleAction
 }> = [
-	{
-		key: "analyst",
-		title: "Бизнес-аналитик / Не-IT-пользователь",
-		body: "Создайте онтологию из документа или описания словами. Без знания OWL.",
-		cta: "Смотреть демо",
-		action: "demos",
-	},
-	{
-		key: "scientist",
-		title: "Учёный / Исследователь",
-		body: "Публикуйте с DOI, цитируйте в научных работах. Форкайте чужие онтологии.",
-		cta: "Смотреть каталог",
-		action: "catalog",
-	},
-	{
-		key: "engineer",
-		title: "Инженер знаний / Онтолог",
-		body: "1M аксиом, класс с 1000 потомков — <1 сек.",
-		cta: "Создать аккаунт",
-		action: "register",
-	},
-	{
-		key: "developer",
-		title: "Разработчик / Архитектор",
-		body: "REST API, SPARQL, MCP-сервер. Полный CRUD программно.",
-		cta: "API-документация",
-		action: "api-docs",
-	},
-	{
-		key: "devops",
-		title: "DevOps / Администратор",
-		body: "Docker Compose, Helm, air-gapped, vedo-cli.",
-		cta: "Документация",
-		action: "docs",
-	},
-];
+  {
+    key: 'analyst',
+    title: 'Бизнес-аналитик / Не-IT-пользователь',
+    body: 'Создайте онтологию из документа или описания словами. Без знания OWL.',
+    cta: 'Смотреть демо',
+    action: 'demos'
+  },
+  {
+    key: 'scientist',
+    title: 'Учёный / Исследователь',
+    body: 'Публикуйте с DOI, цитируйте в научных работах. Форкайте чужие онтологии.',
+    cta: 'Смотреть каталог',
+    action: 'catalog'
+  },
+  {
+    key: 'engineer',
+    title: 'Инженер знаний / Онтолог',
+    body: '1M аксиом, класс с 1000 потомков — <1 сек.',
+    cta: 'Создать аккаунт',
+    action: 'register'
+  },
+  {
+    key: 'developer',
+    title: 'Разработчик / Архитектор',
+    body: 'REST API, SPARQL, MCP-сервер. Полный CRUD программно.',
+    cta: 'API-документация',
+    action: 'api-docs'
+  },
+  {
+    key: 'devops',
+    title: 'DevOps / Администратор',
+    body: 'Docker Compose, Helm, air-gapped, vedo-cli.',
+    cta: 'Документация',
+    action: 'docs'
+  }
+]
 
 const metrics = [
-	{
-		before: "45 сек",
-		after: "<1 сек",
-		label: "Открытие класса с 1000 потомков",
-	},
-	{ before: "2 часа", after: "10 минут", label: "Разрешение конфликта версий" },
-	{
-		before: "40-80 часов",
-		after: "30 минут",
-		label: "Маппинг БД на онтологию",
-	},
-	{
-		before: "12 часов",
-		after: "2 минуты",
-		label: "Настройка доступа для 12 чел.",
-	},
-];
+  {
+    before: '45 сек',
+    after: '<1 сек',
+    label: 'Открытие класса с 1000 потомков'
+  },
+  { before: '2 часа', after: '10 минут', label: 'Разрешение конфликта версий' },
+  {
+    before: '40-80 часов',
+    after: '30 минут',
+    label: 'Маппинг БД на онтологию'
+  },
+  {
+    before: '12 часов',
+    after: '2 минуты',
+    label: 'Настройка доступа для 12 чел.'
+  }
+]
 
 const footerCols = [
-	{ title: "Продукт", links: ["Возможности", "Тарифы"] },
-	{ title: "Ресурсы", links: ["Демо-онтологии", "Блог"] },
-	{ title: "Документация", links: ["API-справочник", "Руководства"] },
-	{ title: "Компания", links: ["О нас", "Контакты"] },
-	{ title: "Сообщество", links: ["Поддержка", "Telegram"] },
-];
+  { title: 'Продукт', links: ['Возможности', 'Тарифы'] },
+  { title: 'Ресурсы', links: ['Демо-онтологии', 'Блог'] },
+  { title: 'Документация', links: ['API-справочник', 'Руководства'] },
+  { title: 'Компания', links: ['О нас', 'Контакты'] },
+  { title: 'Сообщество', links: ['Поддержка', 'Telegram'] }
+]
 
 function scrollToDemos() {
-	document.getElementById("demos")?.scrollIntoView({ behavior: "smooth" });
+  document.getElementById('demos')?.scrollIntoView({ behavior: 'smooth' })
 }
 
 function openDemo(id: string) {
-	const demo = VEDO_DEMOS.find((d) => d.id === id);
-	if (demo) emit("openDemo", demo);
+  const demo = VEDO_DEMOS.find((d) => d.id === id)
+  if (demo) emit('openDemo', demo)
 }
 
 function onLogin() {
-	redirectToKeycloak("login");
+  redirectToKeycloak('login')
 }
 
 function onRegister() {
-	redirectToKeycloak("register");
+  redirectToKeycloak('register')
 }
 
 function onRoleCta(role: { action: RoleAction }) {
-	switch (role.action) {
-		case "demos":
-		case "catalog":
-			scrollToDemos();
-			break;
-		case "register":
-			redirectToKeycloak("register");
-			break;
-		case "api-docs":
-			window.open(apiDocsUrl(), "_blank", "noopener,noreferrer");
-			break;
-		case "docs":
-			document.getElementById("docs")?.scrollIntoView({ behavior: "smooth" });
-			break;
-	}
+  switch (role.action) {
+    case 'demos':
+    case 'catalog':
+      scrollToDemos()
+      break
+    case 'register':
+      redirectToKeycloak('register')
+      break
+    case 'api-docs':
+      window.open(apiDocsUrl(), '_blank', 'noopener,noreferrer')
+      break
+    case 'docs':
+      document.getElementById('docs')?.scrollIntoView({ behavior: 'smooth' })
+      break
+  }
 }
 
 function footerHref(link: string): string {
-	if (/API/i.test(link)) return apiDocsUrl();
-	if (/Демо|каталог/i.test(link)) return "#demos";
-	return "#docs";
+  if (/API/i.test(link)) return apiDocsUrl()
+  if (/Демо|каталог/i.test(link)) return '#demos'
+  return '#docs'
 }
 
 function isExternalLink(link: string): boolean {
-	return /API/i.test(link);
+  return /API/i.test(link)
 }
 </script>
 

@@ -46,19 +46,19 @@
 </template>
 
 <script setup lang="ts">
-import type { DemoOntology } from "../data/demos";
-import { redirectToKeycloak } from "../utils/keycloak";
+import type { DemoOntology } from '../data/demos'
+import { redirectToKeycloak } from '../utils/keycloak'
 
 defineProps<{
-	demo: DemoOntology | null;
-}>();
+  demo: DemoOntology | null
+}>()
 
 defineEmits<{
-	back: [];
-}>();
+  back: []
+}>()
 
 function onSignup(): void {
-	redirectToKeycloak("register");
+  redirectToKeycloak('register')
 }
 </script>
 
