@@ -220,7 +220,7 @@ watch(error, (err) => {
 
 .metrics-context {
   border-radius: 6px;
-  background: rgba(20, 20, 20, 0.3);
+  background: var(--surface-hover);
   padding: 8px 12px;
   display: flex;
   align-items: center;
@@ -238,7 +238,7 @@ watch(error, (err) => {
 .context-badge {
   border-radius: 999px;
   border: 1px solid var(--border);
-  background: #000;
+  background: var(--surface-sunken);
   padding: 2px 8px;
   font-family: var(--font-family-mono);
   font-size: 11px;
@@ -268,7 +268,7 @@ watch(error, (err) => {
 .kpi-card {
   border-radius: 10px;
   border: 1px solid var(--border);
-  background: rgba(20, 20, 20, 0.25);
+  background: var(--surface-hover);
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -302,7 +302,7 @@ watch(error, (err) => {
 .chart-card {
   border-radius: 10px;
   border: 1px solid var(--border);
-  background: rgba(20, 20, 20, 0.25);
+  background: var(--surface-hover);
   padding: 16px;
 }
 

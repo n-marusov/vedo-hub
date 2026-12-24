@@ -1,0 +1,243 @@
+<!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
+<!-- @ctx: WorkspaceSidebar — Lattice grouped navigation rail with 240/64px widths and active cobalt rail -->
+<template>
+  <aside
+    :class="['shell-sidebar', { 'shell-sidebar--collapsed': collapsed }]"
+    :aria-label="t('nav.main_navigation')"
+  >
+    <div class="sidebar-header">
+      <span class="sidebar-header-text">{{ t('nav.workspace') }}</span>
+    </div>
+
+    <nav class="sidebar-nav" :aria-label="t('nav.main_navigation')">
+      <button
+        v-for="item in items"
+        :key="item.key"
+        :class="['sidebar-item', { 'sidebar-item--active': isActive(item.matches) }]"
+        type="button"
+        :aria-current="isActive(item.matches) ? 'page' : undefined"
+        :title="collapsed ? item.label : undefined"
+        @click="$emit('navigate', item.to)"
+      >
+        <span class="sidebar-item-indicator" aria-hidden="true"></span>
+        <component :is="item.icon" :size="17" class="sidebar-item-icon" aria-hidden="true" />
+        <span class="sidebar-item-label">{{ item.label }}</span>
+        <span v-if="item.badge !== undefined" class="sidebar-badge">{{ item.badge }}</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-divider" role="separator"></div>
+
+    <span class="sidebar-spacer"></span>
+
+    <button class="sidebar-item" type="button" :aria-label="t('header.help')" @click="$emit('help')">
+      <Info :size="17" class="sidebar-item-icon" aria-hidden="true" />
+      <span class="sidebar-item-label">{{ t('header.help') }}</span>
+    </button>
+
+    <div class="sidebar-divider" role="separator"></div>
+
+    <button
+      class="sidebar-item"
+      type="button"
+      :aria-label="collapsed ? t('nav.expand_sidebar') : t('nav.collapse_sidebar')"
+      :aria-expanded="!collapsed"
+      @click="$emit('toggle')"
+    >
+      <component :is="collapsed ? PanelLeftOpen : PanelLeftClose" :size="17" class="sidebar-item-icon" aria-hidden="true" />
+      <span class="sidebar-item-label">{{ collapsed ? t('nav.expand_sidebar') : t('nav.collapse_sidebar') }}</span>
+    </button>
+  </aside>
+</template>
+
+<script setup lang="ts">
+import { useI18n } from "@/composables/useI18n";
+import {
+	Info,
+	type LucideIcon,
+	PanelLeftClose,
+	PanelLeftOpen,
+} from "@lucide/vue";
+import { useRoute } from "vue-router";
+
+export interface SidebarNavItem {
+	key: string;
+	label: string;
+	icon: LucideIcon;
+	to: string;
+	matches: string[];
+	badge?: string;
+}
+
+defineProps<{
+	items: SidebarNavItem[];
+	collapsed: boolean;
+}>();
+
+defineEmits<{
+	navigate: [to: string];
+	help: [];
+	toggle: [];
+}>();
+
+const { t } = useI18n();
+const route = useRoute();
+
+function isActive(matches: string[]): boolean {
+	return matches.some((value) => route.path.startsWith(value));
+}
+</script>
+
+<style scoped>
+.shell-sidebar {
+  width: var(--sidebar-width);
+  height: 100%;
+  background: var(--card);
+  border-right: 1px solid var(--border);
+  padding: var(--space-4) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  transition: width var(--transition-fast), padding var(--transition-fast);
+  overflow-y: auto;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.shell-sidebar--collapsed {
+  width: var(--sidebar-compact-width);
+  padding: var(--space-4) var(--space-2);
+}
+
+.shell-sidebar--collapsed .sidebar-item {
+  padding: var(--space-2);
+  justify-content: center;
+}
+
+.shell-sidebar--collapsed .sidebar-item-indicator {
+  display: none;
+}
+
+.shell-sidebar--collapsed .sidebar-item-label,
+.shell-sidebar--collapsed .sidebar-badge,
+.shell-sidebar--collapsed .sidebar-header-text {
+  display: none;
+}
+
+.sidebar-header {
+  width: 100%;
+  padding: 0 var(--space-2);
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+}
+
+.sidebar-header-text {
+  color: var(--muted-foreground);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.sidebar-item {
+  width: 100%;
+  min-height: 38px;
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--muted-foreground);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  text-align: left;
+  position: relative;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.sidebar-item:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.sidebar-item:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+
+.sidebar-item-indicator {
+  display: none;
+  position: absolute;
+  left: 0;
+  width: 2px;
+  height: 22px;
+  border-radius: 2px;
+  background: var(--primary);
+}
+
+.sidebar-item--active {
+  background: var(--primary-muted);
+  color: var(--primary-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.sidebar-item--active .sidebar-item-indicator {
+  display: block;
+}
+
+.sidebar-item-icon {
+  flex-shrink: 0;
+}
+
+.sidebar-item-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-badge {
+  min-width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  padding: 0 var(--space-1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--muted);
+  border: 1px solid var(--border);
+  color: var(--foreground);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-3xs);
+}
+
+.sidebar-divider {
+  width: 100%;
+  height: 1px;
+  background: var(--border);
+  margin: var(--space-2) 0;
+}
+
+.sidebar-spacer {
+  flex: 1;
+}
+
+@media (max-width: 1023px) {
+  .shell-sidebar {
+    display: none;
+  }
+}
+</style>

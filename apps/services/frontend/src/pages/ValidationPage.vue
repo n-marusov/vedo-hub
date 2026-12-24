@@ -162,7 +162,7 @@ async function runValidation(): Promise<void> {
 
 .validation-context {
   border-radius: 6px;
-  background: rgba(20, 20, 20, 0.3);
+  background: var(--surface-hover);
   padding: 8px 12px;
   display: flex;
   align-items: center;
@@ -180,15 +180,15 @@ async function runValidation(): Promise<void> {
 .context-badge {
   border-radius: 999px;
   border: 1px solid var(--border);
-  background: #000;
+  background: var(--surface-sunken);
   padding: 2px 8px;
   font-family: var(--font-family-mono);
   font-size: 11px;
 }
 
 .context-badge--primary {
-  border-color: var(--primary);
-  color: var(--primary);
+  border-color: var(--primary-border);
+  color: var(--primary-text);
 }
 
 .validation-actions {

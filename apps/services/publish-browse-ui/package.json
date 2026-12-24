@@ -10,7 +10,9 @@
 		"lint:ci": "biome ci .",
 		"diagnostics": "tsc --noEmit",
 		"test": "vitest run",
-		"test:watch": "vitest"
+		"test:watch": "vitest",
+		"tokens:generate": "node scripts/generate-tokens.mjs",
+		"tokens:check": "node scripts/generate-tokens.mjs --check"
 	},
 	"dependencies": {
 		"vue": "^3.5.0"

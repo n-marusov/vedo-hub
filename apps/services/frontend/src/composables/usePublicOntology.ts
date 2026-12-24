@@ -117,5 +117,6 @@ export function usePublicOntology(id: string) {
 		error,
 		selectedClassId,
 		selectClass,
+		reload: load,
 	};
 }

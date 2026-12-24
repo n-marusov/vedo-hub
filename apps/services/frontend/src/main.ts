@@ -12,6 +12,7 @@ import router from "./router";
 
 // Styles
 import "./styles/tokens.css";
+import "./styles/fonts.css";
 import "./styles/global.css";
 import "./styles/customer-overrides.css";
 

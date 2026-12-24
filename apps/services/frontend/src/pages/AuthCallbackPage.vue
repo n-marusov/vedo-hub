@@ -1,14 +1,15 @@
-<!-- @ctx: Auth callback page — handles OIDC authorization code response per GUI-LOGIN-001 -->
+<!-- @ctx: Auth callback page — Lattice OIDC authorization code response handling -->
 <!-- @hlv:sec [AUTH_BOUNDARY] — validates state, exchanges code, creates session -->
 <template>
-  <div class="callback-page">
+  <div class="callback-page" role="main">
     <div class="callback-card">
+      <BrandLogo :size="40" />
       <div v-if="error" class="callback-error" role="alert">
-        <h2>{{ t('auth_callback.error_title') }}</h2>
+        <h1>{{ t('auth_callback.error_title') }}</h1>
         <p>{{ error }}</p>
-        <button class="retry-button" @click="retryLogin">{{ t('auth_callback.return_to_login') }}</button>
+        <PrimaryButton type="button" @click="retryLogin">{{ t('auth_callback.return_to_login') }}</PrimaryButton>
       </div>
-      <div v-else class="callback-loading">
+      <div v-else class="callback-loading" role="status" aria-live="polite">
         <div class="spinner" aria-hidden="true"></div>
         <p>{{ t('auth_callback.signing_in') }}</p>
       </div>
@@ -18,6 +19,8 @@
 
 <script setup lang="ts">
 import { handleCallback } from "@/auth/keycloak";
+import BrandLogo from "@/components/brand/BrandLogo.vue";
+import PrimaryButton from "@/components/ui-kit/PrimaryButton.vue";
 import { useI18n } from "@/composables/useI18n";
 import { logAuthRedirect } from "@/utils/structured-logger";
 import { onMounted, ref } from "vue";
@@ -59,9 +62,10 @@ function retryLogin(): void {
 
 .callback-card {
   width: 100%;
-  max-width: 400px;
-  background: var(--surface);
-  border-radius: var(--radius-xl);
+  max-width: 420px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
   padding: var(--space-8);
   box-shadow: var(--shadow-lg);
   display: flex;
@@ -75,11 +79,13 @@ function retryLogin(): void {
   flex-direction: column;
   align-items: center;
   gap: var(--space-4);
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
 }
 
 .spinner {
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   border: 3px solid var(--border-default);
   border-top-color: var(--primary);
   border-radius: 50%;
@@ -90,33 +96,27 @@ function retryLogin(): void {
   to { transform: rotate(360deg); }
 }
 
-.callback-error {
-  text-align: center;
-  color: var(--error);
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation-duration: 2.4s; }
 }
 
-.callback-error h2 {
-  margin: 0 0 var(--space-2);
+.callback-error {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.callback-error h1 {
+  margin: 0;
   font-size: var(--font-size-lg);
+  color: var(--text-primary);
 }
 
 .callback-error p {
-  margin: 0 0 var(--space-4);
+  margin: 0;
   font-size: var(--font-size-sm);
   color: var(--text-secondary);
-}
-
-.retry-button {
-  padding: var(--space-2) var(--space-4);
-  background: var(--primary);
-  color: #fff;
-  border: none;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  font-size: var(--font-size-base);
-}
-
-.retry-button:hover {
-  background: var(--primary-dark, var(--primary));
 }
 </style>

@@ -205,7 +205,7 @@ const groupRows = computed<GroupRow[]>(() => {
 			indent,
 			chevronIcon: children.length ? ChevronDown : ChevronRight,
 			logoLetter: String(group.name ? group.name[0] : "?").toUpperCase(),
-			logoBg: "#6366f126",
+			logoBg: "var(--primary-muted)",
 			visibility: (group.visibility as "public" | "private") || "public",
 			description: String(group.description || ""),
 			type: "group",
@@ -513,7 +513,7 @@ function deriveSlug(name: string): string {
   justify-content: center;
   gap: 4px;
   width: 70px;
-  color: #6b7280;
+  color: var(--text-muted);
   font-family: var(--font-family-mono);
   font-size: 12px;
   font-weight: 500;
@@ -535,7 +535,7 @@ function deriveSlug(name: string): string {
 }
 
 .gp-row-menu {
-  color: #6b7280;
+  color: var(--text-muted);
   flex-shrink: 0;
 }
 

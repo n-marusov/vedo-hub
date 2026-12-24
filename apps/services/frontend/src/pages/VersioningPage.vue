@@ -566,8 +566,8 @@ watch(error, (err) => {
 
 .branch-badge {
   border-radius: 999px;
-  border: 1px solid var(--primary);
-  color: var(--primary);
+  border: 1px solid var(--primary-border);
+  color: var(--primary-text);
   padding: 2px 8px;
   font-family: var(--font-family-mono);
   font-size: 11px;

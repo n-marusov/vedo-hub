@@ -57,3 +57,7 @@ services:
   publish-browse-ui:
     environment:
       VEDO_FEATURE_LANDING: "true"
+
+  public-browse-api:
+    ports:
+      - "${PUBLIC_BROWSE_PORT:-13003}:${PUBLIC_BROWSE_REST_PORT:-8087}"

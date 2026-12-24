@@ -292,7 +292,7 @@ watch(error, (err) => {
 
 .members-context {
   border-radius: 6px;
-  background: rgba(20, 20, 20, 0.3);
+  background: var(--surface-hover);
   padding: 8px 12px;
   display: flex;
   align-items: center;
@@ -312,7 +312,7 @@ watch(error, (err) => {
 .context-badge {
   border-radius: 999px;
   border: 1px solid var(--border);
-  background: #000;
+  background: var(--surface-sunken);
   padding: 2px 8px;
   font-family: var(--font-family-mono);
   font-size: 11px;
@@ -350,7 +350,7 @@ watch(error, (err) => {
   font-size: 13px;
 }
 
-.table-row:hover { background: rgba(20, 20, 20, 0.25); }
+.table-row:hover { background: var(--surface-hover); }
 
 .member-col { flex: 1.2; }
 .role-col { width: 180px; }
@@ -482,7 +482,7 @@ watch(error, (err) => {
   font-size: 13px;
   padding: 12px 20px;
   border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--shadow-md);
   z-index: 100;
 }
 

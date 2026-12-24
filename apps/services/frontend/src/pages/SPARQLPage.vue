@@ -385,7 +385,7 @@ function onFormatQuery(q: string): void {
 
 .spq-context {
   border-radius: 6px;
-  background: rgba(20, 20, 20, 0.3);
+  background: var(--surface-hover);
   padding: 8px 12px;
   display: flex;
   align-items: center;
@@ -401,15 +401,15 @@ function onFormatQuery(q: string): void {
 .context-badge {
   border-radius: 999px;
   border: 1px solid var(--border);
-  background: #000;
+  background: var(--surface-sunken);
   padding: 2px 8px;
   font-family: var(--font-family-mono);
   font-size: 11px;
 }
 
 .context-badge--primary {
-  border-color: var(--primary);
-  color: var(--primary);
+  border-color: var(--primary-border);
+  color: var(--primary-text);
 }
 
 .spq-workspace {
@@ -454,8 +454,8 @@ function onFormatQuery(q: string): void {
 .spq-loading {
   padding: 12px 16px;
   border-radius: 8px;
-  background: rgba(59, 130, 246, 0.08);
-  border: 1px solid rgba(59, 130, 246, 0.2);
+  background: var(--primary-muted);
+  border: 1px solid var(--primary-border);
   display: flex;
   align-items: center;
   gap: 8px;

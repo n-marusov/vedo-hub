@@ -1,52 +1,127 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
-<!-- @ctx: UI-Kit SearchInput component -->
+<!-- @ctx: UI-Kit SearchInput component — Lattice search field with lucide icon and clear/loading states -->
 <template>
-  <div class="search-input">
-    <span class="search-input__icon" aria-hidden="true">🔍</span>
+  <div :class="['search-input', { 'search-input--disabled': disabled }]">
+    <Search :size="15" class="search-input__icon" aria-hidden="true" />
     <input
+      :id="inputId"
       :value="modelValue"
       :placeholder="placeholder"
       :aria-label="label"
+      :disabled="disabled"
+      :aria-busy="loading"
+      type="search"
       class="search-input__field"
       @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
     />
+    <button
+      v-if="clearable && modelValue"
+      type="button"
+      class="search-input__clear"
+      :aria-label="clearLabel"
+      @click="$emit('update:modelValue', '')"
+    >
+      <X :size="13" aria-hidden="true" />
+    </button>
   </div>
 </template>
 
 <script setup lang="ts">
-defineProps<{
-	modelValue?: string;
-	placeholder?: string;
-	label?: string;
-}>();
+import { Search, X } from "@lucide/vue";
+import { useId } from "vue";
+
+withDefaults(
+	defineProps<{
+		modelValue?: string;
+		placeholder?: string;
+		label?: string;
+		disabled?: boolean;
+		loading?: boolean;
+		clearable?: boolean;
+		clearLabel?: string;
+		id?: string;
+	}>(),
+	{ clearable: false, clearLabel: "Clear search" },
+);
 
 defineEmits<{
 	"update:modelValue": [value: string];
 }>();
+
+const inputId = `search-input-${useId()}`;
 </script>
 
 <style scoped>
 .search-input {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
-  padding: var(--spacing-2) var(--spacing-3);
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background-color: var(--surface-raised);
+  border-radius: var(--radius-md);
+  background-color: var(--card);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.search-input:hover:not(.search-input--disabled) {
+  border-color: var(--primary-border);
+}
+
+.search-input:focus-within {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px var(--primary-muted);
+}
+
+.search-input--disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .search-input__field {
   border: none;
   outline: none;
   background: transparent;
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
   color: var(--text-primary);
   width: 100%;
+  min-width: 0;
+}
+
+.search-input__field::placeholder {
+  color: var(--text-muted);
+}
+
+.search-input__field::-webkit-search-cancel-button {
+  display: none;
 }
 
 .search-input__icon {
-  font-size: var(--font-size-sm);
+  flex-shrink: 0;
   color: var(--text-muted);
+}
+
+.search-input__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+}
+
+.search-input__clear:hover {
+  background-color: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.search-input__clear:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
 }
 </style>

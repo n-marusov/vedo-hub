@@ -20,7 +20,7 @@
 import { test, expect } from '@playwright/test';
 
 const FRONTEND_URL = process.env.E2E_BASE_URL || 'http://localhost:13000';
-const KC_URL = 'http://localhost:8180';
+const KC_URL = process.env.KC_URL || 'http://localhost:18180';
 const KC_REALM = 'vedo-core';
 const KC_CLIENT_ID = 'vedo-core-frontend';
 
@@ -75,7 +75,7 @@ test.describe('Keycloak OIDC Login Flow', () => {
       client_id: KC_CLIENT_ID,
       redirect_uri: `${FRONTEND_URL}/auth/callback`,
       response_type: 'code',
-      scope: 'openid profile email',
+      scope: 'openid',
       state,
       nonce,
       code_challenge: codeChallenge,
@@ -148,7 +148,7 @@ test.describe('Keycloak OIDC Login Flow', () => {
       client_id: KC_CLIENT_ID,
       redirect_uri: `${FRONTEND_URL}/auth/callback`,
       response_type: 'code',
-      scope: 'openid profile email',
+      scope: 'openid',
       state,
       code_challenge: codeChallenge,
       code_challenge_method: 'S256',
@@ -167,7 +167,7 @@ test.describe('Keycloak OIDC Login Flow', () => {
     // Keycloak should stay on its page and show an error message
     await expect(async () => {
       const currentUrl = page.url();
-      expect(currentUrl).toContain('localhost:8180');
+      expect(currentUrl).toContain(new URL(KC_URL).host);
       await expect(page.locator('#input-error')).not.toBeEmpty({ timeout: 1_000 });
     }).toPass({ timeout: 10_000 });
   });
@@ -208,7 +208,7 @@ test.describe('Keycloak OIDC Login Flow', () => {
           client_id: KC_CLIENT_ID,
           redirect_uri: `${FRONTEND_URL}/auth/callback`,
           response_type: 'code',
-          scope: 'openid profile email',
+          scope: 'openid',
           state,
           nonce,
           code_challenge: codeChallenge,

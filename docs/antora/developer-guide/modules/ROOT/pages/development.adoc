@@ -106,6 +106,41 @@ make vendor-go    # Populate vendor/ for all Go services
 make typecheck    # vue-tsc --noEmit for all TypeScript services
 ----
 
+== Design system gates (Lattice)
+
+The UI design contract is contract-first: `design/tokens.json` is the source of truth and `design/gui-tree.yaml`, `design/manifest.json`, `design/direction/` and `design/UI-ACCEPTANCE.md` describe the adopted direction. Run the frontend design gates from the frontend directory:
+
+[source,bash]
+----
+cd apps/services/frontend
+pnpm tokens:check        # generated tokens.css matches design/tokens.json
+pnpm token-contrast      # text >= 4.5:1, boundaries/focus >= 3:1 (dark/light)
+pnpm token-lint          # no new raw hex/rgba or hardcoded font stacks
+pnpm manifest:check      # SFC -> design/manifest.json drift gate
+pnpm gui-tree:validate   # gui-tree contract consistency
+pnpm design:validate     # runs all design gates above
+pnpm typecheck && pnpm lint:ci && pnpm test && pnpm build
+----
+
+The public landing (`apps/services/publish-browse-ui`) consumes the same tokens deterministically:
+
+[source,bash]
+----
+cd apps/services/publish-browse-ui
+pnpm tokens:generate     # regenerate src/styles/tokens.css from design/tokens.json
+pnpm tokens:check        # drift gate
+----
+
+Accessibility and visual regression gates live in Playwright:
+
+[source,bash]
+----
+cd tests/e2e
+npx playwright test -c config/playwright.visual.config.ts specs/design/pilot.spec.ts specs/design/a11y.spec.ts
+----
+
+Baseline refresh procedure, dark/light parity, 320px/200% zoom and the theme-aware logo checklist are documented in `design/UI-ACCEPTANCE.md`. After editing `specs/`, rebuild the corpus (`python scripts/ci/build_manifest.py`, `python scripts/ci/build_index.py`) and run `bash tools/scripts/specs-validate.sh --fast`.
+
 == Cleanup
 
 [source,bash]

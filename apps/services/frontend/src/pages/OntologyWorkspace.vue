@@ -42,6 +42,10 @@
               @toggle-ai="handleToggleAi"
             />
 
+            <div v-if="isReadOnly" class="workspace-readonly-banner" role="status">
+              {{ t('revision_context.readonly_banner', { ref: currentRef || workingBranch || '' }) }}
+            </div>
+
             <!-- AI Import Panel (toggleable) -->
             <div v-if="showAiPanel" class="workspace-ai-panel">
               <div class="ai-panel__header">
@@ -246,10 +250,17 @@
                 >
                   {{ t('ontology_workspace.view_abox') }}
                 </button>
+                <span class="nav-switcher__spacer"></span>
+                <button class="nav-switcher__drawer-btn" type="button" @click="togglePanel('tree')">
+                  {{ t('ontology_workspace.view_hierarchy') }}
+                </button>
+                <button class="nav-switcher__drawer-btn" type="button" @click="togglePanel('inspector')">
+                  {{ t('ontology_workspace.individuals') }}
+                </button>
               </div>
 
               <!-- Class Hierarchy view: ClassTree organism (drag-n-drop + filter) -->
-              <aside v-if="navView === 'hierarchy'" class="class-panel card-side">
+              <aside v-if="navView === 'hierarchy'" :class="['class-panel', 'card-side', { 'class-panel--drawer-open': leftDrawerOpen }]">
                 <ClassTree
                   :nodes="classTreeNodes"
                   :selected-id="selectedClassId || undefined"
@@ -302,7 +313,7 @@
 
               <div class="splitter"><GripVertical :size="8" /></div>
 
-              <aside class="property-panel card-side panel-right">
+              <aside :class="['property-panel', 'card-side', 'panel-right', { 'property-panel--drawer-open': rightDrawerOpen }]">
                 <PropertyPanel
                   v-if="selectedClassEntity"
                   :entity="selectedClassEntity"
@@ -573,7 +584,27 @@ const { t } = useI18n();
 const ontologyId = ref((route.params.id as string) || "default");
 const selectedClassId = ref<string | null>(null);
 const selectedIndividualId = ref<string | null>(null);
+const leftDrawerOpen = ref(false);
+const rightDrawerOpen = ref(false);
 const navigationState = useNavigationState();
+
+function togglePanel(panel: "tree" | "inspector"): void {
+	if (panel === "tree") {
+		leftDrawerOpen.value = !leftDrawerOpen.value;
+		rightDrawerOpen.value = false;
+	} else {
+		rightDrawerOpen.value = !rightDrawerOpen.value;
+		leftDrawerOpen.value = false;
+	}
+	logUiEvent(
+		"workspace.panel.toggle",
+		{
+			panel,
+			open: panel === "tree" ? leftDrawerOpen.value : rightDrawerOpen.value,
+		},
+		"debug",
+	);
+}
 
 const {
 	projectName,
@@ -2413,5 +2444,74 @@ watch(selectedClassId, () => {
 @media (max-width: 900px) {
   .class-panel { display: none; }
   .workspace-toolbar { height: auto; padding: 10px 12px; flex-wrap: wrap; }
+}
+
+/* ── Lattice workspace layout overrides ─────────────────────────────── */
+.workspace-main { min-width: 0; }
+.group-sidebar {
+  width: var(--sidebar-width);
+  padding: var(--space-3);
+  background: var(--card);
+}
+.group-header {
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+.splitter {
+  background: var(--surface-sunken);
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.workspace-readonly-banner {
+  padding: var(--space-2) var(--space-4);
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+  border-bottom: 1px solid color-mix(in srgb, var(--status-warning) 35%, transparent);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+}
+.nav-switcher__spacer { flex: 1; }
+.nav-switcher__drawer-btn { display: none; }
+.class-panel { width: var(--workspace-tree-width); }
+.property-panel { width: var(--workspace-inspector-width); }
+.workspace-row { min-width: 0; }
+
+@media (max-width: 1023px) {
+  .group-sidebar,
+  .workspace-row > .splitter { display: none; }
+  .nav-switcher__drawer-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--card);
+    color: var(--text-primary);
+    font-family: var(--font-family-sans);
+    font-size: var(--font-size-xs);
+  }
+  .class-panel,
+  .property-panel {
+    display: none;
+    position: fixed;
+    top: var(--header-height);
+    bottom: 0;
+    z-index: var(--z-overlay);
+    width: min(var(--workspace-tree-width), 88vw);
+    box-shadow: var(--shadow-xl);
+    background: var(--card);
+  }
+  .class-panel { left: 0; border-right: 1px solid var(--border); }
+  .property-panel {
+    right: 0;
+    width: min(var(--workspace-inspector-width), 88vw);
+    border-left: 1px solid var(--border);
+  }
+  .class-panel--drawer-open,
+  .property-panel--drawer-open { display: flex; flex-direction: column; }
 }
 </style>

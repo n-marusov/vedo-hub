@@ -1,16 +1,17 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-dash-001 -->
-<!-- @ctx: UI-Kit Avatar component — shows user avatar image or initials fallback -->
+<!-- @ctx: UI-Kit Avatar component — image or initials fallback with decorative option -->
 <template>
   <div
     :class="['avatar', `avatar--${size}`]"
     :style="avatarStyle"
-    role="img"
-    :aria-label="`Avatar for ${displayName}`"
+    :role="decorative ? undefined : 'img'"
+    :aria-label="decorative ? undefined : `Avatar for ${displayName}`"
+    :aria-hidden="decorative ? 'true' : undefined"
   >
     <img
       v-if="src && !hasError"
       :src="src"
-      :alt="`Avatar for ${displayName}`"
+      :alt="decorative ? '' : `Avatar for ${displayName}`"
       @error="hasError = true"
     />
     <span v-else class="avatar__initials" :aria-hidden="!!src">
@@ -22,11 +23,15 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 
-const props = defineProps<{
-	src?: string;
-	displayName: string;
-	size?: "sm" | "md" | "lg";
-}>();
+const props = withDefaults(
+	defineProps<{
+		src?: string;
+		displayName: string;
+		size?: "sm" | "md" | "lg";
+		decorative?: boolean;
+	}>(),
+	{ size: "md", decorative: false },
+);
 
 const hasError = ref(false);
 
@@ -65,6 +70,7 @@ function stringToColor(str: string): string {
   border-radius: var(--radius-full);
   overflow: hidden;
   flex-shrink: 0;
+  border: 1px solid var(--border-default);
 }
 
 .avatar--sm { width: 32px; height: 32px; }
@@ -78,7 +84,8 @@ function stringToColor(str: string): string {
 }
 
 .avatar__initials {
-  color: white;
+  color: var(--primary-foreground);
+  font-family: var(--font-family-sans);
   font-weight: var(--font-weight-semibold);
   font-size: var(--font-size-sm);
 }

@@ -2,18 +2,34 @@
 	"version": 1,
 	"files": {
 		"apps/services/frontend/src/App.vue": {
-			"rawColor": 2,
-			"hardcodedFont": 0
-		},
-		"apps/services/frontend/src/components/Header.vue": {
 			"rawColor": 0,
 			"hardcodedFont": 0
 		},
-		"apps/services/frontend/src/components/Sidebar.vue": {
-			"rawColor": 2,
+		"apps/services/frontend/src/components/auth/MfaChallengeDialog.vue": {
+			"rawColor": 0,
 			"hardcodedFont": 0
 		},
-		"apps/services/frontend/src/components/auth/MfaChallengeDialog.vue": {
+		"apps/services/frontend/src/components/brand/BrandLogo.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/dashboard/ActivityFeed.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/dashboard/AttentionQueue.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/dashboard/DashboardKpiStrip.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/dashboard/ForkQuickStart.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/dashboard/RecentOntologies.vue": {
 			"rawColor": 0,
 			"hardcodedFont": 0
 		},
@@ -30,6 +46,34 @@
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/components/feedback/RoadmapPlaceholder.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/layout/AppTopbar.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/layout/MobileNavDrawer.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/layout/PageHeader.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/layout/SegmentedControl.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/layout/SkipLink.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/layout/Toolbar.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/layout/WorkspaceSidebar.vue": {
 			"rawColor": 0,
 			"hardcodedFont": 0
 		},
@@ -85,7 +129,23 @@
 			"rawColor": 13,
 			"hardcodedFont": 0
 		},
+		"apps/services/frontend/src/components/organisms/AboxBulkToolbar.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/organisms/AgentPolicyView.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/organisms/AgentSandboxPanel.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
 		"apps/services/frontend/src/components/organisms/BranchList.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/organisms/ChecksList.vue": {
 			"rawColor": 0,
 			"hardcodedFont": 0
 		},
@@ -94,6 +154,10 @@
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/components/organisms/CollapsedGroupSidebar.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/organisms/CommandPalette.vue": {
 			"rawColor": 0,
 			"hardcodedFont": 0
 		},
@@ -109,6 +173,14 @@
 			"rawColor": 0,
 			"hardcodedFont": 0
 		},
+		"apps/services/frontend/src/components/organisms/CommissionsPanel.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/organisms/CommitChangesDialog.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
 		"apps/services/frontend/src/components/organisms/CommitHistory.vue": {
 			"rawColor": 0,
 			"hardcodedFont": 0
@@ -118,7 +190,7 @@
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/components/organisms/CustomEdge.vue": {
-			"rawColor": 1,
+			"rawColor": 0,
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/components/organisms/DeploymentCard.vue": {
@@ -133,8 +205,16 @@
 			"rawColor": 0,
 			"hardcodedFont": 0
 		},
+		"apps/services/frontend/src/components/organisms/DoiCitationCard.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/organisms/EntityHistoryPanel.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
 		"apps/services/frontend/src/components/organisms/GraphVisualization.vue": {
-			"rawColor": 1,
+			"rawColor": 0,
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/components/organisms/GroupSidebar.vue": {
@@ -142,6 +222,26 @@
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/components/organisms/Header.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/organisms/InboxList.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/organisms/IndividualExportDialog.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/organisms/IndividualReferenceLink.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/organisms/IssueForm.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/organisms/IssueList.vue": {
 			"rawColor": 0,
 			"hardcodedFont": 0
 		},
@@ -153,11 +253,27 @@
 			"rawColor": 0,
 			"hardcodedFont": 0
 		},
+		"apps/services/frontend/src/components/organisms/MergeRequestHeader.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/organisms/MergeRequestSidebar.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/organisms/MergeRequestTimeline.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
 		"apps/services/frontend/src/components/organisms/MergeRequests.vue": {
 			"rawColor": 0,
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/components/organisms/MetricsDashboard.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/organisms/OnboardingChecklist.vue": {
 			"rawColor": 0,
 			"hardcodedFont": 0
 		},
@@ -173,11 +289,27 @@
 			"rawColor": 0,
 			"hardcodedFont": 0
 		},
+		"apps/services/frontend/src/components/organisms/QueryResultView.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
 		"apps/services/frontend/src/components/organisms/RecentCommits.vue": {
 			"rawColor": 0,
 			"hardcodedFont": 0
 		},
+		"apps/services/frontend/src/components/organisms/ReleaseList.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
 		"apps/services/frontend/src/components/organisms/RepositoryGraph.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/organisms/ReviewActions.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/organisms/RevisionContextSwitcher.vue": {
 			"rawColor": 0,
 			"hardcodedFont": 0
 		},
@@ -189,11 +321,31 @@
 			"rawColor": 0,
 			"hardcodedFont": 0
 		},
+		"apps/services/frontend/src/components/organisms/SavedQueryLibrary.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/organisms/SemanticDiffView.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
 		"apps/services/frontend/src/components/organisms/Sidebar.vue": {
 			"rawColor": 0,
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/components/organisms/SidebarCompact.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/organisms/SparqlBuilder.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/organisms/SponsorshipPanel.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/organisms/StarButton.vue": {
 			"rawColor": 0,
 			"hardcodedFont": 0
 		},
@@ -205,8 +357,32 @@
 			"rawColor": 0,
 			"hardcodedFont": 0
 		},
+		"apps/services/frontend/src/components/organisms/diff/DiffCommentThread.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/organisms/diff/DiffEntityDetail.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/organisms/diff/DiffEntityTree.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
 		"apps/services/frontend/src/components/projects/ForkDemoDialog.vue": {
 			"rawColor": 1,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/projects/ProjectEmptyState.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/projects/ProjectRow.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/projects/ProjectToolbar.vue": {
+			"rawColor": 0,
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/components/ticket/AttachmentUpload.vue": {
@@ -257,11 +433,23 @@
 			"rawColor": 0,
 			"hardcodedFont": 0
 		},
+		"apps/services/frontend/src/components/ui-kit/DataTable.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
 		"apps/services/frontend/src/components/ui-kit/Dialog.vue": {
-			"rawColor": 1,
+			"rawColor": 0,
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/components/ui-kit/Divider.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/ui-kit/EmptyState.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/ui-kit/ErrorState.vue": {
 			"rawColor": 0,
 			"hardcodedFont": 0
 		},
@@ -282,7 +470,7 @@
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/components/ui-kit/OAuthButton.vue": {
-			"rawColor": 4,
+			"rawColor": 0,
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/components/ui-kit/PrimaryButton.vue": {
@@ -305,7 +493,15 @@
 			"rawColor": 0,
 			"hardcodedFont": 0
 		},
+		"apps/services/frontend/src/components/ui-kit/Skeleton.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
 		"apps/services/frontend/src/components/ui-kit/Spacer.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/ui-kit/StatusBadge.vue": {
 			"rawColor": 0,
 			"hardcodedFont": 0
 		},
@@ -322,14 +518,42 @@
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/components/ui-kit/Toast.vue": {
-			"rawColor": 9,
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/workspace/WorkspaceBottomPanel.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/components/workspace/WorkspacePaneLayout.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/layouts/AppShell.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/pages/AgentPolicyPage.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/pages/AgentSandboxPage.vue": {
+			"rawColor": 0,
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/pages/AuthCallbackPage.vue": {
-			"rawColor": 1,
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/pages/AuthorProfilePage.vue": {
+			"rawColor": 0,
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/pages/CommentsPage.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/pages/CommissionsPage.vue": {
 			"rawColor": 0,
 			"hardcodedFont": 0
 		},
@@ -346,7 +570,7 @@
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/pages/DashboardPage.vue": {
-			"rawColor": 8,
+			"rawColor": 0,
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/pages/DeploymentsPage.vue": {
@@ -354,19 +578,31 @@
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/pages/GroupDetailPage.vue": {
-			"rawColor": 6,
+			"rawColor": 0,
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/pages/GroupsPage.vue": {
-			"rawColor": 3,
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/pages/InboxPage.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/pages/IssuesPage.vue": {
+			"rawColor": 0,
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/pages/LoginPage.vue": {
-			"rawColor": 2,
+			"rawColor": 0,
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/pages/MembersPage.vue": {
-			"rawColor": 4,
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/pages/MergeRequestDetailPage.vue": {
+			"rawColor": 0,
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/pages/MergeRequestsPage.vue": {
@@ -374,47 +610,63 @@
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/pages/MetricsPage.vue": {
-			"rawColor": 4,
+			"rawColor": 0,
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/pages/NotFoundPage.vue": {
 			"rawColor": 0,
 			"hardcodedFont": 0
 		},
+		"apps/services/frontend/src/pages/OntologyOverviewPage.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
 		"apps/services/frontend/src/pages/OntologyWorkspace.vue": {
-			"rawColor": 20,
+			"rawColor": 19,
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/pages/ProjectsPage.vue": {
-			"rawColor": 4,
+			"rawColor": 0,
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/pages/PublicOntologyPage.vue": {
-			"rawColor": 6,
+			"rawColor": 0,
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/pages/RecentCommitsPage.vue": {
 			"rawColor": 0,
 			"hardcodedFont": 0
 		},
+		"apps/services/frontend/src/pages/ReleasesPage.vue": {
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
 		"apps/services/frontend/src/pages/SPARQLPage.vue": {
-			"rawColor": 5,
+			"rawColor": 0,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/pages/SearchPage.vue": {
+			"rawColor": 0,
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/pages/ShaclPage.vue": {
-			"rawColor": 1,
+			"rawColor": 0,
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/pages/ValidationPage.vue": {
-			"rawColor": 2,
+			"rawColor": 0,
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/pages/VersioningPage.vue": {
-			"rawColor": 1,
+			"rawColor": 0,
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/styles/customer-overrides.css": {
 			"rawColor": 1,
+			"hardcodedFont": 0
+		},
+		"apps/services/frontend/src/styles/fonts.css": {
+			"rawColor": 0,
 			"hardcodedFont": 0
 		},
 		"apps/services/frontend/src/styles/global.css": {

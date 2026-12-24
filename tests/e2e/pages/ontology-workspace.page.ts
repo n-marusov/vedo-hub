@@ -33,9 +33,7 @@ export class OntologyWorkspacePage {
     const dialogAlreadyOpen = await dialog.isVisible({ timeout: 1000 }).catch(() => false);
 
     if (!dialogAlreadyOpen) {
-      // Open dialog via toolbar 'Create' button
-      const workspace = this.page.getByRole('main', { name: /ontology workspace/i });
-      await workspace.getByRole('button', { name: 'Create', exact: true }).click();
+      await this.openCreateDialogFromDropdown('class');
       await dialog.waitFor({ state: 'visible' });
     }
 
@@ -109,8 +107,21 @@ export class OntologyWorkspacePage {
 
   /** Open a specific create dialog via the toolbar's dropdown menu. */
   async openCreateDialogFromDropdown(entityType: 'class' | 'property' | 'individual') {
-    // The toolbar dropdown buttons may not be in the DOM or accessible tree when hidden.
-    // Use evaluate to click them directly.
+    const itemTestId: Record<string, string> = {
+      class: 'workspace-create-class',
+      property: 'workspace-create-property',
+      individual: 'workspace-create-individual',
+    };
+    const createButton = this.page.getByTestId('workspace-create');
+    const item = this.page.getByTestId(itemTestId[entityType]);
+    if (await createButton.isVisible({ timeout: 1500 }).catch(() => false)) {
+      if (!(await item.isVisible({ timeout: 500 }).catch(() => false))) {
+        await createButton.click();
+      }
+      await item.click();
+      return;
+    }
+    // Legacy toolbar fallback: hover-revealed dropdown or direct Class dialog.
     const index: Record<string, number> = { class: 0, property: 1, individual: 2 };
     await this.page.evaluate((idx) => {
       const btn = document.querySelector(
@@ -118,12 +129,10 @@ export class OntologyWorkspacePage {
       ) as HTMLElement | null;
       if (btn) {
         btn.click();
-        return true;
+        return;
       }
-      // Fallback: click the main Create button (opens Class dialog directly)
       const mainBtn = document.querySelector('.toolbar-create-btn') as HTMLElement | null;
       mainBtn?.click();
-      return false;
     }, index[entityType]);
   }
 

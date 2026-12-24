@@ -1,4 +1,5 @@
 import { test as base } from '@playwright/test';
+import { registerDashboardMock } from './dashboard-mock';
 
 // Pre-signed RS256 JWT with Owner role — matches api-gateway-test's public key
 import { OWNER_JWT } from './jwt-tokens';
@@ -38,6 +39,7 @@ export const test = base.extend<{ seededUsers: SeededUser[] }>({
       // Set JWT for Apollo Client and REST API
       localStorage.setItem('vedo-jwt-token', ownerJwt);
     }, { session, ownerJwt });
+    await registerDashboardMock(page);
 
     await use(page);
   },

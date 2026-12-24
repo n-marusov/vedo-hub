@@ -51,6 +51,38 @@ for (const route of PILOT_ROUTES) {
   });
 }
 
+test('should render theme-aware brand mark without a dark tile in light theme', async ({
+  page
+}) => {
+  await installDesignFixtures(page);
+  await page.goto('/dashboard/home');
+  await page.waitForLoadState('networkidle');
+  await applyTheme(page, 'light');
+  const logo = page.locator('.header-brand .brand-logo');
+  await expect(logo).toBeVisible();
+  const background = await logo.evaluate(
+    (el) => getComputedStyle(el).backgroundColor
+  );
+  expect(background === 'rgba(0, 0, 0, 0)' || background === 'transparent').toBe(
+    true
+  );
+  const hidden = await logo.getAttribute('aria-hidden');
+  expect(hidden).toBe('true');
+});
+
+test('should expose skip link targeting main content for keyboard users', async ({
+  page
+}) => {
+  await installDesignFixtures(page);
+  await page.goto('/dashboard/home');
+  await page.waitForLoadState('networkidle');
+  await applyTheme(page, 'dark');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.skip-link')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#main-content')).toBeVisible();
+});
+
 test('should not overflow horizontally when viewport is 320px with reduced motion', async ({
   page
 }) => {

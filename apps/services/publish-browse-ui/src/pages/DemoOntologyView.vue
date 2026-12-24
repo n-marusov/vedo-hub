@@ -67,121 +67,133 @@ function onSignup(): void {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #0b0f14;
-  color: #e6edf3;
-  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-family-sans);
 }
 
 .demo-view__topbar {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 16px 24px;
-  border-bottom: 1px solid #1c2733;
+  gap: var(--space-4);
+  min-height: var(--header-height);
+  padding: 0 var(--space-6);
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
 }
 
 .demo-view__back {
-  padding: 6px 12px;
-  border: 1px solid #2a3642;
-  border-radius: 6px;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
   background: transparent;
-  color: #9aa7b4;
-  font-family: inherit;
-  font-size: 13px;
+  color: var(--text-secondary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
   cursor: pointer;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
 }
 
 .demo-view__back:hover {
-  color: #e6edf3;
-  border-color: #10b981;
+  color: var(--foreground);
+  border-color: var(--primary-border);
+}
+
+.demo-view__back:focus-visible,
+.demo-view__signup:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .demo-view__title {
-  font-size: 18px;
-  font-weight: 600;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
 }
 
 .demo-view__body {
-  max-width: 720px;
+  max-width: 760px;
   margin: 0 auto;
-  padding: 40px 24px;
+  padding: var(--space-8) var(--space-6);
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--space-6);
 }
 
 .demo-view__desc {
-  font-size: 14px;
-  color: #9aa7b4;
+  font-size: var(--font-size-base);
+  color: var(--text-secondary);
   margin: 0;
 }
 
 .demo-graph {
-  border: 1px solid #2a3642;
-  border-radius: 10px;
-  padding: 32px 24px;
-  background: #0f151c;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-8) var(--space-6);
+  background: var(--card);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 24px;
+  gap: var(--space-6);
 }
 
-.demo-graph__root {
-  text-align: center;
-}
+.demo-graph__root { text-align: center; }
 
 .demo-graph__children {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--space-3);
   justify-content: center;
 }
 
 .demo-node {
   display: inline-block;
-  padding: 10px 16px;
-  border: 1px solid #2a3642;
-  border-radius: 8px;
-  background: #0b0f14;
-  font-size: 13px;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  font-size: var(--font-size-sm);
 }
 
 .demo-node--root {
-  border-color: #10b981;
-  color: #4ade80;
+  border-color: var(--primary-border);
+  color: var(--primary-text);
 }
 
 .demo-view__missing {
-  padding: 48px;
-  color: #9aa7b4;
+  padding: var(--space-12) var(--space-6);
+  color: var(--text-secondary);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
   align-items: center;
   text-align: center;
 }
 
 .demo-view__unavailable {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--font-size-base);
 }
 
 .demo-view__fallback-actions {
   display: flex;
-  gap: 12px;
+  gap: var(--space-3);
   align-items: center;
+  flex-wrap: wrap;
 }
 
 .demo-view__signup {
-  padding: 8px 16px;
-  border: 0;
-  border-radius: 6px;
-  background: #10b981;
-  color: #06281c;
-  font-family: inherit;
-  font-weight: 600;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--primary-border);
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-family: var(--font-family-sans);
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
 }
+
+.demo-view__signup:hover { background: var(--primary-hover); }
 </style>

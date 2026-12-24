@@ -1,5 +1,5 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
-<!-- @ctx: UI-Kit Radio component -->
+<!-- @ctx: UI-Kit Radio component — accessible Lattice radio with 44px hit area -->
 <template>
   <label :class="['radio', { 'radio--disabled': disabled }]" :for="radioId">
     <input
@@ -17,40 +17,45 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed } from "vue";
 
 const props = defineProps<{
-  modelValue?: string
-  name: string
-  value: string
-  label: string
-  disabled?: boolean
-}>()
+	modelValue?: string;
+	name: string;
+	value: string;
+	label: string;
+	disabled?: boolean;
+}>();
 
 defineEmits<{
-  'update:modelValue': [value: string]
-}>()
+	"update:modelValue": [value: string];
+}>();
 
-const radioId = computed(() => `radio-${props.name}-${props.value}`)
+const radioId = computed(() => `radio-${props.name}-${props.value}`);
 </script>
 
 <style scoped>
 .radio {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
+  min-height: var(--touch-target);
   cursor: pointer;
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
   color: var(--text-primary);
 }
 
-.radio--disabled { opacity: 0.5; cursor: not-allowed; }
+.radio--disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
 .radio input {
   position: absolute;
   opacity: 0;
-  width: 0;
-  height: 0;
+  width: 1px;
+  height: 1px;
 }
 
 .radio__dot {
@@ -61,7 +66,12 @@ const radioId = computed(() => `radio-${props.name}-${props.value}`)
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all var(--transition-fast);
+  background-color: var(--card);
+  transition: border-color var(--transition-fast);
+}
+
+.radio:hover .radio__dot {
+  border-color: var(--primary-border);
 }
 
 .radio input:checked + .radio__dot {
@@ -69,7 +79,7 @@ const radioId = computed(() => `radio-${props.name}-${props.value}`)
 }
 
 .radio input:checked + .radio__dot::after {
-  content: '';
+  content: "";
   width: 8px;
   height: 8px;
   border-radius: var(--radius-full);

@@ -1,7 +1,8 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-login-001 -->
-<!-- @ctx: UI-Kit OAuthButton component — renders OAuth provider button with icon and label -->
+<!-- @ctx: UI-Kit OAuthButton component — provider button with Lattice focus/disabled states -->
 <template>
   <button
+    :type="type"
     :class="['oauth-btn', `oauth-btn--${provider}`]"
     :disabled="disabled"
     :aria-disabled="disabled"
@@ -14,16 +15,20 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{
-  provider: 'vk' | 'yandex' | 'mailru' | 'google' | 'corporate_sso'
-  label: string
-  icon?: string
-  disabled?: boolean
-}>()
+withDefaults(
+	defineProps<{
+		provider: "vk" | "yandex" | "mailru" | "google" | "corporate_sso";
+		label: string;
+		icon?: string;
+		disabled?: boolean;
+		type?: "button" | "submit" | "reset";
+	}>(),
+	{ type: "button" },
+);
 
 defineEmits<{
-  click: [event: MouseEvent]
-}>()
+	click: [event: MouseEvent];
+}>();
 </script>
 
 <style scoped>
@@ -31,22 +36,32 @@ defineEmits<{
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
   width: 100%;
-  padding: var(--spacing-3) var(--spacing-4);
+  min-height: var(--touch-target);
+  padding: 0 var(--space-4);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   border: 1px solid var(--border-default);
-  background-color: var(--surface-primary);
+  border-left: 3px solid var(--border-default);
+  background-color: var(--card);
   color: var(--text-primary);
-  transition: all var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
   cursor: pointer;
 }
 
 .oauth-btn:hover:not(:disabled) {
-  background-color: var(--surface-secondary);
-  border-color: var(--primary);
+  background-color: var(--surface-hover);
+  border-color: var(--primary-border);
+}
+
+.oauth-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .oauth-btn:disabled {
@@ -58,9 +73,9 @@ defineEmits<{
   font-size: var(--font-size-lg);
 }
 
-.oauth-btn--google { border-left: 3px solid #4285f4; }
-.oauth-btn--vk { border-left: 3px solid #0077ff; }
-.oauth-btn--yandex { border-left: 3px solid #fc3f1d; }
-.oauth-btn--mailru { border-left: 3px solid #005ff9; }
-.oauth-btn--corporate_sso { border-left: 3px solid var(--secondary); }
+.oauth-btn--google { border-left-color: var(--oauth-google); }
+.oauth-btn--vk { border-left-color: var(--oauth-vk); }
+.oauth-btn--yandex { border-left-color: var(--oauth-yandex); }
+.oauth-btn--mailru { border-left-color: var(--oauth-mailru); }
+.oauth-btn--corporate_sso { border-left-color: var(--primary); }
 </style>

@@ -20,19 +20,19 @@ Source: .ai-factory/RESEARCH.md (Active Summary)
 - Design authority for this plan: `design/tokens.json`, `design/direction/`, `design/manifest.json`, `design/gui-tree.yaml`, `design/UI-ACCEPTANCE.md`.
 
 ## Acceptance Criteria
-- [ ] Frontend unit tests pass: `cd apps/services/frontend && pnpm test`
-- [ ] Frontend static checks pass: `cd apps/services/frontend && pnpm typecheck && pnpm lint:ci && pnpm build`
-- [ ] Design contract checks pass: `cd apps/services/frontend && pnpm design:validate`
-- [ ] Theme-aware logo passes the light/dark visual checklist, including no dark background tile in light theme
-- [ ] SDD specification sync passes: `tools/scripts/specs-validate.sh --fast` and `specs/manifest.json` / `specs/index/*` match the updated ADR and requirements
-- [ ] Playwright design gate passes for dark and light themes, including axe critical/serious = 0, 320px/reduced-motion overflow check, and refreshed visual baselines
-- [ ] Pilot GUI smoke tests pass for shell, dashboard, projects, workspace, versioning, merge request, inbox, releases, and groups
+- [x] Frontend unit tests pass: `cd apps/services/frontend && pnpm test`
+- [ ] Frontend static checks pass: `cd apps/services/frontend && pnpm typecheck && pnpm lint:ci && pnpm build` (typecheck/build pass; `lint:ci` still reports pre-existing formatting debt)
+- [x] Design contract checks pass: `cd apps/services/frontend && pnpm design:validate`
+- [x] Theme-aware logo passes the light/dark visual checklist, including no dark background tile in light theme
+- [x] SDD specification sync passes: `tools/scripts/specs-validate.sh --fast` and `specs/manifest.json` / `specs/index/*` match the updated ADR and requirements
+- [x] Playwright design gate passes for dark and light themes, including axe critical/serious = 0, 320px/reduced-motion overflow check, and refreshed visual baselines
+- [x] Pilot GUI smoke tests pass for shell, dashboard, projects, workspace, versioning, merge request, inbox, releases, and groups
 - [ ] Test Quality Score (TQS) >= bronze (6.0) for newly added tests
 - [ ] No B1–B7 test anti-patterns (see `.ai-factory/rules/test-quality.md`)
-- [ ] Traceability annotations are present (`// Validates: REQ-...`) and `specs/traceability.yaml` is updated for every new or changed test suite
-- [ ] `token-lint` passes with zero raw-color/hardcoded-font baseline for migrated frontend files
-- [ ] No legacy shell duplicates, dead CSS, or obsolete `.pen` references remain
-- [ ] Documentation checkpoint completed and `pnpm design:validate` still passes after it
+- [x] Traceability annotations are present (`// Validates: REQ-...`) and `specs/traceability.yaml` is updated for every new or changed test suite
+- [x] `token-lint` passes with zero raw-color/hardcoded-font baseline for migrated frontend files
+- [x] No legacy shell duplicates, dead CSS, or obsolete `.pen` references remain
+- [x] Documentation checkpoint completed and `pnpm design:validate` still passes after it
 
 ## Commit Plan
 - **Commit 1** (after tasks 1-5): "feat(design): establish Lattice token contract, theme-aware logo, and synchronize specs"
@@ -46,7 +46,7 @@ Source: .ai-factory/RESEARCH.md (Active Summary)
 
 ### Phase 0: Design Contract Reset
 
-- [ ] **Task 1: Author the Lattice v3 design token contract**
+- [x] **Task 1: Author the Lattice v3 design token contract**
   - Replace the old navy/green direction in `design/tokens.json` with the Lattice palette and scales:
     - graphite canvas `#090B10`, surfaces `#10131A` / `#161A23`, cobalt action `#3F5BE0`, cyan/violet/amber/emerald/rose semantic families;
     - porcelain light mode `#F7F8FA` / white surfaces with a dark-enough cobalt accent;
@@ -62,7 +62,7 @@ Source: .ai-factory/RESEARCH.md (Active Summary)
   - Files: `design/tokens.json`, `design/direction/README.md`, `design/direction/MASTER.md`, `design/direction/ADHERENCE.md`, `design/direction/dark.json`, `design/direction/light.json`.
   - Depends on: none.
 
-- [ ] **Task 2: Add self-hosted typography and regenerate CSS tokens**
+- [x] **Task 2: Add self-hosted typography and regenerate CSS tokens**
   - Add self-hosted Inter and JetBrains Mono WOFF2 assets with Latin and Cyrillic coverage under `apps/services/frontend/src/assets/fonts/`; declare `@font-face` with `font-display: swap`; do not use a runtime Google Fonts CDN.
   - Update `apps/services/frontend/src/styles/global.css` and `apps/services/frontend/src/main.ts` to load the new font faces and base typography.
   - Run `pnpm tokens:generate` from `apps/services/frontend`; never hand-edit `src/styles/tokens.css`.
@@ -72,7 +72,7 @@ Source: .ai-factory/RESEARCH.md (Active Summary)
   - Files: `apps/services/frontend/src/assets/fonts/*`, `apps/services/frontend/src/styles/global.css`, `apps/services/frontend/src/styles/tokens.css`, `apps/services/frontend/src/main.ts`, `design/customization-variables.md`.
   - Depends on: Task 1.
 
-- [ ] **Task 3: Update the shell/layout contract and design acceptance rules**
+- [x] **Task 3: Update the shell/layout contract and design acceptance rules**
   - Update `design/gui-tree.yaml` shell dimensions and navigation structure: sidebar 240px expanded / 64px collapsed, topbar 56px, mobile navigation drawer, contextual page header, command-palette trigger.
   - Reconcile the workspace contract in `design/gui-tree.yaml`: replace fixed `GroupSidebar (256px)`, `ClassTree (320px)`, and `PropertyPanel (372px)` values (lines 289–303) with token references and responsive drawer rules for the three-pane Lattice workspace; keep the structure aligned with `specs/fun-req/REQ-FR-ui.experience.gui-implementation.yaml`.
   - Update `design/component-states.md` for the core primitives that will be touched (button, input, select, dialog, tabs, data table, toast) and their loading/empty/error/disabled/focus states.
@@ -82,7 +82,7 @@ Source: .ai-factory/RESEARCH.md (Active Summary)
   - Files: `design/gui-tree.yaml`, `design/component-states.md`, `design/UI-ACCEPTANCE.md`.
   - Depends on: Tasks 1, 2.
 
-- [ ] **Task 4: Refine the theme-aware VEDO Core logo and brand lockup**
+- [x] **Task 4: Refine the theme-aware VEDO Core logo and brand lockup**
   - Replace the dark-navy `design/vedo-core-logo-1.jpg` raster tile currently used via `<img>` in `App.vue:10`, `LoginPage.vue:10`, and `PublicOntologyPage.vue:6`; in light theme it renders as an incongruous dark square and has no light-surface variant.
   - Create clean vector brand assets under `design/brand/` (dark-surface and light-surface variants plus a simplified mark for 24–32px contexts), and generate optimized SVG/PNG outputs for `apps/services/frontend/src/assets/brand/`; use `currentColor` or semantic tokens where possible. Keep the raster source only as archival reference, not as the live UI asset.
   - Add `BrandLogo.vue` under `apps/services/frontend/src/components/brand/` with `size`, `variant` (`auto|dark|light`), and `decorative` props. It must render the mark without a background tile on light surfaces, preserve an accessible name/label when standalone, mark the icon `aria-hidden` when paired with visible "VEDO Core" text, and keep minimum clear space.
@@ -93,7 +93,7 @@ Source: .ai-factory/RESEARCH.md (Active Summary)
   - Files: `design/brand/*`, `design/vedo-core-logo-1.jpg` (archival only), `design/gui-tree.yaml`, `design/README.md`, `design/UI-ACCEPTANCE.md`, `apps/services/frontend/src/components/brand/BrandLogo.vue`, `apps/services/frontend/src/assets/brand/*`, `apps/services/frontend/src/App.vue`, `apps/services/frontend/src/pages/LoginPage.vue`, `apps/services/frontend/src/pages/PublicOntologyPage.vue`, related tests.
   - Depends on: Tasks 1, 3.
 
-- [ ] **Task 5: Synchronize SDD specifications and generated corpus with the Lattice contract**
+- [x] **Task 5: Synchronize SDD specifications and generated corpus with the Lattice contract**
   - Update `specs/adr/ADR-DES.UI.design-system-customization-strategy.md`: replace the stale default palette table (`#3B82F6`, `#8B5CF6`, Tailwind classes at lines 61–79) and the Tailwind claim at line 92 with Lattice semantic-token references and generated CSS variable names; align typography (Inter + JetBrains Mono), motion, radius, spacing, and z-index notes with `design/tokens.json`; add an `Обновлено: 2026-12-23` line.
   - Reconcile `specs/fun-req/REQ-FR-ui.experience.gui-implementation.yaml` with `design/gui-tree.yaml`: remove stale `.pen`-era fixed dimensions and screen identifiers (`1920×1080`, `400px`) while preserving the screen scope, provider list, API expectations, and acceptance intent; keep component roles that remain implemented (`GroupSidebar`, `SidebarCompact`) and reference the responsive Lattice layout instead.
   - Update `specs/fun-req/REQ-FR-ui.experience.customization.yaml`: replace hardcoded `#4CAF50` / `#0050B3` examples in F1 and AC-1 with a semantic token override example (`--primary` / `--accent`) that matches the Lattice contract.
@@ -107,7 +107,7 @@ Source: .ai-factory/RESEARCH.md (Active Summary)
 
 ### Phase 1: Primitives and Application Shell
 
-- [ ] **Task 6: Rebuild action and form primitives**
+- [x] **Task 6: Rebuild action and form primitives**
   - Refactor existing `apps/services/frontend/src/components/ui-kit/` primitives to the Lattice tokens: `PrimaryButton.vue`, `GhostButton.vue`, `IconButton.vue`, `OAuthButton.vue`, `TextInput.vue`, `InputGroup.vue`, `Select.vue`, `Checkbox.vue`, `Radio.vue`, `SearchInput.vue`, `Avatar.vue`.
   - Enforce consistent sizes, 44px mobile hit areas, visible focus rings, disabled/loading states, and no layout-shifting press animations.
   - Add accessible labels/error association and `aria-describedby` support where forms need helper/error text.
@@ -116,7 +116,7 @@ Source: .ai-factory/RESEARCH.md (Active Summary)
   - Files: `apps/services/frontend/src/components/ui-kit/PrimaryButton.vue`, `GhostButton.vue`, `IconButton.vue`, `OAuthButton.vue`, `TextInput.vue`, `InputGroup.vue`, `Select.vue`, `Checkbox.vue`, `Radio.vue`, `SearchInput.vue`, `Avatar.vue`.
   - Depends on: Tasks 2, 3, 5.
 
-- [ ] **Task 7: Rebuild overlay and feedback primitives**
+- [x] **Task 7: Rebuild overlay and feedback primitives**
   - Refactor `Dialog.vue`, `Toast.vue`, `Badge.vue`, `BadgeInfo.vue`, `ProgressBar.vue`, `ExpandableSection.vue`, `Divider.vue`, `Spacer.vue` to Lattice surfaces, borders, radii, and motion tokens.
   - Ensure Dialog moves focus inside, traps Tab, closes on Escape, restores focus to the opener, and uses an accessible name/description. Ensure Toast announces politely and does not obscure sticky controls.
   - Add shared `EmptyState.vue`, `ErrorState.vue`, and `Skeleton.vue` components if no equivalent exists, or adapt existing `RoadmapPlaceholder.vue` usage to the new components without changing behavior.
@@ -125,7 +125,7 @@ Source: .ai-factory/RESEARCH.md (Active Summary)
   - Files: `apps/services/frontend/src/components/ui-kit/Dialog.vue`, `Toast.vue`, `Badge.vue`, `BadgeInfo.vue`, `ProgressBar.vue`, `ExpandableSection.vue`, `Divider.vue`, `Spacer.vue`, `EmptyState.vue`, `ErrorState.vue`, `Skeleton.vue`.
   - Depends on: Tasks 2, 3, 5.
 
-- [ ] **Task 8: Add shared layout and data-display patterns**
+- [x] **Task 8: Add shared layout and data-display patterns**
   - Reuse and refactor the existing `apps/services/frontend/src/components/ui-kit/Tab.vue` (tablist) and `TableColumn.vue` (sortable column) instead of introducing parallel tab/table-column conventions; add `PageHeader.vue`, `Toolbar.vue`, `SegmentedControl.vue`, `DataTable.vue`, and `StatusBadge.vue` under `src/components/ui-kit/` or `src/components/layout/`.
   - `DataTable` must compose `TableColumn.vue` and support sortable columns, sticky header, row hover, keyboard row activation, horizontal-scroll wrapper on narrow screens, and accessible empty/loading/error states.
   - StatusBadge must carry icon/shape/text in addition to color.
@@ -134,7 +134,7 @@ Source: .ai-factory/RESEARCH.md (Active Summary)
   - Files: `apps/services/frontend/src/components/ui-kit/Tab.vue`, `TableColumn.vue`, `PageHeader.vue`, `Toolbar.vue`, `SegmentedControl.vue`, `DataTable.vue`, `StatusBadge.vue`.
   - Depends on: Tasks 2, 3, 5, 6, 7.
 
-- [ ] **Task 9: Refactor the app shell and responsive navigation**
+- [x] **Task 9: Refactor the app shell and responsive navigation**
   - Split `apps/services/frontend/src/App.vue` into `src/layouts/AppShell.vue`, `src/components/layout/AppTopbar.vue`, `WorkspaceSidebar.vue`, `MobileNavDrawer.vue`, and `SkipLink.vue` (or equivalent names under `src/layouts/`).
   - Implement the Lattice shell: 240/64px sidebar, 56px topbar, grouped navigation, workspace switcher, active cobalt rail, compact command-search trigger, theme menu, user menu, and mobile drawer with focus trap and Escape close.
   - Add a skip link that targets `#main-content`; ensure sticky header/sidebar do not hide focused elements (`scroll-padding-top`).
@@ -148,7 +148,7 @@ Source: .ai-factory/RESEARCH.md (Active Summary)
 
 ### Phase 2: Core Routes
 
-- [ ] **Task 10: Redesign the Dashboard as a command center**
+- [x] **Task 10: Redesign the Dashboard as a command center**
   - Refactor `apps/services/frontend/src/pages/DashboardPage.vue` (927 lines) into focused components under `src/components/dashboard/`: `DashboardKpiStrip.vue`, `AttentionQueue.vue`, `ActivityFeed.vue`, `RecentOntologies.vue`, and `ForkQuickStart.vue`.
   - Remove hardcoded severity/type colors from script (`DashboardPage.vue:286-290`, `317-321`) and replace them with tokens/StatusBadge.
   - Replace nested card chrome with surface hierarchy, compacts spacing, and the new typography. Preserve dashboard REST fetches, loading skeleton, error+retry, empty states, and clickable widget/recent-ontology behavior.
@@ -158,7 +158,7 @@ Source: .ai-factory/RESEARCH.md (Active Summary)
   - Files: `apps/services/frontend/src/pages/DashboardPage.vue`, `src/components/dashboard/*`, `src/__tests__/DashboardPage.spec.ts`.
   - Depends on: Tasks 7, 8, 9.
 
-- [ ] **Task 11: Redesign the Projects catalog as a data list**
+- [x] **Task 11: Redesign the Projects catalog as a data list**
   - Refactor `apps/services/frontend/src/pages/ProjectsPage.vue` (671 lines) into `ProjectToolbar.vue`, `ProjectRow.vue`, and `ProjectEmptyState.vue` (or equivalent under `src/components/projects/`).
   - Remove inline spacing styles and raw colors (`ProjectsPage.vue:261`, `564`, `595`, `617`); use `Toolbar`, `DataTable`/list patterns, `Badge`, and `StatusBadge`.
   - Make each project row a semantic link/button with a separate accessible actions menu; preserve search, sort, fork-demo dialog, visibility icons, counters, loading, error, empty states, and route navigation.
@@ -167,7 +167,7 @@ Source: .ai-factory/RESEARCH.md (Active Summary)
   - Files: `apps/services/frontend/src/pages/ProjectsPage.vue`, `src/components/projects/*`, `src/__tests__/ProjectsPage.spec.ts`.
   - Depends on: Tasks 8, 9.
 
-- [ ] **Task 12: Modernize auth and public ontology surfaces**
+- [x] **Task 12: Modernize auth and public ontology surfaces**
   - Restyle `LoginPage.vue`, `AuthCallbackPage.vue`, `PublicOntologyPage.vue`, and `NotFoundPage.vue` with Lattice tokens, full dark/light parity, and a consistent brand lockup.
   - Implement visible keyboard focus, label/description/error wiring for login, inline errors plus an error summary after submit, and a read-only banner for published snapshots.
   - Preserve OAuth provider flows, Keycloak redirects, public read-only data loading, and route guards.
@@ -176,7 +176,7 @@ Source: .ai-factory/RESEARCH.md (Active Summary)
   - Files: `apps/services/frontend/src/pages/LoginPage.vue`, `AuthCallbackPage.vue`, `PublicOntologyPage.vue`, `NotFoundPage.vue`, `src/components/auth/*`, related tests.
   - Depends on: Tasks 4, 6, 7, 9.
 
-- [ ] **Task 13: Restructure the Ontology Workspace layout and toolbar**
+- [x] **Task 13: Restructure the Ontology Workspace layout and toolbar**
   - Decompose `apps/services/frontend/src/pages/OntologyWorkspace.vue` (2417 lines) into layout components while reusing existing organisms: refactor `src/components/organisms/OntologyToolbar.vue` (already used at `OntologyWorkspace.vue:21`), `PropertyPanel.vue`, `GroupSidebar.vue`, and `SidebarCompact.vue`; add only missing layout wrappers such as `WorkspacePaneLayout.vue` and `WorkspaceBottomPanel.vue` under `src/components/workspace/`. Do not create parallel `WorkspaceToolbar`/panel duplicates.
   - Implement the three-pane IDE layout: class/property tree left, graph/editor center, inspector right; contextual top toolbar with revision context, save/validate/commit actions; bottom panel tabs for details, validation, history, and SPARQL where supported.
   - Collapse the inspector and tree into drawers at narrow widths; preserve `RevisionContextSwitcher` behavior, read-only snapshot banner/disabled actions, unsaved-change confirmation, and existing API wiring.
@@ -185,7 +185,7 @@ Source: .ai-factory/RESEARCH.md (Active Summary)
   - Files: `apps/services/frontend/src/pages/OntologyWorkspace.vue`, `src/components/workspace/*`, `src/components/organisms/OntologyToolbar.vue`, `PropertyPanel.vue`, `GroupSidebar.vue`, `SidebarCompact.vue`, `RevisionContextSwitcher.vue`, `src/__tests__/OntologyWorkspace*.spec.ts`.
   - Depends on: Tasks 8, 9.
 
-- [ ] **Task 14: Apply unified ontology semantics to tree, graph, and inspector**
+- [x] **Task 14: Apply unified ontology semantics to tree, graph, and inspector**
   - Introduce a single presentation metadata source (e.g. `src/utils/ontology-presentation.ts`) for class/property/individual/relation presentation: icon, label, semantic color token, allowed actions, and diff/status badges.
   - Update `ClassTree.vue`, `GraphVisualization.vue`, `CustomEdge.vue`, `DiffEntityTree.vue`, `DiffEntityDetail.vue`, and inspector/property panels to consume the same metadata; statuses must not rely on color alone.
   - Add keyboard navigation for tree and graph nodes plus a table/list fallback for graph canvas; preserve 2D performance and selection/focus behavior. Check `REQ-FR-ui.experience.graph-navigation` AC-2–AC-4.
@@ -198,7 +198,7 @@ Source: .ai-factory/RESEARCH.md (Active Summary)
 
 ### Phase 3: Review, Secondary, and Public Surfaces
 
-- [ ] **Task 15: Modernize versioning, semantic diff, and history**
+- [x] **Task 15: Modernize versioning, semantic diff, and history**
   - Restyle `VersioningPage.vue`, `SemanticDiffView.vue`, `DiffView.vue`, `DiffEntityTree.vue`, `DiffEntityDetail.vue`, `DiffCommentThread.vue`, `EntityHistoryPanel.vue`, and `CommitHistory.vue` with the Lattice diff tokens.
   - Implement split/unified diff toggle, sticky change summary, entity grouping, filters, base/target swap, raw Turtle/OWL secondary mode, inline comment thread styling, and Viewed state where supported.
   - Remove nested card chrome and legacy raw colors; ensure statuses use icon/text/color and diff rows remain readable in dark/light/high-contrast.
@@ -207,7 +207,7 @@ Source: .ai-factory/RESEARCH.md (Active Summary)
   - Files: `apps/services/frontend/src/pages/VersioningPage.vue`, `src/components/organisms/SemanticDiffView.vue`, `DiffView.vue`, `DiffEntityTree.vue`, `DiffEntityDetail.vue`, `DiffCommentThread.vue`, `EntityHistoryPanel.vue`, `CommitHistory.vue`, `src/__tests__/VersioningPage.spec.ts`, `SemanticDiffView.spec.ts`.
   - Depends on: Tasks 8, 9, 14.
 
-- [ ] **Task 16: Modernize merge request review and inbox**
+- [x] **Task 16: Modernize merge request review and inbox**
   - Restyle `MergeRequestsPage.vue`, `MergeRequestDetailPage.vue`, `MergeRequestHeader.vue`, `MergeRequestSidebar.vue`, `MergeRequestTimeline.vue`, `ChecksList.vue`, `ReviewActions.vue`, `InboxPage.vue`, and `InboxList.vue`.
   - Implement the MR page layout: header with state/source→target, tabs Conversation/Commits/Changes/Checks, metadata sidebar, timeline, and merge box; make merge blocking reasons explicit with icon/text and link to conflict resolution.
   - Ensure keyboard-operable tabs, 320px no-horizontal-scroll behavior, empty states for missing assignees/reviewers/checks, and disabled Merge state when blocked.
@@ -216,7 +216,7 @@ Source: .ai-factory/RESEARCH.md (Active Summary)
   - Files: `apps/services/frontend/src/pages/MergeRequestsPage.vue`, `MergeRequestDetailPage.vue`, `pages/InboxPage.vue`, `src/components/organisms/MergeRequest*.vue`, `ChecksList.vue`, `ReviewActions.vue`, `InboxList.vue`, related tests.
   - Depends on: Tasks 8, 9, 15.
 
-- [ ] **Task 17: Modernize organization and catalog pages**
+- [x] **Task 17: Modernize organization and catalog pages**
   - Restyle `GroupsPage.vue`, `GroupDetailPage.vue`, `MembersPage.vue`, `CreateGroupPage.vue`, `CreateProjectPage.vue`, `ReleasesPage.vue`, `DeploymentsPage.vue`, `CommitsPage.vue`, `RecentCommitsPage.vue`, and `IssuesPage.vue` with shared page header, toolbar, table/list, status, and empty/error/loading patterns.
   - Remove hardcoded/inline visual values; preserve API fetches, dialogs, role/membership actions, release flows, and route behavior.
   - Ensure destructive actions use Dialog with explicit confirmation and focus return; verify 320px layout for tables via horizontal-scroll wrappers.
@@ -225,7 +225,7 @@ Source: .ai-factory/RESEARCH.md (Active Summary)
   - Files: `apps/services/frontend/src/pages/GroupsPage.vue`, `GroupDetailPage.vue`, `MembersPage.vue`, `CreateGroupPage.vue`, `CreateProjectPage.vue`, `ReleasesPage.vue`, `DeploymentsPage.vue`, `CommitsPage.vue`, `RecentCommitsPage.vue`, `IssuesPage.vue`, `src/components/projects/*`, related tests.
   - Depends on: Tasks 8, 9.
 
-- [ ] **Task 18: Modernize query, validation, metrics, comments, and AI pages**
+- [x] **Task 18: Modernize query, validation, metrics, comments, and AI pages**
   - Restyle `SPARQLPage.vue`, `SPARQLQueryEditor.vue`, `SparqlBuilder.vue`, `SavedQueryLibrary.vue`, `QueryResultView.vue`, `ShaclPage.vue`, `SHACLRuleBuilder.vue`, `ValidationPage.vue`, `ValidationReport.vue`, `MetricsPage.vue`, `CommentsPage.vue`, `AgentPolicyPage.vue`, and `AgentSandboxPage.vue`.
   - Apply the new density, editor/result split, toolbar, tabs, table, badge, and diff/status tokens. Keep syntax highlighting secondary to a plain-text accessible textarea/editor path.
   - Ensure result tables scroll horizontally without page overflow; loading/error/empty states and retry actions remain explicit.
@@ -234,7 +234,7 @@ Source: .ai-factory/RESEARCH.md (Active Summary)
   - Files: `apps/services/frontend/src/pages/SPARQLPage.vue`, `ShaclPage.vue`, `ValidationPage.vue`, `MetricsPage.vue`, `CommentsPage.vue`, `AgentPolicyPage.vue`, `AgentSandboxPage.vue`, `src/components/organisms/SPARQLQueryEditor.vue`, `SparqlBuilder.vue`, `SavedQueryLibrary.vue`, `QueryResultView.vue`, `SHACLRuleBuilder.vue`, `ValidationReport.vue`, related tests.
   - Depends on: Tasks 8, 9.
 
-- [ ] **Task 19: Align the public landing and demo viewer**
+- [x] **Task 19: Align the public landing and demo viewer**
   - Update `apps/services/publish-browse-ui/src/pages/LandingPage.vue` and `DemoOntologyView.vue` to use the Lattice tokens, typography, hero/CTA hierarchy, demo showcase cards, and read-only graph/list presentation.
   - Establish a deterministic way for `publish-browse-ui` to consume generated tokens from `design/tokens.json`: add `apps/services/publish-browse-ui/scripts/generate-tokens.mjs` with `tokens:generate`/`tokens:check` scripts that emit `apps/services/publish-browse-ui/src/styles/tokens.css`; document the command in `design/README.md`. Do not duplicate source-of-truth palette values by hand.
   - Preserve no-auth landing behavior, demo links, Keycloak CTA, unavailable fallback, and existing landing tests.
@@ -247,7 +247,7 @@ Source: .ai-factory/RESEARCH.md (Active Summary)
 
 ### Phase 4: Verification, Cleanup, and Documentation
 
-- [ ] **Task 20: Update Vitest coverage for the Lattice components and pages**
+- [x] **Task 20: Update Vitest coverage for the Lattice components and pages**
   - Update existing tests affected by refactoring: `DashboardPage.spec.ts`, `ProjectsPage.spec.ts`, `Navigation.spec.ts`, `OntologyWorkspaceSave.spec.ts`, `OntologyWorkspaceViews.spec.ts`, `VersioningPage.spec.ts`, `MergeRequestDetailPage.spec.ts`, `SemanticDiffView.spec.ts`, `Toast.spec.ts`, and related component specs.
   - Add focused tests for `AppShell`/mobile drawer, `BrandLogo` dark/light variants and accessible naming, keyboard focus trap in `Dialog`, `DataTable` sorting/keyboard activation, theme toggle, read-only workspace banner/disabled actions, graph table fallback, and status icon/text semantics.
   - Use BDD naming: `should <expected> when <condition>`; avoid B1–B7 anti-patterns. New tests must meet TQS >= bronze.
@@ -256,7 +256,7 @@ Source: .ai-factory/RESEARCH.md (Active Summary)
   - Files: `apps/services/frontend/src/__tests__/*.spec.ts`, new component tests under `apps/services/frontend/src/__tests__/`.
   - Depends on: Tasks 6-19.
 
-- [ ] **Task 21: Update Playwright design, accessibility, and GUI smoke coverage**
+- [x] **Task 21: Update Playwright design, accessibility, and GUI smoke coverage**
   - Update `tests/e2e/specs/design/pilot.spec.ts`, `a11y.spec.ts`, `fixtures.ts`, and the design visual config as needed for the new shell/layout; refresh dark/light screenshot baselines after review.
   - Extend/add keyboard-only and axe checks for: shell navigation/drawer, theme-aware logo visibility in light/dark themes (no dark tile in light mode), login error flow, revision switcher, MR tabs and merge box, semantic diff modes, graph table fallback, and public landing.
   - Update affected `tests/e2e/specs/gui/smoke/*` and `flows/*` selectors/mocks; keep test behavior aligned with existing API mocks.
@@ -266,7 +266,7 @@ Source: .ai-factory/RESEARCH.md (Active Summary)
   - Files: `tests/e2e/specs/design/*`, `tests/e2e/config/playwright.visual.config.ts`, `tests/e2e/specs/gui/smoke/*`, `tests/e2e/specs/gui/flows/*`, `tests/e2e/specs/design/__screenshots__/*`.
   - Depends on: Tasks 6-19.
 
-- [ ] **Task 22: Update traceability.yaml**
+- [x] **Task 22: Update traceability.yaml**
   - Add `vdo:TestSuite` entries for every new or renamed frontend consumer test and Playwright spec.
   - Add `vdo:validates` triples for every `// Validates: REQ-...` annotation; remove stale triples for deleted or renamed test files.
   - Re-run spec validators from `scripts/ci/` if the `specs/` tree was touched; do not leave stale traceability entries.
@@ -275,7 +275,7 @@ Source: .ai-factory/RESEARCH.md (Active Summary)
   - Files: `specs/traceability.yaml` (and generated `specs/manifest.json` / `specs/index/*` only if `specs/` changed).
   - Depends on: Tasks 5, 20, 21.
 
-- [ ] **Task 23: Remove legacy design debt and enforce the zero-baseline token gate**
+- [x] **Task 23: Remove legacy design debt and enforce the zero-baseline token gate**
   - Remove dead `apps/services/frontend/src/components/Header.vue` and `Sidebar.vue` after confirming no imports; remove obsolete CSS/legacy tokens that are no longer referenced by the migrated shell/components.
   - Replace remaining raw hex/rgba and hardcoded font stacks in migrated files; update `apps/services/frontend/scripts/token-lint.baseline.json` to zero or near-zero and keep the baseline monotonic.
   - Remove dead styles from `App.vue`, `global.css`, and page scopes; verify no `.pen` references were introduced.
@@ -284,7 +284,7 @@ Source: .ai-factory/RESEARCH.md (Active Summary)
   - Files: `apps/services/frontend/src/components/Header.vue`, `Sidebar.vue`, `src/App.vue`, `src/styles/*`, `scripts/token-lint.baseline.json`, affected migrated SFCs.
   - Depends on: Tasks 6-19.
 
-- [ ] **Task 24: Complete the documentation checkpoint and final design-gate pass**
+- [x] **Task 24: Complete the documentation checkpoint and final design-gate pass**
   - Update `design/README.md`, `design/component-states.md`, `design/gui-tree.yaml`, `design/customization-variables.md`, and `design/UI-ACCEPTANCE.md` with the final Lattice artifacts, brand/logo asset inventory, component inventory, routes, and verification commands.
   - Update the developer documentation entry point (`docs/antora/developer-guide/modules/ROOT/pages/development.adoc`) with how to run design/token/a11y/visual gates; keep user-facing docs aligned if any visible terminology changed.
   - Run the complete gate: `pnpm tokens:check`, `pnpm token-contrast`, `pnpm token-lint`, `pnpm manifest:check`, `pnpm gui-tree:validate`, `pnpm design:refs`, `pnpm typecheck`, `pnpm lint:ci`, `pnpm test`, `pnpm build`, `tools/scripts/specs-validate.sh --fast`, and the Playwright design/gui checks.

@@ -1,12 +1,9 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
-<!-- @ctx: UI-Kit GhostButton component -->
+<!-- @ctx: UI-Kit GhostButton component — Lattice secondary action primitive -->
 <template>
   <button
-    :class="[
-      'btn',
-      'btn--ghost',
-      { 'btn--disabled': disabled }
-    ]"
+    :type="type"
+    :class="['btn', 'btn--ghost', `btn--${size}`, { 'btn--disabled': disabled }]"
     :disabled="disabled"
     :aria-disabled="disabled"
     @click="$emit('click', $event)"
@@ -16,13 +13,18 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{
-  disabled?: boolean
-}>()
+withDefaults(
+	defineProps<{
+		disabled?: boolean;
+		size?: "sm" | "md" | "lg";
+		type?: "button" | "submit" | "reset";
+	}>(),
+	{ size: "md", type: "button" },
+);
 
 defineEmits<{
-  click: [event: MouseEvent]
-}>()
+	click: [event: MouseEvent];
+}>();
 </script>
 
 <style scoped>
@@ -31,15 +33,23 @@ defineEmits<{
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
+  line-height: 1;
   border-radius: var(--radius-md);
-  border: 0;
-  font-family: var(--font-family-mono);
-  transition: all var(--transition-fast);
+  border: 1px solid transparent;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
   cursor: pointer;
+  white-space: nowrap;
 }
+
+.btn--sm { min-height: 32px; padding: 0 var(--space-3); font-size: var(--font-size-xs); }
+.btn--md { min-height: 36px; padding: 0 var(--space-4); }
+.btn--lg { min-height: var(--touch-target); padding: 0 var(--space-6); }
 
 .btn--ghost {
   background-color: transparent;
@@ -47,8 +57,17 @@ defineEmits<{
 }
 
 .btn--ghost:hover:not(.btn--disabled) {
-  background-color: var(--surface-variant);
+  background-color: var(--surface-hover);
   color: var(--text-primary);
+}
+
+.btn--ghost:active:not(.btn--disabled) {
+  background-color: var(--surface-active);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .btn--disabled {

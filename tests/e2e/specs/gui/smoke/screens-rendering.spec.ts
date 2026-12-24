@@ -1,6 +1,7 @@
 // Playwright tests for screen rendering with mock data per GUI contracts
 import { test, expect } from '@playwright/test'
 import { ALICE_JWT } from '../../jwt-tokens'
+import { registerDashboardMock } from '../../dashboard-mock'
 
 // Helper: set up auth session + JWT in the page, mock GraphQL dashboard data
 async function setupAuth(page) {
@@ -16,6 +17,8 @@ async function setupAuth(page) {
     sessionStorage.setItem('vedo_session', JSON.stringify(session));
     localStorage.setItem('vedo-jwt-token', token);
   }, ALICE_JWT);
+
+  await registerDashboardMock(page)
 
   // Mock GraphQL dashboard data
   await page.route('**/api/v1/graphql', async (route) => {
@@ -91,7 +94,7 @@ test.describe('Screen Rendering', () => {
     await setupAuth(page)
     await page.goto('/dashboard')
     await expect(page.getByRole('heading', { name: 'Alice' })).toBeVisible()
-    await expect(page.getByText('Editor')).toBeVisible()
+    await expect(page.getByText('Editor', { exact: true })).toBeVisible()
 
     // @ctx: GUI-DASH-001 Invariant 1 — zero-count widgets still render
     // Note: DashboardPage uses getDashboard() which returns hardcoded widget
@@ -121,10 +124,10 @@ test.describe('Screen Rendering', () => {
     }
   })
 
-  test('versioning — MR placeholder shows', async ({ page }) => {
+  test('versioning — MR view shows review surface', async ({ page }) => {
     await setupAuth(page)
     await page.goto('/ontology/ont-123/versioning/merge_requests')
-    await expect(page.getByText('coming soon')).toBeVisible()
+    await expect(page.getByRole('heading', { name: /merge requests/i })).toBeVisible()
   })
 
   test('public ontology — renders without auth', async ({ page }) => {

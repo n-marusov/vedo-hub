@@ -1,152 +1,76 @@
+<!-- @hlv:artifact code-frontend implements spec-gui-org-001 -->
+<!-- @ctx: Projects catalog — Lattice data list with semantic rows, toolbar, and explicit states -->
 <template>
-    	<div class="projects-page" role="main" aria-label="Projects page">
-    		<section class="pp-top">
-    			<div class="pp-title-col">
-    				<div class="pp-breadcrumbs">
-    					<span class="pp-breadcrumb-text">{{ t('projects.breadcrumb_workspace') }}</span>
-    					<ChevronRight :size="12" class="pp-breadcrumb-sep" />
-    					<span class="pp-breadcrumb-text">{{ t('projects.breadcrumb_projects') }}</span>
-    				</div>
-    				<h1 class="pp-title">{{ t('projects.title') }}</h1>
-    			</div>
-    			<div class="pp-action-row">
-    				<button class="pp-fork-btn" type="button" @click="showForkDialog = true">
-    					<GitFork :size="14" />Fork demo project
-    				</button>
-    				<button class="pp-new-btn" type="button" @click="navigateToCreateProject">
-    					<Plus :size="14" />{{ t('projects.new_project') }}
-    				</button>
-    			</div>
-    		</section>
-
-        <section class="pp-toolbar">
-            <div class="pp-search-wrap">
-                <Search :size="14" class="pp-search-icon" />
-                <input
-                    class="pp-search-input"
-                    type="text"
-                    v-model="searchQuery"
-                    placeholder="Search projects"
-                    aria-label="Search projects"
-                />
-            </div>
-            <div class="pp-sort-wrap">
-                <button class="pp-sort-btn" type="button" @click="toggleSortField">
-                    <span class="pp-sort-label">{{ sortField }}</span>
-                    <ChevronDown :size="12" class="pp-sort-chevron" />
-                </button>
-                <span class="pp-sort-divider"></span>
-                <button class="pp-sort-btn" type="button" @click="toggleSortDir">
-                    <span class="pp-sort-label">{{ sortDir === 'ASC' ? 'Ascending' : 'Descending' }}</span>
-                    <ChevronDown :size="12" class="pp-sort-chevron" />
-                </button>
-            </div>
-        </section>
-
-        <!-- Loading state -->
-        <div v-if="loading" class="pp-list">
-            <article v-for="n in 3" :key="n" class="pp-row pp-skeleton-row">
-                <div class="pp-row-body">
-                    <div class="pp-row-body-top">
-                        <div class="skeleton skeleton--circle"></div>
-                        <div class="skeleton skeleton--text skeleton--name"></div>
-                    </div>
-                </div>
-            </article>
+  <div class="projects-page" role="main" aria-label="Projects page">
+    <section class="pp-top">
+      <div class="pp-title-col">
+        <div class="pp-breadcrumbs">
+          <span class="pp-breadcrumb-text">{{ t('projects.breadcrumb_workspace') }}</span>
+          <ChevronRight :size="12" class="pp-breadcrumb-sep" aria-hidden="true" />
+          <span class="pp-breadcrumb-text" aria-current="page">{{ t('projects.breadcrumb_projects') }}</span>
         </div>
+        <h1 class="pp-title">{{ t('projects.title') }}</h1>
+      </div>
+      <div class="pp-action-row">
+        <GhostButton @click="showForkDialog = true">
+          <GitFork :size="14" aria-hidden="true" />Fork demo project
+        </GhostButton>
+        <button class="pp-new-btn" type="button" @click="navigateToCreateProject">
+          <Plus :size="14" aria-hidden="true" />{{ t('projects.new_project') }}
+        </button>
+      </div>
+    </section>
 
-        <!-- Error state -->
-        <div v-else-if="error" class="pp-error" role="alert">
-            <span>Failed to load projects</span>
-            <button class="retry-btn" type="button" @click="fetchProjects">Retry</button>
-        </div>
+    <ProjectToolbar
+      :search-query="searchQuery"
+      :sort-field="sortField"
+      :sort-dir="sortDir"
+      @update:search-query="searchQuery = $event"
+      @toggle-field="toggleSortField"
+      @toggle-dir="toggleSortDir"
+    />
 
-        <!-- Empty state -->
-        <div v-else-if="projects.length === 0" class="pp-empty">
-            <span>No projects found.</span>
-        </div>
+    <div v-if="loading" class="pp-list" aria-busy="true">
+      <article v-for="n in 3" :key="n" class="pp-row pp-skeleton-row">
+        <Skeleton :lines="2" :height="14" :width="50" />
+      </article>
+    </div>
 
-        <!-- Data state -->
-        <section v-else class="pp-list">
-            <article v-for="p in projects" :key="p.name" class="pp-row" @click="router.push({ name: 'ontology-workspace', params: { id: p.slug || p.id } })">
-                <div class="pp-row-body">
-                    <div class="pp-row-body-top">
-                        <Folder :size="20" class="pp-row-folder-icon" />
-                        <span
-                            class="pp-row-logo"
-                            :style="{ background: p.logoBg }"
-                            >{{ p.logoLetter }}</span
-                        >
-                        <span class="pp-row-name project-name">{{ p.name }}</span>
-                        <Globe
-                            v-if="p.visibility === 'public'"
-                            :size="12"
-                            class="pp-row-vis-icon"
-                        />
-                        <Lock
-                            v-if="p.visibility === 'private'"
-                            :size="12"
-                            class="pp-row-vis-icon"
-                        />
-                        <BadgeCheck
-                            v-if="p.verified"
-                            :size="18"
-                            class="pp-row-verified"
-                        />
-                    </div>
-                    <span class="pp-row-desc" style="padding-left: 68px">{{
-                        p.description
-                    }}</span>
-                    <div class="pp-row-tags" style="padding-left: 68px">
-                        <span class="pp-tags-label">Topics:</span>
-                        <span v-for="t in p.tags" :key="t" class="pp-tag">{{
-                            t
-                        }}</span>
-                    </div>
-                </div>
-                <div class="pp-row-actions">
-                    <div class="pp-row-counters">
-                        <div class="pp-counter">
-                            <Star :size="14" /><span>{{ p.stars }}</span>
-                        </div>
-                        <div class="pp-counter">
-                            <GitFork :size="14" /><span>{{ p.forks }}</span>
-                        </div>
-                        <div class="pp-counter">
-                            <GitMerge :size="14" /><span>{{
-                                p.mergeRequests
-                            }}</span>
-                        </div>
-                    </div>
-                    <span class="pp-row-created">{{ p.created }}</span>
-                </div>
-                <div class="pp-row-menu-wrap">
-                    <MoreVertical :size="16" class="pp-row-menu" />
-                </div>
-            </article>
-        </section>
-        		<ForkDemoDialog v-model="showForkDialog" />
-        	</div>
+    <ProjectEmptyState
+      v-else-if="error"
+      tone="error"
+      @retry="fetchProjects"
+    />
+
+    <ProjectEmptyState v-else-if="projects.length === 0" @retry="fetchProjects" />
+
+    <section v-else class="pp-list">
+      <ProjectRow
+        v-for="p in projects"
+        :key="p.id || p.name"
+        :project="p"
+        @open="openProject(p)"
+        @action="onProjectAction(p)"
+      />
+    </section>
+
+    <ForkDemoDialog v-model="showForkDialog" />
+  </div>
 </template>
 
 <script setup lang="ts">
 import { listProjects } from "@/api/org";
 import ForkDemoDialog from "@/components/projects/ForkDemoDialog.vue";
+import ProjectEmptyState from "@/components/projects/ProjectEmptyState.vue";
+import ProjectRow, {
+	type ProjectRowModel,
+} from "@/components/projects/ProjectRow.vue";
+import ProjectToolbar from "@/components/projects/ProjectToolbar.vue";
+import GhostButton from "@/components/ui-kit/GhostButton.vue";
+import Skeleton from "@/components/ui-kit/Skeleton.vue";
 import { useI18n } from "@/composables/useI18n";
-import {
-	BadgeCheck,
-	ChevronDown,
-	ChevronRight,
-	Folder,
-	GitFork,
-	GitMerge,
-	Globe,
-	Lock,
-	MoreVertical,
-	Plus,
-	Search,
-	Star,
-} from "@lucide/vue";
+import { logUiEvent } from "@/utils/structured-logger";
+import { ChevronRight, GitFork, Plus } from "@lucide/vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
@@ -154,7 +78,6 @@ const { t } = useI18n();
 const router = useRouter();
 
 const showForkDialog = ref(false);
-
 const searchQuery = ref("");
 const sortField = ref("Name");
 const sortDir = ref("ASC");
@@ -166,27 +89,19 @@ const sortByMap: Record<string, string> = {
 
 function toggleSortField(): void {
 	sortField.value = sortField.value === "Name" ? "Updated At" : "Name";
-	console.info(
-		JSON.stringify({
-			level: "info",
-			msg: "Projects.sort",
-			field: sortField.value,
-			dir: sortDir.value,
-			ts: new Date().toISOString(),
-		}),
+	logUiEvent(
+		"projects.sort.change",
+		{ field: sortField.value, direction: sortDir.value },
+		"debug",
 	);
 }
 
 function toggleSortDir(): void {
 	sortDir.value = sortDir.value === "ASC" ? "DESC" : "ASC";
-	console.info(
-		JSON.stringify({
-			level: "info",
-			msg: "Projects.sort",
-			field: sortField.value,
-			dir: sortDir.value,
-			ts: new Date().toISOString(),
-		}),
+	logUiEvent(
+		"projects.sort.change",
+		{ field: sortField.value, direction: sortDir.value },
+		"debug",
 	);
 }
 
@@ -194,24 +109,10 @@ function navigateToCreateProject(): void {
 	router.push({ name: "project-create" });
 }
 
-interface ProjectRow {
-	id: string;
-	slug: string;
-	name: string;
-	visibility: "public" | "private";
-	description: string;
-	tags: string[];
-	stars: number;
-	forks: number;
-	mergeRequests: number;
-	created: string;
-	verified: boolean;
-	logoLetter: string;
-	logoBg: string;
-}
-
 const loading = ref(false);
 const error = ref<string | null>(null);
+const projectsData = ref<Record<string, unknown>[]>([]);
+
 async function fetchProjects() {
 	loading.value = true;
 	error.value = null;
@@ -226,446 +127,155 @@ async function fetchProjects() {
 		projectsData.value = result.items as unknown as Record<string, unknown>[];
 	} catch (e: unknown) {
 		error.value = e instanceof Error ? e.message : String(e);
+		logUiEvent("projects.load.failed", { errorKind: "projects" }, "error");
 	} finally {
 		loading.value = false;
 	}
 }
 
-const projectsData = ref<Record<string, unknown>[]>([]);
-
 onMounted(() => {
 	fetchProjects();
 });
 
-const projects = computed<ProjectRow[]>(() => {
+const projects = computed<ProjectRowModel[]>(() => {
 	const items = projectsData.value;
-	if (!items || items.length === 0) {
-		// Fallback to empty when no data from API
-		return [];
-	}
-	return items.map((p: Record<string, unknown>) => ({
-		id: String(p.id || ""),
-		slug: String(p.slug || ""),
-		name: String(p.name || ""),
-		visibility: String(p.visibility || "public").toLowerCase() as
-			| "public"
-			| "private",
-		description: String(p.description || ""),
-		tags: (p.tags as string[]) || [],
-		stars: Number(p.stars || 0),
-		forks: Number(p.forks || 0),
-		mergeRequests: Number(p.mergeRequests || 0),
-		created: String(p.created || ""),
-		verified: Boolean(p.verified),
-		logoLetter: String(p.name ? (p.name as string)[0] : "?").toUpperCase(),
-		logoBg: "#6366f126",
-	}));
+	if (!items || items.length === 0) return [];
+	return items.map((p: Record<string, unknown>) => {
+		const name = String(p.name || "");
+		return {
+			id: String(p.id || ""),
+			slug: String(p.slug || ""),
+			name,
+			visibility: (String(p.visibility || "public").toLowerCase() === "private"
+				? "private"
+				: "public") as "public" | "private",
+			description: String(p.description || ""),
+			tags: (p.tags as string[]) || [],
+			stars: Number(p.stars || 0),
+			forks: Number(p.forks || 0),
+			mergeRequests: Number(p.mergeRequests || 0),
+			created: String(p.created || p.updatedAt || ""),
+			verified: Boolean(p.verified),
+			logoLetter: (name ? name[0] : "?").toUpperCase(),
+		};
+	});
 });
 
-// ── Logging ─────────────────────────────────────────────────────────────────
+function openProject(project: ProjectRowModel): void {
+	logUiEvent("projects.action", { action: "open", projectId: project.id });
+	router.push({
+		name: "ontology-workspace",
+		params: { id: project.slug || project.id },
+	});
+}
+
+function onProjectAction(project: ProjectRowModel): void {
+	logUiEvent("projects.action", { action: "menu", projectId: project.id });
+}
 
 watch(projects, (val) => {
-	console.debug(
-		JSON.stringify({
-			level: "debug",
-			msg: "projects.list.loaded",
-			count: val.length,
-			ts: new Date().toISOString(),
-		}),
-	);
+	logUiEvent("projects.list.loaded", { count: val.length }, "debug");
 });
 
-watch(error, (err) => {
-	if (err) {
-		console.error(
-			JSON.stringify({
-				level: "error",
-				msg: "projects.query.error",
-				error: String(err),
-				ts: new Date().toISOString(),
-			}),
-		);
-	}
+watch(searchQuery, () => {
+	fetchProjects();
 });
 </script>
 
 <style scoped>
 .projects-page {
-    padding: 24px 32px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
+  padding: var(--space-6) var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
 .pp-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+  flex-wrap: wrap;
 }
 
 .pp-title-col {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 .pp-breadcrumbs {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .pp-breadcrumb-text {
-    color: var(--muted-foreground);
-    font-family: var(--font-family-mono);
-    font-size: 11px;
+  color: var(--muted-foreground);
+  font-size: var(--font-size-xs);
 }
 
 .pp-breadcrumb-sep {
-    color: var(--muted-foreground);
-    flex-shrink: 0;
+  color: var(--muted-foreground);
+  flex-shrink: 0;
 }
 
 .pp-title {
-    margin: 0;
-    font-family: var(--font-family-mono);
-    font-size: 24px;
-    font-weight: 600;
-}
-
-.pp-new-btn {
-    height: 36px;
-    border-radius: 6px;
-    padding: 0 14px;
-    background: var(--primary);
-    color: var(--primary-foreground);
-    font-family: var(--font-family-mono);
-    font-size: 14px;
-    font-weight: 500;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
+  margin: 0;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
 }
 
 .pp-action-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
 }
 
-.pp-fork-btn {
-    height: 36px;
-    border-radius: 6px;
-    padding: 0 14px;
-    background: transparent;
-    color: var(--foreground);
-    font-family: var(--font-family-mono);
-    font-size: 14px;
-    font-weight: 500;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
-    border: 1px solid var(--border);
-    cursor: pointer;
-}
-
-.pp-fork-btn:hover {
-    background: var(--muted);
+.pp-new-btn {
+  min-height: 36px;
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-4);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border: 1px solid var(--primary-border);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  transition: background-color var(--transition-fast);
 }
 
 .pp-new-btn:hover {
-    background: var(--primary-hover);
+  background: var(--primary-hover);
 }
 
-.pp-toolbar {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.pp-search-wrap {
-    flex: 1;
-    height: 36px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--card);
-    padding: 0 10px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.pp-search-icon {
-    color: var(--muted-foreground);
-    flex-shrink: 0;
-}
-
-.pp-search-input {
-    border: none;
-    outline: none;
-    background: transparent;
-    width: 100%;
-    font-family: var(--font-family-mono);
-    font-size: 13px;
-    color: var(--foreground);
-    opacity: 0.8;
-}
-
-.pp-search-input::placeholder {
-    color: var(--muted-foreground);
-}
-
-.pp-sort-wrap {
-    width: 372px;
-    height: 36px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--card);
-    padding: 0 10px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
-}
-
-.pp-sort-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: var(--muted-foreground);
-    font-family: var(--font-family-mono);
-    font-size: 12px;
-    padding: 4px 8px;
-    border-radius: 4px;
-}
-
-.pp-sort-btn:hover {
-    background: var(--muted);
-}
-
-.pp-sort-label {
-    font-family: var(--font-family-mono);
-    font-size: 12px;
-    color: var(--muted-foreground);
-}
-
-.pp-sort-chevron {
-    color: var(--muted-foreground);
-    flex-shrink: 0;
-}
-
-.pp-sort-divider {
-    width: 1px;
-    height: 18px;
-    background: var(--border);
-    margin: 0 4px;
-    flex-shrink: 0;
+.pp-new-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .pp-list {
-    display: flex;
-    flex-direction: column;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
-.pp-row {
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    flex-direction: row;
-    align-items: stretch;
-    gap: 12px;
-}
-
-.pp-row:last-child {
-    border-bottom: none;
-}
-
-.pp-row-body {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    justify-content: center;
-}
-
-.pp-row-body-top {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.pp-row-folder-icon {
-    color: var(--muted-foreground);
-    flex-shrink: 0;
-}
-
-.pp-row-logo {
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: var(--font-family-mono);
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--primary-foreground);
-    flex-shrink: 0;
-}
-
-.pp-row-name {
-    font-family: var(--font-family-mono);
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--foreground);
-}
-
-.pp-row-vis-icon {
-    color: var(--muted-foreground);
-    flex-shrink: 0;
-}
-
-.pp-row-desc {
-    font-family: var(--font-family-mono);
-    font-size: 12px;
-    color: var(--muted-foreground);
-}
-
-.pp-row-tags {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.pp-tags-label {
-    font-family: var(--font-family-mono);
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--muted-foreground);
-}
-
-.pp-tag {
-    font-family: var(--font-family-mono);
-    font-size: 10px;
-    color: var(--muted-foreground);
-    background: var(--muted);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    padding: 4px 6px;
-}
-
-.pp-row-verified {
-    color: #10b981;
-    flex-shrink: 0;
-}
-
-.pp-row-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    justify-content: center;
-    flex-shrink: 0;
-}
-
-.pp-row-counters {
-    display: flex;
-    flex-direction: row;
-    gap: 4px;
-}
-
-.pp-row-created {
-    font-family: var(--font-family-mono);
-    font-size: 12px;
-    color: var(--muted-foreground);
-    text-align: right;
-}
-
-.pp-counter {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    width: 70px;
-    justify-content: center;
-    color: #6b7280;
-    font-family: var(--font-family-mono);
-    font-size: 12px;
-    font-weight: 500;
-    flex-shrink: 0;
-}
-
-.pp-counter svg {
-    width: 14px;
-    height: 14px;
-    flex-shrink: 0;
-}
-
-.pp-row-menu-wrap {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 32px;
-}
-
-.pp-row-menu {
-    color: #6b7280;
-    flex-shrink: 0;
-}
-
-/* Skeleton loading */
 .pp-skeleton-row {
-    opacity: 0.6;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
 }
 
-.skeleton {
-    background: var(--muted);
-    border-radius: 4px;
-}
-
-.skeleton--circle {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-}
-
-.skeleton--text {
-    height: 14px;
-    flex: 0 0 200px;
-}
-
-.skeleton--name {
-    width: 200px;
-}
-
-/* Error state */
-.pp-error,
-.pp-empty {
-    padding: 32px;
-    text-align: center;
-    color: var(--muted-foreground);
-    font-family: var(--font-family-mono);
-    font-size: 14px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: var(--card);
-}
-
-.retry-btn {
-    margin-top: 12px;
-    height: 32px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    background: var(--card);
-    color: var(--foreground);
-    font-family: var(--font-family-mono);
-    font-size: 12px;
-    padding: 0 12px;
-    cursor: pointer;
+@media (max-width: 720px) {
+  .projects-page {
+    padding: var(--space-4);
+  }
 }
 </style>

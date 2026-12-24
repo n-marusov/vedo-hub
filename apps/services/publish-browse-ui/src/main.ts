@@ -1,5 +1,7 @@
 import { computed, createApp, h, ref } from "vue";
 import { type DemoOntology, findDemo } from "./data/demos";
+import "./styles/tokens.css";
+import "./styles/base.css";
 import DemoOntologyView from "./pages/DemoOntologyView.vue";
 import LandingPage from "./pages/LandingPage.vue";
 

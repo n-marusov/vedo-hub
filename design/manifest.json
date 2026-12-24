@@ -34,7 +34,7 @@
     "OnboardingChecklist",
     "ReleaseList"
   ],
-  "componentCount": 143,
+  "componentCount": 165,
   "components": [
     {
       "name": "App",
@@ -42,6 +42,23 @@
       "source": "apps/services/frontend/src/App.vue",
       "core": false,
       "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "ActivityFeed",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/dashboard/ActivityFeed.vue",
+      "core": false,
+      "props": [
+        "title",
+        "filter",
+        "allLabel",
+        "mineLabel",
+        "groups"
+      ],
       "slots": [],
       "events": [],
       "states": [],
@@ -142,6 +159,41 @@
       "testids": []
     },
     {
+      "name": "AppShell",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/layouts/AppShell.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "AppTopbar",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/layout/AppTopbar.vue",
+      "core": false,
+      "props": [
+        "searchQuery",
+        "themeLabel",
+        "themeIcon",
+        "displayName",
+        "displayInitials",
+        "navCounts",
+        "drawerOpen"
+      ],
+      "slots": [],
+      "events": [
+        "search",
+        "create",
+        "help",
+        "navigate"
+      ],
+      "states": [],
+      "testids": []
+    },
+    {
       "name": "AttachmentUpload",
       "layer": "feature",
       "source": "apps/services/frontend/src/components/ticket/AttachmentUpload.vue",
@@ -153,6 +205,21 @@
       "events": [
         "error"
       ],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "AttentionQueue",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/dashboard/AttentionQueue.vue",
+      "core": false,
+      "props": [
+        "title",
+        "filterLabel",
+        "items"
+      ],
+      "slots": [],
+      "events": [],
       "states": [],
       "testids": []
     },
@@ -174,6 +241,24 @@
         "uploading",
         "partial",
         "error"
+      ],
+      "testids": []
+    },
+    {
+      "name": "BrandLogo",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/brand/BrandLogo.vue",
+      "core": false,
+      "props": [
+        "size",
+        "variant",
+        "decorative"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [
+        "size",
+        "variant"
       ],
       "testids": []
     },
@@ -272,6 +357,27 @@
       "testids": []
     },
     {
+      "name": "DashboardKpiStrip",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/dashboard/DashboardKpiStrip.vue",
+      "core": false,
+      "props": [
+        "widgets",
+        "loading",
+        "error"
+      ],
+      "slots": [],
+      "events": [
+        "open",
+        "retry"
+      ],
+      "states": [
+        "loading",
+        "error"
+      ],
+      "testids": []
+    },
+    {
       "name": "DocumentUploader",
       "layer": "feature",
       "source": "apps/services/frontend/src/components/ontology/DocumentUploader.vue",
@@ -317,6 +423,21 @@
       ]
     },
     {
+      "name": "ForkQuickStart",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/dashboard/ForkQuickStart.vue",
+      "core": false,
+      "props": [
+        "title",
+        "description",
+        "projects"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
       "name": "MetadataPreview",
       "layer": "feature",
       "source": "apps/services/frontend/src/components/ticket/MetadataPreview.vue",
@@ -352,6 +473,25 @@
       "testids": []
     },
     {
+      "name": "MobileNavDrawer",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/layout/MobileNavDrawer.vue",
+      "core": false,
+      "props": [
+        "open",
+        "items"
+      ],
+      "slots": [],
+      "events": [
+        "close",
+        "navigate"
+      ],
+      "states": [
+        "open"
+      ],
+      "testids": []
+    },
+    {
       "name": "NPSSurvey",
       "layer": "feature",
       "source": "apps/services/frontend/src/components/feedback/NPSSurvey.vue",
@@ -362,6 +502,23 @@
         "submit",
         "dismiss"
       ],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "PageHeader",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/layout/PageHeader.vue",
+      "core": false,
+      "props": [
+        "title",
+        "subtitle",
+        "breadcrumbs"
+      ],
+      "slots": [
+        "actions"
+      ],
+      "events": [],
       "states": [],
       "testids": []
     },
@@ -380,6 +537,54 @@
       "states": [
         "loading"
       ],
+      "testids": []
+    },
+    {
+      "name": "ProjectEmptyState",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/projects/ProjectEmptyState.vue",
+      "core": false,
+      "props": [
+        "tone",
+        "title",
+        "description"
+      ],
+      "slots": [],
+      "events": [
+        "retry"
+      ],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "ProjectRow",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/projects/ProjectRow.vue",
+      "core": false,
+      "props": [
+        "project"
+      ],
+      "slots": [],
+      "events": [
+        "open",
+        "action"
+      ],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "ProjectToolbar",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/projects/ProjectToolbar.vue",
+      "core": false,
+      "props": [
+        "searchQuery",
+        "sortField",
+        "sortDir"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
       "testids": []
     },
     {
@@ -409,11 +614,43 @@
       ]
     },
     {
+      "name": "RecentOntologies",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/dashboard/RecentOntologies.vue",
+      "core": false,
+      "props": [
+        "title",
+        "emptyLabel",
+        "ontologies"
+      ],
+      "slots": [],
+      "events": [
+        "open"
+      ],
+      "states": [],
+      "testids": []
+    },
+    {
       "name": "RoadmapPlaceholder",
       "layer": "feature",
       "source": "apps/services/frontend/src/components/feedback/RoadmapPlaceholder.vue",
       "core": false,
       "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "SegmentedControl",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/layout/SegmentedControl.vue",
+      "core": false,
+      "props": [
+        "modelValue",
+        "options",
+        "label"
+      ],
       "slots": [],
       "events": [],
       "states": [],
@@ -454,6 +691,17 @@
         "selected",
         "disabled"
       ],
+      "testids": []
+    },
+    {
+      "name": "SkipLink",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/layout/SkipLink.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
       "testids": []
     },
     {
@@ -538,6 +786,76 @@
       "states": [
         "loading"
       ],
+      "testids": []
+    },
+    {
+      "name": "Toolbar",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/layout/Toolbar.vue",
+      "core": false,
+      "props": [
+        "label"
+      ],
+      "slots": [
+        "leading",
+        "default",
+        "trailing"
+      ],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "WorkspaceBottomPanel",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/workspace/WorkspaceBottomPanel.vue",
+      "core": false,
+      "props": [
+        "modelValue",
+        "tabs",
+        "label"
+      ],
+      "slots": [
+        "default"
+      ],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "WorkspacePaneLayout",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/workspace/WorkspacePaneLayout.vue",
+      "core": false,
+      "props": [
+        "leadingLabel",
+        "trailingLabel"
+      ],
+      "slots": [
+        "leading",
+        "center",
+        "trailing"
+      ],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "WorkspaceSidebar",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/layout/WorkspaceSidebar.vue",
+      "core": false,
+      "props": [
+        "items",
+        "collapsed"
+      ],
+      "slots": [],
+      "events": [
+        "navigate",
+        "help",
+        "toggle"
+      ],
+      "states": [],
       "testids": []
     },
     {
@@ -1155,17 +1473,6 @@
       "events": [
         "toggle"
       ],
-      "states": [],
-      "testids": []
-    },
-    {
-      "name": "Header",
-      "layer": "organism",
-      "source": "apps/services/frontend/src/components/Header.vue",
-      "core": false,
-      "props": [],
-      "slots": [],
-      "events": [],
       "states": [],
       "testids": []
     },
@@ -1848,17 +2155,6 @@
       "testids": []
     },
     {
-      "name": "Sidebar",
-      "layer": "organism",
-      "source": "apps/services/frontend/src/components/Sidebar.vue",
-      "core": false,
-      "props": [],
-      "slots": [],
-      "events": [],
-      "states": [],
-      "testids": []
-    },
-    {
       "name": "SidebarCompact",
       "layer": "organism",
       "source": "apps/services/frontend/src/components/organisms/SidebarCompact.vue",
@@ -2445,7 +2741,8 @@
       "props": [
         "src",
         "displayName",
-        "size"
+        "size",
+        "decorative"
       ],
       "slots": [],
       "events": [],
@@ -2512,6 +2809,40 @@
       "testids": []
     },
     {
+      "name": "DataTable",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/DataTable.vue",
+      "core": false,
+      "props": [
+        "columns",
+        "rows",
+        "tableName",
+        "rowKey",
+        "caption",
+        "emptyTitle",
+        "emptyDescription",
+        "errorTitle",
+        "retryLabel",
+        "loading",
+        "error",
+        "sortField",
+        "sortDirection"
+      ],
+      "slots": [
+        "default"
+      ],
+      "events": [
+        "sort",
+        "rowActivate",
+        "retry"
+      ],
+      "states": [
+        "loading",
+        "error"
+      ],
+      "testids": []
+    },
+    {
       "name": "Dialog",
       "layer": "ui-kit",
       "source": "apps/services/frontend/src/components/ui-kit/Dialog.vue",
@@ -2521,7 +2852,8 @@
         "title",
         "description",
         "size",
-        "modal"
+        "modal",
+        "dialogName"
       ],
       "slots": [
         "default",
@@ -2548,6 +2880,40 @@
       ],
       "slots": [],
       "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "EmptyState",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/EmptyState.vue",
+      "core": false,
+      "props": [
+        "title",
+        "description"
+      ],
+      "slots": [
+        "icon",
+        "actions"
+      ],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "ErrorState",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/ErrorState.vue",
+      "core": false,
+      "props": [
+        "title",
+        "message",
+        "retryLabel"
+      ],
+      "slots": [],
+      "events": [
+        "retry"
+      ],
       "states": [],
       "testids": []
     },
@@ -2580,7 +2946,9 @@
       "source": "apps/services/frontend/src/components/ui-kit/GhostButton.vue",
       "core": true,
       "props": [
-        "disabled"
+        "disabled",
+        "size",
+        "type"
       ],
       "slots": [
         "default"
@@ -2603,7 +2971,10 @@
       "core": false,
       "props": [
         "label",
-        "disabled"
+        "disabled",
+        "size",
+        "pressed",
+        "type"
       ],
       "slots": [
         "default"
@@ -2612,7 +2983,8 @@
         "click"
       ],
       "states": [
-        "disabled"
+        "disabled",
+        "size"
       ],
       "testids": []
     },
@@ -2652,7 +3024,8 @@
         "provider",
         "label",
         "icon",
-        "disabled"
+        "disabled",
+        "type"
       ],
       "slots": [],
       "events": [
@@ -2670,7 +3043,9 @@
       "core": true,
       "props": [
         "disabled",
-        "loading"
+        "loading",
+        "size",
+        "type"
       ],
       "slots": [
         "default"
@@ -2732,7 +3107,12 @@
       "props": [
         "modelValue",
         "placeholder",
-        "label"
+        "label",
+        "disabled",
+        "loading",
+        "clearable",
+        "clearLabel",
+        "id"
       ],
       "slots": [],
       "events": [],
@@ -2754,7 +3134,9 @@
         "label",
         "options",
         "disabled",
-        "error"
+        "error",
+        "size",
+        "id"
       ],
       "slots": [],
       "events": [],
@@ -2764,6 +3146,22 @@
         "disabled",
         "error"
       ],
+      "testids": []
+    },
+    {
+      "name": "Skeleton",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/Skeleton.vue",
+      "core": false,
+      "props": [
+        "lines",
+        "height",
+        "width",
+        "circle"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
       "testids": []
     },
     {
@@ -2780,6 +3178,20 @@
       "states": [
         "size"
       ],
+      "testids": []
+    },
+    {
+      "name": "StatusBadge",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/StatusBadge.vue",
+      "core": false,
+      "props": [
+        "label",
+        "tone"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
       "testids": []
     },
     {
@@ -2830,7 +3242,13 @@
         "type",
         "placeholder",
         "disabled",
-        "error"
+        "readonly",
+        "required",
+        "autocomplete",
+        "error",
+        "hint",
+        "size",
+        "id"
       ],
       "slots": [],
       "events": [],

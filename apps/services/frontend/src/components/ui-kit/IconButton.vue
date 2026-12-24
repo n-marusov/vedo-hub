@@ -1,12 +1,12 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
-<!-- @ctx: UI-Kit IconButton, Checkbox, Radio, Dialog, BadgeInfo, Tab, Divider, ExpandableSection, TableColumn, Spacer -->
-
-<!-- IconButton.vue -->
+<!-- @ctx: UI-Kit IconButton — Lattice icon-only control with accessible name -->
 <template>
   <button
-    :class="['icon-btn', { 'icon-btn--disabled': disabled }]"
+    :type="type"
+    :class="['icon-btn', `icon-btn--${size}`, { 'icon-btn--disabled': disabled }]"
     :disabled="disabled"
     :aria-label="label"
+    :aria-pressed="pressed"
     :aria-disabled="disabled"
     @click="$emit('click', $event)"
   >
@@ -14,23 +14,42 @@
   </button>
 </template>
 <script setup lang="ts">
-defineProps<{ label: string; disabled?: boolean }>()
-defineEmits<{ click: [event: MouseEvent] }>()
+withDefaults(
+	defineProps<{
+		label: string;
+		disabled?: boolean;
+		size?: "sm" | "md" | "lg";
+		pressed?: boolean;
+		type?: "button" | "submit" | "reset";
+	}>(),
+	{ size: "md", type: "button" },
+);
+defineEmits<{ click: [event: MouseEvent] }>();
 </script>
 <style scoped>
 .icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
   border-radius: var(--radius-md);
   color: var(--text-secondary);
-  transition: all var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
 }
+.icon-btn--sm { width: 28px; height: 28px; }
+.icon-btn--md { width: 36px; height: 36px; }
+.icon-btn--lg { width: var(--touch-target); height: var(--touch-target); }
 .icon-btn:hover:not(.icon-btn--disabled) {
-  background-color: var(--surface-secondary);
+  background-color: var(--surface-hover);
   color: var(--text-primary);
+}
+.icon-btn:active:not(.icon-btn--disabled) {
+  background-color: var(--surface-active);
+}
+.icon-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 .icon-btn--disabled { opacity: 0.5; cursor: not-allowed; }
 </style>

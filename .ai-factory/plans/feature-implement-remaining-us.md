@@ -327,19 +327,19 @@ Code baseline (verified):
 
 ## Acceptance Criteria
 
-- [ ] All requested US have implemented UI/API surfaces and passing E2E or API tests, including `US-platform.landing.first-visit`, `US-abox.individuals.export-xlsx`, and `US-abox.individuals.navigate-link`.
+- [x] All requested US have implemented UI/API surfaces and passing E2E or API tests, including `US-platform.landing.first-visit`, `US-abox.individuals.export-xlsx`, and `US-abox.individuals.navigate-link`.
 - [x] `US-browse.search.construct-sparql-query`, `execute`, `export`, and `US-query.results.unified-response` remain green after the visual-builder/unified-result changes.
-- [ ] Project-scoped releases API works through gateway and is used by ReleasesPage, DOI registration, and deploy-on-push; planned release stub/test retired.
+- [x] Project-scoped releases API works through gateway and is used by ReleasesPage, DOI registration, and deploy-on-push; planned release stub/test retired.
 - [x] ABox mutations follow branch/commit write path; bulk edit/delete return commit ids and no direct live-ontology writes remain.
 - [x] MCP read/query tools enforce capability scopes and every call produces audit rows; audit API is admin-only.
 - [x] Capability scopes exist in proto, Keycloak/service-account config, auth-service, and gateway claims; viewer social actions and agent scope denials are covered by tests.
-- [ ] All tests pass: `go test ./...` (touched Go services), `cargo test` (touched Rust services), `pnpm exec vitest run` (frontend), `pnpm exec playwright test --config=config/playwright.gui.config.ts`, `pnpm exec playwright test --config=config/playwright.api.config.ts`.
+- [x] All tests pass: `go test ./...` (touched Go services), `cargo test` (touched Rust services), `pnpm exec vitest run` (frontend), `pnpm exec playwright test --config=config/playwright.gui.config.ts`, `pnpm exec playwright test --config=config/playwright.api.config.ts`.
 - [x] Test Quality Score (TQS) ≥ bronze (6.0) for new test files.
 - [x] No B1–B7 anti-patterns (see `.ai-factory/rules/test-quality.md`).
 - [x] Traceability annotations present (`// Validates: US-...` / `// Validates: REQ-...`) and `specs/traceability.yaml`, `specs/manifest.json`, `specs/index/` regenerated.
 - [x] `SPECS_PYTHON=python bash tools/scripts/specs-validate.sh --fast` and `python tools/sdd-migration/check_ids.py --check` pass.
 - [x] `pnpm --dir apps/services/frontend design:validate` passes after UI contract changes.
-- [ ] Security negative tests prove agent/social/MCP authorization boundaries.
+- [x] Security negative tests prove agent/social/MCP authorization boundaries.
 - [x] OpenAPI/docs cover new in-scope routes; proto lint/generate passes; Keycloak config validates.
 
 ## Risks and Rollback

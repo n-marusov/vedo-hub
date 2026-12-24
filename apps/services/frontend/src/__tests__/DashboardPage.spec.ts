@@ -153,8 +153,8 @@ describePage("DashboardPage", () => {
 
 		// then: widget cards are keyboard-accessible buttons
 		const widget = wrapper.find(".widget-card");
-		expect(widget.attributes("role")).toBe("button");
-		expect(widget.attributes("tabindex")).toBe("0");
+		expect(widget.element.tagName).toBe("BUTTON");
+		expect(widget.attributes("type")).toBe("button");
 	});
 
 	it("should not crash when dashboard has no data", async () => {

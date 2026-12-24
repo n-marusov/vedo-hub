@@ -9,7 +9,7 @@ gui:
       shell: false
       layout: Карточка 720px по центру
       children:
-        - Logo 56x56 + VEDO Core + tagline
+        - BrandLogo 56x56 (theme-aware vector, transparent) + VEDO Core + tagline
         - OAuthButton:
             - VK ID
             - Yandex ID
@@ -28,7 +28,7 @@ gui:
       shell: false
       children:
         - header:
-            - 'Logo + "Public Project View"'
+            - 'BrandLogo 32x32 (theme-aware vector) + "Public Project View"'
             - 'Badge "Read-only"'
             - 'Share (<div> snippet to insert into HTML-page)'
         - ClassTree (read-only, без создания)
@@ -65,11 +65,25 @@ gui:
         - unavailable fallback message and CTA
 
   shell:
+    layout:
+      sidebar:
+        width_expanded: 240px # var(--sidebar-width)
+        width_collapsed: 64px # var(--sidebar-compact-width)
+        breakpoint_drawer: 1024px # var(--drawer-breakpoint)
+      topbar:
+        height: 56px # var(--header-height)
+      content:
+        skip_link: '#main-content'
+        scroll_padding_top: 56px # var(--header-height)
+      motion: 120-180ms (var(--motion-fast/normal/slow))
     header:
       height: 56px
       children:
-        - brand: 'Logo 28x28 design\vedo-core-logo-1.jpg (без надписи)'
+        - brand: 'BrandLogo mark 28x28, theme-aware vector (dark/light), no dark tile on light surfaces'
           link: Dashboard
+        - navigation_drawer_trigger: 'mobile < 1024px (aria-controls, aria-expanded, focus trap, Esc close)'
+        - contextual_page_header: 'breadcrumbs + page title + primary action (var(--header-height))'
+        - command_palette_trigger: "Search or go to... [shortcut: / or Ctrl+K]"
         - SearchInput: "Search or go to... [shortcut: /]"
         - actions:
             - Create:
@@ -96,11 +110,13 @@ gui:
                 - Sign out
 
     sidebar:
-      width_expanded: 256px
-      width_collapsed: 56px
-      transition: "0.2s ease-in-out"
+      width_expanded: 240px # var(--sidebar-width)
+      width_collapsed: 64px # var(--sidebar-compact-width)
+      transition: 120-180ms (var(--motion-fast/normal))
       persist: localStorage(sidebar-collapsed)
       header: Your work
+      grouped_nav: true
+      active_rail: cobalt 2px (var(--primary))
       items:
         - nav:
             - label: Home
@@ -134,9 +150,9 @@ gui:
         - Collapse toggle: icon=PanelLeftClose/PanelLeftOpen
 
     GroupSidebar:
-      width_expanded: 256px
-      width_collapsed: 56px
-      transition: "0.2s ease-in-out"
+      width_expanded: 240px
+      width_collapsed: 64px
+      transition: var(--transition-fast)
       persist: localStorage(sidebar-collapsed)
       header: Group
       items:
@@ -168,9 +184,9 @@ gui:
         - Collapse toggle: icon=PanelLeftClose/PanelLeftOpen
 
     ProjectSidebar:
-      width_expanded: 256px
-      width_collapsed: 56px
-      transition: "0.2s ease-in-out"
+      width_expanded: 240px
+      width_collapsed: 64px
+      transition: var(--transition-fast)
       persist: localStorage(sidebar-collapsed)
       header: Project
       items:
@@ -286,13 +302,13 @@ gui:
         alias: /ontology/:id/workspace
         header: breadcrumbs
         panes:
-          - GroupSidebar (256px):
+          - GroupSidebar (var(--sidebar-width) 240px / var(--sidebar-compact-width) 64px):
               - Members list (avatars + roles)
           - splitter (8px grip)
           - center:
               - OntologyToolbar: breadcrumbs + Publish/Save/Undo/Redo/Validate
               - content_row:
-                  - ClassTree (320px):
+                  - ClassTree (var(--workspace-tree-width) 280px):
                       - filter/search
                       - view switcher (tree/table/graph)
                       - tree: owl:Thing > Person, Organization, Product...
@@ -300,9 +316,15 @@ gui:
                   - GraphVisualization:
                       - table: Individual | Property | Value
                   - splitter
-                  - PropertyPanel (372px):
+                  - PropertyPanel (var(--workspace-inspector-width) 340px):
                       - tabs: Properties | Restrictions | Usage | Annotations | Metadata
                       - individuals: Name | Type | Actions
+        responsive:
+          - breakpoint: 1024px (var(--drawer-breakpoint))
+          - tree: collapses into left drawer (focus trap, Esc close, returns focus to trigger)
+          - inspector: collapses into right drawer (focus trap, Esc close, returns focus to trigger)
+          - bottom_panel: tabs details/validation/history/SPARQL, height var(--workspace-bottom-height) 220px
+          - minimum_supported_width: 320px, no horizontal page scroll
 
       - page: SPARQLPage
         route: /project/:id/query

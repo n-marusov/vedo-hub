@@ -58,7 +58,7 @@ test.describe('Query library, DOI and deployments UI', () => {
     });
 
     await page.goto('/project/p1/query');
-    await page.getByRole('button', { name: 'Saved Q' }).click();
+    await page.getByRole('button', { name: 'Saved Q', exact: true }).click();
     await expect(page.getByLabel('SPARQL query input')).toHaveValue('SELECT ?s WHERE { ?s ?p ?o }');
 
     await page.getByRole('button', { name: /Run/ }).click();
@@ -136,7 +136,7 @@ test.describe('Query library, DOI and deployments UI', () => {
     const responsePromise = page.waitForResponse((res) => res.url().includes('/api/v1/deployments'));
     await page.goto('/dashboard/deployments');
     await responsePromise;
-    await expect(page.getByRole('main')).toBeVisible();
+    await expect(page.getByRole('heading', { name: /deployments/i })).toBeVisible();
     await expect(page.getByTestId('deployments-show-stopped')).toBeVisible();
   });
 });

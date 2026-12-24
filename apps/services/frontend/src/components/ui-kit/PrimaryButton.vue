@@ -1,10 +1,12 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
-<!-- @ctx: UI-Kit PrimaryButton component -->
+<!-- @ctx: UI-Kit PrimaryButton component — Lattice action primitive -->
 <template>
   <button
+    :type="type"
     :class="[
       'btn',
       'btn--primary',
+      `btn--${size}`,
       { 'btn--disabled': disabled, 'btn--loading': loading }
     ]"
     :disabled="disabled || loading"
@@ -18,14 +20,19 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{
-  disabled?: boolean
-  loading?: boolean
-}>()
+withDefaults(
+	defineProps<{
+		disabled?: boolean;
+		loading?: boolean;
+		size?: "sm" | "md" | "lg";
+		type?: "button" | "submit" | "reset";
+	}>(),
+	{ size: "md", type: "button" },
+);
 
 defineEmits<{
-  click: [event: MouseEvent]
-}>()
+	click: [event: MouseEvent];
+}>();
 </script>
 
 <style scoped>
@@ -34,23 +41,41 @@ defineEmits<{
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
+  line-height: 1;
   border-radius: var(--radius-md);
-  border: 0;
-  font-family: var(--font-family-mono);
-  transition: all var(--transition-fast);
+  border: 1px solid transparent;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
   cursor: pointer;
+  white-space: nowrap;
 }
+
+.btn--sm { min-height: 32px; padding: 0 var(--space-3); font-size: var(--font-size-xs); }
+.btn--md { min-height: 36px; padding: 0 var(--space-4); }
+.btn--lg { min-height: var(--touch-target); padding: 0 var(--space-6); }
 
 .btn--primary {
   background-color: var(--primary);
-  color: var(--text-inverse);
+  color: var(--primary-foreground);
+  border-color: var(--primary-border);
 }
 
 .btn--primary:hover:not(.btn--disabled) {
   background-color: var(--primary-hover);
+}
+
+.btn--primary:active:not(.btn--disabled) {
+  background-color: var(--primary-dark);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .btn--disabled {
@@ -59,8 +84,8 @@ defineEmits<{
 }
 
 .btn__spinner {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   border: 2px solid currentColor;
   border-top-color: transparent;
   border-radius: 50%;
@@ -69,5 +94,9 @@ defineEmits<{
 
 @keyframes spin {
   to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn__spinner { animation-duration: 2s; }
 }
 </style>

@@ -212,18 +212,18 @@ onMounted(() => {
 }
 
 .gdp-vis-badge--private {
-  background: #f59e0b1a;
-  color: #f59e0b;
+  background: var(--status-warning-bg);
+  color: var(--warning);
 }
 
 .gdp-vis-badge--internal {
-  background: #3b82f61a;
-  color: #3b82f6;
+  background: var(--status-info-bg);
+  color: var(--info);
 }
 
 .gdp-vis-badge--public {
-  background: #10b9811a;
-  color: #10b981;
+  background: var(--status-success-bg);
+  color: var(--success);
 }
 
 .gdp-desc {

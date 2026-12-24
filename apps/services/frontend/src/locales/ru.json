@@ -284,6 +284,7 @@
 	"dashboard.filter_all_team": "Вся команда",
 	"dashboard.filter_mine": "Мои",
 	"dashboard.recent_ontologies": "Недавние онтологии",
+	"dashboard.recent_empty": "Недавних онтологий пока нет",
 	"dashboard.role_default": "Инженер по знаниям",
 	"dashboard.filter_everything": "Всё",
 	"dashboard.filter_unread": "Непрочитанные",

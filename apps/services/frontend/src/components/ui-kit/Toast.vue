@@ -1,3 +1,4 @@
+<!-- @ctx: UI-Kit Toast — Lattice feedback toast with live region and safe placement -->
 <template>
   <Teleport to="body">
     <Transition
@@ -8,16 +9,17 @@
     >
       <div
         v-if="toastVisible"
-        :role="toastType === 'success' ? 'status' : 'alert'"
-        aria-live="polite"
+        :role="toastType === 'error' ? 'alert' : 'status'"
+        :aria-live="toastType === 'error' ? 'assertive' : 'polite'"
         class="toast"
         :class="`toast--${toastType}`"
       >
         <div class="toast-body">
           <component
             :is="toastType === 'success' ? CircleCheck : AlertCircle"
-            :size="14"
+            :size="16"
             class="toast-icon"
+            aria-hidden="true"
           />
           <span class="toast-message">{{ toastMessage }}</span>
         </div>
@@ -27,7 +29,7 @@
           :aria-label="t('toast.close')"
           @click="dismissToast"
         >
-          <X :size="12" />
+          <X :size="14" aria-hidden="true" />
         </button>
       </div>
     </Transition>
@@ -37,54 +39,63 @@
 <script setup lang="ts">
 import { useI18n } from "@/composables/useI18n";
 import { useToast } from "@/composables/useToast";
+import { logUiEvent } from "@/utils/structured-logger";
 import { AlertCircle, CircleCheck, X } from "@lucide/vue";
+import { watch } from "vue";
 
 const { t } = useI18n();
 const { toastMessage, toastType, toastVisible, dismissToast } = useToast();
+
+watch(toastVisible, (visible) => {
+	if (visible) {
+		logUiEvent("ui.toast.show", { tone: toastType.value }, "debug");
+	}
+});
 </script>
 
 <style scoped>
 .toast {
   position: fixed;
-  bottom: 24px;
-  right: 24px;
-  z-index: var(--z-toast, 500);
+  bottom: calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
+  right: var(--space-6);
+  z-index: var(--z-toast);
 
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
 
-  min-width: 300px;
-  max-width: 480px;
-  padding: 8px 12px;
+  min-width: 280px;
+  max-width: min(480px, calc(100vw - 32px));
+  padding: var(--space-2) var(--space-3);
 
-  border-radius: 6px;
-  border: 1px solid #2a2a2a;
-  background: #141414;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background: var(--surface-overlay);
+  color: var(--foreground);
+  box-shadow: var(--shadow-lg);
+}
+
+.toast--success {
+  border-left: 3px solid var(--status-success);
+}
+
+.toast--error {
+  border-left: 3px solid var(--status-error);
 }
 
 .toast--success .toast-icon {
-  color: #10b981;
-}
-
-.toast--success .toast-message {
-  color: #d1fae5;
+  color: var(--status-success);
 }
 
 .toast--error .toast-icon {
-  color: #ef4444;
-}
-
-.toast--error .toast-message {
-  color: #fecaca;
+  color: var(--status-error);
 }
 
 .toast-body {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   flex: 1;
 }
 
@@ -93,10 +104,9 @@ const { toastMessage, toastType, toastVisible, dismissToast } = useToast();
 }
 
 .toast-message {
-  font-family: var(--font-family-mono);
-  font-size: 12px;
-  font-weight: normal;
-  line-height: 1.4;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
   word-break: break-word;
 }
 
@@ -105,38 +115,36 @@ const { toastMessage, toastType, toastVisible, dismissToast } = useToast();
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: none;
-  border-radius: 4px;
-  background: transparent;
-  color: #6b7280;
-  cursor: pointer;
-  transition: color 0.15s;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .toast-close:hover {
-  color: #d1d5db;
+  background-color: var(--surface-hover);
+  color: var(--foreground);
 }
 
-/* Transition classes */
+.toast-close:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
 .toast-enter-active {
-  transition: all 0.25s ease-out;
+  transition: opacity var(--transition-normal), transform var(--transition-normal);
 }
 
 .toast-leave-active {
-  transition: all 0.2s ease-in;
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
 }
 
-.toast-enter-from {
-  opacity: 0;
-  transform: translateY(12px) scale(0.96);
-}
-
+.toast-enter-from,
 .toast-leave-to {
   opacity: 0;
-  transform: translateY(8px) scale(0.98);
+  transform: translateY(8px);
 }
 </style>

@@ -34,6 +34,7 @@
           :tabindex="0"
           @click="selectNode(node)"
           @keydown.enter="selectNode(node)"
+          @keydown="onNodeKeydown($event, node)"
         >
           <button
             v-if="node.children?.length"
@@ -66,6 +67,7 @@
               :tabindex="0"
               @click="selectNode(child)"
               @keydown.enter="selectNode(child)"
+              @keydown="onNodeKeydown($event, child)"
             >
               <button
                 v-if="child.children?.length"
@@ -96,6 +98,7 @@
                   :tabindex="0"
                   @click="selectNode(grandchild)"
                   @keydown.enter="selectNode(grandchild)"
+                  @keydown="onNodeKeydown($event, grandchild)"
                 >
                   <span class="class-tree__icon" aria-hidden="true">◆</span>
                   <span class="class-tree__label">{{ grandchild.label }}</span>
@@ -110,6 +113,7 @@
 </template>
 
 <script setup lang="ts">
+import { logUiEvent } from "@/utils/structured-logger";
 import { computed, ref } from "vue";
 import SearchInput from "../ui-kit/SearchInput.vue";
 
@@ -164,11 +168,42 @@ function filterTree(nodes: TreeNode[], query: string): TreeNode[] {
 }
 
 function selectNode(node: TreeNode) {
+	logUiEvent(
+		"graph.interaction",
+		{ action: "select", nodeKind: "class" },
+		"debug",
+	);
 	emit("select", node);
 }
 
 function toggleNode(node: TreeNode) {
 	node.expanded = !node.expanded;
+	logUiEvent(
+		"graph.interaction",
+		{ action: "toggle", nodeKind: "class" },
+		"debug",
+	);
+}
+
+function onNodeKeydown(event: KeyboardEvent, node: TreeNode): void {
+	const el = event.currentTarget as HTMLElement | null;
+	if (!el) return;
+	if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+		event.preventDefault();
+		const root = el.closest(".class-tree__list");
+		const items = Array.from(
+			root?.querySelectorAll<HTMLElement>(".class-tree__node") ?? [],
+		);
+		const index = items.indexOf(el);
+		const next = items[index + (event.key === "ArrowDown" ? 1 : -1)];
+		next?.focus();
+	} else if (event.key === "ArrowRight") {
+		event.preventDefault();
+		if (node.children?.length && !node.expanded) toggleNode(node);
+	} else if (event.key === "ArrowLeft") {
+		event.preventDefault();
+		if (node.expanded) toggleNode(node);
+	}
 }
 
 // ── Drag-and-drop ──────────────────────────────────────────────────────────

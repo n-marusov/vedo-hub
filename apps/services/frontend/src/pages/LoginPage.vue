@@ -1,51 +1,56 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-login-001 -->
-<!-- @ctx: Login page per design/gui-tree.yaml LoginPage — centered card, logo header, 5 OAuth provider buttons -->
+<!-- @ctx: Login page per design/gui-tree.yaml LoginPage — Lattice centered card, brand lockup, OAuth providers, accessible error summary -->
 <!-- @hlv:sec [AUTH_BOUNDARY] — login page renders without authentication -->
 <template>
   <div class="login-page" role="main" aria-labelledby="login-title">
     <div class="login-card">
-      <!-- Header row: logo + text column -->
       <div class="login-header">
-        <img
-          src="/vedo-core-logo-1.jpg"
-          alt="VEDO Core"
-          class="login-logo-icon"
-        />
+        <BrandLogo :size="56" class="login-logo-icon" />
         <div class="login-text-col">
-          <h1 class="login-title" id="login-title" role="heading">{{ t('login.title') }}</h1>
+          <h1 class="login-title" id="login-title">{{ t('login.title') }}</h1>
           <span class="login-subtitle">{{ t('login.subtitle') }}</span>
         </div>
       </div>
 
-      <!-- OAuth provider buttons -->
-      <div class="oauth-buttons" :aria-label="t('login.oauth_providers')">
-        <button
-          v-for="provider in providers"
-          :key="provider.id"
-          class="oauth-btn"
-          :disabled="provider.disabled"
-          :aria-disabled="provider.disabled"
-          :aria-label="provider.label"
-          @click="handleLogin(provider.id)"
-        >
-          <span class="oauth-btn__label">{{ provider.label }}</span>
-        </button>
-      </div>
+      <form class="login-form" novalidate @submit.prevent>
+        <div class="oauth-buttons" role="group" :aria-label="t('login.oauth_providers')">
+          <OAuthButton
+            v-for="provider in providers"
+            :key="provider.id"
+            :provider="provider.id"
+            :label="provider.label"
+            :disabled="provider.disabled"
+            @click="handleLogin(provider.id)"
+          />
+        </div>
 
-      <p v-if="error" class="login-error" role="alert" aria-live="assertive">{{ error }}</p>
+        <div
+          v-if="error"
+          ref="errorSummaryRef"
+          class="login-error"
+          role="alert"
+          aria-live="assertive"
+          tabindex="-1"
+        >
+          <AlertCircle :size="16" aria-hidden="true" />
+          <span>{{ error }}</span>
+        </div>
+      </form>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { initiateLogin } from "@/auth/keycloak";
+import BrandLogo from "@/components/brand/BrandLogo.vue";
+import OAuthButton from "@/components/ui-kit/OAuthButton.vue";
 import { useI18n } from "@/composables/useI18n";
-import { ref } from "vue";
+import { logUiEvent } from "@/utils/structured-logger";
+import { AlertCircle } from "@lucide/vue";
+import { nextTick, ref } from "vue";
 
 const { t } = useI18n();
 
-// @ctx: OAuth providers per GUI-LOGIN-001 Input provider enum — matches design/gui-tree.yaml
-// @hlv:sec [AUTH_BOUNDARY] — only Corporate SSO enabled; external providers disabled until configured
 const providers = [
 	{ id: "vk" as const, label: "VK ID", disabled: true },
 	{ id: "yandex" as const, label: "Yandex ID", disabled: true },
@@ -59,39 +64,66 @@ const providers = [
 ];
 
 const error = ref<string | null>(null);
+const errorSummaryRef = ref<HTMLElement | null>(null);
 
-// @hlv:sec [INPUT_VALIDATION] — provider validated against known enum before OAuth redirect
+async function showError(message: string): Promise<void> {
+	error.value = message;
+	await nextTick();
+	errorSummaryRef.value?.focus();
+}
+
 async function handleLogin(providerId: string): Promise<void> {
 	error.value = null;
+	logUiEvent("auth.provider.select", { provider: providerId }, "debug");
 
-	// @hlv LOGIN_PROVIDER_UNSUPPORTED
 	const knownProviders = ["vk", "yandex", "mailru", "google", "corporate_sso"];
 	if (!knownProviders.includes(providerId)) {
-		error.value = t("login.error_unsupported_provider");
+		await showError(t("login.error_unsupported_provider"));
+		logUiEvent(
+			"auth.login.failed",
+			{ provider: providerId, errorKind: "unsupported_provider" },
+			"warn",
+		);
 		return;
 	}
 
 	const provider = providers.find((p) => p.id === providerId);
 	if (provider?.disabled) {
-		error.value = t("login.error_not_configured", { provider: provider.label });
+		await showError(
+			t("login.error_not_configured", { provider: provider.label }),
+		);
+		logUiEvent(
+			"auth.login.failed",
+			{ provider: providerId, errorKind: "not_configured" },
+			"warn",
+		);
 		return;
 	}
 
-	// @hlv:sec [AUTH_BOUNDARY] — Corporate SSO uses local Keycloak OIDC flow with PKCE
 	if (providerId === "corporate_sso") {
 		try {
 			await initiateLogin();
 		} catch (e: unknown) {
-			error.value =
-				e instanceof Error ? e.message : t("login.error_init_failed");
+			await showError(
+				e instanceof Error ? e.message : t("login.error_init_failed"),
+			);
+			logUiEvent(
+				"auth.login.failed",
+				{ provider: providerId, errorKind: "init_failed" },
+				"warn",
+			);
 		}
 		return;
 	}
 
-	// @hlv LOGIN_SSO_CONFIG_MISSING
-	error.value = t("login.error_not_configured", {
-		provider: provider?.label ?? "",
-	});
+	await showError(
+		t("login.error_not_configured", { provider: provider?.label ?? "" }),
+	);
+	logUiEvent(
+		"auth.login.failed",
+		{ provider: providerId, errorKind: "not_configured" },
+		"warn",
+	);
 }
 </script>
 
@@ -101,114 +133,94 @@ async function handleLogin(providerId: string): Promise<void> {
   align-items: center;
   justify-content: center;
   min-height: 100vh;
+  padding: var(--space-4);
   background: var(--background);
 }
 
 .login-card {
-  width: 720px;
-  max-width: 90vw;
-  padding: 32px;
+  width: min(720px, 100%);
+  padding: var(--space-8);
   background: var(--card);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--space-6);
 }
 
-/* Header row */
 .login-header {
   display: flex;
-  gap: 16px;
+  gap: var(--space-4);
   align-items: center;
   width: 100%;
 }
 
 .login-logo-icon {
-  width: 56px;
-  height: 56px;
-  border-radius: 12px;
-  object-fit: contain;
   flex-shrink: 0;
 }
 
 .login-text-col {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   flex: 1;
+  min-width: 0;
 }
 
 .login-title {
-  font-family: var(--font-family-mono);
-  font-size: 18px;
-  font-weight: 600;
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
   color: var(--foreground);
 }
 
 .login-subtitle {
-  font-family: var(--font-family-mono);
-  font-size: 13px;
-  font-weight: 400;
-  color: #9ca3af; /* WCAG AA: 6.5:1 contrast on #101010 card background */
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
 }
 
-/* OAuth buttons */
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
 .oauth-buttons {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
   width: 100%;
 }
 
-.oauth-btn {
+.login-error {
   display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  width: 100%;
-  height: 44px;
-  padding: 0 16px;
-  font-family: var(--font-family-mono);
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--foreground);
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all var(--transition-fast);
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--error-bg);
+  color: var(--destructive-text);
+  border: 1px solid var(--border-error);
+  border-radius: var(--radius-md);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
 }
 
-.oauth-btn:hover:not(:disabled) {
-  background: var(--muted);
-  border-color: var(--primary);
-}
-
-.oauth-btn:focus-visible {
-  outline: 2px solid var(--ring);
+.login-error:focus-visible {
+  outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
 
-.oauth-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.oauth-btn:not(:disabled) {
-  cursor: pointer;
-}
-
-.oauth-btn__label {
-  white-space: nowrap;
-}
-
-/* Error */
-.login-error {
-  padding: 12px;
-  background: var(--error-bg);
-  color: var(--destructive);
-  border-radius: 8px;
-  font-size: 14px;
-  font-family: var(--font-family-mono);
+@media (max-width: 480px) {
+  .login-card {
+    padding: var(--space-4);
+  }
+  .login-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 </style>

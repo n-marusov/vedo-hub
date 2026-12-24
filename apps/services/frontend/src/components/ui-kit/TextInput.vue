@@ -1,7 +1,7 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
-<!-- @ctx: UI-Kit TextInput component — accessible form input with label -->
+<!-- @ctx: UI-Kit TextInput component — accessible Lattice form input with label, hint and error -->
 <template>
-  <div :class="['input-group', { 'input-group--error': error }]">
+  <div :class="['input-group', { 'input-group--error': error, 'input-group--disabled': disabled }]">
     <label :for="inputId" class="input-group__label">{{ label }}</label>
     <input
       :id="inputId"
@@ -9,11 +9,15 @@
       :value="modelValue"
       :placeholder="placeholder"
       :disabled="disabled"
+      :readonly="readonly"
+      :required="required"
+      :autocomplete="autocomplete"
       :aria-invalid="!!error"
-      :aria-describedby="error ? errorId : undefined"
-      class="input"
+      :aria-describedby="describedBy"
+      :class="['input', `input--${size}`]"
       @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
     />
+    <span v-if="hint && !error" :id="hintId" class="input-group__hint">{{ hint }}</span>
     <span v-if="error" :id="errorId" class="input-group__error" role="alert">
       {{ error }}
     </span>
@@ -23,60 +27,107 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
-const props = defineProps<{
-	modelValue?: string;
-	label: string;
-	type?: string;
-	placeholder?: string;
-	disabled?: boolean;
-	error?: string;
-}>();
+const props = withDefaults(
+	defineProps<{
+		modelValue?: string;
+		label: string;
+		type?: string;
+		placeholder?: string;
+		disabled?: boolean;
+		readonly?: boolean;
+		required?: boolean;
+		autocomplete?: string;
+		error?: string;
+		hint?: string;
+		size?: "sm" | "md" | "lg";
+		id?: string;
+	}>(),
+	{ size: "md" },
+);
 
 defineEmits<{
 	"update:modelValue": [value: string];
 }>();
 
 const inputId = computed(
-	() => `input-${props.label.toLowerCase().replace(/\s+/g, "-")}`,
+	() => props.id ?? `input-${props.label.toLowerCase().replace(/\s+/g, "-")}`,
 );
 const errorId = computed(() => `${inputId.value}-error`);
+const hintId = computed(() => `${inputId.value}-hint`);
+const describedBy = computed(() => {
+	if (props.error) return errorId.value;
+	if (props.hint) return hintId.value;
+	return undefined;
+});
 </script>
 
 <style scoped>
 .input-group {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
 }
 
 .input-group__label {
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
   color: var(--text-secondary);
 }
 
 .input {
-  padding: var(--spacing-2) var(--spacing-3);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-base);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background-color: var(--card);
   color: var(--text-primary);
-  transition: border-color var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.input--sm { min-height: 32px; font-size: var(--font-size-sm); }
+.input--md { min-height: 36px; }
+.input--lg { min-height: var(--touch-target); }
+
+.input::placeholder {
+  color: var(--text-muted);
+}
+
+.input:hover:not(:disabled) {
+  border-color: var(--primary-border);
 }
 
 .input:focus {
   outline: none;
   border-color: var(--border-focus);
-  box-shadow: 0 0 0 2px var(--primary-muted);
+  box-shadow: 0 0 0 3px var(--primary-muted);
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+.input:disabled,
+.input-group--disabled .input {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .input-group--error .input {
   border-color: var(--border-error);
 }
 
+.input-group__hint {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
 .input-group__error {
   font-size: var(--font-size-xs);
-  color: var(--status-error);
+  color: var(--destructive-text);
 }
 </style>

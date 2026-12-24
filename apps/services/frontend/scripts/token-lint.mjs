@@ -48,6 +48,9 @@ const definedVars = new Set(
 )
 
 const rawColorRegex = /#[0-9a-fA-F]{3,8}\b|rgba?\(/g
+// @font-face declarations must name the self-hosted families; they are the
+// bootstrap boundary, not component-level hardcoded font stacks.
+const fontFaceBlockRegex = /@font-face\s*\{[^}]*\}/g
 const hardcodedFontRegex = /font-family\s*:\s*['"]|['"]IBM Plex Mono['"]|['"]JetBrains Mono['"]/g
 const varRegex = /var\(--([a-zA-Z0-9_-]+)([^)]*)\)/g
 const fallbackRegex = /var\(--[a-zA-Z0-9_-]+,\s*(#[0-9a-fA-F]{3,8}|rgba?\()/g
@@ -60,9 +63,10 @@ for (const file of walk(srcDir).sort()) {
   if (file === tokensCssPath) continue
   const rel = relative(repoRoot, file).split(sep).join('/')
   const text = readFileSync(file, 'utf8')
+  const fontScanText = text.replace(fontFaceBlockRegex, '')
   current[rel] = {
     rawColor: countMatches(text, rawColorRegex),
-    hardcodedFont: countMatches(text, hardcodedFontRegex)
+    hardcodedFont: countMatches(fontScanText, hardcodedFontRegex)
   }
   for (const match of text.matchAll(varRegex)) {
     if (!definedVars.has(match[1])) {

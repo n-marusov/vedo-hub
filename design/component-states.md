@@ -41,6 +41,22 @@
 | OnboardingChecklist | organism | incomplete, complete, dismissed, unavailable | checkbox/links, skip action |
 | ReleaseList | organism | loading, empty, published, publishing, error, unavailable | immutable public link, changelog, diff link |
 
+## Lattice core primitives (dark / light / high-contrast)
+
+| Компонент | Sizes | Обязательные состояния | Доступность |
+|---|---|---|---|
+| Button (PrimaryButton, GhostButton, IconButton) | sm 32px, md 36px, lg 44px (mobile hit area ≥ var(--touch-target)) | default, hover, active, focus-visible, disabled, loading, destructive | `:disabled`/`aria-disabled`, `aria-busy` при loading, иконка-контрол с accessible name |
+| Input (TextInput, InputGroup, SearchInput) | sm 32px, md 36px, lg 44px | default, hover, focus-visible, error, disabled, readonly, filled | label, `aria-describedby` для hint/error, `aria-invalid`, ошибка текстом |
+| Select | sm 32px, md 36px, lg 44px | closed, open, hover, focus-visible, error, disabled | label, `aria-expanded`, `aria-controls`, option roles |
+| Dialog | max-width 480/640/800px | closed, open, entering, focus-trapped, error | `role="dialog"`, `aria-modal="true"`, `aria-labelledby`/`aria-describedby`, focus inside, Tab trap, Esc close, focus return |
+| Tabs (Tab / SegmentedControl) | sm/md | default, hover, active/selected, focus-visible, disabled | `role="tablist"`, `role="tab"`, `aria-selected`, arrow-key navigation |
+| DataTable | compact/comfortable | loading, empty, error, populated, sorted, row-hover, row-focused | sortable header `aria-sort`, keyboard row activation, horizontal scroll wrapper на 320px, sticky header |
+| Toast | info/success/warning/error | entering, visible, dismissed, paused-on-hover | `role="status"` (polite) / `role="alert"` (urgent), не перекрывает sticky-контролы, dismiss с accessible name |
+| StatusBadge | sm/md | neutral, info, success, warning, error | цвет дублируется иконкой и текстом; не только цвет |
+| Skeleton / EmptyState / ErrorState | — | loading, empty, error+retry | `aria-busy`, текст сообщения, действие восстановления |
+
+Общие правила: focus ring `2px solid var(--border-focus)` + offset 2px; pressed/hover не сдвигают layout; motion 120–180ms; `prefers-reduced-motion` отключает переходы.
+
 ## Правила
 
 - `data-testid`: `<layer>-<component>-<action>` (например, `ui-kit-primary-button-submit`, `organism-class-tree-toggle`).

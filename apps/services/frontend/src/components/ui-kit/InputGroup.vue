@@ -1,7 +1,5 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
-<!-- @ctx: UI-Kit InputGroup component — text input with an immutable prefix
-     (PrimeVue InputGroup style). Used for group/project URL fields where the
-     domain is a fixed prefix and only the slug is editable. -->
+<!-- @ctx: UI-Kit InputGroup component — text input with an immutable prefix and accessible error wiring -->
 <template>
   <div :class="['input-group', { 'input-group--error': error }]">
     <label v-if="label" :for="inputId" class="input-group__label">{{ label }}</label>
@@ -63,10 +61,11 @@ const errorId = computed(() => `${inputId.value}-error`);
 .input-group {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
 }
 
 .input-group__label {
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
   color: var(--text-secondary);
@@ -75,21 +74,27 @@ const errorId = computed(() => `${inputId.value}-error`);
 .input-group__wrap {
   display: flex;
   align-items: center;
-  height: 36px;
+  min-height: 36px;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background-color: var(--card);
   overflow: hidden;
-  transition: border-color var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.input-group__wrap:hover {
+  border-color: var(--primary-border);
 }
 
 .input-group__wrap:focus-within {
   border-color: var(--border-focus);
-  box-shadow: 0 0 0 2px var(--primary-muted);
+  box-shadow: 0 0 0 3px var(--primary-muted);
 }
 
 .input-group__prefix {
-  padding: 0 var(--spacing-2);
+  padding: 0 var(--space-2);
   font-size: var(--font-size-sm);
   font-family: var(--font-family-mono);
   color: var(--text-muted);
@@ -100,7 +105,8 @@ const errorId = computed(() => `${inputId.value}-error`);
 .input-group__input {
   flex: 1;
   min-width: 0;
-  padding: var(--spacing-2) var(--spacing-3);
+  min-height: 34px;
+  padding: 0 var(--space-3);
   border: none;
   outline: none;
   background: transparent;
@@ -114,7 +120,7 @@ const errorId = computed(() => `${inputId.value}-error`);
 }
 
 .input-group__input:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
@@ -124,6 +130,6 @@ const errorId = computed(() => `${inputId.value}-error`);
 
 .input-group__error {
   font-size: var(--font-size-xs);
-  color: var(--status-error);
+  color: var(--destructive-text);
 }
 </style>

@@ -1,5 +1,5 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
-<!-- @ctx: UI-Kit Select component — accessible dropdown select -->
+<!-- @ctx: UI-Kit Select component — accessible Lattice select with error wiring -->
 <template>
   <div :class="['select-group', { 'select-group--error': error }]">
     <label :for="selectId" class="select-group__label">{{ label }}</label>
@@ -8,64 +8,94 @@
       :value="modelValue"
       :disabled="disabled"
       :aria-invalid="!!error"
-      class="select"
+      :aria-describedby="error ? errorId : undefined"
+      :class="['select', `select--${size}`]"
       @change="$emit('update:modelValue', ($event.target as HTMLSelectElement).value)"
     >
       <option v-for="option in options" :key="option.value" :value="option.value">
         {{ option.label }}
       </option>
     </select>
-    <span v-if="error" class="select-group__error" role="alert">{{ error }}</span>
+    <span v-if="error" :id="errorId" class="select-group__error" role="alert">{{ error }}</span>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from "vue";
 
-const props = defineProps<{
-	modelValue?: string;
-	label: string;
-	options: Array<{ value: string; label: string }>;
-	disabled?: boolean;
-	error?: string;
-}>();
+const props = withDefaults(
+	defineProps<{
+		modelValue?: string;
+		label: string;
+		options: Array<{ value: string; label: string }>;
+		disabled?: boolean;
+		error?: string;
+		size?: "sm" | "md" | "lg";
+		id?: string;
+	}>(),
+	{ size: "md" },
+);
 
 defineEmits<{
 	"update:modelValue": [value: string];
 }>();
 
 const selectId = computed(
-	() => `select-${props.label.toLowerCase().replace(/\s+/g, "-")}`,
+	() => props.id ?? `select-${props.label.toLowerCase().replace(/\s+/g, "-")}`,
 );
+const errorId = computed(() => `${selectId.value}-error`);
 </script>
 
 <style scoped>
 .select-group {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-1);
+  gap: var(--space-1);
 }
 
 .select-group__label {
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
   color: var(--text-secondary);
 }
 
 .select {
-  padding: var(--spacing-2) var(--spacing-3);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-base);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background-color: var(--card);
   color: var(--text-primary);
   cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.select--sm { min-height: 32px; font-size: var(--font-size-sm); }
+.select--md { min-height: 36px; }
+.select--lg { min-height: var(--touch-target); }
+
+.select:hover:not(:disabled) {
+  border-color: var(--primary-border);
 }
 
 .select:focus {
   outline: none;
   border-color: var(--border-focus);
-  box-shadow: 0 0 0 2px var(--primary-muted);
+  box-shadow: 0 0 0 3px var(--primary-muted);
+}
+
+.select:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+.select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .select-group--error .select {
@@ -74,6 +104,6 @@ const selectId = computed(
 
 .select-group__error {
   font-size: var(--font-size-xs);
-  color: var(--status-error);
+  color: var(--destructive-text);
 }
 </style>

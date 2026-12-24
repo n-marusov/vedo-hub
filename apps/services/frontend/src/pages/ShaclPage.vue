@@ -221,7 +221,7 @@ async function runValidation(): Promise<void> {
 .skeleton-line {
   height: 12px;
   border-radius: 4px;
-  background: rgba(128, 128, 128, 0.15);
+  background: var(--surface-tertiary);
   animation: pulse 1.5s ease-in-out infinite;
 }
 

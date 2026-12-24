@@ -1,0 +1,120 @@
+<!-- @hlv:artifact code-frontend implements spec-gui-dash-001 -->
+<!-- @ctx: Attention queue widget with severity icon/text (not color alone) -->
+<template>
+  <article class="card attention-card">
+    <header class="attention-header">
+      <h2>{{ title }}</h2>
+      <button class="filter-btn" type="button" @click="$emit('toggle-filter')">
+        <span>{{ filterLabel }}</span>
+        <ChevronDown :size="12" aria-hidden="true" />
+      </button>
+    </header>
+    <div v-if="items.length === 0" class="attention-empty">All clear</div>
+    <ul v-else class="attention-list">
+      <li v-for="item in items" :key="item.id" class="attention-item">
+        <StatusBadge :label="item.severity" :tone="toneFor(item.severity)" />
+        <span class="attention-text">{{ item.text }}</span>
+        <span v-if="item.time" class="attention-time">{{ item.time }}</span>
+      </li>
+    </ul>
+  </article>
+</template>
+
+<script setup lang="ts">
+import StatusBadge from "@/components/ui-kit/StatusBadge.vue";
+import { ChevronDown } from "@lucide/vue";
+
+export interface DashboardAttentionItem {
+	id: string;
+	text: string;
+	severity: string;
+	time: string;
+}
+
+defineProps<{
+	title: string;
+	filterLabel: string;
+	items: DashboardAttentionItem[];
+}>();
+
+defineEmits<{ "toggle-filter": [] }>();
+
+function toneFor(
+	severity: string,
+): "neutral" | "info" | "success" | "warning" | "error" {
+	switch (severity) {
+		case "warning":
+			return "warning";
+		case "error":
+			return "error";
+		case "info":
+			return "info";
+		default:
+			return "neutral";
+	}
+}
+</script>
+
+<style scoped>
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+}
+.attention-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.attention-header h2 {
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+}
+.filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 30px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+}
+.filter-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+.filter-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+.attention-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.attention-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+}
+.attention-text {
+  flex: 1;
+  font-size: var(--font-size-sm);
+  color: var(--text-primary);
+}
+.attention-time {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+.attention-empty {
+  font-size: var(--font-size-sm);
+  color: var(--text-muted);
+}
+</style>

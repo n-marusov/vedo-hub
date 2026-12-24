@@ -1,6 +1,7 @@
 // Playwright E2E tests for keyboard navigation per UX-A11Y-001 Invariant 1
 import { test, expect } from '@playwright/test'
 import { ALICE_JWT } from '../../jwt-tokens'
+import { registerDashboardMock } from '../../dashboard-mock'
 
 // Helper: set up auth session + JWT in the page, mock GraphQL data
 async function setupAuth(page) {
@@ -16,6 +17,8 @@ async function setupAuth(page) {
     sessionStorage.setItem('vedo_session', JSON.stringify(session));
     localStorage.setItem('vedo-jwt-token', token);
   }, ALICE_JWT);
+
+  await registerDashboardMock(page)
 
   // Mock GraphQL queries
   await page.route('**/api/v1/graphql', async (route) => {

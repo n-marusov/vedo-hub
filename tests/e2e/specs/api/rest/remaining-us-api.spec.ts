@@ -85,7 +85,7 @@ test.describe('Remaining user stories — REST API', () => {
     const deleteRes = await page.request.delete(`${API}/projects/${projectId}/saved_queries/${created.id}`, {
       headers: AUTH,
     });
-    expect(deleteRes.status()).toBe(200);
+    expect(deleteRes.status()).toBe(204);
 
     const badRes = await page.request.post(`${API}/projects/${projectId}/saved_queries`, {
       data: { name: 'Missing query', dialect: 'sparql' },

@@ -210,8 +210,13 @@ func TestSocialBoundary_ViewerActionsAndOwnerPayout(t *testing.T) {
 		requireStatus(t, issueResp, 201, "viewer issue")
 	}
 
-	// when: the viewer tries to request a payout for another owner's commission
-	payoutResp := doRequest(t, http.MethodPost, apiBase+"/commissions/com-alice-1/payout", nil, viewerJWT, idemKey("viewer-payout"))
+	// when: a non-owner with a mutation role tries to request a payout for
+	// another owner's commission (so the owner check, not the role gate, decides)
+	editorJWT, ok := setupTest(t, userEditorA)
+	if !ok {
+		return
+	}
+	payoutResp := doRequest(t, http.MethodPost, apiBase+"/commissions/com-alice-1/payout", nil, editorJWT, idemKey("viewer-payout"))
 	if payoutResp == nil {
 		return
 	}

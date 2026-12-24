@@ -31,18 +31,18 @@ test.describe('SPARQL GUI', () => {
   })
 
   test('should show error message when query execution fails', async ({ page }) => {
-    await page.route('**/graphql', route => {
-      if (route.request().postData()?.includes('sparql')) {
-        route.fulfill({ status: 200, body: JSON.stringify({ errors: [{ message: 'Query error' }] }) })
-      } else {
-        route.continue()
-      }
+    await page.route('**/api/v1/sparql', route => {
+      route.fulfill({
+        status: 400,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: { code: 'SPARQL-SYNTAX-ERROR', message: 'Query error' } }),
+      })
     })
     const sparql = new SparqlPage(page)
     await sparql.goto('ont-123')
     await sparql.enterQuery('SELECT INVALID')
     await sparql.runQuery()
-    await expect(page.getByText(/error/i)).toBeVisible()
+    await expect(page.getByRole('alert').filter({ hasText: /query error/i }).first()).toBeVisible()
   })
 
   test('should format query when format button is clicked', async ({ page }) => {

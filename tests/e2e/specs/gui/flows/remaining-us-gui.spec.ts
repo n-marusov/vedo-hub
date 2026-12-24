@@ -206,7 +206,7 @@ test.describe('Social Hub UI', () => {
             project_id: 'p1',
             title: 'Commission 1',
             amount: '100.00',
-            status: paid ? 'paid' : 'pending',
+            status: paid ? 'paid' : 'available',
             date: '2026-12-23',
           },
         ])

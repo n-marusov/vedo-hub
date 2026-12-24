@@ -1,5 +1,5 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
-<!-- @ctx: UI-Kit Checkbox component — accessible form control -->
+<!-- @ctx: UI-Kit Checkbox component — accessible Lattice form control with 44px hit area -->
 <template>
   <label :class="['checkbox', { 'checkbox--disabled': disabled }]" :for="checkboxId">
     <input
@@ -16,27 +16,31 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed } from "vue";
 
 const props = defineProps<{
-  modelValue?: boolean
-  label: string
-  disabled?: boolean
-}>()
+	modelValue?: boolean;
+	label: string;
+	disabled?: boolean;
+}>();
 
 defineEmits<{
-  'update:modelValue': [value: boolean]
-}>()
+	"update:modelValue": [value: boolean];
+}>();
 
-const checkboxId = computed(() => `checkbox-${props.label.toLowerCase().replace(/\s+/g, '-')}`)
+const checkboxId = computed(
+	() => `checkbox-${props.label.toLowerCase().replace(/\s+/g, "-")}`,
+);
 </script>
 
 <style scoped>
 .checkbox {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--space-2);
+  min-height: var(--touch-target);
   cursor: pointer;
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
   color: var(--text-primary);
 }
@@ -49,8 +53,8 @@ const checkboxId = computed(() => `checkbox-${props.label.toLowerCase().replace(
 .checkbox input {
   position: absolute;
   opacity: 0;
-  width: 0;
-  height: 0;
+  width: 1px;
+  height: 1px;
 }
 
 .checkbox__box {
@@ -61,7 +65,14 @@ const checkboxId = computed(() => `checkbox-${props.label.toLowerCase().replace(
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all var(--transition-fast);
+  background-color: var(--card);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.checkbox:hover .checkbox__box {
+  border-color: var(--primary-border);
 }
 
 .checkbox input:checked + .checkbox__box {
@@ -70,9 +81,10 @@ const checkboxId = computed(() => `checkbox-${props.label.toLowerCase().replace(
 }
 
 .checkbox input:checked + .checkbox__box::after {
-  content: '✓';
-  color: white;
+  content: "✓";
+  color: var(--primary-foreground);
   font-size: 12px;
+  line-height: 1;
 }
 
 .checkbox input:focus-visible + .checkbox__box {

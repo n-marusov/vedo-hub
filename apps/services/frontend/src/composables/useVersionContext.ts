@@ -156,15 +156,29 @@ export function useVersionContext() {
 		error.value = null;
 
 		try {
-			const data = await apiRequest<Record<string, unknown>>(
-				"version-context",
-				"getMetadata",
-				{
-					method: "GET",
-					url: `/projects/${encodeURIComponent(ontologyId)}`,
-				},
-				{ ontologyId },
-			);
+			let data: Record<string, unknown>;
+			try {
+				data = await apiRequest<Record<string, unknown>>(
+					"version-context",
+					"getMetadata",
+					{
+						method: "GET",
+						url: `/projects/${encodeURIComponent(ontologyId)}`,
+					},
+					{ ontologyId },
+				);
+			} catch {
+				// Legacy ontology-id routes still resolve metadata by ontology id.
+				data = await apiRequest<Record<string, unknown>>(
+					"version-context",
+					"getMetadata",
+					{
+						method: "GET",
+						url: `/ontologies/${encodeURIComponent(ontologyId)}`,
+					},
+					{ ontologyId },
+				);
+			}
 			const source =
 				data.project && typeof data.project === "object"
 					? (data.project as Record<string, unknown>)

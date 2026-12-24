@@ -8,12 +8,14 @@
 |---|---|---|
 | `design/tokens.json` | DTCG-подобный контракт токенов: primitive, semantic dark/light, highContrast | Вручную/через MR; после изменения — `pnpm tokens:generate` |
 | `design/manifest.json` | Компонентный манифест: layer, props, slots, events, states, testids | Генерируется из SFC: `pnpm manifest:generate` |
-| `design/gui-tree.yaml` | Страницы, маршруты, shell, организмы, диалоги | Вручную; проверяется `pnpm gui-tree:validate` |
+| `design/gui-tree.yaml` | Страницы, маршруты, shell, организмы, диалоги | Вручную; проверяется `pnpm design:validate` |
 | `design/direction/` | Зафиксированное направление ui-ux-pro-max: dark/light JSON, MASTER, ADHERENCE | Неизменяемые JSON + документация |
 | `design/UI-ACCEPTANCE.md` | Критерии приёмки UI и правила review | Вручную |
 | `design/component-states.md` | Матрица состояний 20 core-компонентов | Вручную + manifest |
 | `design/pen-parity.md` | Parity-аудит страниц `.pen` перед архивированием | Исторический артефакт миграции |
 | `design/archive/pen/` | Read-only архив прежних `.pen` и старого README | Не изменять; новые `.pen` не создаются |
+| `design/brand/` | Векторные бренд-ассеты Lattice: `vedo-mark-dark.svg`, `vedo-mark-light.svg`, `vedo-mark-compact.svg` | Источник для `apps/services/frontend/src/assets/brand/` и `BrandLogo.vue` |
+| `design/vedo-core-logo-1.jpg` | Архивный растровый логотип; не используется в живом UI | Не подключать в компонентах |
 
 ## Поток изменений
 
@@ -36,7 +38,9 @@
 
 - Vue 3 + Vite + TypeScript; CSS custom properties — механизм темизации. Tailwind/React не вводятся этим процессом.
 - Внешние редакторы (Penpot, Figma и др.) допустимы только как черновики и требуют отдельного ADR; единственная копия дизайна должна быть в Git.
-- `design/vedo-core-logo-1.jpg` — бренд-ассет, не является `.pen`-артефактом.
+- `design/vedo-core-logo-1.jpg` — архивный растровый бренд-ассет; живой UI использует векторный `BrandLogo.vue` (`design/brand/*`), а не растровую плитку.
+- `publish-browse-ui` потребляет те же токены детерминированно: `cd apps/services/publish-browse-ui && pnpm tokens:generate` генерирует `src/styles/tokens.css` из `design/tokens.json`; `pnpm tokens:check` — гейт дрейфа. Значения палитры вручную не дублируются.
+- `design/brand/*` — тематические варианты знака (dark/light/compact) без фоновой плитки; light-вариант не содержит тёмной подложки.
 
 ## Связанные документы
 

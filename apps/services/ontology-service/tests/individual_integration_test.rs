@@ -256,6 +256,8 @@ async fn test_create_individual_with_property_values() {
         .await
         .unwrap();
     assert_eq!(class_resp.status(), StatusCode::CREATED);
+    // Property domain validation reads materialized Neo4j state.
+    versioning.materialize(&app, &oid).await;
 
     // Create datatype property through the commit-only HTTP path
     let prop_resp = app
@@ -267,8 +269,6 @@ async fn test_create_individual_with_property_values() {
         .await
         .unwrap();
     assert_eq!(prop_resp.status(), StatusCode::CREATED);
-    // Class validation reads materialized Neo4j state.
-    versioning.materialize(&app, &oid).await;
 
     // Create individual with literal property values
     let resp = app

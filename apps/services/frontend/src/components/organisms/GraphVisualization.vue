@@ -30,6 +30,14 @@
         <option value="grid">Grid</option>
         <option value="circular">Circular</option>
       </select>
+      <button
+        type="button"
+        class="graph-viz__tool graph-viz__tool--table"
+        :aria-pressed="tableFallbackOpen"
+        @click="toggleTableFallback"
+      >
+        Table
+      </button>
     </div>
 
     <div class="graph-viz__canvas" ref="canvasRef">
@@ -90,7 +98,7 @@
     </div>
 
     <!-- Table fallback for accessibility -->
-    <table v-if="showTableFallback" class="graph-viz__table" aria-label="Graph data as table">
+    <table v-if="tableFallbackOpen" class="graph-viz__table" aria-label="Graph data as table">
       <thead>
         <tr>
           <th scope="col">Node</th>
@@ -110,6 +118,7 @@
 </template>
 
 <script setup lang="ts">
+import { logUiEvent } from "@/utils/structured-logger";
 import { Background } from "@vue-flow/background";
 import { Controls } from "@vue-flow/controls";
 import {
@@ -157,6 +166,16 @@ const emit = defineEmits<{
 const layout = ref("dagre");
 const depth = ref(props.maxDepth ?? 3);
 const nodeTypeFilter = ref("all");
+const tableFallbackOpen = ref(Boolean(props.showTableFallback));
+
+function toggleTableFallback(): void {
+	tableFallbackOpen.value = !tableFallbackOpen.value;
+	logUiEvent(
+		"graph.fallback.open",
+		{ reason: tableFallbackOpen.value ? "user_toggle" : "user_close" },
+		"debug",
+	);
+}
 
 const { fitView, zoomIn, zoomOut } = useVueFlow();
 
@@ -187,7 +206,7 @@ function getEdgeStyle(edgeType?: string): Partial<CSSStyleDeclaration> {
 				strokeDasharray: "2,2",
 			};
 		default:
-			return { stroke: "#666", strokeWidth: "1px" };
+			return { stroke: "var(--border-default)", strokeWidth: "1px" };
 	}
 }
 
@@ -249,6 +268,11 @@ function onNodeClick(nodeMouseEvent: { node: Node }) {
 	const node = nodeMouseEvent.node;
 	const original = props.nodes.find((n) => n.id === node.id);
 	if (original) {
+		logUiEvent(
+			"graph.interaction",
+			{ action: "node_click", nodeKind: original.type },
+			"debug",
+		);
 		emit("node-click", original);
 	}
 }

@@ -1,0 +1,95 @@
+<!-- @hlv:artifact code-frontend implements spec-gui-org-001 -->
+<!-- @ctx: Projects catalog toolbar — search and sort controls -->
+<template>
+  <div class="pp-toolbar">
+    <SearchInput
+      :model-value="searchQuery"
+      class="pp-search"
+      label="Search projects"
+      placeholder="Search projects"
+      clearable
+      @update:model-value="$emit('update:searchQuery', $event)"
+    />
+    <div class="pp-sort-wrap">
+      <button class="pp-sort-btn" type="button" @click="$emit('toggle-field')">
+        <span class="pp-sort-label">{{ sortField }}</span>
+        <ChevronDown :size="12" class="pp-sort-chevron" aria-hidden="true" />
+      </button>
+      <span class="pp-sort-divider" aria-hidden="true"></span>
+      <button class="pp-sort-btn" type="button" @click="$emit('toggle-dir')">
+        <span class="pp-sort-label">{{ sortDir === 'ASC' ? 'Ascending' : 'Descending' }}</span>
+        <ChevronDown :size="12" class="pp-sort-chevron" aria-hidden="true" />
+      </button>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import SearchInput from "@/components/ui-kit/SearchInput.vue";
+import { ChevronDown } from "@lucide/vue";
+
+defineProps<{
+	searchQuery: string;
+	sortField: string;
+	sortDir: string;
+}>();
+
+defineEmits<{
+	"update:searchQuery": [value: string];
+	"toggle-field": [];
+	"toggle-dir": [];
+}>();
+</script>
+
+<style scoped>
+.pp-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.pp-search {
+  flex: 1;
+  min-width: 220px;
+}
+.pp-sort-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.pp-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+.pp-sort-btn:hover {
+  background: var(--surface-hover);
+  border-color: var(--primary-border);
+}
+.pp-sort-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+.pp-sort-label {
+  white-space: nowrap;
+}
+.pp-sort-chevron {
+  color: var(--text-muted);
+}
+.pp-sort-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+}
+</style>

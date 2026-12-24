@@ -1,13 +1,15 @@
 <!-- @ctx: 404 Not Found page per GUI-OW-001 error GUI_ROUTE_NOT_FOUND -->
 <template>
   <div class="not-found-page" role="main" aria-labelledby="nf-title">
+    <BrandLogo :size="40" />
     <h1 id="nf-title" class="nf-code">404</h1>
     <p class="nf-message">{{ t('not_found.message') }}</p>
-    <PrimaryButton @click="goHome" :aria-label="t('not_found.go_dashboard')">{{ t('not_found.go_dashboard') }}</PrimaryButton>
+    <PrimaryButton size="lg" :aria-label="t('not_found.go_dashboard')" @click="goHome">{{ t('not_found.go_dashboard') }}</PrimaryButton>
   </div>
 </template>
 
 <script setup lang="ts">
+import BrandLogo from "@/components/brand/BrandLogo.vue";
 import PrimaryButton from "@/components/ui-kit/PrimaryButton.vue";
 import { useI18n } from "@/composables/useI18n";
 import { useRouter } from "vue-router";
@@ -21,7 +23,29 @@ function goHome(): void {
 </script>
 
 <style scoped>
-.not-found-page { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60vh; text-align: center; }
-.nf-code { font-size: 72px; font-weight: 700; color: var(--color-brand); margin: 0; }
-.nf-message { font-size: 18px; color: var(--color-font-secondary); margin: 16px 0 32px; }
+.not-found-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  min-height: 60vh;
+  padding: var(--space-6);
+  text-align: center;
+  background: var(--background);
+}
+.nf-code {
+  margin: 0;
+  font-family: var(--font-family-mono);
+  font-size: 72px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  color: var(--primary-text);
+}
+.nf-message {
+  margin: 0;
+  max-width: 48ch;
+  font-size: var(--font-size-lg);
+  color: var(--text-secondary);
+}
 </style>

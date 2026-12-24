@@ -39,7 +39,7 @@ fi
 echo "=== Running BOLA/BFLA/RBAC full-stack integration tests with $GO_CMD ==="
 
 # check API Gateway availability before running tests
-if ! curl -sf http://localhost:18080/api/v1/health >/dev/null 2>&1; then
+if ! curl -sf http://localhost:18080/health >/dev/null 2>&1; then
   echo "ERROR: API Gateway not available at http://localhost:18080"
   echo ""
   echo "  The security integration tests require a running Docker test stack."

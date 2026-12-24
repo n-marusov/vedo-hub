@@ -13,6 +13,7 @@ import { test as base, expect, type Route } from '@playwright/test';
 
 // Pre-signed RS256 JWT with Owner role — matches api-gateway-test's public key
 import { OWNER_JWT } from './jwt-tokens';
+import { registerDashboardMock } from './dashboard-mock';
 
 const MOCK_DASHBOARD = {
   widgets: [
@@ -337,6 +338,7 @@ export const test = base.extend({
       localStorage.setItem('vedo-jwt-token', ownerJwt);
     }, { session, ownerJwt });
 
+    await registerDashboardMock(page);
     await page.route('**/api/v1/graphql', handleGuiGraphql);
     await page.route('**/graphql', handleGuiGraphql);
     await page.route('**/api/v1/sparql', handleSparqlRest);

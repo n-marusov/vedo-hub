@@ -284,6 +284,7 @@
 	"dashboard.filter_all_team": "All team",
 	"dashboard.filter_mine": "Mine",
 	"dashboard.recent_ontologies": "Recent Ontologies",
+	"dashboard.recent_empty": "No recent ontologies yet",
 	"dashboard.role_default": "Knowledge Engineer",
 	"dashboard.filter_everything": "Everything",
 	"dashboard.filter_unread": "Unread",

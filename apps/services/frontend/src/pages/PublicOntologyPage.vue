@@ -1,38 +1,49 @@
-<!-- @ctx: Public ontology view — dynamically loaded from public-browse-api -->
+<!-- @ctx: Public ontology view — Lattice read-only published snapshot -->
 <template>
   <div class="public-page" role="main" :aria-label="t('public_ontology.page_label')">
     <header class="public-header">
       <div class="public-brand">
-        <img src="/vedo-core-logo-1.jpg" alt="VEDO Core" class="public-brand-logo" />
-        <h1 class="public-brand-text" role="heading">{{ t('public_ontology.title') }}</h1>
+        <BrandLogo :size="32" class="public-brand-logo" />
+        <h1 class="public-brand-text">{{ t('public_ontology.title') }}</h1>
       </div>
       <span class="public-center">{{ metadata?.name ?? t('public_ontology.title') }}</span>
-      <span class="public-readonly">{{ t('public_ontology.readonly') }}</span>
+      <span class="public-readonly" role="status">{{ t('public_ontology.readonly') }}</span>
     </header>
 
-    <div v-if="loading" class="public-loading">{{ t('public_ontology.loading') }}</div>
-    <div v-else-if="error" class="public-error">{{ error }}</div>
+    <div v-if="loading" class="public-loading" aria-busy="true">
+      <Skeleton :lines="4" :height="14" :width="70" />
+    </div>
+    <div v-else-if="error" class="public-error" role="alert">
+      <ErrorState
+        title="Failed to load published ontology"
+        :message="error"
+        retry-label="Retry"
+        @retry="reload"
+      />
+    </div>
 
     <div v-else class="public-main">
-      <aside class="public-class card-side">
+      <aside class="public-class card-side" aria-label="Classes">
         <div class="public-tools">
-          <Search :size="14" class="muted" />
-          <div class="panel-input">{{ t('public_ontology.filter_classes') }}</div>
+          <Search :size="14" class="muted" aria-hidden="true" />
+          <span class="panel-input">{{ t('public_ontology.filter_classes') }}</span>
         </div>
-        <div
+        <button
           v-for="node in classTree"
           :key="node.id"
+          type="button"
           :class="['public-tree-row', { 'public-tree-row--active': selectedClassId === node.id }]"
+          :aria-pressed="selectedClassId === node.id"
           @click="selectClass(node.id)"
         >
-          <ChevronDown :size="12" />
-          <Folder :size="14" />
-          {{ node.label }}
-        </div>
+          <ChevronDown :size="12" aria-hidden="true" />
+          <Folder :size="14" aria-hidden="true" />
+          <span>{{ node.label }}</span>
+        </button>
         <div v-if="classTree.length === 0" class="public-tree-row muted">{{ t('public_ontology.no_classes') }}</div>
       </aside>
 
-      <section class="public-graph card-side">
+      <section class="public-graph card-side" aria-label="Ontology graph">
         <div class="graph-head">
           <span class="col-ind">{{ t('public_ontology.col_individual') }}</span>
           <span class="col-prop">{{ t('public_ontology.col_property') }}</span>
@@ -41,7 +52,7 @@
         <div class="public-empty" v-if="metadata">{{ t('public_ontology.published_summary', { classes: String(metadata.classCount), properties: String(metadata.propertyCount), individuals: String(metadata.individualCount) }) }}</div>
       </section>
 
-      <aside class="public-props card-side">
+      <aside class="public-props card-side" aria-label="Properties">
         <h2 class="prop-title">{{ t('public_ontology.properties') }}</h2>
         <div v-for="prop in properties" :key="prop.id" class="prop-row">
           <span>{{ prop.label }}</span>
@@ -51,17 +62,22 @@
       </aside>
     </div>
 
-    <footer class="public-banner">
-      <Globe :size="14" class="muted" />
+    <footer class="public-banner" role="note">
+      <Globe :size="14" class="muted" aria-hidden="true" />
       <span>{{ t('public_ontology.snapshot_banner') }}</span>
     </footer>
   </div>
 </template>
 
 <script setup lang="ts">
+import BrandLogo from "@/components/brand/BrandLogo.vue";
+import ErrorState from "@/components/ui-kit/ErrorState.vue";
+import Skeleton from "@/components/ui-kit/Skeleton.vue";
 import { useI18n } from "@/composables/useI18n";
 import { usePublicOntology } from "@/composables/usePublicOntology";
+import { logUiEvent } from "@/utils/structured-logger";
 import { ChevronDown, Folder, Globe, Search } from "@lucide/vue";
+import { watch } from "vue";
 import { useRoute } from "vue-router";
 
 const { t } = useI18n();
@@ -75,7 +91,14 @@ const {
 	error,
 	selectedClassId,
 	selectClass,
+	reload,
 } = usePublicOntology(slug);
+
+watch(error, (value) => {
+	if (value) {
+		logUiEvent("public_ontology.load.failed", { errorKind: "public" }, "error");
+	}
+});
 </script>
 
 <style scoped>
@@ -93,63 +116,66 @@ const {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-family-mono);
-  font-size: 14px;
+  padding: var(--space-6);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
   color: var(--muted-foreground);
-}
-
-.public-error {
-  color: var(--danger);
 }
 
 .public-empty {
-  padding: 16px;
-  font-family: var(--font-family-mono);
-  font-size: 12px;
-  color: var(--muted-foreground);
+  padding: var(--space-4);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
 }
 
 .public-header {
-  height: 56px;
+  height: var(--header-height);
   border-bottom: 1px solid var(--border);
   background: var(--card);
-  padding: 0 24px;
+  padding: 0 var(--space-6);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-3);
 }
 
 .public-brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
 .public-brand-logo {
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
-  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .public-brand-text {
-  font-family: var(--font-family-mono);
-  font-size: 14px;
-  font-weight: 600;
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
 }
 
 .public-center {
-  color: var(--muted-foreground);
-  font-family: var(--font-family-mono);
-  font-size: 13px;
+  color: var(--text-secondary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .public-readonly {
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   border: 1px solid var(--border);
-  padding: 3px 10px;
-  font-family: var(--font-family-mono);
-  font-size: 11px;
+  padding: var(--space-1) var(--space-3);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+  white-space: nowrap;
 }
 
 .public-main {
@@ -161,52 +187,64 @@ const {
 .card-side { background: var(--card); }
 
 .public-class {
-  width: 320px;
+  width: var(--workspace-tree-width);
+  flex-shrink: 0;
   border-right: 1px solid var(--border);
-  padding: 8px;
+  padding: var(--space-2);
+  overflow-y: auto;
 }
 
 .public-tools {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 8px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
 }
 
 .panel-input {
   flex: 1;
-  height: 32px;
-  border: 1px solid #2a2a2a;
-  background: #101010;
-  color: #6b7280;
-  border-radius: 6px;
+  min-height: 32px;
+  border: 1px solid var(--border);
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
-  padding: 0 12px;
-  font-family: var(--font-family-mono);
-  font-size: 13px;
+  padding: 0 var(--space-3);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
 }
 
 .public-tree-row {
-  border-radius: 4px;
-  padding: 6px 8px;
+  width: 100%;
+  border-radius: var(--radius-sm);
+  min-height: 34px;
+  padding: var(--space-1) var(--space-2);
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-family: var(--font-family-mono);
-  font-size: 13px;
+  gap: var(--space-2);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  color: var(--text-primary);
+  text-align: left;
   cursor: pointer;
+  transition: background-color var(--transition-fast);
 }
 
 .public-tree-row:hover {
-  background: var(--muted);
+  background: var(--surface-hover);
+}
+
+.public-tree-row:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
 }
 
 .public-tree-row--active {
-  background: rgba(16, 185, 129, 0.15);
-  border: 1px solid rgba(16, 185, 129, 0.45);
-  color: var(--primary);
-  font-weight: 600;
+  background: var(--primary-muted);
+  border: 1px solid var(--primary-border);
+  color: var(--primary-text);
+  font-weight: var(--font-weight-semibold);
 }
 
 .public-graph {
@@ -219,20 +257,17 @@ const {
 .graph-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  font-family: var(--font-family-mono);
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  font-family: var(--font-family-sans);
 }
 
 .graph-head {
-  color: var(--muted-foreground);
-  font-size: 11px;
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   border-bottom: 1px solid var(--border);
-}
-
-.graph-row {
-  font-size: 12px;
-  border-bottom: 1px solid rgba(42, 42, 42, 0.5);
 }
 
 .col-ind { width: 220px; }
@@ -240,54 +275,56 @@ const {
 .col-val { flex: 1; }
 
 .public-props {
-  width: 372px;
+  width: var(--workspace-inspector-width);
+  flex-shrink: 0;
   border-left: 1px solid var(--border);
-  padding: 16px;
+  padding: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
+  overflow-y: auto;
 }
 
 .prop-title {
-  margin: 0 0 6px;
-  font-family: var(--font-family-mono);
-  font-size: 14px;
-  font-weight: 600;
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
 }
 
 .prop-row {
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
-  padding: 8px 10px;
+  padding: var(--space-2) var(--space-3);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-family: var(--font-family-mono);
-  font-size: 12px;
+  gap: var(--space-2);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
 }
 
 .public-banner {
   border-top: 1px solid var(--border);
-  background: var(--muted);
-  padding: 8px 16px;
+  background: var(--surface-tertiary);
+  padding: var(--space-2) var(--space-4);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  color: var(--muted-foreground);
-  font-family: var(--font-family-mono);
-  font-size: 12px;
+  gap: var(--space-2);
+  color: var(--text-secondary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
 }
 
-.muted { color: var(--muted-foreground); }
+.muted { color: var(--text-muted); }
 
-@media (max-width: 1280px) {
+@media (max-width: 1279px) {
   .public-props { display: none; }
 }
 
-@media (max-width: 920px) {
+@media (max-width: 1023px) {
   .public-class { display: none; }
-  .public-header { padding: 0 12px; }
+  .public-header { padding: 0 var(--space-3); }
   .public-center { display: none; }
 }
 </style>
