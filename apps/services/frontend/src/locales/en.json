@@ -11,7 +11,6 @@
   "inbox.empty_hint": "Review requests, mentions and other events that need your attention will appear here.",
   "inbox.action_mark_read_for": "Mark read: {title}",
   "inbox.action_mark_done_for": "Mark done: {title}",
-  "inbox.action_open_for": "Open: {title}",
   "inbox.list_label": "Inbox items",
   "inbox.filters_label": "Inbox filters",
   "inbox.filter_all": "All",

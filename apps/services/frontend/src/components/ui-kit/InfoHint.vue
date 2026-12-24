@@ -11,6 +11,7 @@
       class="info-hint__trigger"
       type="button"
       :aria-label="label || t('common.more_info')"
+      :aria-describedby="tooltipId"
       :aria-expanded="open"
       :aria-controls="tooltipId"
       @click.stop="pinned = !pinned"

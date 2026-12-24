@@ -8,7 +8,7 @@
 <script setup lang="ts">
 withDefaults(
   defineProps<{
-    width?: 'full' | 'wide' | 'default' | 'narrow' | 'form'
+    width?: 'full' | 'wide' | 'narrow'
   }>(),
   { width: 'full' }
 )
@@ -26,21 +26,8 @@ withDefaults(
   gap: var(--space-6);
 }
 
-.page-shell--default,
-.page-shell--narrow,
-.page-shell--form {
-  margin-inline: 0;
-}
-
-.page-shell--default {
-  max-width: 1120px;
-}
-
 .page-shell--narrow {
   max-width: 900px;
-}
-
-.page-shell--form {
-  max-width: 760px;
+  margin-inline: 0;
 }
 </style>

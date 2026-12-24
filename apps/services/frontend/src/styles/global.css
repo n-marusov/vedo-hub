@@ -153,7 +153,6 @@ table {
 
 /* Shared elevated surface for empty/error states on list pages */
 .page-state-card {
-  padding: var(--space-8) var(--space-4);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   background: var(--card);

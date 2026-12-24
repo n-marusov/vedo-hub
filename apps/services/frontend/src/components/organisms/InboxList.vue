@@ -42,7 +42,6 @@
         <button
           class="inbox-item__main"
           type="button"
-          :aria-label="t('inbox.action_open_for', { title: item.title })"
           :aria-current="index === selectedIndex ? 'true' : undefined"
           @click="$emit('open', item)"
         >
