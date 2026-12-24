@@ -21,7 +21,7 @@ Source: .ai-factory/RESEARCH.md (Active Summary)
 
 ## Acceptance Criteria
 - [x] Frontend unit tests pass: `cd apps/services/frontend && pnpm test`
-- [ ] Frontend static checks pass: `cd apps/services/frontend && pnpm typecheck && pnpm lint:ci && pnpm build` (typecheck/build pass; `lint:ci` still reports pre-existing formatting debt)
+- [x] Frontend static checks pass: `cd apps/services/frontend && pnpm typecheck && pnpm lint:ci && pnpm build`
 - [x] Design contract checks pass: `cd apps/services/frontend && pnpm design:validate`
 - [x] Theme-aware logo passes the light/dark visual checklist, including no dark background tile in light theme
 - [x] SDD specification sync passes: `tools/scripts/specs-validate.sh --fast` and `specs/manifest.json` / `specs/index/*` match the updated ADR and requirements
