@@ -44,13 +44,17 @@ const (
 //
 //  1. JWT_PUBLIC_KEY_PATH  — PEM-encoded RS256 public key file on disk.
 //  2. KEYCLOAK_JWKS_URL    — JSON Web Key Set URL (refreshed on rotation).
-//  3. JWT_DEV_PUBLIC_KEY_PEM — raw PEM bytes from env (tests only).
+//  3. JWT_DEV_PUBLIC_KEY_PEM — raw PEM bytes from env (tests only). When a
+//     higher-priority source is also configured, the dev key is kept only as
+//     a fallback for tokens the primary source cannot resolve by kid (for
+//     example kid-less self-signed tokens minted by the dev/test overlays).
 //
 // Returns an error when no source is configured so the caller can refuse to
 // boot the gateway with disabled auth. The returned keyfunc verifies that
 // every token uses the RS256 signing method and that the kid header maps to a
 // known key in the JWKS set (when the JWKS source is used).
 func LoadKeyFuncFromEnv() (jwt.Keyfunc, error) {
+	var devPub *rsa.PublicKey
 	if pemBytes := os.Getenv(EnvJWTDevPublicKeyPEM); pemBytes != "" {
 		slog.Warn("auth.keyfunc.dev_pem",
 			"reason",
@@ -60,8 +64,7 @@ func LoadKeyFuncFromEnv() (jwt.Keyfunc, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", EnvJWTDevPublicKeyPEM, err)
 		}
-		slog.Info("auth.keyfunc.loaded", "source", "dev_pem")
-		return DefaultKeyFunc(pub), nil
+		devPub = pub
 	}
 
 	if path := os.Getenv(EnvJWTPublicKeyPath); path != "" {
@@ -70,7 +73,7 @@ func LoadKeyFuncFromEnv() (jwt.Keyfunc, error) {
 			return nil, fmt.Errorf("%s: %w", EnvJWTPublicKeyPath, err)
 		}
 		slog.Info("auth.keyfunc.loaded", "source", "pem_file", "path", path)
-		return DefaultKeyFunc(pub), nil
+		return withDevKeyFallback(DefaultKeyFunc(pub), devPub), nil
 	}
 
 	if jwksURL := os.Getenv(EnvKeycloakJWKSURL); jwksURL != "" {
@@ -79,13 +82,38 @@ func LoadKeyFuncFromEnv() (jwt.Keyfunc, error) {
 			return nil, fmt.Errorf("%s: %w", EnvKeycloakJWKSURL, err)
 		}
 		slog.Info("auth.keyfunc.loaded", "source", "jwks", "url", jwksURL)
-		return kf, nil
+		return withDevKeyFallback(kf, devPub), nil
+	}
+
+	if devPub != nil {
+		slog.Info("auth.keyfunc.loaded", "source", "dev_pem")
+		return DefaultKeyFunc(devPub), nil
 	}
 
 	return nil, errors.New(
 		"JWT verification not configured: set " + EnvJWTPublicKeyPath +
 			" or " + EnvKeycloakJWKSURL,
 	)
+}
+
+// withDevKeyFallback wraps a primary keyfunc so tokens the primary source
+// cannot resolve (kid-less dev/test tokens) may still be verified with the
+// dev key. RS256-only enforcement stays with the primary keyfunc and is
+// re-checked here before the fallback key is handed to the verifier.
+func withDevKeyFallback(primary jwt.Keyfunc, devPub *rsa.PublicKey) jwt.Keyfunc {
+	if devPub == nil {
+		return primary
+	}
+	return func(token *jwt.Token) (any, error) {
+		key, err := primary(token)
+		if err == nil {
+			return key, nil
+		}
+		if _, ok := token.Method.(*jwt.SigningMethodRSA); !ok {
+			return nil, err
+		}
+		return devPub, nil
+	}
 }
 
 // loadRSAPublicKeyPEM reads a PEM-encoded RSA public key from disk and returns

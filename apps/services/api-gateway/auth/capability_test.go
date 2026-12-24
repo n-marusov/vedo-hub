@@ -127,6 +127,40 @@ func TestMachineCapability_DeniedScopeClaim_RejectsEvenReads(t *testing.T) {
 	}
 }
 
+func TestHumanToken_StandardOIDCScope_TreatedAsHuman(t *testing.T) {
+	// given: a Keycloak access token carries the standard OIDC scope claim
+	token := signTestToken(&AuthClaims{
+		UserID: "human-1",
+		Roles:  []string{"Viewer"},
+		Scope:  "openid profile email",
+	})
+
+	// when: the human performs a read
+	w := execMiddleware(defaultConfig(), http.MethodGet, "/api/v1/dashboard", token)
+
+	// then: it is authorized by role, not rejected as a machine principal
+	if w.Code != http.StatusOK {
+		t.Errorf("GET dashboard status = %d, want 200 (body=%s)", w.Code, w.Body.String())
+	}
+}
+
+func TestMachineCapability_ScopeClaim_ReadAllowsGet(t *testing.T) {
+	// given: a machine token that carries its capability in the OAuth scope claim
+	token := signTestToken(&AuthClaims{
+		UserID: "agent-1",
+		Roles:  []string{},
+		Scope:  "read openid",
+	})
+
+	// when: the agent performs a read
+	w := execMiddleware(defaultConfig(), http.MethodGet, "/api/v1/dashboard", token)
+
+	// then: the read capability is honored
+	if w.Code != http.StatusOK {
+		t.Errorf("GET dashboard status = %d, want 200 (body=%s)", w.Code, w.Body.String())
+	}
+}
+
 func TestHumanToken_NoCapabilities_RemainsAllowed(t *testing.T) {
 	// given: a human token with Owner role and no capability claims
 	token := signTestToken(&AuthClaims{UserID: "human-1", Roles: []string{"Owner"}})

@@ -142,9 +142,12 @@ type AuthClaims struct {
 }
 
 // ExtractCapabilities merges vedo_capabilities and the space-delimited scope
-// claim into a deduplicated list. Denied scopes are kept in the returned raw
-// list so callers can reject tokens that attempt to carry them; use
-// EffectiveCapabilities for the grantable subset.
+// claim into a deduplicated list. Only entries in the capability registry are
+// taken from the standard OAuth2 `scope` claim: Keycloak access tokens always
+// carry OIDC scopes (`openid profile email`) there, and counting those would
+// misclassify every human login as a machine principal. Denied scopes are
+// kept in the returned raw list so callers can reject tokens that attempt to
+// carry them; use EffectiveCapabilities for the grantable subset.
 func ExtractCapabilities(claims *AuthClaims) []string {
 	if claims == nil {
 		return nil
@@ -163,7 +166,9 @@ func ExtractCapabilities(claims *AuthClaims) []string {
 		add(cap)
 	}
 	for _, scope := range strings.Fields(claims.Scope) {
-		add(scope)
+		if IsCapabilityAllowed(scope) || IsCapabilityDenied(scope) {
+			add(scope)
+		}
 	}
 	return out
 }

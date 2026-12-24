@@ -169,6 +169,75 @@ func TestLoadKeyFuncFromEnv_JWKS_Success(t *testing.T) {
 	}
 }
 
+func TestLoadKeyFuncFromEnv_JWKSWithDevPEM_AcceptsBothSources(t *testing.T) {
+	clearAuthEnv(t)
+	kcPriv, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatalf("generate keycloak RSA key: %v", err)
+	}
+	devPriv, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatalf("generate dev RSA key: %v", err)
+	}
+	strangerPriv, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatalf("generate stranger RSA key: %v", err)
+	}
+
+	const kid = "kc-kid-1"
+	jwksServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write(jwksFor(t, &kcPriv.PublicKey, kid))
+	}))
+	t.Cleanup(jwksServer.Close)
+
+	devASN1, err := x509.MarshalPKIXPublicKey(&devPriv.PublicKey)
+	if err != nil {
+		t.Fatalf("marshal dev public key: %v", err)
+	}
+	devPEM := pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: devASN1})
+
+	t.Setenv(auth.EnvKeycloakJWKSURL, jwksServer.URL)
+	t.Setenv(auth.EnvJWTPublicKeyPath, "")
+	t.Setenv(auth.EnvJWTDevPublicKeyPEM, string(devPEM))
+
+	keyFunc, err := auth.LoadKeyFuncFromEnv()
+	if err != nil {
+		t.Fatalf("expected success, got error: %v", err)
+	}
+
+	// Keycloak-issued token: kid resolves through JWKS.
+	kcTok := jwt.NewWithClaims(jwt.SigningMethodRS256, jwt.RegisteredClaims{Issuer: "http://localhost:8180/realms/vedo-core"})
+	kcTok.Header["kid"] = kid
+	kcSigned, err := kcTok.SignedString(kcPriv)
+	if err != nil {
+		t.Fatalf("sign keycloak token: %v", err)
+	}
+	if _, err := jwt.Parse(kcSigned, keyFunc); err != nil {
+		t.Fatalf("expected keycloak token to validate through JWKS: %v", err)
+	}
+
+	// Self-signed dev token without kid resolves through the dev PEM fallback.
+	devTok := jwt.NewWithClaims(jwt.SigningMethodRS256, jwt.RegisteredClaims{Issuer: "vedo-dev"})
+	devSigned, err := devTok.SignedString(devPriv)
+	if err != nil {
+		t.Fatalf("sign dev token: %v", err)
+	}
+	if _, err := jwt.Parse(devSigned, keyFunc); err != nil {
+		t.Fatalf("expected kid-less dev token to validate through dev PEM fallback: %v", err)
+	}
+
+	// Unrelated key must still be rejected.
+	otherTok := jwt.NewWithClaims(jwt.SigningMethodRS256, jwt.RegisteredClaims{Issuer: "attacker"})
+	otherSigned, err := otherTok.SignedString(strangerPriv)
+	if err != nil {
+		t.Fatalf("sign stranger token: %v", err)
+	}
+	if _, err := jwt.Parse(otherSigned, keyFunc); err == nil {
+		t.Fatal("expected token signed by unrelated key to be rejected")
+	}
+}
+
 func TestLoadKeyFuncFromEnv_NonRSAToken_Rejected(t *testing.T) {
 	clearAuthEnv(t)
 	priv, err := rsa.GenerateKey(rand.Reader, 2048)
