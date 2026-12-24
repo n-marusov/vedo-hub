@@ -89,76 +89,68 @@
 
 <script setup lang="ts">
 import type {
-	MergeRequestApproval,
-	MergeRequestCheck,
-	MergeRequestInfo,
-} from "@/api/merge-requests";
-import ReviewActions from "@/components/organisms/ReviewActions.vue";
-import { useI18n } from "@/composables/useI18n";
-import { computed } from "vue";
+  MergeRequestApproval,
+  MergeRequestCheck,
+  MergeRequestInfo
+} from '@/api/merge-requests'
+import ReviewActions from '@/components/organisms/ReviewActions.vue'
+import { useI18n } from '@/composables/useI18n'
+import { computed } from 'vue'
 
 const props = withDefaults(
-	defineProps<{
-		mr: MergeRequestInfo;
-		checks?: MergeRequestCheck[];
-		approvals?: MergeRequestApproval[];
-		canReview?: boolean;
-		canMerge?: boolean;
-		blockedReason?: string | null;
-		roleExplanation?: string | null;
-		actionError?: string | null;
-		busy?: boolean;
-		requiredApprovals?: number;
-	}>(),
-	{
-		checks: () => [],
-		approvals: () => [],
-		canReview: false,
-		canMerge: false,
-		blockedReason: null,
-		roleExplanation: null,
-		actionError: null,
-		busy: false,
-		requiredApprovals: 1,
-	},
-);
+  defineProps<{
+    mr: MergeRequestInfo
+    checks?: MergeRequestCheck[]
+    approvals?: MergeRequestApproval[]
+    canReview?: boolean
+    canMerge?: boolean
+    blockedReason?: string | null
+    roleExplanation?: string | null
+    actionError?: string | null
+    busy?: boolean
+    requiredApprovals?: number
+  }>(),
+  {
+    checks: () => [],
+    approvals: () => [],
+    canReview: false,
+    canMerge: false,
+    blockedReason: null,
+    roleExplanation: null,
+    actionError: null,
+    busy: false,
+    requiredApprovals: 1
+  }
+)
 
 defineEmits<{
-	merge: [];
-	approve: [];
-	requestChanges: [comment: string];
-	comment: [comment: string];
-	openConflicts: [];
-}>();
+  merge: []
+  approve: []
+  requestChanges: [comment: string]
+  comment: [comment: string]
+  openConflicts: []
+}>()
 
-const { t } = useI18n();
+const { t } = useI18n()
 
-const checksPassed = computed(
-	() => props.checks.filter((c) => c.status === "passed").length,
-);
-const checksFailed = computed(
-	() => props.checks.filter((c) => c.status === "failed").length,
-);
-const checksWarning = computed(
-	() => props.checks.filter((c) => c.status === "warning").length,
-);
+const checksPassed = computed(() => props.checks.filter((c) => c.status === 'passed').length)
+const checksFailed = computed(() => props.checks.filter((c) => c.status === 'failed').length)
+const checksWarning = computed(() => props.checks.filter((c) => c.status === 'warning').length)
 const approvalCount = computed(() =>
-	Math.max(
-		props.approvals.filter((approval) => approval.state === "approved").length,
-		props.mr.approvedBy?.length ?? 0,
-	),
-);
-const isMerged = computed(
-	() => (props.mr.state ?? props.mr.status) === "merged",
-);
+  Math.max(
+    props.approvals.filter((approval) => approval.state === 'approved').length,
+    props.mr.approvedBy?.length ?? 0
+  )
+)
+const isMerged = computed(() => (props.mr.state ?? props.mr.status) === 'merged')
 const hasConflicts = computed(
-	() => Boolean(props.mr.hasConflicts) || props.mr.mergeStatus === "conflict",
-);
+  () => Boolean(props.mr.hasConflicts) || props.mr.mergeStatus === 'conflict'
+)
 
 function formatDate(value: string): string {
-	if (!value) return "—";
-	const date = new Date(value);
-	return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  if (!value) return '—'
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 </script>
 

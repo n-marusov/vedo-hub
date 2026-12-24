@@ -87,72 +87,70 @@
 </template>
 
 <script setup lang="ts">
-import type { MergeRequestCheck } from "@/api/merge-requests";
-import type { ValidationHistoryEntry } from "@/api/validation";
-import { useI18n } from "@/composables/useI18n";
-import { AlertTriangle, CheckCircle2, Loader, XCircle } from "@lucide/vue";
-import { computed } from "vue";
+import type { MergeRequestCheck } from '@/api/merge-requests'
+import type { ValidationHistoryEntry } from '@/api/validation'
+import { useI18n } from '@/composables/useI18n'
+import { AlertTriangle, CheckCircle2, Loader, XCircle } from '@lucide/vue'
+import { computed } from 'vue'
 
 const props = withDefaults(
-	defineProps<{
-		checks?: MergeRequestCheck[];
-		loading?: boolean;
-		error?: string | null;
-		busy?: boolean;
-		validationUrl?: string;
-		history?: ValidationHistoryEntry[];
-	}>(),
-	{
-		checks: () => [],
-		loading: false,
-		error: null,
-		busy: false,
-		validationUrl: "",
-		history: () => [],
-	},
-);
+  defineProps<{
+    checks?: MergeRequestCheck[]
+    loading?: boolean
+    error?: string | null
+    busy?: boolean
+    validationUrl?: string
+    history?: ValidationHistoryEntry[]
+  }>(),
+  {
+    checks: () => [],
+    loading: false,
+    error: null,
+    busy: false,
+    validationUrl: '',
+    history: () => []
+  }
+)
 
 defineEmits<{
-	rerun: [];
-}>();
+  rerun: []
+}>()
 
-const { t } = useI18n();
+const { t } = useI18n()
 
 const counts = computed(() => ({
-	passed: props.checks.filter((check) => check.status === "passed").length,
-	failed: props.checks.filter((check) => check.status === "failed").length,
-	warning: props.checks.filter((check) => check.status === "warning").length,
-}));
+  passed: props.checks.filter((check) => check.status === 'passed').length,
+  failed: props.checks.filter((check) => check.status === 'failed').length,
+  warning: props.checks.filter((check) => check.status === 'warning').length
+}))
 
 const blockingCount = computed(
-	() =>
-		props.checks.filter((check) => check.status === "failed" && check.blocking)
-			.length,
-);
+  () => props.checks.filter((check) => check.status === 'failed' && check.blocking).length
+)
 
-function statusLabel(status: MergeRequestCheck["status"]): string {
-	if (status === "passed") return t("checks.status_passed");
-	if (status === "failed") return t("checks.status_failed");
-	if (status === "warning") return t("checks.status_warning");
-	if (status === "running") return t("checks.status_running");
-	return t("checks.status_pending");
+function statusLabel(status: MergeRequestCheck['status']): string {
+  if (status === 'passed') return t('checks.status_passed')
+  if (status === 'failed') return t('checks.status_failed')
+  if (status === 'warning') return t('checks.status_warning')
+  if (status === 'running') return t('checks.status_running')
+  return t('checks.status_pending')
 }
 
-function statusIcon(status: MergeRequestCheck["status"]) {
-	if (status === "passed") return CheckCircle2;
-	if (status === "failed") return XCircle;
-	if (status === "running") return Loader;
-	return AlertTriangle;
+function statusIcon(status: MergeRequestCheck['status']) {
+  if (status === 'passed') return CheckCircle2
+  if (status === 'failed') return XCircle
+  if (status === 'running') return Loader
+  return AlertTriangle
 }
 
 function detailsTarget(check: MergeRequestCheck): string | null {
-	return check.detailsUrl || props.validationUrl || null;
+  return check.detailsUrl || props.validationUrl || null
 }
 
 function formatDate(value: string): string {
-	if (!value) return "—";
-	const date = new Date(value);
-	return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  if (!value) return '—'
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 </script>
 

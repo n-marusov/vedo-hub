@@ -17,21 +17,21 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed } from 'vue'
 
 const props = defineProps<{
-	modelValue?: string;
-	name: string;
-	value: string;
-	label: string;
-	disabled?: boolean;
-}>();
+  modelValue?: string
+  name: string
+  value: string
+  label: string
+  disabled?: boolean
+}>()
 
 defineEmits<{
-	"update:modelValue": [value: string];
-}>();
+  'update:modelValue': [value: string]
+}>()
 
-const radioId = computed(() => `radio-${props.name}-${props.value}`);
+const radioId = computed(() => `radio-${props.name}-${props.value}`)
 </script>
 
 <style scoped>

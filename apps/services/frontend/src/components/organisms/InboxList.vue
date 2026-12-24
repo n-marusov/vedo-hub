@@ -61,39 +61,39 @@
 </template>
 
 <script setup lang="ts">
-import type { InboxItem } from "@/api/inbox";
-import { useI18n } from "@/composables/useI18n";
+import type { InboxItem } from '@/api/inbox'
+import { useI18n } from '@/composables/useI18n'
 
 withDefaults(
-	defineProps<{
-		items?: InboxItem[];
-		selectedIndex?: number;
-		loading?: boolean;
-		error?: string | null;
-	}>(),
-	{ items: () => [], selectedIndex: 0, loading: false, error: null },
-);
+  defineProps<{
+    items?: InboxItem[]
+    selectedIndex?: number
+    loading?: boolean
+    error?: string | null
+  }>(),
+  { items: () => [], selectedIndex: 0, loading: false, error: null }
+)
 
 defineEmits<{
-	open: [item: InboxItem];
-	markRead: [item: InboxItem];
-	markDone: [item: InboxItem];
-}>();
+  open: [item: InboxItem]
+  markRead: [item: InboxItem]
+  markDone: [item: InboxItem]
+}>()
 
-const { t } = useI18n();
+const { t } = useI18n()
 
-function kindLabel(kind: InboxItem["kind"]): string {
-	if (kind === "mention") return t("inbox.kind_mention");
-	if (kind === "returned") return t("inbox.kind_returned");
-	if (kind === "failed_validation") return t("inbox.kind_failed_validation");
-	if (kind === "waiting_for_me") return t("inbox.kind_waiting_for_me");
-	return t("inbox.kind_review_requested");
+function kindLabel(kind: InboxItem['kind']): string {
+  if (kind === 'mention') return t('inbox.kind_mention')
+  if (kind === 'returned') return t('inbox.kind_returned')
+  if (kind === 'failed_validation') return t('inbox.kind_failed_validation')
+  if (kind === 'waiting_for_me') return t('inbox.kind_waiting_for_me')
+  return t('inbox.kind_review_requested')
 }
 
 function formatDate(value: string): string {
-	if (!value) return "";
-	const date = new Date(value);
-	return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  if (!value) return ''
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 </script>
 

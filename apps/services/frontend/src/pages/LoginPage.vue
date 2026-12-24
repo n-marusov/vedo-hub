@@ -41,89 +41,71 @@
 </template>
 
 <script setup lang="ts">
-import { initiateLogin } from "@/auth/keycloak";
-import BrandLogo from "@/components/brand/BrandLogo.vue";
-import OAuthButton from "@/components/ui-kit/OAuthButton.vue";
-import { useI18n } from "@/composables/useI18n";
-import { logUiEvent } from "@/utils/structured-logger";
-import { AlertCircle } from "@lucide/vue";
-import { nextTick, ref } from "vue";
+import { initiateLogin } from '@/auth/keycloak'
+import BrandLogo from '@/components/brand/BrandLogo.vue'
+import OAuthButton from '@/components/ui-kit/OAuthButton.vue'
+import { useI18n } from '@/composables/useI18n'
+import { logUiEvent } from '@/utils/structured-logger'
+import { AlertCircle } from '@lucide/vue'
+import { nextTick, ref } from 'vue'
 
-const { t } = useI18n();
+const { t } = useI18n()
 
 const providers = [
-	{ id: "vk" as const, label: "VK ID", disabled: true },
-	{ id: "yandex" as const, label: "Yandex ID", disabled: true },
-	{ id: "mailru" as const, label: "Mail.ru", disabled: true },
-	{ id: "google" as const, label: "Google", disabled: true },
-	{
-		id: "corporate_sso" as const,
-		label: t("login.provider_corporate_sso"),
-		disabled: false,
-	},
-];
+  { id: 'vk' as const, label: 'VK ID', disabled: true },
+  { id: 'yandex' as const, label: 'Yandex ID', disabled: true },
+  { id: 'mailru' as const, label: 'Mail.ru', disabled: true },
+  { id: 'google' as const, label: 'Google', disabled: true },
+  {
+    id: 'corporate_sso' as const,
+    label: t('login.provider_corporate_sso'),
+    disabled: false
+  }
+]
 
-const error = ref<string | null>(null);
-const errorSummaryRef = ref<HTMLElement | null>(null);
+const error = ref<string | null>(null)
+const errorSummaryRef = ref<HTMLElement | null>(null)
 
 async function showError(message: string): Promise<void> {
-	error.value = message;
-	await nextTick();
-	errorSummaryRef.value?.focus();
+  error.value = message
+  await nextTick()
+  errorSummaryRef.value?.focus()
 }
 
 async function handleLogin(providerId: string): Promise<void> {
-	error.value = null;
-	logUiEvent("auth.provider.select", { provider: providerId }, "debug");
+  error.value = null
+  logUiEvent('auth.provider.select', { provider: providerId }, 'debug')
 
-	const knownProviders = ["vk", "yandex", "mailru", "google", "corporate_sso"];
-	if (!knownProviders.includes(providerId)) {
-		await showError(t("login.error_unsupported_provider"));
-		logUiEvent(
-			"auth.login.failed",
-			{ provider: providerId, errorKind: "unsupported_provider" },
-			"warn",
-		);
-		return;
-	}
+  const knownProviders = ['vk', 'yandex', 'mailru', 'google', 'corporate_sso']
+  if (!knownProviders.includes(providerId)) {
+    await showError(t('login.error_unsupported_provider'))
+    logUiEvent(
+      'auth.login.failed',
+      { provider: providerId, errorKind: 'unsupported_provider' },
+      'warn'
+    )
+    return
+  }
 
-	const provider = providers.find((p) => p.id === providerId);
-	if (provider?.disabled) {
-		await showError(
-			t("login.error_not_configured", { provider: provider.label }),
-		);
-		logUiEvent(
-			"auth.login.failed",
-			{ provider: providerId, errorKind: "not_configured" },
-			"warn",
-		);
-		return;
-	}
+  const provider = providers.find((p) => p.id === providerId)
+  if (provider?.disabled) {
+    await showError(t('login.error_not_configured', { provider: provider.label }))
+    logUiEvent('auth.login.failed', { provider: providerId, errorKind: 'not_configured' }, 'warn')
+    return
+  }
 
-	if (providerId === "corporate_sso") {
-		try {
-			await initiateLogin();
-		} catch (e: unknown) {
-			await showError(
-				e instanceof Error ? e.message : t("login.error_init_failed"),
-			);
-			logUiEvent(
-				"auth.login.failed",
-				{ provider: providerId, errorKind: "init_failed" },
-				"warn",
-			);
-		}
-		return;
-	}
+  if (providerId === 'corporate_sso') {
+    try {
+      await initiateLogin()
+    } catch (e: unknown) {
+      await showError(e instanceof Error ? e.message : t('login.error_init_failed'))
+      logUiEvent('auth.login.failed', { provider: providerId, errorKind: 'init_failed' }, 'warn')
+    }
+    return
+  }
 
-	await showError(
-		t("login.error_not_configured", { provider: provider?.label ?? "" }),
-	);
-	logUiEvent(
-		"auth.login.failed",
-		{ provider: providerId, errorKind: "not_configured" },
-		"warn",
-	);
+  await showError(t('login.error_not_configured', { provider: provider?.label ?? '' }))
+  logUiEvent('auth.login.failed', { provider: providerId, errorKind: 'not_configured' }, 'warn')
 }
 </script>
 

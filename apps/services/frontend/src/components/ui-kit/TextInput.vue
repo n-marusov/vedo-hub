@@ -25,40 +25,40 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed } from 'vue'
 
 const props = withDefaults(
-	defineProps<{
-		modelValue?: string;
-		label: string;
-		type?: string;
-		placeholder?: string;
-		disabled?: boolean;
-		readonly?: boolean;
-		required?: boolean;
-		autocomplete?: string;
-		error?: string;
-		hint?: string;
-		size?: "sm" | "md" | "lg";
-		id?: string;
-	}>(),
-	{ size: "md" },
-);
+  defineProps<{
+    modelValue?: string
+    label: string
+    type?: string
+    placeholder?: string
+    disabled?: boolean
+    readonly?: boolean
+    required?: boolean
+    autocomplete?: string
+    error?: string
+    hint?: string
+    size?: 'sm' | 'md' | 'lg'
+    id?: string
+  }>(),
+  { size: 'md' }
+)
 
 defineEmits<{
-	"update:modelValue": [value: string];
-}>();
+  'update:modelValue': [value: string]
+}>()
 
 const inputId = computed(
-	() => props.id ?? `input-${props.label.toLowerCase().replace(/\s+/g, "-")}`,
-);
-const errorId = computed(() => `${inputId.value}-error`);
-const hintId = computed(() => `${inputId.value}-hint`);
+  () => props.id ?? `input-${props.label.toLowerCase().replace(/\s+/g, '-')}`
+)
+const errorId = computed(() => `${inputId.value}-error`)
+const hintId = computed(() => `${inputId.value}-hint`)
 const describedBy = computed(() => {
-	if (props.error) return errorId.value;
-	if (props.hint) return hintId.value;
-	return undefined;
-});
+  if (props.error) return errorId.value
+  if (props.hint) return hintId.value
+  return undefined
+})
 </script>
 
 <style scoped>

@@ -15,24 +15,24 @@
 </template>
 
 <script setup lang="ts">
-import Tab from "@/components/ui-kit/Tab.vue";
+import Tab from '@/components/ui-kit/Tab.vue'
 
 export interface WorkspaceBottomTab {
-	value: string;
-	label: string;
-	disabled?: boolean;
+  value: string
+  label: string
+  disabled?: boolean
 }
 
 withDefaults(
-	defineProps<{
-		modelValue: string;
-		tabs: WorkspaceBottomTab[];
-		label?: string;
-	}>(),
-	{ label: "Workspace panel" },
-);
+  defineProps<{
+    modelValue: string
+    tabs: WorkspaceBottomTab[]
+    label?: string
+  }>(),
+  { label: 'Workspace panel' }
+)
 
-defineEmits<{ "update:modelValue": [value: string] }>();
+defineEmits<{ 'update:modelValue': [value: string] }>()
 </script>
 
 <style scoped>

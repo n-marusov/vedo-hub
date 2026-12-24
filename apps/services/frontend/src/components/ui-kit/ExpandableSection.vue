@@ -12,10 +12,10 @@
 </template>
 
 <script setup lang="ts">
-import { ChevronRight } from "@lucide/vue";
+import { ChevronRight } from '@lucide/vue'
 
-defineProps<{ title: string; open?: boolean; badge?: string }>();
-defineEmits<{ toggle: [] }>();
+defineProps<{ title: string; open?: boolean; badge?: string }>()
+defineEmits<{ toggle: [] }>()
 </script>
 
 <style scoped>

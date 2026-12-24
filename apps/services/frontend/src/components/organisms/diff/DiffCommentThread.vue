@@ -77,57 +77,57 @@
 </template>
 
 <script setup lang="ts">
-import type { CommentInfo } from "@/api/comments";
-import { useI18n } from "@/composables/useI18n";
-import { ref } from "vue";
+import type { CommentInfo } from '@/api/comments'
+import { useI18n } from '@/composables/useI18n'
+import { ref } from 'vue'
 
 const props = withDefaults(
-	defineProps<{
-		comments?: CommentInfo[];
-		loading?: boolean;
-		error?: string | null;
-		disabled?: boolean;
-	}>(),
-	{
-		comments: () => [],
-		loading: false,
-		error: null,
-		disabled: false,
-	},
-);
+  defineProps<{
+    comments?: CommentInfo[]
+    loading?: boolean
+    error?: string | null
+    disabled?: boolean
+  }>(),
+  {
+    comments: () => [],
+    loading: false,
+    error: null,
+    disabled: false
+  }
+)
 
 const emit = defineEmits<{
-	add: [text: string];
-	reply: [payload: { parentId: string; text: string }];
-	resolve: [comment: CommentInfo];
-	unresolve: [comment: CommentInfo];
-}>();
+  add: [text: string]
+  reply: [payload: { parentId: string; text: string }]
+  resolve: [comment: CommentInfo]
+  unresolve: [comment: CommentInfo]
+}>()
 
-const { t } = useI18n();
-const newComment = ref("");
-const replyTo = ref<string | null>(null);
+const { t } = useI18n()
+const newComment = ref('')
+const replyTo = ref<string | null>(null)
 
 function toggleResolve(comment: CommentInfo): void {
-	if (comment.resolved) emit("unresolve", comment);
-	else emit("resolve", comment);
+  if (comment.resolved) emit('unresolve', comment)
+  else emit('resolve', comment)
 }
 
 function submit(): void {
-	const text = newComment.value.trim();
-	if (!text || props.disabled) return;
-	if (replyTo.value) {
-		emit("reply", { parentId: replyTo.value, text });
-		replyTo.value = null;
-	} else {
-		emit("add", text);
-	}
-	newComment.value = "";
+  const text = newComment.value.trim()
+  if (!text || props.disabled) return
+  if (replyTo.value) {
+    emit('reply', { parentId: replyTo.value, text })
+    replyTo.value = null
+  } else {
+    emit('add', text)
+  }
+  newComment.value = ''
 }
 
 function formatDate(value: string): string {
-	if (!value) return "";
-	const date = new Date(value);
-	return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  if (!value) return ''
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 </script>
 

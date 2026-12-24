@@ -98,155 +98,145 @@
 </template>
 
 <script setup lang="ts">
-import { mapApiError } from "@/api/errors";
+import { mapApiError } from '@/api/errors'
 import {
-	type EntityBlameEntry,
-	type EntityHistoryEntry,
-	getEntityBlame,
-	getEntityHistory,
-} from "@/api/versioning";
-import SemanticDiffView from "@/components/organisms/SemanticDiffView.vue";
-import { useI18n } from "@/composables/useI18n";
-import type { SemanticChange } from "@/types/diff";
-import { logUiEvent } from "@/utils/structured-logger";
-import { computed, onMounted, ref } from "vue";
+  type EntityBlameEntry,
+  type EntityHistoryEntry,
+  getEntityBlame,
+  getEntityHistory
+} from '@/api/versioning'
+import SemanticDiffView from '@/components/organisms/SemanticDiffView.vue'
+import { useI18n } from '@/composables/useI18n'
+import type { SemanticChange } from '@/types/diff'
+import { logUiEvent } from '@/utils/structured-logger'
+import { computed, onMounted, ref } from 'vue'
 
 const props = withDefaults(
-	defineProps<{
-		ontologyId: string;
-		entityId: string;
-		entityLabel?: string;
-		entityIri?: string;
-		currentRef?: string | null;
-	}>(),
-	{ entityLabel: "", entityIri: "", currentRef: "main" },
-);
+  defineProps<{
+    ontologyId: string
+    entityId: string
+    entityLabel?: string
+    entityIri?: string
+    currentRef?: string | null
+  }>(),
+  { entityLabel: '', entityIri: '', currentRef: 'main' }
+)
 
-const { t } = useI18n();
-const activeTab = ref<"history" | "blame">("history");
-const loading = ref(false);
-const error = ref<string | null>(null);
-const history = ref<EntityHistoryEntry[]>([]);
-const blame = ref<EntityBlameEntry[]>([]);
-const blameLoaded = ref(false);
-const selectedCommitId = ref<string | null>(null);
-const copied = ref<"iri" | "permalink" | null>(null);
+const { t } = useI18n()
+const activeTab = ref<'history' | 'blame'>('history')
+const loading = ref(false)
+const error = ref<string | null>(null)
+const history = ref<EntityHistoryEntry[]>([])
+const blame = ref<EntityBlameEntry[]>([])
+const blameLoaded = ref(false)
+const selectedCommitId = ref<string | null>(null)
+const copied = ref<'iri' | 'permalink' | null>(null)
 
 const permalink = computed(() => {
-	const origin = typeof window !== "undefined" ? window.location.origin : "";
-	return `${origin}/project/${props.ontologyId}/workspace?ref=${encodeURIComponent(props.currentRef || "main")}&entity=${encodeURIComponent(props.entityId)}`;
-});
+  const origin = typeof window !== 'undefined' ? window.location.origin : ''
+  return `${origin}/project/${props.ontologyId}/workspace?ref=${encodeURIComponent(props.currentRef || 'main')}&entity=${encodeURIComponent(props.entityId)}`
+})
 
 const selectedCommit = computed(
-	() =>
-		history.value.find((entry) => entry.commitId === selectedCommitId.value) ??
-		null,
-);
+  () => history.value.find((entry) => entry.commitId === selectedCommitId.value) ?? null
+)
 
 const selectedChanges = computed<SemanticChange[]>(() =>
-	(selectedCommit.value?.changes ?? []).map((change) => ({
-		...change,
-		entityId: change.entityId || props.entityId,
-		entityLabel: change.entityLabel || change.entityId || props.entityId,
-		entityType: change.entityType || "entity",
-	})),
-);
+  (selectedCommit.value?.changes ?? []).map((change) => ({
+    ...change,
+    entityId: change.entityId || props.entityId,
+    entityLabel: change.entityLabel || change.entityId || props.entityId,
+    entityType: change.entityType || 'entity'
+  }))
+)
 
 async function loadHistory(): Promise<void> {
-	loading.value = true;
-	error.value = null;
-	try {
-		history.value = await getEntityHistory(
-			props.ontologyId,
-			props.entityId,
-			props.currentRef ?? undefined,
-		);
-		if (!selectedCommitId.value && history.value[0]) {
-			selectedCommitId.value = history.value[0].commitId;
-		}
-		logEntity("load_history", { count: history.value.length });
-	} catch (err: unknown) {
-		error.value = mapApiError(err).message;
-		logEntity(
-			"load_history_failed",
-			{ errorCode: mapApiError(err).code },
-			"error",
-		);
-	} finally {
-		loading.value = false;
-	}
+  loading.value = true
+  error.value = null
+  try {
+    history.value = await getEntityHistory(
+      props.ontologyId,
+      props.entityId,
+      props.currentRef ?? undefined
+    )
+    if (!selectedCommitId.value && history.value[0]) {
+      selectedCommitId.value = history.value[0].commitId
+    }
+    logEntity('load_history', { count: history.value.length })
+  } catch (err: unknown) {
+    error.value = mapApiError(err).message
+    logEntity('load_history_failed', { errorCode: mapApiError(err).code }, 'error')
+  } finally {
+    loading.value = false
+  }
 }
 
 async function loadBlame(): Promise<void> {
-	loading.value = true;
-	error.value = null;
-	try {
-		blame.value = await getEntityBlame(
-			props.ontologyId,
-			props.entityId,
-			props.currentRef ?? undefined,
-		);
-		blameLoaded.value = true;
-		logEntity("load_blame", { count: blame.value.length });
-	} catch (err: unknown) {
-		error.value = mapApiError(err).message;
-		logEntity(
-			"load_blame_failed",
-			{ errorCode: mapApiError(err).code },
-			"error",
-		);
-	} finally {
-		loading.value = false;
-	}
+  loading.value = true
+  error.value = null
+  try {
+    blame.value = await getEntityBlame(
+      props.ontologyId,
+      props.entityId,
+      props.currentRef ?? undefined
+    )
+    blameLoaded.value = true
+    logEntity('load_blame', { count: blame.value.length })
+  } catch (err: unknown) {
+    error.value = mapApiError(err).message
+    logEntity('load_blame_failed', { errorCode: mapApiError(err).code }, 'error')
+  } finally {
+    loading.value = false
+  }
 }
 
-function setTab(tab: "history" | "blame"): void {
-	activeTab.value = tab;
-	if (tab === "blame" && !blameLoaded.value) void loadBlame();
-	else if (tab === "history" && history.value.length === 0) void loadHistory();
+function setTab(tab: 'history' | 'blame'): void {
+  activeTab.value = tab
+  if (tab === 'blame' && !blameLoaded.value) void loadBlame()
+  else if (tab === 'history' && history.value.length === 0) void loadHistory()
 }
 
 function selectCommit(entry: EntityHistoryEntry): void {
-	selectedCommitId.value = entry.commitId;
-	logEntity("select_commit", { commitSha: entry.commitId });
+  selectedCommitId.value = entry.commitId
+  logEntity('select_commit', { commitSha: entry.commitId })
 }
 
-async function copy(value: string, kind: "iri" | "permalink"): Promise<void> {
-	try {
-		await navigator.clipboard.writeText(value);
-		copied.value = kind;
-		logEntity("copy", { kind });
-	} catch (err: unknown) {
-		error.value = mapApiError(err).message;
-	}
+async function copy(value: string, kind: 'iri' | 'permalink'): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(value)
+    copied.value = kind
+    logEntity('copy', { kind })
+  } catch (err: unknown) {
+    error.value = mapApiError(err).message
+  }
 }
 
 function formatDate(value: string): string {
-	if (!value) return "—";
-	const date = new Date(value);
-	return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
+  if (!value) return '—'
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString()
 }
 
 function logEntity(
-	action: string,
-	extra: Record<string, unknown> = {},
-	level: "debug" | "info" | "error" = "debug",
+  action: string,
+  extra: Record<string, unknown> = {},
+  level: 'debug' | 'info' | 'error' = 'debug'
 ): void {
-	logUiEvent(
-		"ui.entity-history",
-		{
-			action,
-			entityId: props.entityId,
-			ref: props.currentRef,
-			...extra,
-		},
-		level,
-	);
+  logUiEvent(
+    'ui.entity-history',
+    {
+      action,
+      entityId: props.entityId,
+      ref: props.currentRef,
+      ...extra
+    },
+    level
+  )
 }
 
 onMounted(() => {
-	void loadHistory();
-});
+  void loadHistory()
+})
 </script>
 
 <style scoped>

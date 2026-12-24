@@ -43,62 +43,60 @@
 </template>
 
 <script setup lang="ts">
-import type { MergeRequestInfo } from "@/api/merge-requests";
-import Badge from "@/components/ui-kit/Badge.vue";
-import { useI18n } from "@/composables/useI18n";
-import { ArrowRight } from "@lucide/vue";
-import { computed } from "vue";
+import type { MergeRequestInfo } from '@/api/merge-requests'
+import Badge from '@/components/ui-kit/Badge.vue'
+import { useI18n } from '@/composables/useI18n'
+import { ArrowRight } from '@lucide/vue'
+import { computed } from 'vue'
 
 const props = defineProps<{
-	mr: MergeRequestInfo;
-	activeTab: string;
-}>();
+  mr: MergeRequestInfo
+  activeTab: string
+}>()
 
 const emit = defineEmits<{
-	"update:activeTab": [tab: string];
-}>();
+  'update:activeTab': [tab: string]
+}>()
 
-const { t } = useI18n();
+const { t } = useI18n()
 
 const tabs = computed(() => [
-	{ id: "conversation", label: t("merge_requests.tab_conversation") },
-	{ id: "commits", label: t("merge_requests.tab_commits") },
-	{ id: "changes", label: t("merge_requests.tab_changes") },
-	{ id: "checks", label: t("merge_requests.tab_checks") },
-]);
+  { id: 'conversation', label: t('merge_requests.tab_conversation') },
+  { id: 'commits', label: t('merge_requests.tab_commits') },
+  { id: 'changes', label: t('merge_requests.tab_changes') },
+  { id: 'checks', label: t('merge_requests.tab_checks') }
+])
 
 const normalizedState = computed(() =>
-	(props.mr.state ?? props.mr.status ?? "opened").toLowerCase(),
-);
+  (props.mr.state ?? props.mr.status ?? 'opened').toLowerCase()
+)
 
 const stateLabel = computed(() => {
-	if (normalizedState.value === "merged")
-		return t("merge_requests.state_merged");
-	if (normalizedState.value === "closed")
-		return t("merge_requests.state_closed");
-	if (normalizedState.value === "open" || normalizedState.value === "opened") {
-		return t("merge_requests.state_open");
-	}
-	return normalizedState.value;
-});
+  if (normalizedState.value === 'merged') return t('merge_requests.state_merged')
+  if (normalizedState.value === 'closed') return t('merge_requests.state_closed')
+  if (normalizedState.value === 'open' || normalizedState.value === 'opened') {
+    return t('merge_requests.state_open')
+  }
+  return normalizedState.value
+})
 
-const stateVariant = computed<"success" | "error" | "info">(() => {
-	if (normalizedState.value === "merged") return "success";
-	if (normalizedState.value === "closed") return "error";
-	return "info";
-});
+const stateVariant = computed<'success' | 'error' | 'info'>(() => {
+  if (normalizedState.value === 'merged') return 'success'
+  if (normalizedState.value === 'closed') return 'error'
+  return 'info'
+})
 
 function focusTab(event: KeyboardEvent, delta: number): void {
-	const buttons = Array.from(
-		(event.currentTarget as HTMLElement)
-			.closest(".mr-header__tabs")
-			?.querySelectorAll<HTMLButtonElement>("button") ?? [],
-	);
-	const index = buttons.indexOf(event.currentTarget as HTMLButtonElement);
-	if (index === -1) return;
-	const next = (index + delta + buttons.length) % buttons.length;
-	buttons[next]?.focus();
-	emit("update:activeTab", tabs.value[next]?.id ?? props.activeTab);
+  const buttons = Array.from(
+    (event.currentTarget as HTMLElement)
+      .closest('.mr-header__tabs')
+      ?.querySelectorAll<HTMLButtonElement>('button') ?? []
+  )
+  const index = buttons.indexOf(event.currentTarget as HTMLButtonElement)
+  if (index === -1) return
+  const next = (index + delta + buttons.length) % buttons.length
+  buttons[next]?.focus()
+  emit('update:activeTab', tabs.value[next]?.id ?? props.activeTab)
 }
 </script>
 

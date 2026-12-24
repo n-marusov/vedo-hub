@@ -46,39 +46,39 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from "@/composables/useI18n";
-import { ref } from "vue";
+import { useI18n } from '@/composables/useI18n'
+import { ref } from 'vue'
 
-const { t } = useI18n();
+const { t } = useI18n()
 
 withDefaults(
-	defineProps<{
-		authorName?: string;
-		tiers?: Array<{ id: string; label: string; amount: string }>;
-		unavailable?: boolean;
-		disabled?: boolean;
-		processing?: boolean;
-		error?: string | null;
-	}>(),
-	{
-		authorName: "",
-		tiers: () => [],
-		unavailable: false,
-		disabled: false,
-		processing: false,
-		error: null,
-	},
-);
+  defineProps<{
+    authorName?: string
+    tiers?: Array<{ id: string; label: string; amount: string }>
+    unavailable?: boolean
+    disabled?: boolean
+    processing?: boolean
+    error?: string | null
+  }>(),
+  {
+    authorName: '',
+    tiers: () => [],
+    unavailable: false,
+    disabled: false,
+    processing: false,
+    error: null
+  }
+)
 
 const emit = defineEmits<{
-	sponsor: [tierId: string];
-}>();
+  sponsor: [tierId: string]
+}>()
 
-const selectedTier = ref("");
+const selectedTier = ref('')
 
 function submit(): void {
-	if (!selectedTier.value) return;
-	emit("sponsor", selectedTier.value);
+  if (!selectedTier.value) return
+  emit('sponsor', selectedTier.value)
 }
 </script>
 

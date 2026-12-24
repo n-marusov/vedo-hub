@@ -91,150 +91,140 @@
 
 <script setup lang="ts">
 import {
-	type AgentProposal,
-	type AgentSandbox,
-	acceptProposal,
-	createSandbox,
-	getSandbox,
-	listSandboxes,
-	runDeterministicGate,
-} from "@/api/agent";
+  type AgentProposal,
+  type AgentSandbox,
+  acceptProposal,
+  createSandbox,
+  getSandbox,
+  listSandboxes,
+  runDeterministicGate
+} from '@/api/agent'
 import AgentSandboxPanel, {
-	type SandboxSummary,
-} from "@/components/organisms/AgentSandboxPanel.vue";
-import Badge from "@/components/ui-kit/Badge.vue";
-import PrimaryButton from "@/components/ui-kit/PrimaryButton.vue";
-import { useI18n } from "@/composables/useI18n";
-import { computed, onMounted, ref } from "vue";
-import { useRoute } from "vue-router";
+  type SandboxSummary
+} from '@/components/organisms/AgentSandboxPanel.vue'
+import Badge from '@/components/ui-kit/Badge.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
+import { useI18n } from '@/composables/useI18n'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 
-const route = useRoute();
-const { t } = useI18n();
-const projectId = computed(() => String(route.params.id ?? ""));
+const route = useRoute()
+const { t } = useI18n()
+const projectId = computed(() => String(route.params.id ?? ''))
 
-const sandboxes = ref<AgentSandbox[]>([]);
-const loading = ref(false);
-const creating = ref(false);
-const gating = ref(false);
-const listError = ref<string | null>(null);
-const actionError = ref<string | null>(null);
-const gateMessage = ref<string | null>(null);
-const selectedSandbox = ref<AgentSandbox | null>(null);
-const acceptingId = ref<string | null>(null);
+const sandboxes = ref<AgentSandbox[]>([])
+const loading = ref(false)
+const creating = ref(false)
+const gating = ref(false)
+const listError = ref<string | null>(null)
+const actionError = ref<string | null>(null)
+const gateMessage = ref<string | null>(null)
+const selectedSandbox = ref<AgentSandbox | null>(null)
+const acceptingId = ref<string | null>(null)
 
 const sandboxSummaries = computed<SandboxSummary[]>(() =>
-	sandboxes.value.map((s) => ({
-		id: s.id,
-		name: s.name,
-		branch: s.branch_name,
-		status: s.status,
-		updatedAt: s.updated_at,
-	})),
-);
+  sandboxes.value.map((s) => ({
+    id: s.id,
+    name: s.name,
+    branch: s.branch_name,
+    status: s.status,
+    updatedAt: s.updated_at
+  }))
+)
 
 async function loadSandboxes(): Promise<void> {
-	if (!projectId.value) return;
-	loading.value = true;
-	listError.value = null;
-	try {
-		sandboxes.value = await listSandboxes(projectId.value);
-		if (selectedSandbox.value) {
-			await openSandbox(selectedSandbox.value.id);
-		}
-	} catch (err) {
-		listError.value = err instanceof Error ? err.message : String(err);
-	} finally {
-		loading.value = false;
-	}
+  if (!projectId.value) return
+  loading.value = true
+  listError.value = null
+  try {
+    sandboxes.value = await listSandboxes(projectId.value)
+    if (selectedSandbox.value) {
+      await openSandbox(selectedSandbox.value.id)
+    }
+  } catch (err) {
+    listError.value = err instanceof Error ? err.message : String(err)
+  } finally {
+    loading.value = false
+  }
 }
 
 async function openSandbox(id: string): Promise<void> {
-	actionError.value = null;
-	try {
-		selectedSandbox.value = await getSandbox(projectId.value, id);
-	} catch (err) {
-		actionError.value = err instanceof Error ? err.message : String(err);
-	}
+  actionError.value = null
+  try {
+    selectedSandbox.value = await getSandbox(projectId.value, id)
+  } catch (err) {
+    actionError.value = err instanceof Error ? err.message : String(err)
+  }
 }
 
 async function onCreateSandbox(): Promise<void> {
-	creating.value = true;
-	listError.value = null;
-	try {
-		const created = await createSandbox(projectId.value, {
-			name: `sandbox-${sandboxes.value.length + 1}`,
-		});
-		sandboxes.value = [...sandboxes.value, created];
-		await openSandbox(created.id);
-	} catch (err) {
-		listError.value = err instanceof Error ? err.message : String(err);
-	} finally {
-		creating.value = false;
-	}
+  creating.value = true
+  listError.value = null
+  try {
+    const created = await createSandbox(projectId.value, {
+      name: `sandbox-${sandboxes.value.length + 1}`
+    })
+    sandboxes.value = [...sandboxes.value, created]
+    await openSandbox(created.id)
+  } catch (err) {
+    listError.value = err instanceof Error ? err.message : String(err)
+  } finally {
+    creating.value = false
+  }
 }
 
 async function onRunGate(): Promise<void> {
-	if (!selectedSandbox.value) return;
-	gating.value = true;
-	actionError.value = null;
-	gateMessage.value = null;
-	try {
-		const result = await runDeterministicGate(
-			projectId.value,
-			selectedSandbox.value.id,
-		);
-		gateMessage.value = t("agent.gate_completed", {
-			decision: result.decision,
-			actor: result.gate_actor,
-			version: result.policy_version,
-		});
-		await openSandbox(selectedSandbox.value.id);
-	} catch (err) {
-		actionError.value = err instanceof Error ? err.message : String(err);
-	} finally {
-		gating.value = false;
-	}
+  if (!selectedSandbox.value) return
+  gating.value = true
+  actionError.value = null
+  gateMessage.value = null
+  try {
+    const result = await runDeterministicGate(projectId.value, selectedSandbox.value.id)
+    gateMessage.value = t('agent.gate_completed', {
+      decision: result.decision,
+      actor: result.gate_actor,
+      version: result.policy_version
+    })
+    await openSandbox(selectedSandbox.value.id)
+  } catch (err) {
+    actionError.value = err instanceof Error ? err.message : String(err)
+  } finally {
+    gating.value = false
+  }
 }
 
 async function onAccept(proposalId: string): Promise<void> {
-	if (!selectedSandbox.value) return;
-	acceptingId.value = proposalId;
-	actionError.value = null;
-	try {
-		const accepted = await acceptProposal(
-			projectId.value,
-			selectedSandbox.value.id,
-			proposalId,
-		);
-		selectedSandbox.value = {
-			...selectedSandbox.value,
-			proposals: (selectedSandbox.value.proposals ?? []).map((p) =>
-				p.id === proposalId ? accepted : p,
-			),
-		};
-	} catch (err) {
-		actionError.value = err instanceof Error ? err.message : String(err);
-	} finally {
-		acceptingId.value = null;
-	}
+  if (!selectedSandbox.value) return
+  acceptingId.value = proposalId
+  actionError.value = null
+  try {
+    const accepted = await acceptProposal(projectId.value, selectedSandbox.value.id, proposalId)
+    selectedSandbox.value = {
+      ...selectedSandbox.value,
+      proposals: (selectedSandbox.value.proposals ?? []).map((p) =>
+        p.id === proposalId ? accepted : p
+      )
+    }
+  } catch (err) {
+    actionError.value = err instanceof Error ? err.message : String(err)
+  } finally {
+    acceptingId.value = null
+  }
 }
 
-function statusVariant(
-	status: string,
-): "default" | "success" | "warning" | "error" | "info" {
-	if (status === "merged" || status === "accepted" || status === "gate_passed")
-		return "success";
-	if (status === "gate_rejected") return "error";
-	if (status === "draft") return "warning";
-	return "default";
+function statusVariant(status: string): 'default' | 'success' | 'warning' | 'error' | 'info' {
+  if (status === 'merged' || status === 'accepted' || status === 'gate_passed') return 'success'
+  if (status === 'gate_rejected') return 'error'
+  if (status === 'draft') return 'warning'
+  return 'default'
 }
 
 function diffText(proposal: AgentProposal): string {
-	const payload = JSON.stringify(proposal.payload, null, 2);
-	return `+ ${proposal.entity_type}: ${payload}`;
+  const payload = JSON.stringify(proposal.payload, null, 2)
+  return `+ ${proposal.entity_type}: ${payload}`
 }
 
-onMounted(loadSandboxes);
+onMounted(loadSandboxes)
 </script>
 
 <style scoped>

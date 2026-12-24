@@ -63,182 +63,178 @@
 </template>
 
 <script setup lang="ts">
-import { type DashboardData, getDashboard } from "@/api/dashboard";
-import { getUserRole } from "@/auth/session";
-import ActivityFeed, {
-	type DashboardActivityGroup,
-} from "@/components/dashboard/ActivityFeed.vue";
+import { type DashboardData, getDashboard } from '@/api/dashboard'
+import { getUserRole } from '@/auth/session'
+import ActivityFeed, { type DashboardActivityGroup } from '@/components/dashboard/ActivityFeed.vue'
 import AttentionQueue, {
-	type DashboardAttentionItem,
-} from "@/components/dashboard/AttentionQueue.vue";
+  type DashboardAttentionItem
+} from '@/components/dashboard/AttentionQueue.vue'
 import DashboardKpiStrip, {
-	type DashboardWidgetItem,
-} from "@/components/dashboard/DashboardKpiStrip.vue";
-import ForkQuickStart from "@/components/dashboard/ForkQuickStart.vue";
+  type DashboardWidgetItem
+} from '@/components/dashboard/DashboardKpiStrip.vue'
+import ForkQuickStart from '@/components/dashboard/ForkQuickStart.vue'
 import RecentOntologies, {
-	type DashboardRecentOntology,
-} from "@/components/dashboard/RecentOntologies.vue";
-import { useCurrentUser } from "@/composables/useCurrentUser";
-import { useI18n } from "@/composables/useI18n";
-import { logUiEvent } from "@/utils/structured-logger";
+  type DashboardRecentOntology
+} from '@/components/dashboard/RecentOntologies.vue'
+import { useCurrentUser } from '@/composables/useCurrentUser'
+import { useI18n } from '@/composables/useI18n'
+import { logUiEvent } from '@/utils/structured-logger'
 import {
-	AlertCircle,
-	ChevronRight,
-	GitMerge,
-	MessageSquare,
-	Smile,
-	User,
-	UserCheck,
-} from "@lucide/vue";
-import { computed, onMounted, ref } from "vue";
-import { useRouter } from "vue-router";
+  AlertCircle,
+  ChevronRight,
+  GitMerge,
+  MessageSquare,
+  Smile,
+  User,
+  UserCheck
+} from '@lucide/vue'
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 
-const { t } = useI18n();
-const router = useRouter();
-const { displayName, displayInitials } = useCurrentUser();
-const userRole = computed(() => getUserRole() || t("dashboard.role_default"));
-const activityFilter = ref(t("dashboard.filter_all_team"));
-const attentionFilter = ref(t("dashboard.filter_everything"));
+const { t } = useI18n()
+const router = useRouter()
+const { displayName, displayInitials } = useCurrentUser()
+const userRole = computed(() => getUserRole() || t('dashboard.role_default'))
+const activityFilter = ref(t('dashboard.filter_all_team'))
+const attentionFilter = ref(t('dashboard.filter_everything'))
 
-const loading = ref(false);
-const error = ref<string | null>(null);
-const dashData = ref<DashboardData | null>(null);
+const loading = ref(false)
+const error = ref<string | null>(null)
+const dashData = ref<DashboardData | null>(null)
 
 async function fetchDashboard() {
-	loading.value = true;
-	error.value = null;
-	try {
-		dashData.value = await getDashboard();
-	} catch (e: unknown) {
-		error.value = e instanceof Error ? e.message : String(e);
-		logUiEvent("dashboard.load.failed", { errorKind: "dashboard" }, "error");
-	} finally {
-		loading.value = false;
-	}
+  loading.value = true
+  error.value = null
+  try {
+    dashData.value = await getDashboard()
+  } catch (e: unknown) {
+    error.value = e instanceof Error ? e.message : String(e)
+    logUiEvent('dashboard.load.failed', { errorKind: 'dashboard' }, 'error')
+  } finally {
+    loading.value = false
+  }
 }
 onMounted(() => {
-	fetchDashboard();
-});
+  fetchDashboard()
+})
 
 function mapWidgetIcon(iconName: string): typeof GitMerge {
-	const icons: Record<string, typeof GitMerge> = {
-		"git-merge": GitMerge,
-		"user-check": UserCheck,
-		"message-square": MessageSquare,
-	};
-	return icons[iconName] || GitMerge;
+  const icons: Record<string, typeof GitMerge> = {
+    'git-merge': GitMerge,
+    'user-check': UserCheck,
+    'message-square': MessageSquare
+  }
+  return icons[iconName] || GitMerge
 }
 
-const demoProjects = computed(() => dashData.value?.demoProjects ?? []);
+const demoProjects = computed(() => dashData.value?.demoProjects ?? [])
 
 const resolvedWidgets = computed<DashboardWidgetItem[]>(() => {
-	const widgets = dashData.value?.widgets;
-	if (!widgets) return [];
-	return widgets.map((w) => ({
-		title: w.title,
-		value: String(w.count),
-		subtitle: w.subtitle,
-		time: w.time,
-		icon: mapWidgetIcon(w.icon),
-		tone: w.icon === "message-square" ? "warning" : "primary",
-		filter:
-			w.icon === "git-merge"
-				? "review_requested"
-				: w.icon === "message-square"
-					? "mentions"
-					: "waiting_for_me",
-	}));
-});
+  const widgets = dashData.value?.widgets
+  if (!widgets) return []
+  return widgets.map((w) => ({
+    title: w.title,
+    value: String(w.count),
+    subtitle: w.subtitle,
+    time: w.time,
+    icon: mapWidgetIcon(w.icon),
+    tone: w.icon === 'message-square' ? 'warning' : 'primary',
+    filter:
+      w.icon === 'git-merge'
+        ? 'review_requested'
+        : w.icon === 'message-square'
+          ? 'mentions'
+          : 'waiting_for_me'
+  }))
+})
 
 function openWidget(widget: DashboardWidgetItem): void {
-	logUiEvent("dashboard.widget.open", { widget: widget.filter });
-	void router.push({
-		path: "/dashboard/inbox",
-		query: { filter: widget.filter },
-	});
+  logUiEvent('dashboard.widget.open', { widget: widget.filter })
+  void router.push({
+    path: '/dashboard/inbox',
+    query: { filter: widget.filter }
+  })
 }
 
 const resolvedAttentionItems = computed<DashboardAttentionItem[]>(() => {
-	const items = dashData.value?.attentionItems;
-	if (!items) return [];
-	return items.map((a) => ({
-		id: a.id,
-		text: a.text,
-		severity: a.severity,
-		time: "",
-	}));
-});
+  const items = dashData.value?.attentionItems
+  if (!items) return []
+  return items.map((a) => ({
+    id: a.id,
+    text: a.text,
+    severity: a.severity,
+    time: ''
+  }))
+})
 
 function mapActivityIcon(type: string): typeof GitMerge {
-	const icons: Record<string, typeof GitMerge> = {
-		merge_request: GitMerge,
-		commit: GitMerge,
-		comment: MessageSquare,
-	};
-	return icons[type] || AlertCircle;
+  const icons: Record<string, typeof GitMerge> = {
+    merge_request: GitMerge,
+    commit: GitMerge,
+    comment: MessageSquare
+  }
+  return icons[type] || AlertCircle
 }
 
-function mapActivityTone(
-	type: string,
-): "info" | "success" | "warning" | "error" {
-	switch (type) {
-		case "merge_request":
-			return "info";
-		case "commit":
-			return "success";
-		case "comment":
-			return "warning";
-		default:
-			return "error";
-	}
+function mapActivityTone(type: string): 'info' | 'success' | 'warning' | 'error' {
+  switch (type) {
+    case 'merge_request':
+      return 'info'
+    case 'commit':
+      return 'success'
+    case 'comment':
+      return 'warning'
+    default:
+      return 'error'
+  }
 }
 
 const resolvedActivityGroups = computed<DashboardActivityGroup[]>(() => {
-	const feed = dashData.value?.activityFeed;
-	if (!feed) return [];
-	const items = feed.map((a) => ({
-		id: a.id,
-		icon: mapActivityIcon(a.type),
-		tone: mapActivityTone(a.type),
-		text: a.text,
-		user: a.author ? `@${a.author.toLowerCase()}` : "",
-		time: formatTimeAgo(a.timestamp),
-	}));
-	return [{ label: t("dashboard.activity_recent"), items }];
-});
+  const feed = dashData.value?.activityFeed
+  if (!feed) return []
+  const items = feed.map((a) => ({
+    id: a.id,
+    icon: mapActivityIcon(a.type),
+    tone: mapActivityTone(a.type),
+    text: a.text,
+    user: a.author ? `@${a.author.toLowerCase()}` : '',
+    time: formatTimeAgo(a.timestamp)
+  }))
+  return [{ label: t('dashboard.activity_recent'), items }]
+})
 
 const resolvedRecentOntologies = computed<DashboardRecentOntology[]>(() => {
-	const ontos = dashData.value?.recentOntologies;
-	if (!ontos) return [];
-	return ontos.map((o) => ({
-		id: o.id,
-		name: o.name,
-		description: o.description || "",
-		visibility: o.visibility || "",
-	}));
-});
+  const ontos = dashData.value?.recentOntologies
+  if (!ontos) return []
+  return ontos.map((o) => ({
+    id: o.id,
+    name: o.name,
+    description: o.description || '',
+    visibility: o.visibility || ''
+  }))
+})
 
 function navigateToOntology(ontologyId: string): void {
-	logUiEvent("dashboard.ontology.open", { source: "recent" });
-	router.push(`/project/${ontologyId}/workspace`);
+  logUiEvent('dashboard.ontology.open', { source: 'recent' })
+  router.push(`/project/${ontologyId}/workspace`)
 }
 
 function toggleAttentionFilter(): void {
-	attentionFilter.value =
-		attentionFilter.value === t("dashboard.filter_everything")
-			? t("dashboard.filter_unread")
-			: t("dashboard.filter_everything");
+  attentionFilter.value =
+    attentionFilter.value === t('dashboard.filter_everything')
+      ? t('dashboard.filter_unread')
+      : t('dashboard.filter_everything')
 }
 
 function formatTimeAgo(timestamp: string): string {
-	if (!timestamp) return "";
-	const now = Date.now();
-	const then = new Date(timestamp).getTime();
-	const minutes = Math.floor((now - then) / 60000);
-	if (minutes < 60) return t("dashboard.time_ago_m", { n: String(minutes) });
-	const hours = Math.floor(minutes / 60);
-	if (hours < 24) return t("dashboard.time_ago_h", { n: String(hours) });
-	return t("dashboard.time_ago_d", { n: String(Math.floor(hours / 24)) });
+  if (!timestamp) return ''
+  const now = Date.now()
+  const then = new Date(timestamp).getTime()
+  const minutes = Math.floor((now - then) / 60000)
+  if (minutes < 60) return t('dashboard.time_ago_m', { n: String(minutes) })
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return t('dashboard.time_ago_h', { n: String(hours) })
+  return t('dashboard.time_ago_d', { n: String(Math.floor(hours / 24)) })
 }
 </script>
 

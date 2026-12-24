@@ -2,133 +2,132 @@
 // @ctx: i18n composable — Russian + English lazy-loaded locales
 // @hlv i18n_lazy_load — Russian and English with lazy-loaded locale files
 
-import { computed, ref } from "vue";
+import { computed, ref } from 'vue'
 
-export type Locale = "ru" | "en";
+export type Locale = 'ru' | 'en'
 
-const STORAGE_KEY = "vedo-locale";
-const DEFAULT_LOCALE: Locale = "ru";
+const STORAGE_KEY = 'vedo-locale'
+const DEFAULT_LOCALE: Locale = 'ru'
 
 function readPersistedLocale(): Locale | null {
-	try {
-		const stored = localStorage.getItem(STORAGE_KEY);
-		if (stored === "ru" || stored === "en") return stored;
-	} catch {
-		// localStorage may be unavailable (SSR, privacy mode)
-	}
-	return null;
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY)
+    if (stored === 'ru' || stored === 'en') return stored
+  } catch {
+    // localStorage may be unavailable (SSR, privacy mode)
+  }
+  return null
 }
 
 // Detect the user's preferred interface language from browser settings
 // (navigator.languages), falling back to navigator.language. Only the
 // primary language tag is considered (e.g. "ru-RU" → "ru").
 function detectBrowserLocale(): Locale | null {
-	if (typeof navigator === "undefined") return null;
-	const candidates = [
-		...(navigator.languages ?? []),
-		navigator.language,
-	].filter(Boolean) as string[];
-	for (const lang of candidates) {
-		const primary = lang.toLowerCase().split("-")[0];
-		if (primary === "ru" || primary === "en") return primary as Locale;
-	}
-	return null;
+  if (typeof navigator === 'undefined') return null
+  const candidates = [...(navigator.languages ?? []), navigator.language].filter(
+    Boolean
+  ) as string[]
+  for (const lang of candidates) {
+    const primary = lang.toLowerCase().split('-')[0]
+    if (primary === 'ru' || primary === 'en') return primary as Locale
+  }
+  return null
 }
 
 // Initial locale resolution order: explicit user choice (localStorage) →
 // browser language preferences → project default ("ru").
 function resolveInitialLocale(): Locale {
-	return readPersistedLocale() ?? detectBrowserLocale() ?? DEFAULT_LOCALE;
+  return readPersistedLocale() ?? detectBrowserLocale() ?? DEFAULT_LOCALE
 }
 
-const currentLocale = ref<Locale>(resolveInitialLocale());
-const messages = ref<Record<string, string>>({});
-const loadedLocales = ref<Set<Locale>>(new Set());
+const currentLocale = ref<Locale>(resolveInitialLocale())
+const messages = ref<Record<string, string>>({})
+const loadedLocales = ref<Set<Locale>>(new Set())
 
 // Pre-load English at init so fallback is always available
-let enMessages: Record<string, string> = {};
+let enMessages: Record<string, string> = {}
 
 const localeFiles: Record<Locale, () => Promise<Record<string, string>>> = {
-	ru: () => import("../locales/ru.json").then((m) => m.default),
-	en: () => import("../locales/en.json").then((m) => m.default),
-};
+  ru: () => import('../locales/ru.json').then((m) => m.default),
+  en: () => import('../locales/en.json').then((m) => m.default)
+}
 
 export function useI18n() {
-	const locale = computed(() => currentLocale.value);
-	const isLoaded = computed(() => loadedLocales.value.has(currentLocale.value));
+  const locale = computed(() => currentLocale.value)
+  const isLoaded = computed(() => loadedLocales.value.has(currentLocale.value))
 
-	function t(key: string, params?: Record<string, string>): string {
-		// Try current locale first, then fallback to English, then raw key
-		const msg = messages.value[key] || enMessages[key] || key;
-		if (!params) return msg;
-		return msg.replace(/\{(\w+)\}/g, (_, k) => params[k] || `{${k}}`);
-	}
+  function t(key: string, params?: Record<string, string>): string {
+    // Try current locale first, then fallback to English, then raw key
+    const msg = messages.value[key] || enMessages[key] || key
+    if (!params) return msg
+    return msg.replace(/\{(\w+)\}/g, (_, k) => params[k] || `{${k}}`)
+  }
 
-	async function setLocale(loc: Locale) {
-		if (!loadedLocales.value.has(loc)) {
-			try {
-				messages.value = await localeFiles[loc]();
-				loadedLocales.value.add(loc);
-			} catch {
-				console.error(
-					JSON.stringify({
-						event: "i18n.load_error",
-						locale: loc,
-					}),
-				);
-				return;
-			}
-		}
+  async function setLocale(loc: Locale) {
+    if (!loadedLocales.value.has(loc)) {
+      try {
+        messages.value = await localeFiles[loc]()
+        loadedLocales.value.add(loc)
+      } catch {
+        console.error(
+          JSON.stringify({
+            event: 'i18n.load_error',
+            locale: loc
+          })
+        )
+        return
+      }
+    }
 
-		currentLocale.value = loc;
-		document.documentElement.lang = loc;
+    currentLocale.value = loc
+    document.documentElement.lang = loc
 
-		try {
-			localStorage.setItem(STORAGE_KEY, loc);
-		} catch {
-			// localStorage may be unavailable
-		}
+    try {
+      localStorage.setItem(STORAGE_KEY, loc)
+    } catch {
+      // localStorage may be unavailable
+    }
 
-		console.info(
-			JSON.stringify({
-				event: "i18n.locale_changed",
-				locale: loc,
-			}),
-		);
-	}
+    console.info(
+      JSON.stringify({
+        event: 'i18n.locale_changed',
+        locale: loc
+      })
+    )
+  }
 
-	function toggleLocale() {
-		const next: Locale = currentLocale.value === "ru" ? "en" : "ru";
-		setLocale(next);
-	}
+  function toggleLocale() {
+    const next: Locale = currentLocale.value === 'ru' ? 'en' : 'ru'
+    setLocale(next)
+  }
 
-	// Preload English at init for fallback support
-	async function preloadEn() {
-		try {
-			enMessages = await localeFiles.en();
-		} catch {
-			console.error(
-				JSON.stringify({
-					event: "i18n.en_preload_error",
-				}),
-			);
-		}
-	}
+  // Preload English at init for fallback support
+  async function preloadEn() {
+    try {
+      enMessages = await localeFiles.en()
+    } catch {
+      console.error(
+        JSON.stringify({
+          event: 'i18n.en_preload_error'
+        })
+      )
+    }
+  }
 
-	// Resolve the initial locale the same way the module state does, so
-	// callers (e.g. main.ts) can apply it without duplicating the priority
-	// order: localStorage → browser preferences → default.
-	function initialLocale(): Locale {
-		return resolveInitialLocale();
-	}
+  // Resolve the initial locale the same way the module state does, so
+  // callers (e.g. main.ts) can apply it without duplicating the priority
+  // order: localStorage → browser preferences → default.
+  function initialLocale(): Locale {
+    return resolveInitialLocale()
+  }
 
-	return {
-		locale,
-		isLoaded,
-		t,
-		setLocale,
-		toggleLocale,
-		preloadEn,
-		initialLocale,
-	};
+  return {
+    locale,
+    isLoaded,
+    t,
+    setLocale,
+    toggleLocale,
+    preloadEn,
+    initialLocale
+  }
 }

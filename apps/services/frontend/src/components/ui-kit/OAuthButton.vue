@@ -16,19 +16,19 @@
 
 <script setup lang="ts">
 withDefaults(
-	defineProps<{
-		provider: "vk" | "yandex" | "mailru" | "google" | "corporate_sso";
-		label: string;
-		icon?: string;
-		disabled?: boolean;
-		type?: "button" | "submit" | "reset";
-	}>(),
-	{ type: "button" },
-);
+  defineProps<{
+    provider: 'vk' | 'yandex' | 'mailru' | 'google' | 'corporate_sso'
+    label: string
+    icon?: string
+    disabled?: boolean
+    type?: 'button' | 'submit' | 'reset'
+  }>(),
+  { type: 'button' }
+)
 
 defineEmits<{
-	click: [event: MouseEvent];
-}>();
+  click: [event: MouseEvent]
+}>()
 </script>
 
 <style scoped>

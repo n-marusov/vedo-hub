@@ -8,36 +8,30 @@
 </template>
 
 <script setup lang="ts">
-import {
-	AlertTriangle,
-	CheckCircle2,
-	Circle,
-	Info,
-	XCircle,
-} from "@lucide/vue";
-import { computed } from "vue";
+import { AlertTriangle, CheckCircle2, Circle, Info, XCircle } from '@lucide/vue'
+import { computed } from 'vue'
 
 const props = defineProps<{
-	label: string;
-	tone?: "neutral" | "info" | "success" | "warning" | "error";
-}>();
+  label: string
+  tone?: 'neutral' | 'info' | 'success' | 'warning' | 'error'
+}>()
 
-const tone = computed(() => props.tone ?? "neutral");
+const tone = computed(() => props.tone ?? 'neutral')
 
 const iconComponent = computed(() => {
-	switch (tone.value) {
-		case "success":
-			return CheckCircle2;
-		case "warning":
-			return AlertTriangle;
-		case "error":
-			return XCircle;
-		case "info":
-			return Info;
-		default:
-			return Circle;
-	}
-});
+  switch (tone.value) {
+    case 'success':
+      return CheckCircle2
+    case 'warning':
+      return AlertTriangle
+    case 'error':
+      return XCircle
+    case 'info':
+      return Info
+    default:
+      return Circle
+  }
+})
 </script>
 
 <style scoped>

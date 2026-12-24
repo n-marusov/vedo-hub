@@ -17,37 +17,37 @@
 </template>
 
 <script setup lang="ts">
-import type { CommentInfo } from "@/api/comments";
-import CommentsThread from "@/components/organisms/CommentsThread.vue";
-import { useI18n } from "@/composables/useI18n";
-import { computed } from "vue";
+import type { CommentInfo } from '@/api/comments'
+import CommentsThread from '@/components/organisms/CommentsThread.vue'
+import { useI18n } from '@/composables/useI18n'
+import { computed } from 'vue'
 
 const props = withDefaults(
-	defineProps<{
-		comments?: CommentInfo[];
-		loading?: boolean;
-		error?: string | null;
-	}>(),
-	{ comments: () => [], loading: false, error: null },
-);
+  defineProps<{
+    comments?: CommentInfo[]
+    loading?: boolean
+    error?: string | null
+  }>(),
+  { comments: () => [], loading: false, error: null }
+)
 
 defineEmits<{
-	add: [text: string];
-	resolve: [comment: { id: string }];
-	unresolve: [comment: { id: string }];
-}>();
+  add: [text: string]
+  resolve: [comment: { id: string }]
+  unresolve: [comment: { id: string }]
+}>()
 
-const { t } = useI18n();
+const { t } = useI18n()
 
 const mappedComments = computed(() =>
-	props.comments.map((comment) => ({
-		id: comment.id,
-		author: comment.authorName || comment.author,
-		text: comment.text,
-		created_at: comment.createdAt,
-		resolved: comment.resolved,
-	})),
-);
+  props.comments.map((comment) => ({
+    id: comment.id,
+    author: comment.authorName || comment.author,
+    text: comment.text,
+    created_at: comment.createdAt,
+    resolved: comment.resolved
+  }))
+)
 </script>
 
 <style scoped>

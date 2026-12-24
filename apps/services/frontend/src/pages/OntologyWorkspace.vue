@@ -533,406 +533,392 @@
 
 <script setup lang="ts">
 import {
-	type BulkConflict,
-	type IndividualDetail,
-	bulkDeleteIndividuals,
-	bulkEditIndividuals,
-	exportIndividualsXlsx,
-	getIndividual,
-} from "@/api/abox";
-import AiSuggestionPanel from "@/components/ontology/AiSuggestionPanel.vue";
-import ApplySequenceButton from "@/components/ontology/ApplySequenceButton.vue";
-import BatchUploader from "@/components/ontology/BatchUploader.vue";
-import CreateClassDialog from "@/components/ontology/CreateClassDialog.vue";
-import CreateIndividualDialog from "@/components/ontology/CreateIndividualDialog.vue";
-import CreatePropertyDialog from "@/components/ontology/CreatePropertyDialog.vue";
-import DocumentUploader from "@/components/ontology/DocumentUploader.vue";
-import SequencePreview from "@/components/ontology/SequencePreview.vue";
-import AboxBulkToolbar from "@/components/organisms/AboxBulkToolbar.vue";
-import ClassTree from "@/components/organisms/ClassTree.vue";
-import CommitChangesDialog from "@/components/organisms/CommitChangesDialog.vue";
-import GraphVisualization from "@/components/organisms/GraphVisualization.vue";
-import IndividualExportDialog from "@/components/organisms/IndividualExportDialog.vue";
-import IndividualReferenceLink from "@/components/organisms/IndividualReferenceLink.vue";
-import OntologyToolbar from "@/components/organisms/OntologyToolbar.vue";
-import PropertyPanel from "@/components/organisms/PropertyPanel.vue";
-import Dialog from "@/components/ui-kit/Dialog.vue";
-import GhostButton from "@/components/ui-kit/GhostButton.vue";
-import PrimaryButton from "@/components/ui-kit/PrimaryButton.vue";
-import { useDraftState } from "@/composables/useDraftState";
-import { useI18n } from "@/composables/useI18n";
-import { useNavigationState } from "@/composables/useNavigationState";
-import { useVersionContext } from "@/composables/useVersionContext";
-import { logUiEvent } from "@/utils/structured-logger";
-import { FileText, GripVertical, MessageSquare, Search } from "@lucide/vue";
-import { useQuery } from "@vue/apollo-composable";
-import { computed, onMounted, ref, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import { generateFromText, refineSequence } from "../api/ai";
-import type { AiGenerationResult } from "../api/ai";
-import type { RefInfo } from "../api/versioning";
-import { CLASS_TREE_QUERY, LIST_INDIVIDUALS_QUERY } from "../apollo/queries";
-import type {
-	AiSuggestion,
-	ExtractionPreview,
-	SequenceStep,
-} from "../types/extraction";
+  type BulkConflict,
+  type IndividualDetail,
+  bulkDeleteIndividuals,
+  bulkEditIndividuals,
+  exportIndividualsXlsx,
+  getIndividual
+} from '@/api/abox'
+import AiSuggestionPanel from '@/components/ontology/AiSuggestionPanel.vue'
+import ApplySequenceButton from '@/components/ontology/ApplySequenceButton.vue'
+import BatchUploader from '@/components/ontology/BatchUploader.vue'
+import CreateClassDialog from '@/components/ontology/CreateClassDialog.vue'
+import CreateIndividualDialog from '@/components/ontology/CreateIndividualDialog.vue'
+import CreatePropertyDialog from '@/components/ontology/CreatePropertyDialog.vue'
+import DocumentUploader from '@/components/ontology/DocumentUploader.vue'
+import SequencePreview from '@/components/ontology/SequencePreview.vue'
+import AboxBulkToolbar from '@/components/organisms/AboxBulkToolbar.vue'
+import ClassTree from '@/components/organisms/ClassTree.vue'
+import CommitChangesDialog from '@/components/organisms/CommitChangesDialog.vue'
+import GraphVisualization from '@/components/organisms/GraphVisualization.vue'
+import IndividualExportDialog from '@/components/organisms/IndividualExportDialog.vue'
+import IndividualReferenceLink from '@/components/organisms/IndividualReferenceLink.vue'
+import OntologyToolbar from '@/components/organisms/OntologyToolbar.vue'
+import PropertyPanel from '@/components/organisms/PropertyPanel.vue'
+import Dialog from '@/components/ui-kit/Dialog.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
+import { useDraftState } from '@/composables/useDraftState'
+import { useI18n } from '@/composables/useI18n'
+import { useNavigationState } from '@/composables/useNavigationState'
+import { useVersionContext } from '@/composables/useVersionContext'
+import { logUiEvent } from '@/utils/structured-logger'
+import { FileText, GripVertical, MessageSquare, Search } from '@lucide/vue'
+import { useQuery } from '@vue/apollo-composable'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { generateFromText, refineSequence } from '../api/ai'
+import type { AiGenerationResult } from '../api/ai'
+import type { RefInfo } from '../api/versioning'
+import { CLASS_TREE_QUERY, LIST_INDIVIDUALS_QUERY } from '../apollo/queries'
+import type { AiSuggestion, ExtractionPreview, SequenceStep } from '../types/extraction'
 
-const route = useRoute();
-const router = useRouter();
-const { t } = useI18n();
-const ontologyId = ref((route.params.id as string) || "default");
-const selectedClassId = ref<string | null>(null);
-const selectedIndividualId = ref<string | null>(null);
-const leftDrawerOpen = ref(false);
-const rightDrawerOpen = ref(false);
-const navigationState = useNavigationState();
+const route = useRoute()
+const router = useRouter()
+const { t } = useI18n()
+const ontologyId = ref((route.params.id as string) || 'default')
+const selectedClassId = ref<string | null>(null)
+const selectedIndividualId = ref<string | null>(null)
+const leftDrawerOpen = ref(false)
+const rightDrawerOpen = ref(false)
+const navigationState = useNavigationState()
 
-function togglePanel(panel: "tree" | "inspector"): void {
-	if (panel === "tree") {
-		leftDrawerOpen.value = !leftDrawerOpen.value;
-		rightDrawerOpen.value = false;
-	} else {
-		rightDrawerOpen.value = !rightDrawerOpen.value;
-		leftDrawerOpen.value = false;
-	}
-	logUiEvent(
-		"workspace.panel.toggle",
-		{
-			panel,
-			open: panel === "tree" ? leftDrawerOpen.value : rightDrawerOpen.value,
-		},
-		"debug",
-	);
+function togglePanel(panel: 'tree' | 'inspector'): void {
+  if (panel === 'tree') {
+    leftDrawerOpen.value = !leftDrawerOpen.value
+    rightDrawerOpen.value = false
+  } else {
+    rightDrawerOpen.value = !rightDrawerOpen.value
+    leftDrawerOpen.value = false
+  }
+  logUiEvent(
+    'workspace.panel.toggle',
+    {
+      panel,
+      open: panel === 'tree' ? leftDrawerOpen.value : rightDrawerOpen.value
+    },
+    'debug'
+  )
 }
 
 const {
-	projectName,
-	workingBranch,
-	ref: currentRef,
-	refType,
-	dirty,
-	isReadOnly,
-	refs: availableRefs,
-	recentCommits,
-	refsLoading,
-	refsError,
-	loading,
-	error,
-	loadFromRest,
-	loadRefs,
-	selectRef,
-	returnToBranch,
-} = useVersionContext();
+  projectName,
+  workingBranch,
+  ref: currentRef,
+  refType,
+  dirty,
+  isReadOnly,
+  refs: availableRefs,
+  recentCommits,
+  refsLoading,
+  refsError,
+  loading,
+  error,
+  loadFromRest,
+  loadRefs,
+  selectRef,
+  returnToBranch
+} = useVersionContext()
 
-const ontologyName = computed(() => projectName.value || ontologyId.value);
+const ontologyName = computed(() => projectName.value || ontologyId.value)
 const draftChanges = computed(() => {
-	// Read changeCount so Map mutations trigger recomputation.
-	void draftState.changeCount.value;
-	return draftState.getAllChanges();
-});
+  // Read changeCount so Map mutations trigger recomputation.
+  void draftState.changeCount.value
+  return draftState.getAllChanges()
+})
 const isCurrentBranchProtected = computed(() => {
-	const current = currentRef.value;
-	if (!current) return true;
-	const known = availableRefs.value.find((item) => item.name === current);
-	if (known) return known.isProtected;
-	return current === "main";
-});
+  const current = currentRef.value
+  if (!current) return true
+  const known = availableRefs.value.find((item) => item.name === current)
+  if (known) return known.isProtected
+  return current === 'main'
+})
 const switcherRefs = computed<RefInfo[]>(() => [
-	...availableRefs.value,
-	...recentCommits.value.map((commit) => ({
-		name: commit.id,
-		type: "commit" as const,
-		commitId: commit.id,
-		isProtected: false,
-	})),
-]);
+  ...availableRefs.value,
+  ...recentCommits.value.map((commit) => ({
+    name: commit.id,
+    type: 'commit' as const,
+    commitId: commit.id,
+    isProtected: false
+  }))
+])
 
 // Three separate navigation views per Roadmap Notes: Class Hierarchy (tree),
 // TBox Graph (classes + subclass edges only), ABox Graph (individuals of the
 // selected class). The old graph/table toggle inside the panel is superseded
 // by this navigation split.
-type NavigationView = "hierarchy" | "tbox" | "abox";
-const navView = ref<NavigationView>("hierarchy");
+type NavigationView = 'hierarchy' | 'tbox' | 'abox'
+const navView = ref<NavigationView>('hierarchy')
 
 // ── Save Draft state ────────────────────────────────────────────────────────
 
-const draftState = useDraftState();
-const saving = ref(false);
+const draftState = useDraftState()
+const saving = ref(false)
 
 // ── AI Import Panel state ──────────────────────────────────────────────────
 
-const showAiPanel = ref(false);
-const aiTab = ref<"document" | "nl-to-owl">("document");
-const uploadMode = ref<"single" | "batch">("single");
+const showAiPanel = ref(false)
+const aiTab = ref<'document' | 'nl-to-owl'>('document')
+const uploadMode = ref<'single' | 'batch'>('single')
 
 // ── NL→OWL Generation state ────────────────────────────────────────────────
 
-const nlPrompt = ref("");
-const isGenerating = ref(false);
-const generationError = ref<string | null>(null);
-const nlResult = ref<AiGenerationResult | null>(null);
+const nlPrompt = ref('')
+const isGenerating = ref(false)
+const generationError = ref<string | null>(null)
+const nlResult = ref<AiGenerationResult | null>(null)
 
 // ── Iterative Refinement state ────────────────────────────────────────────
 
-const refinementFeedback = ref("");
-const isRefining = ref(false);
-const refinementRound = ref(0);
+const refinementFeedback = ref('')
+const isRefining = ref(false)
+const refinementRound = ref(0)
 // Per REQ-FUN.API.max-refinement-iterations: max 3 refinement cycles (spec threshold ≤ 3).
-const maxRefinementRounds = 3;
+const maxRefinementRounds = 3
 
 // Spec acceptance: after reaching the limit the Refine button must be inactive
 // and a warning is shown (REQ-FUN.API.max-refinement-iterations, criteria 1-2).
-const refinementLimitReached = computed(
-	() => refinementRound.value >= maxRefinementRounds,
-);
+const refinementLimitReached = computed(() => refinementRound.value >= maxRefinementRounds)
 
 // ── Extraction / Preview state (shared) ───────────────────────────────────
 
-const extractionSteps = ref<SequenceStep[]>([]);
-const showApplyButton = ref(false);
+const extractionSteps = ref<SequenceStep[]>([])
+const showApplyButton = ref(false)
 const extractionSourceFiles = computed(
-	() =>
-		Array.from(
-			new Set(
-				extractionSteps.value.map((step) => step.sourceFile).filter(Boolean),
-			),
-		) as string[],
-);
+  () =>
+    Array.from(
+      new Set(extractionSteps.value.map((step) => step.sourceFile).filter(Boolean))
+    ) as string[]
+)
 
 // ── Create Dialog state ───────────────────────────────────────────────────
 
-const showCreateClass = ref(false);
-const showCreateProperty = ref(false);
-const showCreateIndividual = ref(false);
-const showCommitDialog = ref(false);
+const showCreateClass = ref(false)
+const showCreateProperty = ref(false)
+const showCreateIndividual = ref(false)
+const showCommitDialog = ref(false)
 
 function openCreateClass() {
-	if (isReadOnly.value) return;
-	showCreateClass.value = true;
+  if (isReadOnly.value) return
+  showCreateClass.value = true
 }
 function openCreateProperty() {
-	if (isReadOnly.value) return;
-	showCreateProperty.value = true;
+  if (isReadOnly.value) return
+  showCreateProperty.value = true
 }
 function openCreateIndividual() {
-	if (isReadOnly.value) return;
-	showCreateIndividual.value = true;
+  if (isReadOnly.value) return
+  showCreateIndividual.value = true
 }
 
 function onClassCreated(_name: string) {
-	if (isReadOnly.value) {
-		showCreateClass.value = false;
-		return;
-	}
-	showCreateClass.value = false;
-	draftState.trackChange("create:class", null, _name);
-	// The class tree must reflect newly created classes immediately.
-	refetchClassTree();
+  if (isReadOnly.value) {
+    showCreateClass.value = false
+    return
+  }
+  showCreateClass.value = false
+  draftState.trackChange('create:class', null, _name)
+  // The class tree must reflect newly created classes immediately.
+  refetchClassTree()
 }
 
 function onPropertyCreated(_name: string) {
-	if (isReadOnly.value) {
-		showCreateProperty.value = false;
-		return;
-	}
-	showCreateProperty.value = false;
-	draftState.trackChange("create:property", null, _name);
+  if (isReadOnly.value) {
+    showCreateProperty.value = false
+    return
+  }
+  showCreateProperty.value = false
+  draftState.trackChange('create:property', null, _name)
 }
 
 function onIndividualCreated(_name: string) {
-	if (isReadOnly.value) {
-		showCreateIndividual.value = false;
-		return;
-	}
-	showCreateIndividual.value = false;
-	draftState.trackChange("create:individual", null, _name);
+  if (isReadOnly.value) {
+    showCreateIndividual.value = false
+    return
+  }
+  showCreateIndividual.value = false
+  draftState.trackChange('create:individual', null, _name)
 }
 
 function onAiSuggestionAccepted(suggestion: AiSuggestion) {
-	if (isReadOnly.value) return;
-	console.info("[OntologyWorkspace] AI suggestion accepted", {
-		id: suggestion.id,
-		label: suggestion.label,
-		type: suggestion.type,
-	});
-	draftState.trackChange("ai:suggest", null, suggestion.label);
+  if (isReadOnly.value) return
+  console.info('[OntologyWorkspace] AI suggestion accepted', {
+    id: suggestion.id,
+    label: suggestion.label,
+    type: suggestion.type
+  })
+  draftState.trackChange('ai:suggest', null, suggestion.label)
 }
 
-function normalizeExtractionStep(
-	step: SequenceStep,
-	index: number,
-): SequenceStep {
-	return {
-		...step,
-		id:
-			step.id ||
-			`${step.operation}-${step.entityId || step.label || index}-${index}`,
-		included: step.included ?? true,
-	};
+function normalizeExtractionStep(step: SequenceStep, index: number): SequenceStep {
+  return {
+    ...step,
+    id: step.id || `${step.operation}-${step.entityId || step.label || index}-${index}`,
+    included: step.included ?? true
+  }
 }
 
 function onUploadComplete(result: ExtractionPreview) {
-	if (isReadOnly.value) return;
-	console.info("[OntologyWorkspace] upload complete", {
-		steps: result.steps.length,
-	});
-	extractionSteps.value = result.steps.map(normalizeExtractionStep);
-	showApplyButton.value = true;
+  if (isReadOnly.value) return
+  console.info('[OntologyWorkspace] upload complete', {
+    steps: result.steps.length
+  })
+  extractionSteps.value = result.steps.map(normalizeExtractionStep)
+  showApplyButton.value = true
 }
 
 function onUploadError(error: { code: string; message: string } | string) {
-	const errMsg = typeof error === "string" ? error : error.message;
-	console.error("[OntologyWorkspace] upload error", {
-		message: errMsg,
-	});
+  const errMsg = typeof error === 'string' ? error : error.message
+  console.error('[OntologyWorkspace] upload error', {
+    message: errMsg
+  })
 }
 
 function onApplySequence(steps: SequenceStep[]) {
-	if (isReadOnly.value) return;
-	// Steps flow through to ApplySequenceButton
-	console.debug("[OntologyWorkspace] ready to apply", {
-		stepCount: steps.filter((s) => s.included).length,
-	});
+  if (isReadOnly.value) return
+  // Steps flow through to ApplySequenceButton
+  console.debug('[OntologyWorkspace] ready to apply', {
+    stepCount: steps.filter((s) => s.included).length
+  })
 }
 
 function onBatchComplete(result: { steps: SequenceStep[] }) {
-	console.info("[OntologyWorkspace] batch complete", {
-		steps: result.steps.length,
-	});
-	extractionSteps.value = result.steps.map(normalizeExtractionStep);
-	showApplyButton.value = true;
+  console.info('[OntologyWorkspace] batch complete', {
+    steps: result.steps.length
+  })
+  extractionSteps.value = result.steps.map(normalizeExtractionStep)
+  showApplyButton.value = true
 }
 
 function onBatchReset() {
-	extractionSteps.value = [];
-	showApplyButton.value = false;
+  extractionSteps.value = []
+  showApplyButton.value = false
 }
 
 function onApplyCancel() {
-	extractionSteps.value = [];
-	showApplyButton.value = false;
+  extractionSteps.value = []
+  showApplyButton.value = false
 }
 
 function onApplySuccess(result: { commitId?: string; commitUrl?: string }) {
-	console.info("[OntologyWorkspace] apply success", {
-		commitId: result.commitId,
-	});
-	// Keep the AI panel and success modal mounted so the user can inspect
-	// the import result and commit link before explicitly closing it.
+  console.info('[OntologyWorkspace] apply success', {
+    commitId: result.commitId
+  })
+  // Keep the AI panel and success modal mounted so the user can inspect
+  // the import result and commit link before explicitly closing it.
 }
 
 function onApplyError(error: string) {
-	console.error("[OntologyWorkspace] apply error", { error });
+  console.error('[OntologyWorkspace] apply error', { error })
 }
 
 // ── AI Tab switching ────────────────────────────────────────────────────────
 
-function switchAiTab(tab: "document" | "nl-to-owl") {
-	aiTab.value = tab;
-	if (tab === "nl-to-owl") {
-		uploadMode.value = "single"; // reset document mode when switching away
-	}
+function switchAiTab(tab: 'document' | 'nl-to-owl') {
+  aiTab.value = tab
+  if (tab === 'nl-to-owl') {
+    uploadMode.value = 'single' // reset document mode when switching away
+  }
 }
 
 // ── NL→OWL Generation ───────────────────────────────────────────────────────
 
 async function handleGenerateFromText(): Promise<void> {
-	const text = nlPrompt.value.trim();
-	if (!text || isGenerating.value || isReadOnly.value) return;
+  const text = nlPrompt.value.trim()
+  if (!text || isGenerating.value || isReadOnly.value) return
 
-	isGenerating.value = true;
-	generationError.value = null;
-	console.info("[OntologyWorkspace] NL→OWL generation start", {
-		ontologyId: ontologyId.value,
-		textLength: text.length,
-	});
+  isGenerating.value = true
+  generationError.value = null
+  console.info('[OntologyWorkspace] NL→OWL generation start', {
+    ontologyId: ontologyId.value,
+    textLength: text.length
+  })
 
-	try {
-		const result = await generateFromText({
-			ontologyId: ontologyId.value,
-			text,
-		});
+  try {
+    const result = await generateFromText({
+      ontologyId: ontologyId.value,
+      text
+    })
 
-		nlResult.value = result;
-		refinementRound.value = 0;
-		refinementFeedback.value = "";
+    nlResult.value = result
+    refinementRound.value = 0
+    refinementFeedback.value = ''
 
-		// Convert AI result steps to extraction steps and show preview
-		extractionSteps.value = result.steps.map((s, i) => ({
-			...s,
-			id: s.id || `ai-${i}`,
-			included: s.included ?? true,
-			sourceFile: undefined,
-		}));
-		showApplyButton.value = true;
+    // Convert AI result steps to extraction steps and show preview
+    extractionSteps.value = result.steps.map((s, i) => ({
+      ...s,
+      id: s.id || `ai-${i}`,
+      included: s.included ?? true,
+      sourceFile: undefined
+    }))
+    showApplyButton.value = true
 
-		console.info("[OntologyWorkspace] NL→OWL generation complete", {
-			steps: result.steps.length,
-			id: result.id,
-		});
-	} catch (err) {
-		const msg = err instanceof Error ? err.message : String(err);
-		generationError.value = msg;
-		console.error("[OntologyWorkspace] NL→OWL generation failed", {
-			error: msg,
-		});
-	} finally {
-		isGenerating.value = false;
-	}
+    console.info('[OntologyWorkspace] NL→OWL generation complete', {
+      steps: result.steps.length,
+      id: result.id
+    })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    generationError.value = msg
+    console.error('[OntologyWorkspace] NL→OWL generation failed', {
+      error: msg
+    })
+  } finally {
+    isGenerating.value = false
+  }
 }
 
 // ── Iterative Refinement ────────────────────────────────────────────────────
 
 async function handleRefine(): Promise<void> {
-	const feedback = refinementFeedback.value.trim();
-	if (!feedback || isRefining.value || !nlResult.value || isReadOnly.value)
-		return;
+  const feedback = refinementFeedback.value.trim()
+  if (!feedback || isRefining.value || !nlResult.value || isReadOnly.value) return
 
-	if (refinementRound.value >= maxRefinementRounds) {
-		console.warn("[OntologyWorkspace] max refinement rounds reached");
-		return;
-	}
+  if (refinementRound.value >= maxRefinementRounds) {
+    console.warn('[OntologyWorkspace] max refinement rounds reached')
+    return
+  }
 
-	isRefining.value = true;
-	const currentRound = refinementRound.value + 1;
-	console.info("[OntologyWorkspace] refinement start", {
-		round: currentRound,
-		feedbackLength: feedback.length,
-	});
+  isRefining.value = true
+  const currentRound = refinementRound.value + 1
+  console.info('[OntologyWorkspace] refinement start', {
+    round: currentRound,
+    feedbackLength: feedback.length
+  })
 
-	try {
-		const result = await refineSequence({
-			ontologyId: ontologyId.value,
-			sequenceId: nlResult.value.id,
-			previousSteps: extractionSteps.value,
-			feedback,
-		});
+  try {
+    const result = await refineSequence({
+      ontologyId: ontologyId.value,
+      sequenceId: nlResult.value.id,
+      previousSteps: extractionSteps.value,
+      feedback
+    })
 
-		refinementRound.value = currentRound;
-		refinementFeedback.value = "";
+    refinementRound.value = currentRound
+    refinementFeedback.value = ''
 
-		// Update steps with refined results
-		extractionSteps.value = result.steps.map((s, i) => ({
-			...s,
-			id: s.id || `refine-${currentRound}-${i}`,
-			included: s.included ?? true,
-			sourceFile: undefined,
-		}));
+    // Update steps with refined results
+    extractionSteps.value = result.steps.map((s, i) => ({
+      ...s,
+      id: s.id || `refine-${currentRound}-${i}`,
+      included: s.included ?? true,
+      sourceFile: undefined
+    }))
 
-		console.info("[OntologyWorkspace] refinement complete", {
-			round: currentRound,
-			steps: result.steps.length,
-		});
-	} catch (err) {
-		const msg = err instanceof Error ? err.message : String(err);
-		console.error("[OntologyWorkspace] refinement failed", {
-			round: currentRound,
-			error: msg,
-		});
-	} finally {
-		isRefining.value = false;
-	}
+    console.info('[OntologyWorkspace] refinement complete', {
+      round: currentRound,
+      steps: result.steps.length
+    })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    console.error('[OntologyWorkspace] refinement failed', {
+      round: currentRound,
+      error: msg
+    })
+  } finally {
+    isRefining.value = false
+  }
 }
 
 // ── Graph visualization data ───────────────────────────────────────────────────────────
@@ -942,631 +928,616 @@ async function handleRefine(): Promise<void> {
 // without flattening, only top-level classes would be visualized and subclass edges
 // (and any individual→child-class edges) would silently drop.
 function flattenClassTree(
-	nodes: ReadonlyArray<{
-		id: string;
-		label: string;
-		comment?: string | null;
-		children?: unknown[];
-	}>,
+  nodes: ReadonlyArray<{
+    id: string
+    label: string
+    comment?: string | null
+    children?: unknown[]
+  }>
 ): Array<{
-	id: string;
-	label: string;
-	comment?: string | null;
-	parentId?: string;
+  id: string
+  label: string
+  comment?: string | null
+  parentId?: string
 }> {
-	const out: Array<{
-		id: string;
-		label: string;
-		comment?: string | null;
-		parentId?: string;
-	}> = [];
-	const walk = (
-		list: ReadonlyArray<{
-			id: string;
-			label: string;
-			comment?: string | null;
-			children?: unknown[];
-		}>,
-		parentId?: string,
-	) => {
-		for (const n of list) {
-			out.push({ id: n.id, label: n.label, comment: n.comment, parentId });
-			const kids = Array.isArray(n.children)
-				? (n.children as Array<{
-						id: string;
-						label: string;
-						comment?: string | null;
-						children?: unknown[];
-					}>)
-				: [];
-			if (kids.length) walk(kids, n.id);
-		}
-	};
-	walk(nodes);
-	return out;
+  const out: Array<{
+    id: string
+    label: string
+    comment?: string | null
+    parentId?: string
+  }> = []
+  const walk = (
+    list: ReadonlyArray<{
+      id: string
+      label: string
+      comment?: string | null
+      children?: unknown[]
+    }>,
+    parentId?: string
+  ) => {
+    for (const n of list) {
+      out.push({ id: n.id, label: n.label, comment: n.comment, parentId })
+      const kids = Array.isArray(n.children)
+        ? (n.children as Array<{
+            id: string
+            label: string
+            comment?: string | null
+            children?: unknown[]
+          }>)
+        : []
+      if (kids.length) walk(kids, n.id)
+    }
+  }
+  walk(nodes)
+  return out
 }
 
 // Flattened class list (all classes including nested children) for graph rendering
-const flatClasses = computed(() => flattenClassTree(classTree.value));
+const flatClasses = computed(() => flattenClassTree(classTree.value))
 
 // Currently selected class details (label + comment) for the detail panel
 const selectedClass = computed(
-	() => flatClasses.value.find((c) => c.id === selectedClassId.value) ?? null,
-);
+  () => flatClasses.value.find((c) => c.id === selectedClassId.value) ?? null
+)
 
 const selectedClassEntity = computed(() =>
-	selectedClass.value
-		? {
-				id: selectedClass.value.id,
-				label: selectedClass.value.label,
-				type: "class",
-				description: selectedClass.value.comment ?? undefined,
-			}
-		: null,
-);
+  selectedClass.value
+    ? {
+        id: selectedClass.value.id,
+        label: selectedClass.value.label,
+        type: 'class',
+        description: selectedClass.value.comment ?? undefined
+      }
+    : null
+)
 
 function onGraphNodeClick(node: { id: string; label: string; type: string }) {
-	if (node.type === "individual") {
-		selectedIndividualId.value = node.id;
-	} else if (node.type === "class") {
-		selectedClassId.value = node.id;
-	}
+  if (node.type === 'individual') {
+    selectedIndividualId.value = node.id
+  } else if (node.type === 'class') {
+    selectedClassId.value = node.id
+  }
 }
 
 // TBox Graph view: classes + subclass edges only (no individuals). The ABox
 // is deliberately excluded so the TBox view shows the class taxonomy alone.
 const tboxGraphNodes = computed(() =>
-	flatClasses.value.map((cls, idx) => ({
-		id: cls.id,
-		label: cls.label,
-		type: "class" as const,
-		x: 50 + (idx % 5) * 200,
-		y: 50 + Math.floor(idx / 5) * 80,
-	})),
-);
+  flatClasses.value.map((cls, idx) => ({
+    id: cls.id,
+    label: cls.label,
+    type: 'class' as const,
+    x: 50 + (idx % 5) * 200,
+    y: 50 + Math.floor(idx / 5) * 80
+  }))
+)
 
 const tboxGraphEdges = computed(() => {
-	const edges: Array<{
-		source: string;
-		target: string;
-		type: "subclass_of" | "object_property" | "datatype_property";
-	}> = [];
-	for (const cls of flatClasses.value) {
-		if (cls.parentId) {
-			edges.push({ source: cls.id, target: cls.parentId, type: "subclass_of" });
-		}
-	}
-	return edges;
-});
+  const edges: Array<{
+    source: string
+    target: string
+    type: 'subclass_of' | 'object_property' | 'datatype_property'
+  }> = []
+  for (const cls of flatClasses.value) {
+    if (cls.parentId) {
+      edges.push({ source: cls.id, target: cls.parentId, type: 'subclass_of' })
+    }
+  }
+  return edges
+})
 
 // ABox Graph view: individuals as 2D graph nodes with rdf:type edges
 // to their class and object-property edges between individuals.
 const aboxGraphNodes = computed(() => {
-	const nodes: Array<{
-		id: string;
-		label: string;
-		type: "class" | "individual";
-		x: number;
-		y: number;
-	}> = [];
+  const nodes: Array<{
+    id: string
+    label: string
+    type: 'class' | 'individual'
+    x: number
+    y: number
+  }> = []
 
-	// Selected class as a parent node (top center)
-	if (selectedClass.value) {
-		nodes.push({
-			id: selectedClass.value.id,
-			label: selectedClass.value.label,
-			type: "class",
-			x: 350,
-			y: 30,
-		});
-	}
+  // Selected class as a parent node (top center)
+  if (selectedClass.value) {
+    nodes.push({
+      id: selectedClass.value.id,
+      label: selectedClass.value.label,
+      type: 'class',
+      x: 350,
+      y: 30
+    })
+  }
 
-	// Individual nodes arranged in a grid below the class node
-	individuals.value.forEach((ind, idx) => {
-		nodes.push({
-			id: ind.id,
-			label: ind.label,
-			type: "individual",
-			x: 50 + (idx % 4) * 200,
-			y: 180 + Math.floor(idx / 4) * 120,
-		});
-	});
+  // Individual nodes arranged in a grid below the class node
+  individuals.value.forEach((ind, idx) => {
+    nodes.push({
+      id: ind.id,
+      label: ind.label,
+      type: 'individual',
+      x: 50 + (idx % 4) * 200,
+      y: 180 + Math.floor(idx / 4) * 120
+    })
+  })
 
-	return nodes;
-});
+  return nodes
+})
 
 const aboxGraphEdges = computed(() => {
-	const edges: Array<{
-		source: string;
-		target: string;
-		type: "subclass_of" | "object_property" | "datatype_property";
-	}> = [];
+  const edges: Array<{
+    source: string
+    target: string
+    type: 'subclass_of' | 'object_property' | 'datatype_property'
+  }> = []
 
-	for (const ind of individuals.value) {
-		// rdf:type edge: individual → class
-		if (ind.classId) {
-			edges.push({
-				source: ind.id,
-				target: ind.classId,
-				type: "subclass_of",
-			});
-		}
-		// Object property edges from referenceValues
-		if (ind.referenceValues) {
-			for (const ref of ind.referenceValues) {
-				edges.push({
-					source: ind.id,
-					target: ref.targetId,
-					type: "object_property",
-				});
-			}
-		}
-	}
+  for (const ind of individuals.value) {
+    // rdf:type edge: individual → class
+    if (ind.classId) {
+      edges.push({
+        source: ind.id,
+        target: ind.classId,
+        type: 'subclass_of'
+      })
+    }
+    // Object property edges from referenceValues
+    if (ind.referenceValues) {
+      for (const ref of ind.referenceValues) {
+        edges.push({
+          source: ind.id,
+          target: ref.targetId,
+          type: 'object_property'
+        })
+      }
+    }
+  }
 
-	return edges;
-});
+  return edges
+})
 
 // ClassTree expects a TreeNode shape (id, label, children, childrenCount).
 // The workspace's classTree from CLASS_TREE_QUERY has { id, label, comment,
 // children }; map it to the organism's TreeNode recursively.
 type ClassTreeSourceNode = {
-	id: string;
-	label: string;
-	comment?: string | null;
-	children?: ClassTreeSourceNode[] | null;
-};
+  id: string
+  label: string
+  comment?: string | null
+  children?: ClassTreeSourceNode[] | null
+}
 
 // Structurally mirrors the ClassTree organism's TreeNode (recursive).
 type ClassTreeNode = {
-	id: string;
-	label: string;
-	expanded?: boolean;
-	children?: ClassTreeNode[];
-	childrenCount?: number;
-};
+  id: string
+  label: string
+  expanded?: boolean
+  children?: ClassTreeNode[]
+  childrenCount?: number
+}
 
 const classTreeNodes = computed<ClassTreeNode[]>(() => {
-	const mapNode = (node: ClassTreeSourceNode): ClassTreeNode => ({
-		id: node.id,
-		label: node.label,
-		children: node.children?.length ? node.children.map(mapNode) : undefined,
-		childrenCount: node.children?.length ?? undefined,
-	});
-	return (classTree.value as ClassTreeSourceNode[]).map(mapNode);
-});
+  const mapNode = (node: ClassTreeSourceNode): ClassTreeNode => ({
+    id: node.id,
+    label: node.label,
+    children: node.children?.length ? node.children.map(mapNode) : undefined,
+    childrenCount: node.children?.length ?? undefined
+  })
+  return (classTree.value as ClassTreeSourceNode[]).map(mapNode)
+})
 
 function switchNavView(view: NavigationView) {
-	navView.value = view;
-	// Selecting a class in the tree should surface in the ABox view too.
-	if (view === "abox" && selectedClassId.value) {
-		refetchIndividuals();
-	}
+  navView.value = view
+  // Selecting a class in the tree should surface in the ABox view too.
+  if (view === 'abox' && selectedClassId.value) {
+    refetchIndividuals()
+  }
 }
 
 function onClassTreeSelect(node: { id: string; label: string }) {
-	selectClass(node.id);
+  selectClass(node.id)
 }
 
 function onClassTreeMove(sourceId: string, newParentId: string | null) {
-	if (isReadOnly.value) return;
-	// Best-effort: record the move in the draft state. Full reparenting via
-	// the backend is out of scope for this navigation wiring.
-	console.info("[OntologyWorkspace] class move requested", {
-		sourceId,
-		newParentId,
-	});
-	draftState.trackChange("move:class", null, sourceId);
+  if (isReadOnly.value) return
+  // Best-effort: record the move in the draft state. Full reparenting via
+  // the backend is out of scope for this navigation wiring.
+  console.info('[OntologyWorkspace] class move requested', {
+    sourceId,
+    newParentId
+  })
+  draftState.trackChange('move:class', null, sourceId)
 }
 
 // ── Ontology metadata (REST — migrated from ONTOLOGY_QUERY) ────────────────────
 
 async function fetchOntologyMeta() {
-	const queryRef =
-		typeof route.query.ref === "string" ? route.query.ref : undefined;
-	await loadFromRest(ontologyId.value, { ref: queryRef });
-	navigationState.setSelectedRef(currentRef.value);
-	draftState.setOntologyContext(ontologyId.value);
-	await loadRefs(ontologyId.value);
+  const queryRef = typeof route.query.ref === 'string' ? route.query.ref : undefined
+  await loadFromRest(ontologyId.value, { ref: queryRef })
+  navigationState.setSelectedRef(currentRef.value)
+  draftState.setOntologyContext(ontologyId.value)
+  await loadRefs(ontologyId.value)
 }
 
 onMounted(() => {
-	draftState.setOntologyContext(ontologyId.value);
-	void fetchOntologyMeta();
-});
+  draftState.setOntologyContext(ontologyId.value)
+  void fetchOntologyMeta()
+})
 
 watch(isReadOnly, (readOnly) => {
-	if (!readOnly) return;
-	showCreateClass.value = false;
-	showCreateProperty.value = false;
-	showCreateIndividual.value = false;
-	showAiPanel.value = false;
-});
+  if (!readOnly) return
+  showCreateClass.value = false
+  showCreateProperty.value = false
+  showCreateIndividual.value = false
+  showAiPanel.value = false
+})
 
 function syncRefQuery(): void {
-	const nextQuery =
-		currentRef.value && currentRef.value !== workingBranch.value
-			? { ...route.query, ref: currentRef.value }
-			: Object.fromEntries(
-					Object.entries(route.query).filter(([key]) => key !== "ref"),
-				);
-	void router.replace({ query: nextQuery });
+  const nextQuery =
+    currentRef.value && currentRef.value !== workingBranch.value
+      ? { ...route.query, ref: currentRef.value }
+      : Object.fromEntries(Object.entries(route.query).filter(([key]) => key !== 'ref'))
+  void router.replace({ query: nextQuery })
 }
 
 function handleSelectRef(payload: { ref: RefInfo; force: boolean }): void {
-	const switched = selectRef(payload.ref.name, payload.ref.type, {
-		force: payload.force,
-	});
-	if (switched) syncRefQuery();
+  const switched = selectRef(payload.ref.name, payload.ref.type, {
+    force: payload.force
+  })
+  if (switched) syncRefQuery()
 }
 
 function handleReturnToBranch(): void {
-	if (returnToBranch()) syncRefQuery();
+  if (returnToBranch()) syncRefQuery()
 }
 
 function handleToggleAi(): void {
-	if (isReadOnly.value) return;
-	showAiPanel.value = !showAiPanel.value;
+  if (isReadOnly.value) return
+  showAiPanel.value = !showAiPanel.value
 }
 
 function handleCommit(): void {
-	if (isReadOnly.value) return;
-	showCommitDialog.value = true;
-	logUiEvent(
-		"ui.commit-dialog",
-		{
-			action: "open",
-			ontologyId: ontologyId.value,
-			branch: currentRef.value,
-		},
-		"debug",
-	);
+  if (isReadOnly.value) return
+  showCommitDialog.value = true
+  logUiEvent(
+    'ui.commit-dialog',
+    {
+      action: 'open',
+      ontologyId: ontologyId.value,
+      branch: currentRef.value
+    },
+    'debug'
+  )
 }
 
 async function handleCommitted(result: {
-	mode: "commit" | "proposal";
-	branch: string;
-	commitId?: string;
-	mergeRequestIid?: number;
+  mode: 'commit' | 'proposal'
+  branch: string
+  commitId?: string
+  mergeRequestIid?: number
 }): Promise<void> {
-	showCommitDialog.value = false;
-	draftState.discardChanges();
-	if (result.mode === "proposal") {
-		selectRef(result.branch, "branch", { force: true });
-		syncRefQuery();
-	}
-	await loadRefs(ontologyId.value);
-	logUiEvent(
-		"ui.commit-dialog",
-		{
-			action: "completed",
-			ontologyId: ontologyId.value,
-			branch: result.branch,
-			mode: result.mode,
-			commitId: result.commitId,
-			mergeRequestIid: result.mergeRequestIid,
-		},
-		"info",
-	);
+  showCommitDialog.value = false
+  draftState.discardChanges()
+  if (result.mode === 'proposal') {
+    selectRef(result.branch, 'branch', { force: true })
+    syncRefQuery()
+  }
+  await loadRefs(ontologyId.value)
+  logUiEvent(
+    'ui.commit-dialog',
+    {
+      action: 'completed',
+      ontologyId: ontologyId.value,
+      branch: result.branch,
+      mode: result.mode,
+      commitId: result.commitId,
+      mergeRequestIid: result.mergeRequestIid
+    },
+    'info'
+  )
 }
 
 function handlePublish(): void {
-	if (isReadOnly.value) return;
-	logUiEvent(
-		"ui.workspace.publish_requested",
-		{ ontologyId: ontologyId.value, ref: currentRef.value },
-		"debug",
-	);
+  if (isReadOnly.value) return
+  logUiEvent(
+    'ui.workspace.publish_requested',
+    { ontologyId: ontologyId.value, ref: currentRef.value },
+    'debug'
+  )
 }
 
 async function handleSave(): Promise<void> {
-	if (isReadOnly.value || saving.value || !draftState.hasUnsavedChanges.value)
-		return;
-	saving.value = true;
-	try {
-		const success = await draftState.saveDraft();
-		if (success) {
-			console.debug(
-				JSON.stringify({
-					level: "debug",
-					msg: "workspace.draft.save_success",
-					ts: new Date().toISOString(),
-				}),
-			);
-		} else {
-			console.warn(
-				JSON.stringify({
-					level: "warn",
-					msg: "workspace.draft.save_no_changes",
-					ts: new Date().toISOString(),
-				}),
-			);
-		}
-	} catch (err) {
-		const msg = err instanceof Error ? err.message : String(err);
-		console.error(
-			JSON.stringify({
-				level: "error",
-				msg: "workspace.draft.save_failed",
-				error: msg,
-				ts: new Date().toISOString(),
-			}),
-		);
-	} finally {
-		saving.value = false;
-	}
+  if (isReadOnly.value || saving.value || !draftState.hasUnsavedChanges.value) return
+  saving.value = true
+  try {
+    const success = await draftState.saveDraft()
+    if (success) {
+      console.debug(
+        JSON.stringify({
+          level: 'debug',
+          msg: 'workspace.draft.save_success',
+          ts: new Date().toISOString()
+        })
+      )
+    } else {
+      console.warn(
+        JSON.stringify({
+          level: 'warn',
+          msg: 'workspace.draft.save_no_changes',
+          ts: new Date().toISOString()
+        })
+      )
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    console.error(
+      JSON.stringify({
+        level: 'error',
+        msg: 'workspace.draft.save_failed',
+        error: msg,
+        ts: new Date().toISOString()
+      })
+    )
+  } finally {
+    saving.value = false
+  }
 }
 
 // ── Class tree ───────────────────────────────────────────────────────────────────────
 
 const { result: classTreeResult, refetch: refetchClassTree } = useQuery(
-	CLASS_TREE_QUERY,
-	() => ({ ontologyId: ontologyId.value }),
-	{
-		fetchPolicy: "cache-and-network",
-	},
-);
+  CLASS_TREE_QUERY,
+  () => ({ ontologyId: ontologyId.value }),
+  {
+    fetchPolicy: 'cache-and-network'
+  }
+)
 
-const classTree = computed(() => classTreeResult.value?.classTree || []);
+const classTree = computed(() => classTreeResult.value?.classTree || [])
 
 watch(flatClasses, (classes) => {
-	if (classes.length === 0) return;
-	const urlEntity =
-		typeof route.query.entity === "string" ? route.query.entity : null;
-	if (urlEntity && selectedClassId.value !== urlEntity) {
-		selectedClassId.value = urlEntity;
-		selectedIndividualId.value = null;
-		navigationState.setSelectedEntityId(urlEntity);
-	}
-});
+  if (classes.length === 0) return
+  const urlEntity = typeof route.query.entity === 'string' ? route.query.entity : null
+  if (urlEntity && selectedClassId.value !== urlEntity) {
+    selectedClassId.value = urlEntity
+    selectedIndividualId.value = null
+    navigationState.setSelectedEntityId(urlEntity)
+  }
+})
 
 // ── Individuals by class ─────────────────────────────────────────────────────────────
 
-const individualSearch = ref("");
-const showIndividualSuggestions = ref(false);
+const individualSearch = ref('')
+const showIndividualSuggestions = ref(false)
 
 const {
-	result: individualsResult,
-	refetch: refetchIndividuals,
-	loading: individualsLoading,
-	error: individualsQueryError,
+  result: individualsResult,
+  refetch: refetchIndividuals,
+  loading: individualsLoading,
+  error: individualsQueryError
 } = useQuery(
-	LIST_INDIVIDUALS_QUERY,
-	() => ({
-		ontologyId: ontologyId.value,
-		classId: selectedClassId.value || "",
-		q: individualSearch.value.trim() || undefined,
-		page: 0,
-		perPage: 50,
-	}),
-	{
-		fetchPolicy: "cache-and-network",
-		enabled: computed(() => !!selectedClassId.value),
-	},
-);
+  LIST_INDIVIDUALS_QUERY,
+  () => ({
+    ontologyId: ontologyId.value,
+    classId: selectedClassId.value || '',
+    q: individualSearch.value.trim() || undefined,
+    page: 0,
+    perPage: 50
+  }),
+  {
+    fetchPolicy: 'cache-and-network',
+    enabled: computed(() => !!selectedClassId.value)
+  }
+)
 
 type IndividualGraphItem = {
-	id: string;
-	label: string;
-	classId?: string;
-	classLabel?: string;
-	literalValues?: Array<{
-		propertyId: string;
-		propertyLabel?: string;
-		value: string;
-	}>;
-	referenceValues?: Array<{
-		propertyId?: string;
-		propertyLabel?: string;
-		targetId: string;
-		targetLabel?: string;
-	}>;
-};
+  id: string
+  label: string
+  classId?: string
+  classLabel?: string
+  literalValues?: Array<{
+    propertyId: string
+    propertyLabel?: string
+    value: string
+  }>
+  referenceValues?: Array<{
+    propertyId?: string
+    propertyLabel?: string
+    targetId: string
+    targetLabel?: string
+  }>
+}
 
 const individuals = computed<IndividualGraphItem[]>(
-	() =>
-		(individualsResult.value?.individuals?.items as
-			| IndividualGraphItem[]
-			| undefined) || [],
-);
+  () => (individualsResult.value?.individuals?.items as IndividualGraphItem[] | undefined) || []
+)
 
-const selectedIndividualIds = ref<string[]>([]);
-const selectedIndividualDetail = ref<IndividualDetail | null>(null);
-const linkedIndividualError = ref<string | null>(null);
-const linkedMissingId = ref<string | null>(null);
-const showBulkEditDialog = ref(false);
-const showBulkDeleteDialog = ref(false);
-const showExportDialog = ref(false);
-const bulkEditLabel = ref("");
-const bulkEditComment = ref("");
-const bulkDeleteCascade = ref(false);
-const bulkDeleteConflicts = ref<BulkConflict[]>([]);
-const bulkBusy = ref(false);
-const bulkMessage = ref<string | null>(null);
-const bulkError = ref<string | null>(null);
-const exportError = ref<string | null>(null);
+const selectedIndividualIds = ref<string[]>([])
+const selectedIndividualDetail = ref<IndividualDetail | null>(null)
+const linkedIndividualError = ref<string | null>(null)
+const linkedMissingId = ref<string | null>(null)
+const showBulkEditDialog = ref(false)
+const showBulkDeleteDialog = ref(false)
+const showExportDialog = ref(false)
+const bulkEditLabel = ref('')
+const bulkEditComment = ref('')
+const bulkDeleteCascade = ref(false)
+const bulkDeleteConflicts = ref<BulkConflict[]>([])
+const bulkBusy = ref(false)
+const bulkMessage = ref<string | null>(null)
+const bulkError = ref<string | null>(null)
+const exportError = ref<string | null>(null)
 
-const individualsError = computed(
-	() => individualsQueryError.value?.message ?? null,
-);
+const individualsError = computed(() => individualsQueryError.value?.message ?? null)
 
 const exportIndividuals = computed(() =>
-	individuals.value
-		.filter((item) => selectedIndividualIds.value.includes(item.id))
-		.map((item) => ({ id: item.id, label: item.label })),
-);
+  individuals.value
+    .filter((item) => selectedIndividualIds.value.includes(item.id))
+    .map((item) => ({ id: item.id, label: item.label }))
+)
 
 const exportColumns = computed(() => {
-	const columns = [
-		{ id: "label", label: t("ontology_workspace.col_name") },
-		{ id: "class_id", label: t("ontology_workspace.col_type") },
-	];
-	const seen = new Set(columns.map((c) => c.id));
-	for (const item of individuals.value) {
-		if (!selectedIndividualIds.value.includes(item.id)) continue;
-		for (const lv of item.literalValues ?? []) {
-			if (!seen.has(lv.propertyId)) {
-				seen.add(lv.propertyId);
-				columns.push({
-					id: lv.propertyId,
-					label: lv.propertyLabel || lv.propertyId,
-				});
-			}
-		}
-		for (const rv of item.referenceValues ?? []) {
-			if (rv.propertyId && !seen.has(rv.propertyId)) {
-				seen.add(rv.propertyId);
-				columns.push({
-					id: rv.propertyId,
-					label: rv.propertyLabel || rv.propertyId,
-				});
-			}
-		}
-	}
-	return columns;
-});
+  const columns = [
+    { id: 'label', label: t('ontology_workspace.col_name') },
+    { id: 'class_id', label: t('ontology_workspace.col_type') }
+  ]
+  const seen = new Set(columns.map((c) => c.id))
+  for (const item of individuals.value) {
+    if (!selectedIndividualIds.value.includes(item.id)) continue
+    for (const lv of item.literalValues ?? []) {
+      if (!seen.has(lv.propertyId)) {
+        seen.add(lv.propertyId)
+        columns.push({
+          id: lv.propertyId,
+          label: lv.propertyLabel || lv.propertyId
+        })
+      }
+    }
+    for (const rv of item.referenceValues ?? []) {
+      if (rv.propertyId && !seen.has(rv.propertyId)) {
+        seen.add(rv.propertyId)
+        columns.push({
+          id: rv.propertyId,
+          label: rv.propertyLabel || rv.propertyId
+        })
+      }
+    }
+  }
+  return columns
+})
 
 function onIndividualSearchBlur(): void {
-	setTimeout(() => {
-		showIndividualSuggestions.value = false;
-	}, 150);
+  setTimeout(() => {
+    showIndividualSuggestions.value = false
+  }, 150)
 }
 
 function onSelectSuggestion(item: IndividualGraphItem): void {
-	individualSearch.value = item.label;
-	showIndividualSuggestions.value = false;
-	void openIndividual(item.id);
+  individualSearch.value = item.label
+  showIndividualSuggestions.value = false
+  void openIndividual(item.id)
 }
 
 async function openIndividual(individualId: string): Promise<void> {
-	selectedIndividualId.value = individualId;
-	linkedIndividualError.value = null;
-	linkedMissingId.value = null;
-	try {
-		selectedIndividualDetail.value = await getIndividual(
-			ontologyId.value,
-			individualId,
-			currentRef.value || undefined,
-		);
-	} catch (err) {
-		selectedIndividualDetail.value = null;
-		linkedMissingId.value = individualId;
-		linkedIndividualError.value =
-			err instanceof Error ? err.message : t("abox.reference_missing");
-	}
+  selectedIndividualId.value = individualId
+  linkedIndividualError.value = null
+  linkedMissingId.value = null
+  try {
+    selectedIndividualDetail.value = await getIndividual(
+      ontologyId.value,
+      individualId,
+      currentRef.value || undefined
+    )
+  } catch (err) {
+    selectedIndividualDetail.value = null
+    linkedMissingId.value = individualId
+    linkedIndividualError.value = err instanceof Error ? err.message : t('abox.reference_missing')
+  }
 }
 
 function openBulkEdit(): void {
-	bulkError.value = null;
-	bulkEditLabel.value = "";
-	bulkEditComment.value = "";
-	showBulkEditDialog.value = true;
+  bulkError.value = null
+  bulkEditLabel.value = ''
+  bulkEditComment.value = ''
+  showBulkEditDialog.value = true
 }
 
 function openBulkDelete(): void {
-	bulkError.value = null;
-	bulkDeleteConflicts.value = [];
-	bulkDeleteCascade.value = false;
-	showBulkDeleteDialog.value = true;
+  bulkError.value = null
+  bulkDeleteConflicts.value = []
+  bulkDeleteCascade.value = false
+  showBulkDeleteDialog.value = true
 }
 
 async function submitBulkEdit(): Promise<void> {
-	if (selectedIndividualIds.value.length === 0) return;
-	bulkBusy.value = true;
-	bulkError.value = null;
-	try {
-		const changes: Record<string, unknown> = {};
-		if (bulkEditLabel.value.trim()) changes.label = bulkEditLabel.value.trim();
-		if (bulkEditComment.value.trim())
-			changes.comment = bulkEditComment.value.trim();
-		const result = await bulkEditIndividuals(
-			ontologyId.value,
-			{ individual_ids: [...selectedIndividualIds.value], changes },
-			currentRef.value || undefined,
-		);
-		bulkMessage.value = t("abox.bulk_edit_done", {
-			count: String(result.updated?.length ?? 0),
-			commit: result.commit_id ?? "—",
-		});
-		showBulkEditDialog.value = false;
-		selectedIndividualIds.value = [];
-		await refetchIndividuals();
-	} catch (err) {
-		bulkError.value = err instanceof Error ? err.message : String(err);
-	} finally {
-		bulkBusy.value = false;
-	}
+  if (selectedIndividualIds.value.length === 0) return
+  bulkBusy.value = true
+  bulkError.value = null
+  try {
+    const changes: Record<string, unknown> = {}
+    if (bulkEditLabel.value.trim()) changes.label = bulkEditLabel.value.trim()
+    if (bulkEditComment.value.trim()) changes.comment = bulkEditComment.value.trim()
+    const result = await bulkEditIndividuals(
+      ontologyId.value,
+      { individual_ids: [...selectedIndividualIds.value], changes },
+      currentRef.value || undefined
+    )
+    bulkMessage.value = t('abox.bulk_edit_done', {
+      count: String(result.updated?.length ?? 0),
+      commit: result.commit_id ?? '—'
+    })
+    showBulkEditDialog.value = false
+    selectedIndividualIds.value = []
+    await refetchIndividuals()
+  } catch (err) {
+    bulkError.value = err instanceof Error ? err.message : String(err)
+  } finally {
+    bulkBusy.value = false
+  }
 }
 
 async function submitBulkDelete(): Promise<void> {
-	if (selectedIndividualIds.value.length === 0) return;
-	bulkBusy.value = true;
-	bulkError.value = null;
-	bulkDeleteConflicts.value = [];
-	try {
-		const result = await bulkDeleteIndividuals(
-			ontologyId.value,
-			{
-				individual_ids: [...selectedIndividualIds.value],
-				cascade: bulkDeleteCascade.value,
-			},
-			currentRef.value || undefined,
-		);
-		if (result.status === 409) {
-			bulkDeleteConflicts.value = result.data.conflicts ?? [];
-			return;
-		}
-		bulkMessage.value = t("abox.bulk_delete_done", {
-			count: String(result.data.deleted?.length ?? 0),
-			commit: result.data.commit_id ?? "—",
-		});
-		showBulkDeleteDialog.value = false;
-		selectedIndividualIds.value = [];
-		await refetchIndividuals();
-	} catch (err) {
-		bulkError.value = err instanceof Error ? err.message : String(err);
-	} finally {
-		bulkBusy.value = false;
-	}
+  if (selectedIndividualIds.value.length === 0) return
+  bulkBusy.value = true
+  bulkError.value = null
+  bulkDeleteConflicts.value = []
+  try {
+    const result = await bulkDeleteIndividuals(
+      ontologyId.value,
+      {
+        individual_ids: [...selectedIndividualIds.value],
+        cascade: bulkDeleteCascade.value
+      },
+      currentRef.value || undefined
+    )
+    if (result.status === 409) {
+      bulkDeleteConflicts.value = result.data.conflicts ?? []
+      return
+    }
+    bulkMessage.value = t('abox.bulk_delete_done', {
+      count: String(result.data.deleted?.length ?? 0),
+      commit: result.data.commit_id ?? '—'
+    })
+    showBulkDeleteDialog.value = false
+    selectedIndividualIds.value = []
+    await refetchIndividuals()
+  } catch (err) {
+    bulkError.value = err instanceof Error ? err.message : String(err)
+  } finally {
+    bulkBusy.value = false
+  }
 }
 
 async function onExportIndividuals(payload: {
-	individualIds: string[];
-	columnIds: string[];
+  individualIds: string[]
+  columnIds: string[]
 }): Promise<void> {
-	bulkBusy.value = true;
-	exportError.value = null;
-	try {
-		await exportIndividualsXlsx(ontologyId.value, {
-			individual_ids: payload.individualIds,
-			columns: payload.columnIds,
-		});
-		showExportDialog.value = false;
-	} catch (err) {
-		exportError.value = err instanceof Error ? err.message : String(err);
-	} finally {
-		bulkBusy.value = false;
-	}
+  bulkBusy.value = true
+  exportError.value = null
+  try {
+    await exportIndividualsXlsx(ontologyId.value, {
+      individual_ids: payload.individualIds,
+      columns: payload.columnIds
+    })
+    showExportDialog.value = false
+  } catch (err) {
+    exportError.value = err instanceof Error ? err.message : String(err)
+  } finally {
+    bulkBusy.value = false
+  }
 }
 
 // ── Selection handling ────────────────────────────────────────────────────────────────
 
 function selectClass(classId: string) {
-	selectedClassId.value = classId;
-	selectedIndividualId.value = null;
-	navigationState.setSelectedEntityId(classId);
-	if (
-		typeof route.query.entity !== "string" ||
-		route.query.entity !== classId
-	) {
-		void router.replace({ query: { ...route.query, entity: classId } });
-	}
+  selectedClassId.value = classId
+  selectedIndividualId.value = null
+  navigationState.setSelectedEntityId(classId)
+  if (typeof route.query.entity !== 'string' || route.query.entity !== classId) {
+    void router.replace({ query: { ...route.query, entity: classId } })
+  }
 }
 
 watch(selectedClassId, () => {
-	if (selectedClassId.value) {
-		refetchIndividuals();
-	}
-});
+  if (selectedClassId.value) {
+    refetchIndividuals()
+  }
+})
 </script>
 
 <style scoped>

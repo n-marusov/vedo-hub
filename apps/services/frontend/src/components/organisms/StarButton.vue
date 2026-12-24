@@ -16,23 +16,23 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from "@/composables/useI18n";
+import { useI18n } from '@/composables/useI18n'
 
 withDefaults(
-	defineProps<{
-		starred?: boolean;
-		count?: number;
-		disabled?: boolean;
-		loading?: boolean;
-	}>(),
-	{ starred: false, count: 0, disabled: false, loading: false },
-);
+  defineProps<{
+    starred?: boolean
+    count?: number
+    disabled?: boolean
+    loading?: boolean
+  }>(),
+  { starred: false, count: 0, disabled: false, loading: false }
+)
 
 defineEmits<{
-	toggle: [next: boolean];
-}>();
+  toggle: [next: boolean]
+}>()
 
-const { t } = useI18n();
+const { t } = useI18n()
 </script>
 
 <style scoped>

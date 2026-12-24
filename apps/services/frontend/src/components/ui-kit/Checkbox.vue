@@ -16,21 +16,19 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed } from 'vue'
 
 const props = defineProps<{
-	modelValue?: boolean;
-	label: string;
-	disabled?: boolean;
-}>();
+  modelValue?: boolean
+  label: string
+  disabled?: boolean
+}>()
 
 defineEmits<{
-	"update:modelValue": [value: boolean];
-}>();
+  'update:modelValue': [value: boolean]
+}>()
 
-const checkboxId = computed(
-	() => `checkbox-${props.label.toLowerCase().replace(/\s+/g, "-")}`,
-);
+const checkboxId = computed(() => `checkbox-${props.label.toLowerCase().replace(/\s+/g, '-')}`)
 </script>
 
 <style scoped>

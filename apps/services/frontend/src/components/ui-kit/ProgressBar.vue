@@ -20,19 +20,19 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed } from 'vue'
 
 const props = withDefaults(
-	defineProps<{
-		value: number;
-		variant?: "primary" | "success" | "warning" | "error";
-		showLabel?: boolean;
-		label?: string;
-	}>(),
-	{ variant: "primary", showLabel: false },
-);
+  defineProps<{
+    value: number
+    variant?: 'primary' | 'success' | 'warning' | 'error'
+    showLabel?: boolean
+    label?: string
+  }>(),
+  { variant: 'primary', showLabel: false }
+)
 
-const clampedValue = computed(() => Math.max(0, Math.min(100, props.value)));
+const clampedValue = computed(() => Math.max(0, Math.min(100, props.value)))
 </script>
 
 <style scoped>

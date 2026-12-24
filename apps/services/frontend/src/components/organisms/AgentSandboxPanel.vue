@@ -47,40 +47,40 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from "@/composables/useI18n";
+import { useI18n } from '@/composables/useI18n'
 
 export interface SandboxSummary {
-	id: string;
-	name: string;
-	branch: string;
-	status: string;
-	updatedAt?: string;
+  id: string
+  name: string
+  branch: string
+  status: string
+  updatedAt?: string
 }
 
 withDefaults(
-	defineProps<{
-		sandboxes?: SandboxSummary[];
-		loading?: boolean;
-		error?: string | null;
-		disabled?: boolean;
-		creating?: boolean;
-	}>(),
-	{
-		sandboxes: () => [],
-		loading: false,
-		error: null,
-		disabled: false,
-		creating: false,
-	},
-);
+  defineProps<{
+    sandboxes?: SandboxSummary[]
+    loading?: boolean
+    error?: string | null
+    disabled?: boolean
+    creating?: boolean
+  }>(),
+  {
+    sandboxes: () => [],
+    loading: false,
+    error: null,
+    disabled: false,
+    creating: false
+  }
+)
 
 defineEmits<{
-	open: [id: string];
-	create: [];
-	retry: [];
-}>();
+  open: [id: string]
+  create: []
+  retry: []
+}>()
 
-const { t } = useI18n();
+const { t } = useI18n()
 </script>
 
 <style scoped>

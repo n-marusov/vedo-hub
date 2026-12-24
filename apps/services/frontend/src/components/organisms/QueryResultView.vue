@@ -83,45 +83,43 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from "@/composables/useI18n";
-import { computed, ref } from "vue";
+import { useI18n } from '@/composables/useI18n'
+import { computed, ref } from 'vue'
 
-const { t } = useI18n();
+const { t } = useI18n()
 
 const props = withDefaults(
-	defineProps<{
-		columns?: string[];
-		rows?: unknown[][];
-		total?: number;
-		executionTimeMs?: number;
-		loading?: boolean;
-		error?: string | null;
-	}>(),
-	{
-		columns: () => [],
-		rows: () => [],
-		total: 0,
-		executionTimeMs: 0,
-		loading: false,
-		error: null,
-	},
-);
+  defineProps<{
+    columns?: string[]
+    rows?: unknown[][]
+    total?: number
+    executionTimeMs?: number
+    loading?: boolean
+    error?: string | null
+  }>(),
+  {
+    columns: () => [],
+    rows: () => [],
+    total: 0,
+    executionTimeMs: 0,
+    loading: false,
+    error: null
+  }
+)
 
 defineEmits<{
-	export: [format: string];
-	retry: [];
-}>();
+  export: [format: string]
+  retry: []
+}>()
 
-const view = ref<"table" | "graph">("table");
-const exportFormats = ["csv", "json", "turtle"] as const;
-const canExport = computed(
-	() => !props.loading && !props.error && props.rows.length > 0,
-);
+const view = ref<'table' | 'graph'>('table')
+const exportFormats = ['csv', 'json', 'turtle'] as const
+const canExport = computed(() => !props.loading && !props.error && props.rows.length > 0)
 
 function display(value: unknown): string {
-	if (value === null || value === undefined) return "—";
-	if (typeof value === "object") return JSON.stringify(value);
-	return String(value);
+  if (value === null || value === undefined) return '—'
+  if (typeof value === 'object') return JSON.stringify(value)
+  return String(value)
 }
 </script>
 

@@ -100,84 +100,83 @@
 </template>
 
 <script setup lang="ts">
-import type { SearchScope } from "@/api/search";
+import type { SearchScope } from '@/api/search'
 import {
-	COMMAND_SCOPES,
-	type CommandItem,
-	useCommandPalette,
-} from "@/composables/useCommandPalette";
-import { useI18n } from "@/composables/useI18n";
+  COMMAND_SCOPES,
+  type CommandItem,
+  useCommandPalette
+} from '@/composables/useCommandPalette'
+import { useI18n } from '@/composables/useI18n'
 import {
-	Activity,
-	FileCode2,
-	GitBranch,
-	GitCommit,
-	GitMerge,
-	Search,
-	Sparkles,
-	Terminal,
-} from "@lucide/vue";
-import { nextTick, onMounted, ref, watch } from "vue";
+  Activity,
+  FileCode2,
+  GitBranch,
+  GitCommit,
+  GitMerge,
+  Search,
+  Sparkles,
+  Terminal
+} from '@lucide/vue'
+import { nextTick, onMounted, ref, watch } from 'vue'
 
-const { t } = useI18n();
+const { t } = useI18n()
 const {
-	isOpen,
-	query,
-	scope,
-	loading,
-	error,
-	items,
-	activeIndex,
-	activeOptionId,
-	closePalette,
-	setQuery,
-	setScope,
-	moveActive,
-	executeItem,
-	executeActive,
-} = useCommandPalette();
+  isOpen,
+  query,
+  scope,
+  loading,
+  error,
+  items,
+  activeIndex,
+  activeOptionId,
+  closePalette,
+  setQuery,
+  setScope,
+  moveActive,
+  executeItem,
+  executeActive
+} = useCommandPalette()
 
-const inputRef = ref<HTMLInputElement | null>(null);
-const scopes = COMMAND_SCOPES;
+const inputRef = ref<HTMLInputElement | null>(null)
+const scopes = COMMAND_SCOPES
 
 watch(isOpen, async (open) => {
-	if (open) {
-		await nextTick();
-		inputRef.value?.focus();
-	}
-});
+  if (open) {
+    await nextTick()
+    inputRef.value?.focus()
+  }
+})
 
 onMounted(() => {
-	if (isOpen.value) void nextTick(() => inputRef.value?.focus());
-});
+  if (isOpen.value) void nextTick(() => inputRef.value?.focus())
+})
 
 function scopeLabel(itemScope: SearchScope): string {
-	if (itemScope === "entities") return t("palette.scope_entities");
-	if (itemScope === "merge_requests") return t("palette.scope_merge_requests");
-	if (itemScope === "commits") return t("palette.scope_commits");
-	if (itemScope === "projects") return t("palette.scope_projects");
-	if (itemScope === "commands") return t("palette.scope_commands");
-	return t("palette.scope_all");
+  if (itemScope === 'entities') return t('palette.scope_entities')
+  if (itemScope === 'merge_requests') return t('palette.scope_merge_requests')
+  if (itemScope === 'commits') return t('palette.scope_commits')
+  if (itemScope === 'projects') return t('palette.scope_projects')
+  if (itemScope === 'commands') return t('palette.scope_commands')
+  return t('palette.scope_all')
 }
 
-function resultTypeLabel(type: CommandItem["type"]): string {
-	if (type === "command") return t("palette.type_command");
-	if (type === "merge_request") return t("palette.type_merge_request");
-	if (type === "commit") return t("palette.type_commit");
-	if (type === "project") return t("palette.type_project");
-	if (type === "comment") return t("palette.type_comment");
-	return t("palette.type_entity");
+function resultTypeLabel(type: CommandItem['type']): string {
+  if (type === 'command') return t('palette.type_command')
+  if (type === 'merge_request') return t('palette.type_merge_request')
+  if (type === 'commit') return t('palette.type_commit')
+  if (type === 'project') return t('palette.type_project')
+  if (type === 'comment') return t('palette.type_comment')
+  return t('palette.type_entity')
 }
 
-function resultIcon(type: CommandItem["type"]) {
-	if (type === "command") return Terminal;
-	if (type === "merge_request") return GitMerge;
-	if (type === "commit") return GitCommit;
-	if (type === "project") return GitBranch;
-	if (type === "comment") return Activity;
-	if (type === "class" || type === "property" || type === "individual")
-		return FileCode2;
-	return Sparkles;
+function resultIcon(type: CommandItem['type']) {
+  if (type === 'command') return Terminal
+  if (type === 'merge_request') return GitMerge
+  if (type === 'commit') return GitCommit
+  if (type === 'project') return GitBranch
+  if (type === 'comment') return Activity
+  if (type === 'class' || type === 'property' || type === 'individual') return FileCode2
+  return Sparkles
 }
 </script>
 

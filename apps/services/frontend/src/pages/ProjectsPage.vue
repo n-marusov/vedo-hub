@@ -59,127 +59,117 @@
 </template>
 
 <script setup lang="ts">
-import { listProjects } from "@/api/org";
-import ForkDemoDialog from "@/components/projects/ForkDemoDialog.vue";
-import ProjectEmptyState from "@/components/projects/ProjectEmptyState.vue";
-import ProjectRow, {
-	type ProjectRowModel,
-} from "@/components/projects/ProjectRow.vue";
-import ProjectToolbar from "@/components/projects/ProjectToolbar.vue";
-import GhostButton from "@/components/ui-kit/GhostButton.vue";
-import Skeleton from "@/components/ui-kit/Skeleton.vue";
-import { useI18n } from "@/composables/useI18n";
-import { logUiEvent } from "@/utils/structured-logger";
-import { ChevronRight, GitFork, Plus } from "@lucide/vue";
-import { computed, onMounted, ref, watch } from "vue";
-import { useRouter } from "vue-router";
+import { listProjects } from '@/api/org'
+import ForkDemoDialog from '@/components/projects/ForkDemoDialog.vue'
+import ProjectEmptyState from '@/components/projects/ProjectEmptyState.vue'
+import ProjectRow, { type ProjectRowModel } from '@/components/projects/ProjectRow.vue'
+import ProjectToolbar from '@/components/projects/ProjectToolbar.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
+import { useI18n } from '@/composables/useI18n'
+import { logUiEvent } from '@/utils/structured-logger'
+import { ChevronRight, GitFork, Plus } from '@lucide/vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 
-const { t } = useI18n();
-const router = useRouter();
+const { t } = useI18n()
+const router = useRouter()
 
-const showForkDialog = ref(false);
-const searchQuery = ref("");
-const sortField = ref("Name");
-const sortDir = ref("ASC");
+const showForkDialog = ref(false)
+const searchQuery = ref('')
+const sortField = ref('Name')
+const sortDir = ref('ASC')
 
 const sortByMap: Record<string, string> = {
-	Name: "name",
-	"Updated At": "updatedAt",
-};
+  Name: 'name',
+  'Updated At': 'updatedAt'
+}
 
 function toggleSortField(): void {
-	sortField.value = sortField.value === "Name" ? "Updated At" : "Name";
-	logUiEvent(
-		"projects.sort.change",
-		{ field: sortField.value, direction: sortDir.value },
-		"debug",
-	);
+  sortField.value = sortField.value === 'Name' ? 'Updated At' : 'Name'
+  logUiEvent('projects.sort.change', { field: sortField.value, direction: sortDir.value }, 'debug')
 }
 
 function toggleSortDir(): void {
-	sortDir.value = sortDir.value === "ASC" ? "DESC" : "ASC";
-	logUiEvent(
-		"projects.sort.change",
-		{ field: sortField.value, direction: sortDir.value },
-		"debug",
-	);
+  sortDir.value = sortDir.value === 'ASC' ? 'DESC' : 'ASC'
+  logUiEvent('projects.sort.change', { field: sortField.value, direction: sortDir.value }, 'debug')
 }
 
 function navigateToCreateProject(): void {
-	router.push({ name: "project-create" });
+  router.push({ name: 'project-create' })
 }
 
-const loading = ref(false);
-const error = ref<string | null>(null);
-const projectsData = ref<Record<string, unknown>[]>([]);
+const loading = ref(false)
+const error = ref<string | null>(null)
+const projectsData = ref<Record<string, unknown>[]>([])
 
 async function fetchProjects() {
-	loading.value = true;
-	error.value = null;
-	try {
-		const result = await listProjects({
-			q: searchQuery.value || undefined,
-			sortBy: sortByMap[sortField.value] || "name",
-			sortDir: sortDir.value,
-			page: 1,
-			perPage: 50,
-		});
-		projectsData.value = result.items as unknown as Record<string, unknown>[];
-	} catch (e: unknown) {
-		error.value = e instanceof Error ? e.message : String(e);
-		logUiEvent("projects.load.failed", { errorKind: "projects" }, "error");
-	} finally {
-		loading.value = false;
-	}
+  loading.value = true
+  error.value = null
+  try {
+    const result = await listProjects({
+      q: searchQuery.value || undefined,
+      sortBy: sortByMap[sortField.value] || 'name',
+      sortDir: sortDir.value,
+      page: 1,
+      perPage: 50
+    })
+    projectsData.value = result.items as unknown as Record<string, unknown>[]
+  } catch (e: unknown) {
+    error.value = e instanceof Error ? e.message : String(e)
+    logUiEvent('projects.load.failed', { errorKind: 'projects' }, 'error')
+  } finally {
+    loading.value = false
+  }
 }
 
 onMounted(() => {
-	fetchProjects();
-});
+  fetchProjects()
+})
 
 const projects = computed<ProjectRowModel[]>(() => {
-	const items = projectsData.value;
-	if (!items || items.length === 0) return [];
-	return items.map((p: Record<string, unknown>) => {
-		const name = String(p.name || "");
-		return {
-			id: String(p.id || ""),
-			slug: String(p.slug || ""),
-			name,
-			visibility: (String(p.visibility || "public").toLowerCase() === "private"
-				? "private"
-				: "public") as "public" | "private",
-			description: String(p.description || ""),
-			tags: (p.tags as string[]) || [],
-			stars: Number(p.stars || 0),
-			forks: Number(p.forks || 0),
-			mergeRequests: Number(p.mergeRequests || 0),
-			created: String(p.created || p.updatedAt || ""),
-			verified: Boolean(p.verified),
-			logoLetter: (name ? name[0] : "?").toUpperCase(),
-		};
-	});
-});
+  const items = projectsData.value
+  if (!items || items.length === 0) return []
+  return items.map((p: Record<string, unknown>) => {
+    const name = String(p.name || '')
+    return {
+      id: String(p.id || ''),
+      slug: String(p.slug || ''),
+      name,
+      visibility: (String(p.visibility || 'public').toLowerCase() === 'private'
+        ? 'private'
+        : 'public') as 'public' | 'private',
+      description: String(p.description || ''),
+      tags: (p.tags as string[]) || [],
+      stars: Number(p.stars || 0),
+      forks: Number(p.forks || 0),
+      mergeRequests: Number(p.mergeRequests || 0),
+      created: String(p.created || p.updatedAt || ''),
+      verified: Boolean(p.verified),
+      logoLetter: (name ? name[0] : '?').toUpperCase()
+    }
+  })
+})
 
 function openProject(project: ProjectRowModel): void {
-	logUiEvent("projects.action", { action: "open", projectId: project.id });
-	router.push({
-		name: "ontology-workspace",
-		params: { id: project.slug || project.id },
-	});
+  logUiEvent('projects.action', { action: 'open', projectId: project.id })
+  router.push({
+    name: 'ontology-workspace',
+    params: { id: project.slug || project.id }
+  })
 }
 
 function onProjectAction(project: ProjectRowModel): void {
-	logUiEvent("projects.action", { action: "menu", projectId: project.id });
+  logUiEvent('projects.action', { action: 'menu', projectId: project.id })
 }
 
 watch(projects, (val) => {
-	logUiEvent("projects.list.loaded", { count: val.length }, "debug");
-});
+  logUiEvent('projects.list.loaded', { count: val.length }, 'debug')
+})
 
 watch(searchQuery, () => {
-	fetchProjects();
-});
+  fetchProjects()
+})
 </script>
 
 <style scoped>

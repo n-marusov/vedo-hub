@@ -76,13 +76,13 @@ pre-commit:
     # Generated types (src/types/gql/**) are excluded via biome.json overrides.
     - name: biome-frontend
       glob: "apps/services/frontend/**/*.{ts,vue,js,json}"
-      run: node apps/services/frontend/node_modules/@biomejs/biome/bin/biome check --write {staged_files}
+      run: node apps/services/frontend/node_modules/@biomejs/biome/bin/biome check --write --config-path=apps/services/frontend {staged_files}
       stage_fixed: true
 
     # ── TypeScript / Vue: biome (publish-browse-ui) ──
     - name: biome-publish-browse-ui
       files: git diff --cached --name-only --diff-filter=ACMR -- apps/services/publish-browse-ui/
-      run: node apps/services/publish-browse-ui/node_modules/@biomejs/biome/bin/biome check --write {files}
+      run: node apps/services/publish-browse-ui/node_modules/@biomejs/biome/bin/biome check --write --config-path=apps/services/publish-browse-ui {files}
       stage_fixed: true
 
     # ── Go: gofmt + go vet — only when .go files staged ──

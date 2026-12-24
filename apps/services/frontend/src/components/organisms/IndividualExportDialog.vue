@@ -51,61 +51,58 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from "@/composables/useI18n";
-import { computed, ref, watch } from "vue";
-import Dialog from "../ui-kit/Dialog.vue";
-import GhostButton from "../ui-kit/GhostButton.vue";
-import PrimaryButton from "../ui-kit/PrimaryButton.vue";
+import { useI18n } from '@/composables/useI18n'
+import { computed, ref, watch } from 'vue'
+import Dialog from '../ui-kit/Dialog.vue'
+import GhostButton from '../ui-kit/GhostButton.vue'
+import PrimaryButton from '../ui-kit/PrimaryButton.vue'
 
-const { t } = useI18n();
+const { t } = useI18n()
 
 const props = withDefaults(
-	defineProps<{
-		open?: boolean;
-		individuals?: Array<{ id: string; label?: string }>;
-		availableColumns?: Array<{ id: string; label: string }>;
-		exporting?: boolean;
-		error?: string | null;
-	}>(),
-	{
-		open: false,
-		individuals: () => [],
-		availableColumns: () => [],
-		exporting: false,
-		error: null,
-	},
-);
+  defineProps<{
+    open?: boolean
+    individuals?: Array<{ id: string; label?: string }>
+    availableColumns?: Array<{ id: string; label: string }>
+    exporting?: boolean
+    error?: string | null
+  }>(),
+  {
+    open: false,
+    individuals: () => [],
+    availableColumns: () => [],
+    exporting: false,
+    error: null
+  }
+)
 
 const emit = defineEmits<{
-	close: [];
-	export: [payload: { individualIds: string[]; columnIds: string[] }];
-}>();
+  close: []
+  export: [payload: { individualIds: string[]; columnIds: string[] }]
+}>()
 
-const selectedColumns = ref<string[]>([]);
+const selectedColumns = ref<string[]>([])
 
 watch(
-	() => props.open,
-	(isOpen) => {
-		if (isOpen) {
-			selectedColumns.value = props.availableColumns.map((column) => column.id);
-		}
-	},
-	{ immediate: true },
-);
+  () => props.open,
+  (isOpen) => {
+    if (isOpen) {
+      selectedColumns.value = props.availableColumns.map((column) => column.id)
+    }
+  },
+  { immediate: true }
+)
 
 const canExport = computed(
-	() =>
-		!props.exporting &&
-		props.individuals.length > 0 &&
-		selectedColumns.value.length > 0,
-);
+  () => !props.exporting && props.individuals.length > 0 && selectedColumns.value.length > 0
+)
 
 function submit(): void {
-	if (!canExport.value) return;
-	emit("export", {
-		individualIds: props.individuals.map((individual) => individual.id),
-		columnIds: [...selectedColumns.value],
-	});
+  if (!canExport.value) return
+  emit('export', {
+    individualIds: props.individuals.map((individual) => individual.id),
+    columnIds: [...selectedColumns.value]
+  })
 }
 </script>
 

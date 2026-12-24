@@ -69,38 +69,38 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from "@/composables/useI18n";
-import { ref } from "vue";
+import { useI18n } from '@/composables/useI18n'
+import { ref } from 'vue'
 
-const { t } = useI18n();
+const { t } = useI18n()
 
 withDefaults(
-	defineProps<{
-		templates?: Array<{ id: string; name: string; description?: string }>;
-		submitting?: boolean;
-		error?: string | null;
-		initialTitle?: string;
-	}>(),
-	{ templates: () => [], submitting: false, error: null, initialTitle: "" },
-);
+  defineProps<{
+    templates?: Array<{ id: string; name: string; description?: string }>
+    submitting?: boolean
+    error?: string | null
+    initialTitle?: string
+  }>(),
+  { templates: () => [], submitting: false, error: null, initialTitle: '' }
+)
 
 const emit = defineEmits<{
-	submit: [payload: { title: string; body: string; templateId: string }];
-	cancel: [];
-}>();
+  submit: [payload: { title: string; body: string; templateId: string }]
+  cancel: []
+}>()
 
-const title = ref("");
-const body = ref("");
-const templateId = ref("");
+const title = ref('')
+const body = ref('')
+const templateId = ref('')
 
 function submit(): void {
-	const trimmed = title.value.trim();
-	if (!trimmed) return;
-	emit("submit", {
-		title: trimmed,
-		body: body.value.trim(),
-		templateId: templateId.value,
-	});
+  const trimmed = title.value.trim()
+  if (!trimmed) return
+  emit('submit', {
+    title: trimmed,
+    body: body.value.trim(),
+    templateId: templateId.value
+  })
 }
 </script>
 

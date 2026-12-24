@@ -91,52 +91,50 @@
 </template>
 
 <script setup lang="ts">
-import EntityHistoryPanel from "@/components/organisms/EntityHistoryPanel.vue";
-import Badge from "@/components/ui-kit/Badge.vue";
-import { useI18n } from "@/composables/useI18n";
-import { computed, ref } from "vue";
+import EntityHistoryPanel from '@/components/organisms/EntityHistoryPanel.vue'
+import Badge from '@/components/ui-kit/Badge.vue'
+import { useI18n } from '@/composables/useI18n'
+import { computed, ref } from 'vue'
 
 interface EntityProperty {
-	name: string;
-	type: string;
-	value: string;
+  name: string
+  type: string
+  value: string
 }
 
 interface EntityRelation {
-	type: string;
-	target: string;
+  type: string
+  target: string
 }
 
 interface Entity {
-	id: string;
-	label: string;
-	type: string;
-	description?: string;
-	properties?: EntityProperty[];
-	relations?: EntityRelation[];
+  id: string
+  label: string
+  type: string
+  description?: string
+  properties?: EntityProperty[]
+  relations?: EntityRelation[]
 }
 
 withDefaults(
-	defineProps<{
-		entity?: Entity | null;
-		readonly?: boolean;
-		ontologyId?: string;
-		currentRef?: string | null;
-	}>(),
-	{ readonly: false, ontologyId: "", currentRef: null },
-);
+  defineProps<{
+    entity?: Entity | null
+    readonly?: boolean
+    ontologyId?: string
+    currentRef?: string | null
+  }>(),
+  { readonly: false, ontologyId: '', currentRef: null }
+)
 
-const { t } = useI18n();
-const activeTab = ref<"general" | "properties" | "relations" | "history">(
-	"general",
-);
+const { t } = useI18n()
+const activeTab = ref<'general' | 'properties' | 'relations' | 'history'>('general')
 
 const tabs = computed(() => [
-	{ id: "general" as const, label: t("property_panel.tab_general") },
-	{ id: "properties" as const, label: t("property_panel.tab_properties") },
-	{ id: "relations" as const, label: t("property_panel.tab_relations") },
-	{ id: "history" as const, label: t("property_panel.tab_history") },
-]);
+  { id: 'general' as const, label: t('property_panel.tab_general') },
+  { id: 'properties' as const, label: t('property_panel.tab_properties') },
+  { id: 'relations' as const, label: t('property_panel.tab_relations') },
+  { id: 'history' as const, label: t('property_panel.tab_history') }
+])
 </script>
 
 <style scoped>

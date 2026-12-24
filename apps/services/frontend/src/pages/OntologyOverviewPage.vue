@@ -116,173 +116,158 @@
 </template>
 
 <script setup lang="ts">
-import { mapApiError } from "@/api/errors";
-import { type MergeRequestInfo, listMergeRequests } from "@/api/merge-requests";
-import { type OntologyMetrics, getOntologyMetrics } from "@/api/metrics";
-import { type OntologyOverviewInfo, getOntologyOverview } from "@/api/ontology";
-import { type MemberInfo, listMembers } from "@/api/org";
-import { listReleases } from "@/api/releases";
-import {
-	type ValidationHistoryEntry,
-	getValidationHistory,
-} from "@/api/validation";
-import { type CommitSummary, listCommits } from "@/api/versioning";
+import { mapApiError } from '@/api/errors'
+import { type MergeRequestInfo, listMergeRequests } from '@/api/merge-requests'
+import { type OntologyMetrics, getOntologyMetrics } from '@/api/metrics'
+import { type OntologyOverviewInfo, getOntologyOverview } from '@/api/ontology'
+import { type MemberInfo, listMembers } from '@/api/org'
+import { listReleases } from '@/api/releases'
+import { type ValidationHistoryEntry, getValidationHistory } from '@/api/validation'
+import { type CommitSummary, listCommits } from '@/api/versioning'
 import OnboardingChecklist, {
-	type OnboardingItem,
-} from "@/components/organisms/OnboardingChecklist.vue";
-import { useI18n } from "@/composables/useI18n";
-import { logUiEvent } from "@/utils/structured-logger";
-import { computed, onMounted, ref } from "vue";
-import { useRoute } from "vue-router";
+  type OnboardingItem
+} from '@/components/organisms/OnboardingChecklist.vue'
+import { useI18n } from '@/composables/useI18n'
+import { logUiEvent } from '@/utils/structured-logger'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 
-const route = useRoute();
-const { t } = useI18n();
-const projectId = computed(() => String(route.params.id ?? ""));
+const route = useRoute()
+const { t } = useI18n()
+const projectId = computed(() => String(route.params.id ?? ''))
 
-const loading = ref(false);
-const error = ref<string | null>(null);
-const project = ref<OntologyOverviewInfo | null>(null);
-const metrics = ref<OntologyMetrics | null>(null);
-const commits = ref<CommitSummary[]>([]);
-const mergeRequests = ref<MergeRequestInfo[]>([]);
-const members = ref<MemberInfo[]>([]);
-const validationHistory = ref<ValidationHistoryEntry[]>([]);
-const releasesCount = ref(0);
-const checklistDismissed = ref(false);
-const sectionErrors = ref<Record<string, boolean>>({});
+const loading = ref(false)
+const error = ref<string | null>(null)
+const project = ref<OntologyOverviewInfo | null>(null)
+const metrics = ref<OntologyMetrics | null>(null)
+const commits = ref<CommitSummary[]>([])
+const mergeRequests = ref<MergeRequestInfo[]>([])
+const members = ref<MemberInfo[]>([])
+const validationHistory = ref<ValidationHistoryEntry[]>([])
+const releasesCount = ref(0)
+const checklistDismissed = ref(false)
+const sectionErrors = ref<Record<string, boolean>>({})
 
-const lastValidation = computed(() => validationHistory.value[0] ?? null);
+const lastValidation = computed(() => validationHistory.value[0] ?? null)
 
 const checklistItems = computed<OnboardingItem[]>(() => [
-	{
-		id: "create-class",
-		label: t("overview.check_create_class"),
-		to: `/project/${projectId.value}/workspace`,
-		completed: (metrics.value?.counters.classCount ?? 0) > 0,
-	},
-	{
-		id: "run-validation",
-		label: t("overview.check_run_validation"),
-		to: `/project/${projectId.value}/validation`,
-		completed: validationHistory.value.length > 0,
-	},
-	{
-		id: "review-mr",
-		label: t("overview.check_review_mr"),
-		to: `/project/${projectId.value}/merge_requests`,
-		completed: mergeRequests.value.length > 0,
-	},
-	{
-		id: "publish-release",
-		label: t("overview.check_publish_release"),
-		to: `/project/${projectId.value}/releases`,
-		completed: releasesCount.value > 0,
-	},
-]);
+  {
+    id: 'create-class',
+    label: t('overview.check_create_class'),
+    to: `/project/${projectId.value}/workspace`,
+    completed: (metrics.value?.counters.classCount ?? 0) > 0
+  },
+  {
+    id: 'run-validation',
+    label: t('overview.check_run_validation'),
+    to: `/project/${projectId.value}/validation`,
+    completed: validationHistory.value.length > 0
+  },
+  {
+    id: 'review-mr',
+    label: t('overview.check_review_mr'),
+    to: `/project/${projectId.value}/merge_requests`,
+    completed: mergeRequests.value.length > 0
+  },
+  {
+    id: 'publish-release',
+    label: t('overview.check_publish_release'),
+    to: `/project/${projectId.value}/releases`,
+    completed: releasesCount.value > 0
+  }
+])
 
 function checklistStorageKey(): string {
-	return `vedo-overview-checklist-dismissed-${projectId.value}`;
+  return `vedo-overview-checklist-dismissed-${projectId.value}`
 }
 
 function dismissChecklist(): void {
-	checklistDismissed.value = true;
-	try {
-		localStorage.setItem(checklistStorageKey(), "true");
-	} catch {
-		// ignore storage errors
-	}
-	logOverview("checklist_dismissed");
+  checklistDismissed.value = true
+  try {
+    localStorage.setItem(checklistStorageKey(), 'true')
+  } catch {
+    // ignore storage errors
+  }
+  logOverview('checklist_dismissed')
 }
 
 function formatDate(value: string): string {
-	if (!value) return "—";
-	const date = new Date(value);
-	return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
+  if (!value) return '—'
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString()
 }
 
 async function fetchAll(): Promise<void> {
-	loading.value = true;
-	error.value = null;
-	sectionErrors.value = {};
-	try {
-		const [
-			projectResult,
-			metricsResult,
-			commitsResult,
-			mrsResult,
-			membersResult,
-			validationResult,
-			releasesResult,
-		] = await Promise.allSettled([
-			getOntologyOverview(projectId.value),
-			getOntologyMetrics(projectId.value),
-			listCommits(projectId.value, undefined, 0, 5),
-			listMergeRequests({ projectId: projectId.value, perPage: 5 }),
-			listMembers(projectId.value),
-			getValidationHistory(projectId.value),
-			listReleases(projectId.value),
-		]);
+  loading.value = true
+  error.value = null
+  sectionErrors.value = {}
+  try {
+    const [
+      projectResult,
+      metricsResult,
+      commitsResult,
+      mrsResult,
+      membersResult,
+      validationResult,
+      releasesResult
+    ] = await Promise.allSettled([
+      getOntologyOverview(projectId.value),
+      getOntologyMetrics(projectId.value),
+      listCommits(projectId.value, undefined, 0, 5),
+      listMergeRequests({ projectId: projectId.value, perPage: 5 }),
+      listMembers(projectId.value),
+      getValidationHistory(projectId.value),
+      listReleases(projectId.value)
+    ])
 
-		if (projectResult.status === "fulfilled") {
-			project.value = projectResult.value;
-		} else {
-			const mapped = mapApiError(projectResult.reason);
-			error.value =
-				mapped.code === "unavailable"
-					? t("overview.unavailable")
-					: mapped.message;
-			return;
-		}
-		if (metricsResult.status === "fulfilled")
-			metrics.value = metricsResult.value;
-		else sectionErrors.value.metrics = true;
-		if (commitsResult.status === "fulfilled")
-			commits.value = commitsResult.value.items;
-		if (mrsResult.status === "fulfilled") mergeRequests.value = mrsResult.value;
-		if (membersResult.status === "fulfilled")
-			members.value = membersResult.value;
-		if (validationResult.status === "fulfilled")
-			validationHistory.value = validationResult.value;
-		if (releasesResult.status === "fulfilled")
-			releasesCount.value = releasesResult.value.length;
-		logOverview("load", {
-			commits: commits.value.length,
-			mergeRequests: mergeRequests.value.length,
-			members: members.value.length,
-		});
-	} catch (err: unknown) {
-		const mapped = mapApiError(err);
-		error.value =
-			mapped.code === "unavailable"
-				? t("overview.unavailable")
-				: mapped.message;
-		logOverview("load_failed", { errorCode: mapped.code }, "error");
-	} finally {
-		loading.value = false;
-	}
+    if (projectResult.status === 'fulfilled') {
+      project.value = projectResult.value
+    } else {
+      const mapped = mapApiError(projectResult.reason)
+      error.value = mapped.code === 'unavailable' ? t('overview.unavailable') : mapped.message
+      return
+    }
+    if (metricsResult.status === 'fulfilled') metrics.value = metricsResult.value
+    else sectionErrors.value.metrics = true
+    if (commitsResult.status === 'fulfilled') commits.value = commitsResult.value.items
+    if (mrsResult.status === 'fulfilled') mergeRequests.value = mrsResult.value
+    if (membersResult.status === 'fulfilled') members.value = membersResult.value
+    if (validationResult.status === 'fulfilled') validationHistory.value = validationResult.value
+    if (releasesResult.status === 'fulfilled') releasesCount.value = releasesResult.value.length
+    logOverview('load', {
+      commits: commits.value.length,
+      mergeRequests: mergeRequests.value.length,
+      members: members.value.length
+    })
+  } catch (err: unknown) {
+    const mapped = mapApiError(err)
+    error.value = mapped.code === 'unavailable' ? t('overview.unavailable') : mapped.message
+    logOverview('load_failed', { errorCode: mapped.code }, 'error')
+  } finally {
+    loading.value = false
+  }
 }
 
 function logOverview(
-	action: string,
-	extra: Record<string, unknown> = {},
-	level: "debug" | "info" | "error" = "debug",
+  action: string,
+  extra: Record<string, unknown> = {},
+  level: 'debug' | 'info' | 'error' = 'debug'
 ): void {
-	logUiEvent(
-		"ui.overview",
-		{ action, projectId: projectId.value, section: "overview", ...extra },
-		level,
-	);
+  logUiEvent(
+    'ui.overview',
+    { action, projectId: projectId.value, section: 'overview', ...extra },
+    level
+  )
 }
 
 onMounted(() => {
-	try {
-		checklistDismissed.value =
-			localStorage.getItem(checklistStorageKey()) === "true";
-	} catch {
-		checklistDismissed.value = false;
-	}
-	void fetchAll();
-});
+  try {
+    checklistDismissed.value = localStorage.getItem(checklistStorageKey()) === 'true'
+  } catch {
+    checklistDismissed.value = false
+  }
+  void fetchAll()
+})
 </script>
 
 <style scoped>

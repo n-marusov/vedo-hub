@@ -21,17 +21,17 @@
 </template>
 
 <script setup lang="ts">
-import Avatar from "../ui-kit/Avatar.vue";
+import Avatar from '../ui-kit/Avatar.vue'
 
 // @hlv:sec [INPUT_VALIDATION] — comment data props with safe defaults
 defineProps<{
-	author: string;
-	handle: string;
-	timestamp: string;
-	action: string;
-	text: string;
-	avatarSrc?: string;
-}>();
+  author: string
+  handle: string
+  timestamp: string
+  action: string
+  text: string
+  avatarSrc?: string
+}>()
 </script>
 
 <style scoped>

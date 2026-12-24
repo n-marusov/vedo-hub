@@ -43,37 +43,37 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from "@/composables/useI18n";
+import { useI18n } from '@/composables/useI18n'
 
 export interface IssueSummary {
-	id: string;
-	title: string;
-	body?: string;
-	author_id?: string;
-	status?: string;
-	author?: string;
-	createdAt?: string;
-	created_at?: string;
-	template?: string;
+  id: string
+  title: string
+  body?: string
+  author_id?: string
+  status?: string
+  author?: string
+  createdAt?: string
+  created_at?: string
+  template?: string
 }
 
 withDefaults(
-	defineProps<{
-		issues?: IssueSummary[];
-		loading?: boolean;
-		error?: string | null;
-		disabled?: boolean;
-	}>(),
-	{ issues: () => [], loading: false, error: null, disabled: false },
-);
+  defineProps<{
+    issues?: IssueSummary[]
+    loading?: boolean
+    error?: string | null
+    disabled?: boolean
+  }>(),
+  { issues: () => [], loading: false, error: null, disabled: false }
+)
 
 defineEmits<{
-	create: [];
-	select: [issue: IssueSummary];
-	retry: [];
-}>();
+  create: []
+  select: [issue: IssueSummary]
+  retry: []
+}>()
 
-const { t } = useI18n();
+const { t } = useI18n()
 </script>
 
 <style scoped>

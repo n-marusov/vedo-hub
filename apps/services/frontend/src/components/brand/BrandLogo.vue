@@ -33,36 +33,36 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed } from 'vue'
 
 const props = withDefaults(
-	defineProps<{
-		size?: number;
-		variant?: "auto" | "dark" | "light";
-		decorative?: boolean;
-	}>(),
-	{
-		size: 32,
-		variant: "auto",
-		decorative: false,
-	},
-);
+  defineProps<{
+    size?: number
+    variant?: 'auto' | 'dark' | 'light'
+    decorative?: boolean
+  }>(),
+  {
+    size: 32,
+    variant: 'auto',
+    decorative: false
+  }
+)
 
 const palette = computed(() => {
-	if (props.variant === "dark") {
-		return {
-			frame: "var(--brand-mark-on-dark-frame)",
-			accent: "var(--brand-mark-on-dark-accent)",
-		};
-	}
-	if (props.variant === "light") {
-		return {
-			frame: "var(--brand-mark-on-light-frame)",
-			accent: "var(--brand-mark-on-light-accent)",
-		};
-	}
-	return { frame: "var(--primary-text)", accent: "var(--graph-individual)" };
-});
+  if (props.variant === 'dark') {
+    return {
+      frame: 'var(--brand-mark-on-dark-frame)',
+      accent: 'var(--brand-mark-on-dark-accent)'
+    }
+  }
+  if (props.variant === 'light') {
+    return {
+      frame: 'var(--brand-mark-on-light-frame)',
+      accent: 'var(--brand-mark-on-light-accent)'
+    }
+  }
+  return { frame: 'var(--primary-text)', accent: 'var(--graph-individual)' }
+})
 </script>
 
 <style scoped>

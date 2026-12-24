@@ -43,131 +43,128 @@
 
 <script setup lang="ts">
 import {
-	type CommentInfo,
-	createComment as apiCreateComment,
-	listComments as apiListComments,
-} from "@/api/comments";
-import Comments from "@/components/organisms/Comments.vue";
-import { useI18n } from "@/composables/useI18n";
-import { ChevronRight } from "@lucide/vue";
-import { computed, onMounted, ref, watch } from "vue";
-import { useRoute } from "vue-router";
+  type CommentInfo,
+  createComment as apiCreateComment,
+  listComments as apiListComments
+} from '@/api/comments'
+import Comments from '@/components/organisms/Comments.vue'
+import { useI18n } from '@/composables/useI18n'
+import { ChevronRight } from '@lucide/vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 
-const { t } = useI18n();
-const route = useRoute();
-const ontologyId = (route.params.ontologyId as string) || "default";
+const { t } = useI18n()
+const route = useRoute()
+const ontologyId = (route.params.ontologyId as string) || 'default'
 // Entity scoping: the route may carry an optional entity context (e.g.
 // ?entityId=cls-42&entityType=class). When absent, comments are scoped to the
 // ontology itself.
-const entityId = ref<string>((route.query.entityId as string) || ontologyId);
-const entityType = ref<string>(
-	(route.query.entityType as string) || "ontology",
-);
+const entityId = ref<string>((route.query.entityId as string) || ontologyId)
+const entityType = ref<string>((route.query.entityType as string) || 'ontology')
 
 const entityScopeLabel = computed(() => {
-	if (entityType.value === "class" && entityId.value !== ontologyId) {
-		return t("comments.scope_class", { id: entityId.value });
-	}
-	return t("comments.scope_ontology");
-});
+  if (entityType.value === 'class' && entityId.value !== ontologyId) {
+    return t('comments.scope_class', { id: entityId.value })
+  }
+  return t('comments.scope_ontology')
+})
 
 // ── REST Data ────────────────────────────────────────────────────────────────────
 
-const loading = ref(false);
-const error = ref<string | null>(null);
-const feedData = ref<CommentInfo[]>([]);
+const loading = ref(false)
+const error = ref<string | null>(null)
+const feedData = ref<CommentInfo[]>([])
 
 async function fetchFeed() {
-	loading.value = true;
-	error.value = null;
-	try {
-		const result = await apiListComments(ontologyId, entityId.value, 1, 50);
-		feedData.value = result.comments;
-	} catch (e: unknown) {
-		error.value = e instanceof Error ? e.message : String(e);
-	} finally {
-		loading.value = false;
-	}
+  loading.value = true
+  error.value = null
+  try {
+    const result = await apiListComments(ontologyId, entityId.value, 1, 50)
+    feedData.value = result.comments
+  } catch (e: unknown) {
+    error.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    loading.value = false
+  }
 }
 
 onMounted(() => {
-	fetchFeed();
-});
+  fetchFeed()
+})
 
 // Replies (parentCommentId set) are shown with an "in reply to" prefix.
 const commentItems = computed(() =>
-	feedData.value.map((c) => ({
-		author: c.authorName ?? c.author ?? "",
-		handle: `@${c.author ?? ""}`,
-		timestamp: formatRelativeTime(c.createdAt ?? ""),
-		action: c.parentCommentId
-			? t("comments.reply_to", { id: String(c.parentCommentId).slice(0, 8) })
-			: t("comments.commented_on_entity", { id: String(c.entityId ?? "") }),
-		text: c.text ?? "",
-	})),
-);
+  feedData.value.map((c) => ({
+    author: c.authorName ?? c.author ?? '',
+    handle: `@${c.author ?? ''}`,
+    timestamp: formatRelativeTime(c.createdAt ?? ''),
+    action: c.parentCommentId
+      ? t('comments.reply_to', { id: String(c.parentCommentId).slice(0, 8) })
+      : t('comments.commented_on_entity', { id: String(c.entityId ?? '') }),
+    text: c.text ?? ''
+  }))
+)
 
-const mutationError = ref<string | null>(null);
-const commentError = ref<string | null>(null);
-const newCommentText = ref("");
+const mutationError = ref<string | null>(null)
+const commentError = ref<string | null>(null)
+const newCommentText = ref('')
 
 async function submitComment() {
-	const text = newCommentText.value.trim();
-	// Empty-input validation: inline error, no request is sent.
-	if (!text) {
-		commentError.value = t("comments.empty_error");
-		return;
-	}
-	commentError.value = null;
-	try {
-		await apiCreateComment(ontologyId, entityId.value, text);
-		newCommentText.value = "";
-		await fetchFeed();
-	} catch (err: unknown) {
-		const message =
-			err instanceof Error ? err.message : t("common.unknown_error");
-		mutationError.value = message;
-	}
+  const text = newCommentText.value.trim()
+  // Empty-input validation: inline error, no request is sent.
+  if (!text) {
+    commentError.value = t('comments.empty_error')
+    return
+  }
+  commentError.value = null
+  try {
+    await apiCreateComment(ontologyId, entityId.value, text)
+    newCommentText.value = ''
+    await fetchFeed()
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : t('common.unknown_error')
+    mutationError.value = message
+  }
 }
 
 function formatRelativeTime(dateStr: string): string {
-	const now = Date.now();
-	const then = new Date(dateStr).getTime();
-	const diffMs = now - then;
-	const minutes = Math.floor(diffMs / 60000);
-	if (minutes < 1) return t("comments.just_now");
-	if (minutes < 60) return t("comments.time_ago_m", { n: String(minutes) });
-	const hours = Math.floor(minutes / 60);
-	if (hours < 24) return t("comments.time_ago_h", { n: String(hours) });
-	const days = Math.floor(hours / 24);
-	return t("comments.time_ago_d", { n: String(days) });
+  const now = Date.now()
+  const then = new Date(dateStr).getTime()
+  const diffMs = now - then
+  const minutes = Math.floor(diffMs / 60000)
+  if (minutes < 1) return t('comments.just_now')
+  if (minutes < 60) return t('comments.time_ago_m', { n: String(minutes) })
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return t('comments.time_ago_h', { n: String(hours) })
+  const days = Math.floor(hours / 24)
+  return t('comments.time_ago_d', { n: String(days) })
 }
 
 // ── Logging ─────────────────────────────────────────────────────────────────
 
 watch(commentItems, (val) => {
-	console.debug(
-		JSON.stringify({
-			level: "debug",
-			msg: "comments.feed.loaded",
-			count: val.length,
-			ts: new Date().toISOString(),
-		}),
-	);
-});
+  console.debug(
+    JSON.stringify({
+      level: 'debug',
+      msg: 'comments.feed.loaded',
+      count: val.length,
+      ts: new Date().toISOString()
+    })
+  )
+})
 
 watch(error, (err) => {
-	if (err) {
-		console.error(
-			JSON.stringify({
-				level: "error",
-				msg: "comments.query.error",
-				error: String(err),
-				ts: new Date().toISOString(),
-			}),
-		);
-	}
-});
+  if (err) {
+    console.error(
+      JSON.stringify({
+        level: 'error',
+        msg: 'comments.query.error',
+        error: String(err),
+        ts: new Date().toISOString()
+      })
+    )
+  }
+})
 </script>
 
 <style scoped>

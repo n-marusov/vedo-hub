@@ -37,30 +37,30 @@
 </template>
 
 <script setup lang="ts">
-import ErrorState from "@/components/ui-kit/ErrorState.vue";
-import Skeleton from "@/components/ui-kit/Skeleton.vue";
-import type { LucideIcon } from "@lucide/vue";
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
+import type { LucideIcon } from '@lucide/vue'
 
 export interface DashboardWidgetItem {
-	title: string;
-	value: string;
-	subtitle: string;
-	time: string;
-	icon: LucideIcon;
-	tone: "primary" | "warning" | "info";
-	filter: string;
+  title: string
+  value: string
+  subtitle: string
+  time: string
+  icon: LucideIcon
+  tone: 'primary' | 'warning' | 'info'
+  filter: string
 }
 
 defineProps<{
-	widgets: DashboardWidgetItem[];
-	loading: boolean;
-	error: string | null;
-}>();
+  widgets: DashboardWidgetItem[]
+  loading: boolean
+  error: string | null
+}>()
 
 defineEmits<{
-	open: [widget: DashboardWidgetItem];
-	retry: [];
-}>();
+  open: [widget: DashboardWidgetItem]
+  retry: []
+}>()
 </script>
 
 <style scoped>

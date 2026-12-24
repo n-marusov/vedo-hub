@@ -84,60 +84,60 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from "@/composables/useI18n";
-import { computed, ref } from "vue";
+import { useI18n } from '@/composables/useI18n'
+import { computed, ref } from 'vue'
 
 const props = withDefaults(
-	defineProps<{
-		canReview?: boolean;
-		busy?: boolean;
-		isMerged?: boolean;
-		roleExplanation?: string | null;
-	}>(),
-	{ canReview: false, busy: false, isMerged: false, roleExplanation: null },
-);
+  defineProps<{
+    canReview?: boolean
+    busy?: boolean
+    isMerged?: boolean
+    roleExplanation?: string | null
+  }>(),
+  { canReview: false, busy: false, isMerged: false, roleExplanation: null }
+)
 
 const emit = defineEmits<{
-	approve: [];
-	requestChanges: [comment: string];
-	comment: [comment: string];
-}>();
+  approve: []
+  requestChanges: [comment: string]
+  comment: [comment: string]
+}>()
 
-const { t } = useI18n();
-const dialogMode = ref<"request_changes" | "comment" | null>(null);
-const commentText = ref("");
-const validationError = ref("");
+const { t } = useI18n()
+const dialogMode = ref<'request_changes' | 'comment' | null>(null)
+const commentText = ref('')
+const validationError = ref('')
 
 const dialogTitle = computed(() =>
-	dialogMode.value === "request_changes"
-		? t("review_actions.request_changes_title")
-		: t("review_actions.comment_title"),
-);
+  dialogMode.value === 'request_changes'
+    ? t('review_actions.request_changes_title')
+    : t('review_actions.comment_title')
+)
 
-function openDialog(mode: "request_changes" | "comment"): void {
-	if (!props.canReview || props.busy || props.isMerged) return;
-	dialogMode.value = mode;
-	commentText.value = "";
-	validationError.value = "";
+function openDialog(mode: 'request_changes' | 'comment'): void {
+  if (!props.canReview || props.busy || props.isMerged) return
+  dialogMode.value = mode
+  commentText.value = ''
+  validationError.value = ''
 }
 
 function closeDialog(): void {
-	dialogMode.value = null;
-	validationError.value = "";
+  dialogMode.value = null
+  validationError.value = ''
 }
 
 function submitDialog(): void {
-	const text = commentText.value.trim();
-	if (!text) {
-		validationError.value = t("review_actions.comment_required");
-		return;
-	}
-	if (dialogMode.value === "request_changes") {
-		emit("requestChanges", text);
-	} else {
-		emit("comment", text);
-	}
-	closeDialog();
+  const text = commentText.value.trim()
+  if (!text) {
+    validationError.value = t('review_actions.comment_required')
+    return
+  }
+  if (dialogMode.value === 'request_changes') {
+    emit('requestChanges', text)
+  } else {
+    emit('comment', text)
+  }
+  closeDialog()
 }
 </script>
 

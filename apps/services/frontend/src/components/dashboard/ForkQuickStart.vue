@@ -24,21 +24,21 @@
 </template>
 
 <script setup lang="ts">
-import { GitFork } from "@lucide/vue";
+import { GitFork } from '@lucide/vue'
 
 export interface DashboardDemoProject {
-	name: string;
-	desc: string;
-	classes: string;
-	properties: string;
-	domain: string;
+  name: string
+  desc: string
+  classes: string
+  properties: string
+  domain: string
 }
 
 defineProps<{
-	title: string;
-	description: string;
-	projects: DashboardDemoProject[];
-}>();
+  title: string
+  description: string
+  projects: DashboardDemoProject[]
+}>()
 </script>
 
 <style scoped>

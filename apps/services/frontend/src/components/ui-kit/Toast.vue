@@ -37,20 +37,20 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from "@/composables/useI18n";
-import { useToast } from "@/composables/useToast";
-import { logUiEvent } from "@/utils/structured-logger";
-import { AlertCircle, CircleCheck, X } from "@lucide/vue";
-import { watch } from "vue";
+import { useI18n } from '@/composables/useI18n'
+import { useToast } from '@/composables/useToast'
+import { logUiEvent } from '@/utils/structured-logger'
+import { AlertCircle, CircleCheck, X } from '@lucide/vue'
+import { watch } from 'vue'
 
-const { t } = useI18n();
-const { toastMessage, toastType, toastVisible, dismissToast } = useToast();
+const { t } = useI18n()
+const { toastMessage, toastType, toastVisible, dismissToast } = useToast()
 
 watch(toastVisible, (visible) => {
-	if (visible) {
-		logUiEvent("ui.toast.show", { tone: toastType.value }, "debug");
-	}
-});
+  if (visible) {
+    logUiEvent('ui.toast.show', { tone: toastType.value }, 'debug')
+  }
+})
 </script>
 
 <style scoped>

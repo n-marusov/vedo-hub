@@ -19,23 +19,23 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from "@/composables/useI18n";
+import { useI18n } from '@/composables/useI18n'
 
 withDefaults(
-	defineProps<{
-		targetId: string;
-		label?: string;
-		missing?: boolean;
-		disabled?: boolean;
-	}>(),
-	{ label: "", missing: false, disabled: false },
-);
+  defineProps<{
+    targetId: string
+    label?: string
+    missing?: boolean
+    disabled?: boolean
+  }>(),
+  { label: '', missing: false, disabled: false }
+)
 
 defineEmits<{
-	navigate: [targetId: string];
-}>();
+  navigate: [targetId: string]
+}>()
 
-const { t } = useI18n();
+const { t } = useI18n()
 </script>
 
 <style scoped>

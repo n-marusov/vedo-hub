@@ -1,187 +1,174 @@
 // REST API client for commenting service.
 
-import {
-	apiRequest,
-	asString,
-	extractList,
-	newIdempotencyKey,
-	withQuery,
-} from "@/api/http";
+import { apiRequest, asString, extractList, newIdempotencyKey, withQuery } from '@/api/http'
 
 export interface CommentInfo {
-	id: string;
-	author: string;
-	authorName: string;
-	text: string;
-	entityId: string;
-	entityType: string;
-	parentCommentId: string | null;
-	createdAt: string;
-	updatedAt: string;
-	resolved?: boolean;
-	resolvedBy?: string | null;
-	resolvedAt?: string | null;
+  id: string
+  author: string
+  authorName: string
+  text: string
+  entityId: string
+  entityType: string
+  parentCommentId: string | null
+  createdAt: string
+  updatedAt: string
+  resolved?: boolean
+  resolvedBy?: string | null
+  resolvedAt?: string | null
 }
 
 export interface CommentListResult {
-	comments: CommentInfo[];
-	total: number;
-	page: number;
-	pageSize: number;
+  comments: CommentInfo[]
+  total: number
+  page: number
+  pageSize: number
 }
 
 interface RawRecord {
-	[key: string]: unknown;
+  [key: string]: unknown
 }
 
 function normalizeComment(raw: RawRecord): CommentInfo {
-	const author = asString(raw.author ?? raw.author_name ?? raw.user_id);
-	return {
-		id: asString(raw.id),
-		author,
-		authorName: asString(raw.authorName ?? raw.author_name ?? raw.author),
-		text: asString(raw.text ?? raw.body),
-		entityId: asString(raw.entityId ?? raw.entity_id),
-		entityType: asString(raw.entityType ?? raw.entity_type ?? "class"),
-		parentCommentId: (raw.parentCommentId ?? raw.parent_comment_id ?? null) as
-			| string
-			| null,
-		createdAt: asString(raw.createdAt ?? raw.created_at),
-		updatedAt: asString(raw.updatedAt ?? raw.updated_at ?? raw.created_at),
-		resolved: raw.resolved === true,
-		resolvedBy: (raw.resolvedBy ?? raw.resolved_by ?? null) as string | null,
-		resolvedAt: (raw.resolvedAt ?? raw.resolved_at ?? null) as string | null,
-	};
+  const author = asString(raw.author ?? raw.author_name ?? raw.user_id)
+  return {
+    id: asString(raw.id),
+    author,
+    authorName: asString(raw.authorName ?? raw.author_name ?? raw.author),
+    text: asString(raw.text ?? raw.body),
+    entityId: asString(raw.entityId ?? raw.entity_id),
+    entityType: asString(raw.entityType ?? raw.entity_type ?? 'class'),
+    parentCommentId: (raw.parentCommentId ?? raw.parent_comment_id ?? null) as string | null,
+    createdAt: asString(raw.createdAt ?? raw.created_at),
+    updatedAt: asString(raw.updatedAt ?? raw.updated_at ?? raw.created_at),
+    resolved: raw.resolved === true,
+    resolvedBy: (raw.resolvedBy ?? raw.resolved_by ?? null) as string | null,
+    resolvedAt: (raw.resolvedAt ?? raw.resolved_at ?? null) as string | null
+  }
 }
 
 export async function listComments(
-	ontologyId: string,
-	entityId: string,
-	page = 1,
-	pageSize = 20,
+  ontologyId: string,
+  entityId: string,
+  page = 1,
+  pageSize = 20
 ): Promise<CommentListResult> {
-	const data = await apiRequest<RawRecord>(
-		"comments",
-		"list",
-		{
-			method: "GET",
-			url: withQuery(`/ontologies/${encodeURIComponent(ontologyId)}/comments`, {
-				entity_id: entityId,
-				page,
-				page_size: pageSize,
-			}),
-		},
-		{ ontologyId, entityId, page, pageSize },
-	);
-	const comments = extractList(
-		data.comments ?? data.items ?? data,
-		normalizeComment,
-	);
-	return {
-		comments,
-		total: Number(data.total ?? comments.length),
-		page: Number(data.page ?? page),
-		pageSize: Number(data.pageSize ?? data.page_size ?? pageSize),
-	};
+  const data = await apiRequest<RawRecord>(
+    'comments',
+    'list',
+    {
+      method: 'GET',
+      url: withQuery(`/ontologies/${encodeURIComponent(ontologyId)}/comments`, {
+        entity_id: entityId,
+        page,
+        page_size: pageSize
+      })
+    },
+    { ontologyId, entityId, page, pageSize }
+  )
+  const comments = extractList(data.comments ?? data.items ?? data, normalizeComment)
+  return {
+    comments,
+    total: Number(data.total ?? comments.length),
+    page: Number(data.page ?? page),
+    pageSize: Number(data.pageSize ?? data.page_size ?? pageSize)
+  }
 }
 
 export async function createComment(
-	ontologyId: string,
-	entityId: string,
-	text: string,
-	options: { parentCommentId?: string; entityType?: string } = {},
+  ontologyId: string,
+  entityId: string,
+  text: string,
+  options: { parentCommentId?: string; entityType?: string } = {}
 ): Promise<CommentInfo> {
-	const data = await apiRequest<RawRecord>(
-		"comments",
-		"create",
-		{
-			method: "POST",
-			url: `/ontologies/${encodeURIComponent(ontologyId)}/comments`,
-			headers: { "Idempotency-Key": newIdempotencyKey() },
-			data: {
-				entity_id: entityId,
-				entity_type: options.entityType ?? "class",
-				body: text,
-				parent_comment_id: options.parentCommentId,
-			},
-		},
-		{ ontologyId, entityId, parentCommentId: options.parentCommentId },
-	);
-	return normalizeComment(data.comment ? (data.comment as RawRecord) : data);
+  const data = await apiRequest<RawRecord>(
+    'comments',
+    'create',
+    {
+      method: 'POST',
+      url: `/ontologies/${encodeURIComponent(ontologyId)}/comments`,
+      headers: { 'Idempotency-Key': newIdempotencyKey() },
+      data: {
+        entity_id: entityId,
+        entity_type: options.entityType ?? 'class',
+        body: text,
+        parent_comment_id: options.parentCommentId
+      }
+    },
+    { ontologyId, entityId, parentCommentId: options.parentCommentId }
+  )
+  return normalizeComment(data.comment ? (data.comment as RawRecord) : data)
 }
 
 export async function resolveCommentThread(
-	ontologyId: string,
-	commentId: string,
+  ontologyId: string,
+  commentId: string
 ): Promise<CommentInfo> {
-	const data = await apiRequest<RawRecord>(
-		"comments",
-		"resolveThread",
-		{
-			method: "POST",
-			url: `/ontologies/${encodeURIComponent(ontologyId)}/comments/${encodeURIComponent(commentId)}/resolve`,
-			headers: { "Idempotency-Key": newIdempotencyKey() },
-		},
-		{ ontologyId, commentId },
-	);
-	return normalizeComment(data.comment ? (data.comment as RawRecord) : data);
+  const data = await apiRequest<RawRecord>(
+    'comments',
+    'resolveThread',
+    {
+      method: 'POST',
+      url: `/ontologies/${encodeURIComponent(ontologyId)}/comments/${encodeURIComponent(commentId)}/resolve`,
+      headers: { 'Idempotency-Key': newIdempotencyKey() }
+    },
+    { ontologyId, commentId }
+  )
+  return normalizeComment(data.comment ? (data.comment as RawRecord) : data)
 }
 
 export async function unresolveCommentThread(
-	ontologyId: string,
-	commentId: string,
+  ontologyId: string,
+  commentId: string
 ): Promise<CommentInfo> {
-	const data = await apiRequest<RawRecord>(
-		"comments",
-		"unresolveThread",
-		{
-			method: "POST",
-			url: `/ontologies/${encodeURIComponent(ontologyId)}/comments/${encodeURIComponent(commentId)}/unresolve`,
-			headers: { "Idempotency-Key": newIdempotencyKey() },
-		},
-		{ ontologyId, commentId },
-	);
-	return normalizeComment(data.comment ? (data.comment as RawRecord) : data);
+  const data = await apiRequest<RawRecord>(
+    'comments',
+    'unresolveThread',
+    {
+      method: 'POST',
+      url: `/ontologies/${encodeURIComponent(ontologyId)}/comments/${encodeURIComponent(commentId)}/unresolve`,
+      headers: { 'Idempotency-Key': newIdempotencyKey() }
+    },
+    { ontologyId, commentId }
+  )
+  return normalizeComment(data.comment ? (data.comment as RawRecord) : data)
 }
 
 export async function listMergeRequestComments(
-	projectId: string,
-	iid: number | string,
+  projectId: string,
+  iid: number | string
 ): Promise<CommentInfo[]> {
-	const data = await apiRequest<unknown>(
-		"comments",
-		"listMergeRequest",
-		{
-			method: "GET",
-			url: `/projects/${encodeURIComponent(projectId)}/merge_requests/${encodeURIComponent(String(iid))}/notes`,
-		},
-		{ projectId, iid },
-	);
-	return extractList(data, normalizeComment);
+  const data = await apiRequest<unknown>(
+    'comments',
+    'listMergeRequest',
+    {
+      method: 'GET',
+      url: `/projects/${encodeURIComponent(projectId)}/merge_requests/${encodeURIComponent(String(iid))}/notes`
+    },
+    { projectId, iid }
+  )
+  return extractList(data, normalizeComment)
 }
 
 export async function createMergeRequestComment(
-	projectId: string,
-	iid: number | string,
-	text: string,
-	options: { parentCommentId?: string; filePath?: string; line?: number } = {},
+  projectId: string,
+  iid: number | string,
+  text: string,
+  options: { parentCommentId?: string; filePath?: string; line?: number } = {}
 ): Promise<CommentInfo> {
-	const data = await apiRequest<RawRecord>(
-		"comments",
-		"createMergeRequest",
-		{
-			method: "POST",
-			url: `/projects/${encodeURIComponent(projectId)}/merge_requests/${encodeURIComponent(String(iid))}/notes`,
-			headers: { "Idempotency-Key": newIdempotencyKey() },
-			data: {
-				body: text,
-				parent_comment_id: options.parentCommentId,
-				position: options.filePath
-					? { file_path: options.filePath, line: options.line }
-					: undefined,
-			},
-		},
-		{ projectId, iid, parentCommentId: options.parentCommentId },
-	);
-	return normalizeComment(data.comment ? (data.comment as RawRecord) : data);
+  const data = await apiRequest<RawRecord>(
+    'comments',
+    'createMergeRequest',
+    {
+      method: 'POST',
+      url: `/projects/${encodeURIComponent(projectId)}/merge_requests/${encodeURIComponent(String(iid))}/notes`,
+      headers: { 'Idempotency-Key': newIdempotencyKey() },
+      data: {
+        body: text,
+        parent_comment_id: options.parentCommentId,
+        position: options.filePath ? { file_path: options.filePath, line: options.line } : undefined
+      }
+    },
+    { projectId, iid, parentCommentId: options.parentCommentId }
+  )
+  return normalizeComment(data.comment ? (data.comment as RawRecord) : data)
 }

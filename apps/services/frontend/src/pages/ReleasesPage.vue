@@ -70,174 +70,153 @@
 </template>
 
 <script setup lang="ts">
-import { mapApiError } from "@/api/errors";
-import { listMembers } from "@/api/org";
+import { mapApiError } from '@/api/errors'
+import { listMembers } from '@/api/org'
 import {
-	type ReleaseInfo,
-	getReleaseCitation,
-	listReleases,
-	registerReleaseDoi,
-} from "@/api/releases";
-import {
-	type StarState,
-	getStarState,
-	starProject,
-	unstarProject,
-} from "@/api/social";
-import { getSession, getUserRole } from "@/auth/session";
-import PublishSnapshotDialog from "@/components/ontology/PublishSnapshotDialog.vue";
-import DoiCitationCard from "@/components/organisms/DoiCitationCard.vue";
-import ReleaseList from "@/components/organisms/ReleaseList.vue";
-import StarButton from "@/components/organisms/StarButton.vue";
-import { useI18n } from "@/composables/useI18n";
-import { useToast } from "@/composables/useToast";
-import { logUiEvent } from "@/utils/structured-logger";
-import { computed, onMounted, ref } from "vue";
-import { useRoute } from "vue-router";
+  type ReleaseInfo,
+  getReleaseCitation,
+  listReleases,
+  registerReleaseDoi
+} from '@/api/releases'
+import { type StarState, getStarState, starProject, unstarProject } from '@/api/social'
+import { getSession, getUserRole } from '@/auth/session'
+import PublishSnapshotDialog from '@/components/ontology/PublishSnapshotDialog.vue'
+import DoiCitationCard from '@/components/organisms/DoiCitationCard.vue'
+import ReleaseList from '@/components/organisms/ReleaseList.vue'
+import StarButton from '@/components/organisms/StarButton.vue'
+import { useI18n } from '@/composables/useI18n'
+import { useToast } from '@/composables/useToast'
+import { logUiEvent } from '@/utils/structured-logger'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 
-const route = useRoute();
-const { t } = useI18n();
-const { showToast } = useToast();
-const projectId = computed(() => String(route.params.id ?? ""));
-const projectName = ref("");
+const route = useRoute()
+const { t } = useI18n()
+const { showToast } = useToast()
+const projectId = computed(() => String(route.params.id ?? ''))
+const projectName = ref('')
 
-const loading = ref(false);
-const unavailable = ref(false);
-const error = ref<string | null>(null);
-const releases = ref<ReleaseInfo[]>([]);
-const showPublishDialog = ref(false);
-const role = ref<string | null>(getUserRole());
+const loading = ref(false)
+const unavailable = ref(false)
+const error = ref<string | null>(null)
+const releases = ref<ReleaseInfo[]>([])
+const showPublishDialog = ref(false)
+const role = ref<string | null>(getUserRole())
 
-const starState = ref<StarState>({ starred: false, count: 0 });
-const starBusy = ref(false);
-const doiBusy = ref(false);
-const doiError = ref<string | null>(null);
-const latestRelease = computed(() => releases.value[0] ?? null);
+const starState = ref<StarState>({ starred: false, count: 0 })
+const starBusy = ref(false)
+const doiBusy = ref(false)
+const doiError = ref<string | null>(null)
+const latestRelease = computed(() => releases.value[0] ?? null)
 
 async function loadStarState(): Promise<void> {
-	if (!projectId.value) return;
-	try {
-		starState.value = await getStarState(projectId.value);
-	} catch {
-		// Non-blocking: star state is optional context.
-	}
+  if (!projectId.value) return
+  try {
+    starState.value = await getStarState(projectId.value)
+  } catch {
+    // Non-blocking: star state is optional context.
+  }
 }
 
 async function onToggleStar(next: boolean): Promise<void> {
-	starBusy.value = true;
-	try {
-		starState.value = next
-			? await starProject(projectId.value)
-			: await unstarProject(projectId.value);
-	} catch (err) {
-		showToast(err instanceof Error ? err.message : String(err));
-	} finally {
-		starBusy.value = false;
-	}
+  starBusy.value = true
+  try {
+    starState.value = next
+      ? await starProject(projectId.value)
+      : await unstarProject(projectId.value)
+  } catch (err) {
+    showToast(err instanceof Error ? err.message : String(err))
+  } finally {
+    starBusy.value = false
+  }
 }
 
 async function onRegisterDoi(): Promise<void> {
-	if (!latestRelease.value) return;
-	doiBusy.value = true;
-	doiError.value = null;
-	try {
-		const updated = await registerReleaseDoi(
-			projectId.value,
-			latestRelease.value.id,
-		);
-		const idx = releases.value.findIndex(
-			(r) => r.id === latestRelease.value?.id,
-		);
-		if (idx >= 0) {
-			releases.value = [
-				...releases.value.slice(0, idx),
-				{ ...releases.value[idx], doi: updated.doi ?? releases.value[idx].doi },
-				...releases.value.slice(idx + 1),
-			];
-		}
-		await getReleaseCitation(projectId.value, latestRelease.value.id);
-	} catch (err) {
-		doiError.value = err instanceof Error ? err.message : String(err);
-	} finally {
-		doiBusy.value = false;
-	}
+  if (!latestRelease.value) return
+  doiBusy.value = true
+  doiError.value = null
+  try {
+    const updated = await registerReleaseDoi(projectId.value, latestRelease.value.id)
+    const idx = releases.value.findIndex((r) => r.id === latestRelease.value?.id)
+    if (idx >= 0) {
+      releases.value = [
+        ...releases.value.slice(0, idx),
+        { ...releases.value[idx], doi: updated.doi ?? releases.value[idx].doi },
+        ...releases.value.slice(idx + 1)
+      ]
+    }
+    await getReleaseCitation(projectId.value, latestRelease.value.id)
+  } catch (err) {
+    doiError.value = err instanceof Error ? err.message : String(err)
+  } finally {
+    doiBusy.value = false
+  }
 }
 
 function onCopyCitation(): void {
-	showToast(t("social.doi_copied"));
+  showToast(t('social.doi_copied'))
 }
 
-const PUBLISH_ROLES = ["owner", "maintainer", "admin"];
-const canPublish = computed(() =>
-	PUBLISH_ROLES.includes((role.value ?? "").toLowerCase()),
-);
-const roleExplanation = computed(() =>
-	canPublish.value ? null : t("releases.role_denied"),
-);
+const PUBLISH_ROLES = ['owner', 'maintainer', 'admin']
+const canPublish = computed(() => PUBLISH_ROLES.includes((role.value ?? '').toLowerCase()))
+const roleExplanation = computed(() => (canPublish.value ? null : t('releases.role_denied')))
 
 async function resolveRole(): Promise<void> {
-	try {
-		const members = await listMembers(projectId.value);
-		const userId = getSession()?.userId;
-		const match = members.find((member) => member.userId === userId);
-		if (match?.role) role.value = match.role;
-	} catch {
-		// Fallback to session role.
-	}
+  try {
+    const members = await listMembers(projectId.value)
+    const userId = getSession()?.userId
+    const match = members.find((member) => member.userId === userId)
+    if (match?.role) role.value = match.role
+  } catch {
+    // Fallback to session role.
+  }
 }
 
 async function fetchReleases(): Promise<void> {
-	loading.value = true;
-	error.value = null;
-	unavailable.value = false;
-	try {
-		releases.value = await listReleases(projectId.value);
-		logReleases("load", { count: releases.value.length });
-	} catch (err: unknown) {
-		const mapped = mapApiError(err);
-		if (mapped.code === "unavailable") {
-			unavailable.value = true;
-			releases.value = [];
-		} else {
-			error.value = mapped.message;
-		}
-		logReleases("load_failed", { errorCode: mapped.code }, "error");
-	} finally {
-		loading.value = false;
-	}
+  loading.value = true
+  error.value = null
+  unavailable.value = false
+  try {
+    releases.value = await listReleases(projectId.value)
+    logReleases('load', { count: releases.value.length })
+  } catch (err: unknown) {
+    const mapped = mapApiError(err)
+    if (mapped.code === 'unavailable') {
+      unavailable.value = true
+      releases.value = []
+    } else {
+      error.value = mapped.message
+    }
+    logReleases('load_failed', { errorCode: mapped.code }, 'error')
+  } finally {
+    loading.value = false
+  }
 }
 
 function handlePublished(versionName: string, release?: ReleaseInfo): void {
-	showPublishDialog.value = false;
-	if (release) {
-		releases.value = [
-			release,
-			...releases.value.filter((item) => item.id !== release.id),
-		];
-	} else {
-		void fetchReleases();
-	}
-	showToast(t("releases.published_toast", { tag: versionName }));
-	logReleases("published", { tag: versionName }, "info");
+  showPublishDialog.value = false
+  if (release) {
+    releases.value = [release, ...releases.value.filter((item) => item.id !== release.id)]
+  } else {
+    void fetchReleases()
+  }
+  showToast(t('releases.published_toast', { tag: versionName }))
+  logReleases('published', { tag: versionName }, 'info')
 }
 
 function logReleases(
-	action: string,
-	extra: Record<string, unknown> = {},
-	level: "debug" | "info" | "error" = "debug",
+  action: string,
+  extra: Record<string, unknown> = {},
+  level: 'debug' | 'info' | 'error' = 'debug'
 ): void {
-	logUiEvent(
-		"ui.releases",
-		{ action, projectId: projectId.value, ...extra },
-		level,
-	);
+  logUiEvent('ui.releases', { action, projectId: projectId.value, ...extra }, level)
 }
 
 onMounted(() => {
-	void resolveRole();
-	void fetchReleases();
-	void loadStarState();
-});
+  void resolveRole()
+  void fetchReleases()
+  void loadStarState()
+})
 </script>
 
 <style scoped>

@@ -51,40 +51,35 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from "@/composables/useI18n";
-import {
-	Info,
-	type LucideIcon,
-	PanelLeftClose,
-	PanelLeftOpen,
-} from "@lucide/vue";
-import { useRoute } from "vue-router";
+import { useI18n } from '@/composables/useI18n'
+import { Info, type LucideIcon, PanelLeftClose, PanelLeftOpen } from '@lucide/vue'
+import { useRoute } from 'vue-router'
 
 export interface SidebarNavItem {
-	key: string;
-	label: string;
-	icon: LucideIcon;
-	to: string;
-	matches: string[];
-	badge?: string;
+  key: string
+  label: string
+  icon: LucideIcon
+  to: string
+  matches: string[]
+  badge?: string
 }
 
 defineProps<{
-	items: SidebarNavItem[];
-	collapsed: boolean;
-}>();
+  items: SidebarNavItem[]
+  collapsed: boolean
+}>()
 
 defineEmits<{
-	navigate: [to: string];
-	help: [];
-	toggle: [];
-}>();
+  navigate: [to: string]
+  help: []
+  toggle: []
+}>()
 
-const { t } = useI18n();
-const route = useRoute();
+const { t } = useI18n()
+const route = useRoute()
 
 function isActive(matches: string[]): boolean {
-	return matches.some((value) => route.path.startsWith(value));
+  return matches.some((value) => route.path.startsWith(value))
 }
 </script>
 

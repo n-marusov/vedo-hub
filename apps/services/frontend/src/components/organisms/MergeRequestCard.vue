@@ -35,33 +35,31 @@
 </template>
 
 <script setup lang="ts">
-import type { MergeRequestInfo } from "@/api/merge-requests";
-import Badge from "@/components/ui-kit/Badge.vue";
-import { ArrowRight, ChevronDown } from "@lucide/vue";
+import type { MergeRequestInfo } from '@/api/merge-requests'
+import Badge from '@/components/ui-kit/Badge.vue'
+import { ArrowRight, ChevronDown } from '@lucide/vue'
 
 withDefaults(
-	defineProps<{
-		title: string;
-		open: boolean;
-		count?: number;
-		emptyText?: string;
-		mergeRequests?: MergeRequestInfo[];
-	}>(),
-	{ mergeRequests: () => [], emptyText: "" },
-);
+  defineProps<{
+    title: string
+    open: boolean
+    count?: number
+    emptyText?: string
+    mergeRequests?: MergeRequestInfo[]
+  }>(),
+  { mergeRequests: () => [], emptyText: '' }
+)
 
 defineEmits<{
-	toggle: [];
-	select: [mr: MergeRequestInfo];
-}>();
+  toggle: []
+  select: [mr: MergeRequestInfo]
+}>()
 
-function statusVariant(
-	status: string,
-): "success" | "error" | "info" | "default" {
-	if (status === "merged") return "success";
-	if (status === "closed") return "error";
-	if (status === "open" || status === "opened") return "info";
-	return "default";
+function statusVariant(status: string): 'success' | 'error' | 'info' | 'default' {
+  if (status === 'merged') return 'success'
+  if (status === 'closed') return 'error'
+  if (status === 'open' || status === 'opened') return 'info'
+  return 'default'
 }
 </script>
 

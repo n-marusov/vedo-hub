@@ -18,35 +18,32 @@
 </template>
 
 <script setup lang="ts">
-import { handleCallback } from "@/auth/keycloak";
-import BrandLogo from "@/components/brand/BrandLogo.vue";
-import PrimaryButton from "@/components/ui-kit/PrimaryButton.vue";
-import { useI18n } from "@/composables/useI18n";
-import { logAuthRedirect } from "@/utils/structured-logger";
-import { onMounted, ref } from "vue";
-import { useRouter } from "vue-router";
+import { handleCallback } from '@/auth/keycloak'
+import BrandLogo from '@/components/brand/BrandLogo.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
+import { useI18n } from '@/composables/useI18n'
+import { logAuthRedirect } from '@/utils/structured-logger'
+import { onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 
-const { t } = useI18n();
-const router = useRouter();
-const error = ref<string | null>(null);
+const { t } = useI18n()
+const router = useRouter()
+const error = ref<string | null>(null)
 
 onMounted(async () => {
-	try {
-		await handleCallback();
-		const redirect =
-			new URLSearchParams(window.location.search).get("redirect") ||
-			"/dashboard";
-		router.replace(redirect);
-	} catch (e: unknown) {
-		const message =
-			e instanceof Error ? e.message : t("auth_callback.error_unknown");
-		error.value = message;
-		logAuthRedirect({ reason: "callback_error", target: "/auth/callback" });
-	}
-});
+  try {
+    await handleCallback()
+    const redirect = new URLSearchParams(window.location.search).get('redirect') || '/dashboard'
+    router.replace(redirect)
+  } catch (e: unknown) {
+    const message = e instanceof Error ? e.message : t('auth_callback.error_unknown')
+    error.value = message
+    logAuthRedirect({ reason: 'callback_error', target: '/auth/callback' })
+  }
+})
 
 function retryLogin(): void {
-	router.replace("/login");
+  router.replace('/login')
 }
 </script>
 

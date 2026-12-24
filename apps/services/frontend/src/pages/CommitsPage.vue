@@ -6,9 +6,9 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from "@/composables/useI18n";
+import { useI18n } from '@/composables/useI18n'
 
-const { t } = useI18n();
+const { t } = useI18n()
 </script>
 
 <style scoped>

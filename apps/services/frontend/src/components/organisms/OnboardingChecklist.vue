@@ -37,29 +37,27 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from "@/composables/useI18n";
-import { Circle, CircleCheck } from "@lucide/vue";
-import { computed } from "vue";
+import { useI18n } from '@/composables/useI18n'
+import { Circle, CircleCheck } from '@lucide/vue'
+import { computed } from 'vue'
 
 export interface OnboardingItem {
-	id: string;
-	label: string;
-	to: string;
-	completed: boolean;
+  id: string
+  label: string
+  to: string
+  completed: boolean
 }
 
 const props = defineProps<{
-	items: OnboardingItem[];
-}>();
+  items: OnboardingItem[]
+}>()
 
 defineEmits<{
-	dismiss: [];
-}>();
+  dismiss: []
+}>()
 
-const { t } = useI18n();
-const doneCount = computed(
-	() => props.items.filter((item) => item.completed).length,
-);
+const { t } = useI18n()
+const doneCount = computed(() => props.items.filter((item) => item.completed).length)
 </script>
 
 <style scoped>

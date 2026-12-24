@@ -12,18 +12,18 @@
 </template>
 
 <script setup lang="ts">
-import { AlertCircle } from "@lucide/vue";
+import { AlertCircle } from '@lucide/vue'
 
 withDefaults(
-	defineProps<{
-		title: string;
-		message?: string;
-		retryLabel?: string;
-	}>(),
-	{ retryLabel: "" },
-);
+  defineProps<{
+    title: string
+    message?: string
+    retryLabel?: string
+  }>(),
+  { retryLabel: '' }
+)
 
-defineEmits<{ retry: [] }>();
+defineEmits<{ retry: [] }>()
 </script>
 
 <style scoped>

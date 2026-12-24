@@ -53,30 +53,27 @@
 </template>
 
 <script setup lang="ts">
-import type { ReleaseInfo } from "@/api/releases";
-import { useI18n } from "@/composables/useI18n";
+import type { ReleaseInfo } from '@/api/releases'
+import { useI18n } from '@/composables/useI18n'
 
 withDefaults(
-	defineProps<{
-		releases?: ReleaseInfo[];
-		projectId?: string;
-	}>(),
-	{ releases: () => [], projectId: "" },
-);
+  defineProps<{
+    releases?: ReleaseInfo[]
+    projectId?: string
+  }>(),
+  { releases: () => [], projectId: '' }
+)
 
-const { t } = useI18n();
+const { t } = useI18n()
 
-function previousRelease(
-	releases: ReleaseInfo[],
-	index: number,
-): ReleaseInfo | null {
-	return releases[index + 1] ?? null;
+function previousRelease(releases: ReleaseInfo[], index: number): ReleaseInfo | null {
+  return releases[index + 1] ?? null
 }
 
 function formatDate(value: string): string {
-	if (!value) return "—";
-	const date = new Date(value);
-	return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
+  if (!value) return '—'
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString()
 }
 </script>
 

@@ -25,20 +25,20 @@
 </template>
 
 <script setup lang="ts">
-import SearchInput from "@/components/ui-kit/SearchInput.vue";
-import { ChevronDown } from "@lucide/vue";
+import SearchInput from '@/components/ui-kit/SearchInput.vue'
+import { ChevronDown } from '@lucide/vue'
 
 defineProps<{
-	searchQuery: string;
-	sortField: string;
-	sortDir: string;
-}>();
+  searchQuery: string
+  sortField: string
+  sortDir: string
+}>()
 
 defineEmits<{
-	"update:searchQuery": [value: string];
-	"toggle-field": [];
-	"toggle-dir": [];
-}>();
+  'update:searchQuery': [value: string]
+  'toggle-field': []
+  'toggle-dir': []
+}>()
 </script>
 
 <style scoped>

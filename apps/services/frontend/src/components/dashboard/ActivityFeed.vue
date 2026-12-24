@@ -42,31 +42,31 @@
 </template>
 
 <script setup lang="ts">
-import type { LucideIcon } from "@lucide/vue";
+import type { LucideIcon } from '@lucide/vue'
 
 export interface DashboardActivityItem {
-	id: string;
-	icon: LucideIcon;
-	tone: "info" | "success" | "warning" | "error";
-	text: string;
-	user: string;
-	time: string;
+  id: string
+  icon: LucideIcon
+  tone: 'info' | 'success' | 'warning' | 'error'
+  text: string
+  user: string
+  time: string
 }
 
 export interface DashboardActivityGroup {
-	label: string;
-	items: DashboardActivityItem[];
+  label: string
+  items: DashboardActivityItem[]
 }
 
 defineProps<{
-	title: string;
-	filter: string;
-	allLabel: string;
-	mineLabel: string;
-	groups: DashboardActivityGroup[];
-}>();
+  title: string
+  filter: string
+  allLabel: string
+  mineLabel: string
+  groups: DashboardActivityGroup[]
+}>()
 
-defineEmits<{ "update:filter": [value: string] }>();
+defineEmits<{ 'update:filter': [value: string] }>()
 </script>
 
 <style scoped>

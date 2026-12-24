@@ -129,315 +129,301 @@
 </template>
 
 <script setup lang="ts">
-import { mapApiError } from "@/api/errors";
-import {
-	type MergeRequestInfo,
-	createMergeRequest,
-} from "@/api/merge-requests";
-import { runValidation } from "@/api/validation";
-import { createBranch, createCommit } from "@/api/versioning";
-import Dialog from "@/components/ui-kit/Dialog.vue";
-import GhostButton from "@/components/ui-kit/GhostButton.vue";
-import PrimaryButton from "@/components/ui-kit/PrimaryButton.vue";
-import { useI18n } from "@/composables/useI18n";
-import { useToast } from "@/composables/useToast";
-import { logUiEvent } from "@/utils/structured-logger";
-import { Lock } from "@lucide/vue";
-import { computed, ref, watch } from "vue";
+import { mapApiError } from '@/api/errors'
+import { type MergeRequestInfo, createMergeRequest } from '@/api/merge-requests'
+import { runValidation } from '@/api/validation'
+import { createBranch, createCommit } from '@/api/versioning'
+import Dialog from '@/components/ui-kit/Dialog.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
+import { useI18n } from '@/composables/useI18n'
+import { useToast } from '@/composables/useToast'
+import { logUiEvent } from '@/utils/structured-logger'
+import { Lock } from '@lucide/vue'
+import { computed, ref, watch } from 'vue'
 
 export interface CommitDialogChange {
-	changeType?: string;
-	type?: string;
-	entityLabel?: string;
-	path?: string;
-	field?: string;
-	oldValue?: unknown;
-	newValue?: unknown;
+  changeType?: string
+  type?: string
+  entityLabel?: string
+  path?: string
+  field?: string
+  oldValue?: unknown
+  newValue?: unknown
 }
 
 const props = withDefaults(
-	defineProps<{
-		open: boolean;
-		ontologyId: string;
-		branch: string;
-		isProtected?: boolean;
-		dirty?: boolean;
-		draftChanges?: Array<{
-			field: string;
-			oldValue: unknown;
-			newValue: unknown;
-			timestamp: number;
-		}>;
-		changes?: CommitDialogChange[];
-	}>(),
-	{
-		isProtected: false,
-		dirty: false,
-		draftChanges: () => [],
-		changes: () => [],
-	},
-);
+  defineProps<{
+    open: boolean
+    ontologyId: string
+    branch: string
+    isProtected?: boolean
+    dirty?: boolean
+    draftChanges?: Array<{
+      field: string
+      oldValue: unknown
+      newValue: unknown
+      timestamp: number
+    }>
+    changes?: CommitDialogChange[]
+  }>(),
+  {
+    isProtected: false,
+    dirty: false,
+    draftChanges: () => [],
+    changes: () => []
+  }
+)
 
 const emit = defineEmits<{
-	close: [];
-	committed: [
-		result: {
-			mode: "commit" | "proposal";
-			branch: string;
-			commitId?: string;
-			mergeRequestIid?: number;
-		},
-	];
-}>();
+  close: []
+  committed: [
+    result: {
+      mode: 'commit' | 'proposal'
+      branch: string
+      commitId?: string
+      mergeRequestIid?: number
+    }
+  ]
+}>()
 
-const { t } = useI18n();
-const { showToast } = useToast();
+const { t } = useI18n()
+const { showToast } = useToast()
 
-const message = ref("");
-const messageError = ref(false);
-const mode = ref<"commit" | "proposal">("commit");
-const proposalBranch = ref("");
-const openMr = ref(true);
-const submitting = ref(false);
-const error = ref("");
-const validationError = ref("");
-const validationWarning = ref("");
+const message = ref('')
+const messageError = ref(false)
+const mode = ref<'commit' | 'proposal'>('commit')
+const proposalBranch = ref('')
+const openMr = ref(true)
+const submitting = ref(false)
+const error = ref('')
+const validationError = ref('')
+const validationWarning = ref('')
 
-const hasChanges = computed(
-	() => props.dirty || (props.draftChanges?.length ?? 0) > 0,
-);
+const hasChanges = computed(() => props.dirty || (props.draftChanges?.length ?? 0) > 0)
 
 const displayChanges = computed(() => {
-	if (props.changes?.length) {
-		return props.changes.map((change) => ({
-			type: normalizeType(change.changeType ?? change.type),
-			label:
-				change.entityLabel ??
-				change.path ??
-				change.field ??
-				t("commit_dialog.change_unknown"),
-		}));
-	}
-	return (props.draftChanges ?? []).map((change) => ({
-		type: "modified" as const,
-		label: change.field,
-	}));
-});
+  if (props.changes?.length) {
+    return props.changes.map((change) => ({
+      type: normalizeType(change.changeType ?? change.type),
+      label: change.entityLabel ?? change.path ?? change.field ?? t('commit_dialog.change_unknown')
+    }))
+  }
+  return (props.draftChanges ?? []).map((change) => ({
+    type: 'modified' as const,
+    label: change.field
+  }))
+})
 
 const summary = computed(() => {
-	const counts = { added: 0, modified: 0, removed: 0 };
-	for (const change of displayChanges.value) counts[change.type] += 1;
-	return counts;
-});
+  const counts = { added: 0, modified: 0, removed: 0 }
+  for (const change of displayChanges.value) counts[change.type] += 1
+  return counts
+})
 
 const submitDisabled = computed(
-	() => submitting.value || !message.value.trim() || !hasChanges.value,
-);
+  () => submitting.value || !message.value.trim() || !hasChanges.value
+)
 
-function normalizeType(value?: string): "added" | "modified" | "removed" {
-	if (value === "added" || value === "removed") return value;
-	return "modified";
+function normalizeType(value?: string): 'added' | 'modified' | 'removed' {
+  if (value === 'added' || value === 'removed') return value
+  return 'modified'
 }
 
-function changeTypeLabel(type: "added" | "modified" | "removed"): string {
-	if (type === "added") return t("diff.added");
-	if (type === "removed") return t("diff.removed");
-	return t("diff.modified");
+function changeTypeLabel(type: 'added' | 'modified' | 'removed'): string {
+  if (type === 'added') return t('diff.added')
+  if (type === 'removed') return t('diff.removed')
+  return t('diff.modified')
 }
 
 watch(
-	() => props.open,
-	(isOpen) => {
-		if (!isOpen) return;
-		message.value = "";
-		messageError.value = false;
-		error.value = "";
-		validationError.value = "";
-		validationWarning.value = "";
-		submitting.value = false;
-		openMr.value = true;
-		proposalBranch.value = `feature/review-${props.ontologyId}`;
-		mode.value = props.isProtected ? "proposal" : "commit";
-	},
-	{ immediate: true },
-);
+  () => props.open,
+  (isOpen) => {
+    if (!isOpen) return
+    message.value = ''
+    messageError.value = false
+    error.value = ''
+    validationError.value = ''
+    validationWarning.value = ''
+    submitting.value = false
+    openMr.value = true
+    proposalBranch.value = `feature/review-${props.ontologyId}`
+    mode.value = props.isProtected ? 'proposal' : 'commit'
+  },
+  { immediate: true }
+)
 
 watch(
-	() => props.isProtected,
-	(protectedBranch) => {
-		if (protectedBranch) mode.value = "proposal";
-	},
-);
+  () => props.isProtected,
+  (protectedBranch) => {
+    if (protectedBranch) mode.value = 'proposal'
+  }
+)
 
 function handleClose(): void {
-	if (submitting.value) return;
-	emit("close");
+  if (submitting.value) return
+  emit('close')
 }
 
 function validateBranchName(): boolean {
-	const name = proposalBranch.value.trim();
-	if (!name) {
-		error.value = t("commit_dialog.branch_required");
-		return false;
-	}
-	if (name === props.branch || name === "main") {
-		error.value = t("commit_dialog.branch_invalid");
-		return false;
-	}
-	return true;
+  const name = proposalBranch.value.trim()
+  if (!name) {
+    error.value = t('commit_dialog.branch_required')
+    return false
+  }
+  if (name === props.branch || name === 'main') {
+    error.value = t('commit_dialog.branch_invalid')
+    return false
+  }
+  return true
 }
 
 async function validatePreCommit(): Promise<boolean> {
-	try {
-		const report = await runValidation(props.ontologyId, props.branch);
-		const blocking = Math.max(
-			report.blockingCount ?? 0,
-			report.violations.filter((v) => v.severity === "error").length,
-		);
-		const warnings = Math.max(
-			report.warningCount ?? 0,
-			report.violations.filter((v) => v.severity === "warning").length,
-		);
-		if (blocking > 0) {
-			validationError.value = t("commit_dialog.validation_blocked", {
-				count: String(blocking),
-			});
-			return false;
-		}
-		if (warnings > 0) {
-			validationWarning.value = t("commit_dialog.validation_warning", {
-				count: String(warnings),
-			});
-		}
-		return true;
-	} catch (err: unknown) {
-		const mapped = mapApiError(err);
-		validationError.value =
-			mapped.code === "unavailable"
-				? t("commit_dialog.validation_unavailable")
-				: mapped.message;
-		return false;
-	}
+  try {
+    const report = await runValidation(props.ontologyId, props.branch)
+    const blocking = Math.max(
+      report.blockingCount ?? 0,
+      report.violations.filter((v) => v.severity === 'error').length
+    )
+    const warnings = Math.max(
+      report.warningCount ?? 0,
+      report.violations.filter((v) => v.severity === 'warning').length
+    )
+    if (blocking > 0) {
+      validationError.value = t('commit_dialog.validation_blocked', {
+        count: String(blocking)
+      })
+      return false
+    }
+    if (warnings > 0) {
+      validationWarning.value = t('commit_dialog.validation_warning', {
+        count: String(warnings)
+      })
+    }
+    return true
+  } catch (err: unknown) {
+    const mapped = mapApiError(err)
+    validationError.value =
+      mapped.code === 'unavailable' ? t('commit_dialog.validation_unavailable') : mapped.message
+    return false
+  }
 }
 
 async function submit(): Promise<void> {
-	if (submitting.value) return;
-	error.value = "";
-	messageError.value = false;
-	if (!message.value.trim()) {
-		messageError.value = true;
-		return;
-	}
-	if (!hasChanges.value) {
-		error.value = t("commit_dialog.no_changes");
-		return;
-	}
-	if (props.isProtected) mode.value = "proposal";
+  if (submitting.value) return
+  error.value = ''
+  messageError.value = false
+  if (!message.value.trim()) {
+    messageError.value = true
+    return
+  }
+  if (!hasChanges.value) {
+    error.value = t('commit_dialog.no_changes')
+    return
+  }
+  if (props.isProtected) mode.value = 'proposal'
 
-	submitting.value = true;
-	logUiEvent(
-		"ui.commit-dialog",
-		{
-			action: "submit",
-			ontologyId: props.ontologyId,
-			branch: props.branch,
-			mode: mode.value,
-		},
-		"debug",
-	);
+  submitting.value = true
+  logUiEvent(
+    'ui.commit-dialog',
+    {
+      action: 'submit',
+      ontologyId: props.ontologyId,
+      branch: props.branch,
+      mode: mode.value
+    },
+    'debug'
+  )
 
-	try {
-		const valid = await validatePreCommit();
-		if (!valid) return;
+  try {
+    const valid = await validatePreCommit()
+    if (!valid) return
 
-		if (mode.value === "commit") {
-			const commit = await createCommit(props.ontologyId, {
-				message: message.value.trim(),
-				branch: props.branch,
-			});
-			logUiEvent(
-				"ui.commit-dialog",
-				{
-					action: "success",
-					ontologyId: props.ontologyId,
-					branch: props.branch,
-					mode: "commit",
-					commitId: commit.id,
-				},
-				"info",
-			);
-			showToast(t("commit_dialog.commit_success"));
-			emit("committed", {
-				mode: "commit",
-				branch: props.branch,
-				commitId: commit.id,
-			});
-			return;
-		}
+    if (mode.value === 'commit') {
+      const commit = await createCommit(props.ontologyId, {
+        message: message.value.trim(),
+        branch: props.branch
+      })
+      logUiEvent(
+        'ui.commit-dialog',
+        {
+          action: 'success',
+          ontologyId: props.ontologyId,
+          branch: props.branch,
+          mode: 'commit',
+          commitId: commit.id
+        },
+        'info'
+      )
+      showToast(t('commit_dialog.commit_success'))
+      emit('committed', {
+        mode: 'commit',
+        branch: props.branch,
+        commitId: commit.id
+      })
+      return
+    }
 
-		if (!validateBranchName()) return;
-		const branchName = proposalBranch.value.trim();
-		await createBranch(props.ontologyId, {
-			name: branchName,
-			ref: props.branch,
-		});
-		const commit = await createCommit(props.ontologyId, {
-			message: message.value.trim(),
-			branch: branchName,
-		});
-		let mr: MergeRequestInfo | undefined;
-		if (openMr.value) {
-			mr = await createMergeRequest(props.ontologyId, {
-				sourceBranch: branchName,
-				targetBranch: props.branch,
-				title: message.value.trim(),
-				description: `Proposal from ${props.branch}`,
-			});
-		}
-		logUiEvent(
-			"ui.commit-dialog",
-			{
-				action: "success",
-				ontologyId: props.ontologyId,
-				branch: branchName,
-				mode: "proposal",
-				commitId: commit.id,
-				mergeRequestIid: mr?.iid,
-			},
-			"info",
-		);
-		showToast(
-			mr
-				? t("commit_dialog.proposal_mr_success", { iid: String(mr.iid) })
-				: t("commit_dialog.proposal_success", { branch: branchName }),
-		);
-		emit("committed", {
-			mode: "proposal",
-			branch: branchName,
-			commitId: commit.id,
-			mergeRequestIid: mr?.iid,
-		});
-	} catch (err: unknown) {
-		const mapped = mapApiError(err);
-		error.value =
-			mapped.code === "unavailable"
-				? t("commit_dialog.unavailable")
-				: mapped.message;
-		logUiEvent(
-			"ui.commit-dialog",
-			{
-				action: "failed",
-				ontologyId: props.ontologyId,
-				branch: props.branch,
-				mode: mode.value,
-				errorCode: mapped.code,
-				domainCode: mapped.domainCode,
-			},
-			"error",
-		);
-	} finally {
-		submitting.value = false;
-	}
+    if (!validateBranchName()) return
+    const branchName = proposalBranch.value.trim()
+    await createBranch(props.ontologyId, {
+      name: branchName,
+      ref: props.branch
+    })
+    const commit = await createCommit(props.ontologyId, {
+      message: message.value.trim(),
+      branch: branchName
+    })
+    let mr: MergeRequestInfo | undefined
+    if (openMr.value) {
+      mr = await createMergeRequest(props.ontologyId, {
+        sourceBranch: branchName,
+        targetBranch: props.branch,
+        title: message.value.trim(),
+        description: `Proposal from ${props.branch}`
+      })
+    }
+    logUiEvent(
+      'ui.commit-dialog',
+      {
+        action: 'success',
+        ontologyId: props.ontologyId,
+        branch: branchName,
+        mode: 'proposal',
+        commitId: commit.id,
+        mergeRequestIid: mr?.iid
+      },
+      'info'
+    )
+    showToast(
+      mr
+        ? t('commit_dialog.proposal_mr_success', { iid: String(mr.iid) })
+        : t('commit_dialog.proposal_success', { branch: branchName })
+    )
+    emit('committed', {
+      mode: 'proposal',
+      branch: branchName,
+      commitId: commit.id,
+      mergeRequestIid: mr?.iid
+    })
+  } catch (err: unknown) {
+    const mapped = mapApiError(err)
+    error.value = mapped.code === 'unavailable' ? t('commit_dialog.unavailable') : mapped.message
+    logUiEvent(
+      'ui.commit-dialog',
+      {
+        action: 'failed',
+        ontologyId: props.ontologyId,
+        branch: props.branch,
+        mode: mode.value,
+        errorCode: mapped.code,
+        domainCode: mapped.domainCode
+      },
+      'error'
+    )
+  } finally {
+    submitting.value = false
+  }
 }
 </script>
 

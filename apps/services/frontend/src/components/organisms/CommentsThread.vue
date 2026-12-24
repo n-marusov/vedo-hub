@@ -47,42 +47,42 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
-import Avatar from "../ui-kit/Avatar.vue";
-import PrimaryButton from "../ui-kit/PrimaryButton.vue";
-import TextInput from "../ui-kit/TextInput.vue";
+import { ref } from 'vue'
+import Avatar from '../ui-kit/Avatar.vue'
+import PrimaryButton from '../ui-kit/PrimaryButton.vue'
+import TextInput from '../ui-kit/TextInput.vue'
 
 defineProps<{
-	comments: Array<{
-		id: string;
-		author: string;
-		text: string;
-		created_at: string;
-		resolved?: boolean;
-	}>;
-}>();
+  comments: Array<{
+    id: string
+    author: string
+    text: string
+    created_at: string
+    resolved?: boolean
+  }>
+}>()
 const emit = defineEmits<{
-	add: [text: string];
-	resolve: [comment: { id: string }];
-	unresolve: [comment: { id: string }];
-}>();
+  add: [text: string]
+  resolve: [comment: { id: string }]
+  unresolve: [comment: { id: string }]
+}>()
 
 function toggleResolve(comment: { id: string; resolved?: boolean }) {
-	if (comment.resolved) emit("unresolve", comment);
-	else emit("resolve", comment);
+  if (comment.resolved) emit('unresolve', comment)
+  else emit('resolve', comment)
 }
 
-const newComment = ref("");
+const newComment = ref('')
 
 function formatDate(date: string): string {
-	return new Date(date).toLocaleString();
+  return new Date(date).toLocaleString()
 }
 
 function mentionParts(text: string): Array<{ text: string; mention: boolean }> {
-	return text
-		.split(/(@[\w-]+)/g)
-		.filter(Boolean)
-		.map((part) => ({ text: part, mention: part.startsWith("@") }));
+  return text
+    .split(/(@[\w-]+)/g)
+    .filter(Boolean)
+    .map((part) => ({ text: part, mention: part.startsWith('@') }))
 }
 </script>
 

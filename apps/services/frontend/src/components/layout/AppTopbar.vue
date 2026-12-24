@@ -83,41 +83,41 @@
 </template>
 
 <script setup lang="ts">
-import BrandLogo from "@/components/brand/BrandLogo.vue";
-import { useI18n } from "@/composables/useI18n";
+import BrandLogo from '@/components/brand/BrandLogo.vue'
+import { useI18n } from '@/composables/useI18n'
 import {
-	ChevronDown,
-	CircleHelp,
-	GitMerge,
-	Menu,
-	MessageSquare,
-	Plus,
-	Search,
-	User,
-} from "@lucide/vue";
-import type { Component } from "vue";
+  ChevronDown,
+  CircleHelp,
+  GitMerge,
+  Menu,
+  MessageSquare,
+  Plus,
+  Search,
+  User
+} from '@lucide/vue'
+import type { Component } from 'vue'
 
 defineProps<{
-	searchQuery: string;
-	themeLabel: string;
-	themeIcon: Component;
-	displayName: string;
-	displayInitials: string;
-	navCounts: { mr: string; comments: string };
-	drawerOpen: boolean;
-}>();
+  searchQuery: string
+  themeLabel: string
+  themeIcon: Component
+  displayName: string
+  displayInitials: string
+  navCounts: { mr: string; comments: string }
+  drawerOpen: boolean
+}>()
 
 defineEmits<{
-	"update:searchQuery": [value: string];
-	search: [];
-	create: [];
-	help: [];
-	"toggle-theme": [];
-	"open-drawer": [];
-	navigate: [to: string];
-}>();
+  'update:searchQuery': [value: string]
+  search: []
+  create: []
+  help: []
+  'toggle-theme': []
+  'open-drawer': []
+  navigate: [to: string]
+}>()
 
-const { t } = useI18n();
+const { t } = useI18n()
 </script>
 
 <style scoped>

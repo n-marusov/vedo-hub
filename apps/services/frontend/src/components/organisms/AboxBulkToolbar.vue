@@ -51,26 +51,26 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from "@/composables/useI18n";
+import { useI18n } from '@/composables/useI18n'
 
 withDefaults(
-	defineProps<{
-		selectedCount?: number;
-		totalCount?: number;
-		disabled?: boolean;
-		busy?: boolean;
-	}>(),
-	{ selectedCount: 0, totalCount: 0, disabled: false, busy: false },
-);
+  defineProps<{
+    selectedCount?: number
+    totalCount?: number
+    disabled?: boolean
+    busy?: boolean
+  }>(),
+  { selectedCount: 0, totalCount: 0, disabled: false, busy: false }
+)
 
 defineEmits<{
-	edit: [];
-	delete: [];
-	export: [];
-	clear: [];
-}>();
+  edit: []
+  delete: []
+  export: []
+  clear: []
+}>()
 
-const { t } = useI18n();
+const { t } = useI18n()
 </script>
 
 <style scoped>

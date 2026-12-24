@@ -9,16 +9,16 @@
 </template>
 
 <script setup lang="ts">
-import BrandLogo from "@/components/brand/BrandLogo.vue";
-import PrimaryButton from "@/components/ui-kit/PrimaryButton.vue";
-import { useI18n } from "@/composables/useI18n";
-import { useRouter } from "vue-router";
+import BrandLogo from '@/components/brand/BrandLogo.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
+import { useI18n } from '@/composables/useI18n'
+import { useRouter } from 'vue-router'
 
-const { t } = useI18n();
-const router = useRouter();
+const { t } = useI18n()
+const router = useRouter()
 
 function goHome(): void {
-	router.push({ name: "dashboard" });
+  router.push({ name: 'dashboard' })
 }
 </script>
 

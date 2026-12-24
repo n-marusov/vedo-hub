@@ -40,78 +40,71 @@
 </template>
 
 <script setup lang="ts">
-import {
-	type IssueTemplate,
-	createIssue,
-	listIssueTemplates,
-	listIssues,
-} from "@/api/social";
-import IssueForm from "@/components/organisms/IssueForm.vue";
-import IssueList, {
-	type IssueSummary,
-} from "@/components/organisms/IssueList.vue";
-import { useI18n } from "@/composables/useI18n";
-import { computed, onMounted, ref } from "vue";
-import { useRoute } from "vue-router";
+import { type IssueTemplate, createIssue, listIssueTemplates, listIssues } from '@/api/social'
+import IssueForm from '@/components/organisms/IssueForm.vue'
+import IssueList, { type IssueSummary } from '@/components/organisms/IssueList.vue'
+import { useI18n } from '@/composables/useI18n'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 
-const route = useRoute();
-const { t } = useI18n();
-const projectId = computed(() => String(route.params.id ?? ""));
+const route = useRoute()
+const { t } = useI18n()
+const projectId = computed(() => String(route.params.id ?? ''))
 
-const issues = ref<IssueSummary[]>([]);
-const templates = ref<IssueTemplate[]>([]);
-const loading = ref(false);
-const submitting = ref(false);
-const error = ref<string | null>(null);
-const submitError = ref<string | null>(null);
-const showForm = ref(false);
-const selectedIssue = ref<IssueSummary | null>(null);
+const issues = ref<IssueSummary[]>([])
+const templates = ref<IssueTemplate[]>([])
+const loading = ref(false)
+const submitting = ref(false)
+const error = ref<string | null>(null)
+const submitError = ref<string | null>(null)
+const showForm = ref(false)
+const selectedIssue = ref<IssueSummary | null>(null)
 
 async function fetchIssues(): Promise<void> {
-	if (!projectId.value) return;
-	loading.value = true;
-	error.value = null;
-	try {
-		const [loadedIssues, loadedTemplates] = await Promise.all([
-			listIssues(projectId.value),
-			listIssueTemplates(projectId.value).catch(() => []),
-		]);
-		issues.value = loadedIssues;
-		templates.value = loadedTemplates;
-	} catch (err) {
-		error.value = err instanceof Error ? err.message : String(err);
-	} finally {
-		loading.value = false;
-	}
+  if (!projectId.value) return
+  loading.value = true
+  error.value = null
+  try {
+    const [loadedIssues, loadedTemplates] = await Promise.all([
+      listIssues(projectId.value),
+      listIssueTemplates(projectId.value).catch(() => [])
+    ])
+    issues.value = loadedIssues
+    templates.value = loadedTemplates
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : String(err)
+  } finally {
+    loading.value = false
+  }
 }
 
 async function onCreateIssue(payload: {
-	title: string;
-	body: string;
-	templateId: string;
+  title: string
+  body: string
+  templateId: string
 }): Promise<void> {
-	submitting.value = true;
-	submitError.value = null;
-	try {
-		const created = await createIssue(projectId.value, {
-			title: payload.title,
-			body: payload.body,
-			template_id: payload.templateId,
-		});
-		issues.value = [created, ...issues.value];
-		showForm.value = false;
-	} catch (err) {
-		submitError.value = err instanceof Error ? err.message : String(err);
-	} finally {
-		submitting.value = false;
-	}
+  submitting.value = true
+  submitError.value = null
+  try {
+    const created = await createIssue(projectId.value, {
+      title: payload.title,
+      body: payload.body,
+      template_id: payload.templateId
+    })
+    issues.value = [created, ...issues.value]
+    showForm.value = false
+  } catch (err) {
+    submitError.value = err instanceof Error ? err.message : String(err)
+  } finally {
+    submitting.value = false
+  }
 }
 
 function onSelectIssue(issue: IssueSummary): void {
-	selectedIssue.value = issue;
+  selectedIssue.value = issue
 }
 
-onMounted(fetchIssues);
+onMounted(fetchIssues)
 </script>
 
 <style scoped>

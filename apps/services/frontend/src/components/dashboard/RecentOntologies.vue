@@ -27,22 +27,22 @@
 </template>
 
 <script setup lang="ts">
-import { ChevronRight, FileText, Settings } from "@lucide/vue";
+import { ChevronRight, FileText, Settings } from '@lucide/vue'
 
 export interface DashboardRecentOntology {
-	id: string;
-	name: string;
-	description: string;
-	visibility: string;
+  id: string
+  name: string
+  description: string
+  visibility: string
 }
 
 defineProps<{
-	title: string;
-	emptyLabel: string;
-	ontologies: DashboardRecentOntology[];
-}>();
+  title: string
+  emptyLabel: string
+  ontologies: DashboardRecentOntology[]
+}>()
 
-defineEmits<{ open: [id: string] }>();
+defineEmits<{ open: [id: string] }>()
 </script>
 
 <style scoped>

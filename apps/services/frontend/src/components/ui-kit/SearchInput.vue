@@ -27,28 +27,28 @@
 </template>
 
 <script setup lang="ts">
-import { Search, X } from "@lucide/vue";
-import { useId } from "vue";
+import { Search, X } from '@lucide/vue'
+import { useId } from 'vue'
 
 withDefaults(
-	defineProps<{
-		modelValue?: string;
-		placeholder?: string;
-		label?: string;
-		disabled?: boolean;
-		loading?: boolean;
-		clearable?: boolean;
-		clearLabel?: string;
-		id?: string;
-	}>(),
-	{ clearable: false, clearLabel: "Clear search" },
-);
+  defineProps<{
+    modelValue?: string
+    placeholder?: string
+    label?: string
+    disabled?: boolean
+    loading?: boolean
+    clearable?: boolean
+    clearLabel?: string
+    id?: string
+  }>(),
+  { clearable: false, clearLabel: 'Clear search' }
+)
 
 defineEmits<{
-	"update:modelValue": [value: string];
-}>();
+  'update:modelValue': [value: string]
+}>()
 
-const inputId = `search-input-${useId()}`;
+const inputId = `search-input-${useId()}`
 </script>
 
 <style scoped>

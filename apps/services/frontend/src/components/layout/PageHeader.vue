@@ -23,10 +23,10 @@
 
 <script setup lang="ts">
 defineProps<{
-	title: string;
-	subtitle?: string;
-	breadcrumbs?: Array<{ label: string; to?: string }>;
-}>();
+  title: string
+  subtitle?: string
+  breadcrumbs?: Array<{ label: string; to?: string }>
+}>()
 </script>
 
 <style scoped>

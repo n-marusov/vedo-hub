@@ -4,173 +4,156 @@
 // they carry Idempotency-Key, pass through API Gateway auth/audit, and use
 // the branch-local ?ref= contract.
 
-import { apiRequest, asString, newIdempotencyKey, withQuery } from "@/api/http";
+import { apiRequest, asString, newIdempotencyKey, withQuery } from '@/api/http'
 
-export { getEntityBlame, getEntityHistory } from "@/api/versioning";
+export { getEntityBlame, getEntityHistory } from '@/api/versioning'
 
 export interface CreateClassRequest {
-	ontologyId: string;
-	label: string;
-	parentId?: string;
-	description?: string;
-	annotations?: Array<{ propertyIri: string; value: string }>;
-	ref?: string;
+  ontologyId: string
+  label: string
+  parentId?: string
+  description?: string
+  annotations?: Array<{ propertyIri: string; value: string }>
+  ref?: string
 }
 
 export interface ClassResult {
-	id: string;
-	label: string;
-	comment: string | null;
-	parents: string[];
-	children: string[];
+  id: string
+  label: string
+  comment: string | null
+  parents: string[]
+  children: string[]
 }
 
-export async function createClass(
-	req: CreateClassRequest,
-): Promise<ClassResult> {
-	const data = await apiRequest<ClassResult>(
-		"ontology",
-		"createClass",
-		{
-			method: "POST",
-			url: withQuery(
-				`/ontologies/${encodeURIComponent(req.ontologyId)}/classes`,
-				{ ref: req.ref },
-			),
-			headers: { "Idempotency-Key": newIdempotencyKey() },
-			data: {
-				label: req.label,
-				parentId: req.parentId,
-				description: req.description,
-				annotations: req.annotations,
-			},
-		},
-		{ ontologyId: req.ontologyId, ref: req.ref },
-	);
-	return data;
+export async function createClass(req: CreateClassRequest): Promise<ClassResult> {
+  const data = await apiRequest<ClassResult>(
+    'ontology',
+    'createClass',
+    {
+      method: 'POST',
+      url: withQuery(`/ontologies/${encodeURIComponent(req.ontologyId)}/classes`, { ref: req.ref }),
+      headers: { 'Idempotency-Key': newIdempotencyKey() },
+      data: {
+        label: req.label,
+        parentId: req.parentId,
+        description: req.description,
+        annotations: req.annotations
+      }
+    },
+    { ontologyId: req.ontologyId, ref: req.ref }
+  )
+  return data
 }
 
 export interface CreatePropertyRequest {
-	ontologyId: string;
-	label: string;
-	propertyType: string;
-	domain?: string;
-	range?: string;
-	description?: string;
-	ref?: string;
+  ontologyId: string
+  label: string
+  propertyType: string
+  domain?: string
+  range?: string
+  description?: string
+  ref?: string
 }
 
 export interface PropertyResult {
-	id: string;
-	label: string;
-	propertyType: string;
-	domains: string[];
-	ranges: string[];
+  id: string
+  label: string
+  propertyType: string
+  domains: string[]
+  ranges: string[]
 }
 
-export async function createProperty(
-	req: CreatePropertyRequest,
-): Promise<PropertyResult> {
-	const data = await apiRequest<PropertyResult>(
-		"ontology",
-		"createProperty",
-		{
-			method: "POST",
-			url: withQuery(
-				`/ontologies/${encodeURIComponent(req.ontologyId)}/properties`,
-				{
-					ref: req.ref,
-				},
-			),
-			headers: { "Idempotency-Key": newIdempotencyKey() },
-			data: {
-				label: req.label,
-				propertyType: req.propertyType,
-				domain: req.domain,
-				range: req.range,
-				description: req.description,
-			},
-		},
-		{ ontologyId: req.ontologyId, ref: req.ref },
-	);
-	return data;
+export async function createProperty(req: CreatePropertyRequest): Promise<PropertyResult> {
+  const data = await apiRequest<PropertyResult>(
+    'ontology',
+    'createProperty',
+    {
+      method: 'POST',
+      url: withQuery(`/ontologies/${encodeURIComponent(req.ontologyId)}/properties`, {
+        ref: req.ref
+      }),
+      headers: { 'Idempotency-Key': newIdempotencyKey() },
+      data: {
+        label: req.label,
+        propertyType: req.propertyType,
+        domain: req.domain,
+        range: req.range,
+        description: req.description
+      }
+    },
+    { ontologyId: req.ontologyId, ref: req.ref }
+  )
+  return data
 }
 
 export interface PropertyValueInput {
-	propertyId: string;
-	value: string;
-	xsdType?: string;
+  propertyId: string
+  value: string
+  xsdType?: string
 }
 
 export interface CreateIndividualRequest {
-	ontologyId: string;
-	label: string;
-	classId: string;
-	propertyValues?: PropertyValueInput[];
-	ref?: string;
+  ontologyId: string
+  label: string
+  classId: string
+  propertyValues?: PropertyValueInput[]
+  ref?: string
 }
 
 export interface IndividualResult {
-	id: string;
-	label: string;
-	classId: string;
-	classLabel: string;
+  id: string
+  label: string
+  classId: string
+  classLabel: string
 }
 
-export async function createIndividual(
-	req: CreateIndividualRequest,
-): Promise<IndividualResult> {
-	const data = await apiRequest<IndividualResult>(
-		"ontology",
-		"createIndividual",
-		{
-			method: "POST",
-			url: withQuery(
-				`/ontologies/${encodeURIComponent(req.ontologyId)}/individuals`,
-				{
-					ref: req.ref,
-				},
-			),
-			headers: { "Idempotency-Key": newIdempotencyKey() },
-			data: {
-				label: req.label,
-				classId: req.classId,
-				propertyValues: req.propertyValues,
-			},
-		},
-		{ ontologyId: req.ontologyId, ref: req.ref },
-	);
-	return data;
+export async function createIndividual(req: CreateIndividualRequest): Promise<IndividualResult> {
+  const data = await apiRequest<IndividualResult>(
+    'ontology',
+    'createIndividual',
+    {
+      method: 'POST',
+      url: withQuery(`/ontologies/${encodeURIComponent(req.ontologyId)}/individuals`, {
+        ref: req.ref
+      }),
+      headers: { 'Idempotency-Key': newIdempotencyKey() },
+      data: {
+        label: req.label,
+        classId: req.classId,
+        propertyValues: req.propertyValues
+      }
+    },
+    { ontologyId: req.ontologyId, ref: req.ref }
+  )
+  return data
 }
 
 export interface OntologyOverviewInfo {
-	id: string;
-	name: string;
-	description: string | null;
-	visibility: string;
-	updatedAt: string | null;
-	ontologyId: string;
+  id: string
+  name: string
+  description: string | null
+  visibility: string
+  updatedAt: string | null
+  ontologyId: string
 }
 
-export async function getOntologyOverview(
-	projectId: string,
-): Promise<OntologyOverviewInfo> {
-	const data = await apiRequest<Record<string, unknown>>(
-		"ontology",
-		"overview",
-		{ method: "GET", url: `/projects/${encodeURIComponent(projectId)}` },
-		{ projectId },
-	);
-	const source =
-		data.project && typeof data.project === "object"
-			? (data.project as Record<string, unknown>)
-			: data;
-	return {
-		id: asString(source.id ?? projectId),
-		name: asString(source.name),
-		description: (source.description as string | null) ?? null,
-		visibility: asString(source.visibility ?? "private").toLowerCase(),
-		updatedAt: (source.updatedAt ?? source.updated_at ?? null) as string | null,
-		ontologyId: asString(source.ontologyId ?? source.ontology_id ?? projectId),
-	};
+export async function getOntologyOverview(projectId: string): Promise<OntologyOverviewInfo> {
+  const data = await apiRequest<Record<string, unknown>>(
+    'ontology',
+    'overview',
+    { method: 'GET', url: `/projects/${encodeURIComponent(projectId)}` },
+    { projectId }
+  )
+  const source =
+    data.project && typeof data.project === 'object'
+      ? (data.project as Record<string, unknown>)
+      : data
+  return {
+    id: asString(source.id ?? projectId),
+    name: asString(source.name),
+    description: (source.description as string | null) ?? null,
+    visibility: asString(source.visibility ?? 'private').toLowerCase(),
+    updatedAt: (source.updatedAt ?? source.updated_at ?? null) as string | null,
+    ontologyId: asString(source.ontologyId ?? source.ontology_id ?? projectId)
+  }
 }

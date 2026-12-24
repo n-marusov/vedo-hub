@@ -15,16 +15,16 @@
 </template>
 <script setup lang="ts">
 withDefaults(
-	defineProps<{
-		label: string;
-		disabled?: boolean;
-		size?: "sm" | "md" | "lg";
-		pressed?: boolean;
-		type?: "button" | "submit" | "reset";
-	}>(),
-	{ size: "md", type: "button" },
-);
-defineEmits<{ click: [event: MouseEvent] }>();
+  defineProps<{
+    label: string
+    disabled?: boolean
+    size?: 'sm' | 'md' | 'lg'
+    pressed?: boolean
+    type?: 'button' | 'submit' | 'reset'
+  }>(),
+  { size: 'md', type: 'button' }
+)
+defineEmits<{ click: [event: MouseEvent] }>()
 </script>
 <style scoped>
 .icon-btn {

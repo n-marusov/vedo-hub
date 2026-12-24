@@ -22,25 +22,25 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
-import Select from "../ui-kit/Select.vue";
+import { ref } from 'vue'
+import Select from '../ui-kit/Select.vue'
 
 const props = withDefaults(
-	defineProps<{
-		changes: Array<{
-			path: string;
-			type: "added" | "removed" | "modified";
-			diff: string;
-		}>;
-		commitOptions?: Array<{ value: string; label: string }>;
-		baseRef?: string;
-		targetRef?: string;
-	}>(),
-	{ commitOptions: () => [], baseRef: "", targetRef: "" },
-);
+  defineProps<{
+    changes: Array<{
+      path: string
+      type: 'added' | 'removed' | 'modified'
+      diff: string
+    }>
+    commitOptions?: Array<{ value: string; label: string }>
+    baseRef?: string
+    targetRef?: string
+  }>(),
+  { commitOptions: () => [], baseRef: '', targetRef: '' }
+)
 
-const base = ref(props.baseRef);
-const target = ref(props.targetRef);
+const base = ref(props.baseRef)
+const target = ref(props.targetRef)
 </script>
 
 <style scoped>

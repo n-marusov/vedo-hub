@@ -141,475 +141,428 @@
 
 <script setup lang="ts">
 import {
-	type CommentInfo,
-	createComment,
-	createMergeRequestComment,
-	listComments,
-	listMergeRequestComments,
-	resolveCommentThread,
-	unresolveCommentThread,
-} from "@/api/comments";
-import { mapApiError } from "@/api/errors";
-import DiffCommentThread from "@/components/organisms/diff/DiffCommentThread.vue";
-import DiffEntityDetail from "@/components/organisms/diff/DiffEntityDetail.vue";
-import DiffEntityTree from "@/components/organisms/diff/DiffEntityTree.vue";
-import { useI18n } from "@/composables/useI18n";
-import type {
-	DiffFilter,
-	DiffGroup,
-	DiffMode,
-	SemanticChange,
-} from "@/types/diff";
-import { logUiEvent } from "@/utils/structured-logger";
-import { ArrowLeftRight, Search } from "@lucide/vue";
-import { computed, ref, watch } from "vue";
+  type CommentInfo,
+  createComment,
+  createMergeRequestComment,
+  listComments,
+  listMergeRequestComments,
+  resolveCommentThread,
+  unresolveCommentThread
+} from '@/api/comments'
+import { mapApiError } from '@/api/errors'
+import DiffCommentThread from '@/components/organisms/diff/DiffCommentThread.vue'
+import DiffEntityDetail from '@/components/organisms/diff/DiffEntityDetail.vue'
+import DiffEntityTree from '@/components/organisms/diff/DiffEntityTree.vue'
+import { useI18n } from '@/composables/useI18n'
+import type { DiffFilter, DiffGroup, DiffMode, SemanticChange } from '@/types/diff'
+import { logUiEvent } from '@/utils/structured-logger'
+import { ArrowLeftRight, Search } from '@lucide/vue'
+import { computed, ref, watch } from 'vue'
 
 const props = withDefaults(
-	defineProps<{
-		changes?: SemanticChange[];
-		baseRef?: string;
-		targetRef?: string;
-		loading?: boolean;
-		error?: string | null;
-		mrId?: string | number | null;
-		compareId?: string;
-		showCreateMr?: boolean;
-		ontologyId?: string;
-		projectId?: string;
-		mergeRequestIid?: number | string | null;
-	}>(),
-	{
-		changes: () => [],
-		baseRef: "",
-		targetRef: "",
-		loading: false,
-		error: null,
-		mrId: null,
-		compareId: "",
-		showCreateMr: true,
-		ontologyId: "",
-		projectId: "",
-		mergeRequestIid: null,
-	},
-);
+  defineProps<{
+    changes?: SemanticChange[]
+    baseRef?: string
+    targetRef?: string
+    loading?: boolean
+    error?: string | null
+    mrId?: string | number | null
+    compareId?: string
+    showCreateMr?: boolean
+    ontologyId?: string
+    projectId?: string
+    mergeRequestIid?: number | string | null
+  }>(),
+  {
+    changes: () => [],
+    baseRef: '',
+    targetRef: '',
+    loading: false,
+    error: null,
+    mrId: null,
+    compareId: '',
+    showCreateMr: true,
+    ontologyId: '',
+    projectId: '',
+    mergeRequestIid: null
+  }
+)
 
 const emit = defineEmits<{
-	swap: [payload: { base: string; target: string }];
-	"create-mr": [];
-	retry: [];
-}>();
+  swap: [payload: { base: string; target: string }]
+  'create-mr': []
+  retry: []
+}>()
 
-const { t } = useI18n();
+const { t } = useI18n()
 
-const modeState = ref<DiffMode>("semantic");
-const query = ref("");
-const filter = ref<DiffFilter>("all");
-const selectedKey = ref<string | null>(null);
-const baseLabel = ref(props.baseRef);
-const targetLabel = ref(props.targetRef);
-const viewedSet = ref<Set<string>>(new Set());
-const threadComments = ref<CommentInfo[]>([]);
-const commentsLoading = ref(false);
-const commentsError = ref<string | null>(null);
+const modeState = ref<DiffMode>('semantic')
+const query = ref('')
+const filter = ref<DiffFilter>('all')
+const selectedKey = ref<string | null>(null)
+const baseLabel = ref(props.baseRef)
+const targetLabel = ref(props.targetRef)
+const viewedSet = ref<Set<string>>(new Set())
+const threadComments = ref<CommentInfo[]>([])
+const commentsLoading = ref(false)
+const commentsError = ref<string | null>(null)
 
 const viewedStorageKey = computed(() => {
-	if (props.mrId !== null && props.mrId !== undefined) {
-		return `vedo-diff-viewed-mr-${props.mrId}`;
-	}
-	return `vedo-diff-viewed-${props.compareId || `${props.baseRef}..${props.targetRef}`}`;
-});
+  if (props.mrId !== null && props.mrId !== undefined) {
+    return `vedo-diff-viewed-mr-${props.mrId}`
+  }
+  return `vedo-diff-viewed-${props.compareId || `${props.baseRef}..${props.targetRef}`}`
+})
 
 watch(
-	() => [props.baseRef, props.targetRef],
-	([base, target]) => {
-		baseLabel.value = base;
-		targetLabel.value = target;
-	},
-);
+  () => [props.baseRef, props.targetRef],
+  ([base, target]) => {
+    baseLabel.value = base
+    targetLabel.value = target
+  }
+)
 
 watch(
-	viewedStorageKey,
-	(key) => {
-		try {
-			const raw = localStorage.getItem(key);
-			const parsed = raw ? (JSON.parse(raw) as unknown) : [];
-			viewedSet.value = new Set(
-				Array.isArray(parsed) ? parsed.map(String) : [],
-			);
-		} catch {
-			viewedSet.value = new Set();
-		}
-	},
-	{ immediate: true },
-);
+  viewedStorageKey,
+  (key) => {
+    try {
+      const raw = localStorage.getItem(key)
+      const parsed = raw ? (JSON.parse(raw) as unknown) : []
+      viewedSet.value = new Set(Array.isArray(parsed) ? parsed.map(String) : [])
+    } catch {
+      viewedSet.value = new Set()
+    }
+  },
+  { immediate: true }
+)
 
 const filteredChanges = computed(() => {
-	const term = query.value.trim().toLowerCase();
-	return props.changes.filter((change) => {
-		const type = normalizeType(change.changeType);
-		if (filter.value === "added" && type !== "added") return false;
-		if (filter.value === "removed" && type !== "removed") return false;
-		if (filter.value === "modified" && type !== "modified") return false;
-		if (filter.value === "conflicts" && !change.conflict) return false;
-		if (filter.value === "errors" && !change.error) return false;
-		if (!term) return true;
-		return [
-			change.entityLabel,
-			change.entityId,
-			change.entityType,
-			change.field,
-			change.oldValue ?? "",
-			change.newValue ?? "",
-		]
-			.join(" ")
-			.toLowerCase()
-			.includes(term);
-	});
-});
+  const term = query.value.trim().toLowerCase()
+  return props.changes.filter((change) => {
+    const type = normalizeType(change.changeType)
+    if (filter.value === 'added' && type !== 'added') return false
+    if (filter.value === 'removed' && type !== 'removed') return false
+    if (filter.value === 'modified' && type !== 'modified') return false
+    if (filter.value === 'conflicts' && !change.conflict) return false
+    if (filter.value === 'errors' && !change.error) return false
+    if (!term) return true
+    return [
+      change.entityLabel,
+      change.entityId,
+      change.entityType,
+      change.field,
+      change.oldValue ?? '',
+      change.newValue ?? ''
+    ]
+      .join(' ')
+      .toLowerCase()
+      .includes(term)
+  })
+})
 
 const groups = computed<DiffGroup[]>(() => {
-	const buckets: Record<DiffGroup["key"], SemanticChange[]> = {
-		classes: [],
-		properties: [],
-		individuals: [],
-		axioms: [],
-	};
-	for (const change of filteredChanges.value) {
-		buckets[groupKey(change.entityType)].push(change);
-	}
-	const labels: Record<DiffGroup["key"], string> = {
-		classes: t("diff.group_classes"),
-		properties: t("diff.group_properties"),
-		individuals: t("diff.group_individuals"),
-		axioms: t("diff.group_axioms"),
-	};
-	return (Object.keys(buckets) as DiffGroup["key"][])
-		.filter((key) => buckets[key].length > 0)
-		.map((key) => ({ key, label: labels[key], changes: buckets[key] }));
-});
+  const buckets: Record<DiffGroup['key'], SemanticChange[]> = {
+    classes: [],
+    properties: [],
+    individuals: [],
+    axioms: []
+  }
+  for (const change of filteredChanges.value) {
+    buckets[groupKey(change.entityType)].push(change)
+  }
+  const labels: Record<DiffGroup['key'], string> = {
+    classes: t('diff.group_classes'),
+    properties: t('diff.group_properties'),
+    individuals: t('diff.group_individuals'),
+    axioms: t('diff.group_axioms')
+  }
+  return (Object.keys(buckets) as DiffGroup['key'][])
+    .filter((key) => buckets[key].length > 0)
+    .map((key) => ({ key, label: labels[key], changes: buckets[key] }))
+})
 
-const allVisibleChanges = computed(() =>
-	groups.value.flatMap((group) => group.changes),
-);
+const allVisibleChanges = computed(() => groups.value.flatMap((group) => group.changes))
 
 const selectedChange = computed<SemanticChange | null>(() => {
-	if (selectedKey.value) {
-		const match = allVisibleChanges.value.find(
-			(change) => changeKey(change) === selectedKey.value,
-		);
-		if (match) return match;
-	}
-	return allVisibleChanges.value[0] ?? null;
-});
+  if (selectedKey.value) {
+    const match = allVisibleChanges.value.find((change) => changeKey(change) === selectedKey.value)
+    if (match) return match
+  }
+  return allVisibleChanges.value[0] ?? null
+})
 
 const viewedCount = computed(
-	() => allVisibleChanges.value.filter((change) => isViewed(change)).length,
-);
+  () => allVisibleChanges.value.filter((change) => isViewed(change)).length
+)
 
 const rawText = computed(() =>
-	filteredChanges.value
-		.map((change) => {
-			const marker =
-				normalizeType(change.changeType) === "added"
-					? "+"
-					: normalizeType(change.changeType) === "removed"
-						? "-"
-						: "~";
-			return `${marker} ${change.entityType} ${change.entityLabel || change.entityId} [${change.field || "value"}]: ${change.oldValue ?? "∅"} -> ${change.newValue ?? "∅"}`;
-		})
-		.join("\n"),
-);
+  filteredChanges.value
+    .map((change) => {
+      const marker =
+        normalizeType(change.changeType) === 'added'
+          ? '+'
+          : normalizeType(change.changeType) === 'removed'
+            ? '-'
+            : '~'
+      return `${marker} ${change.entityType} ${change.entityLabel || change.entityId} [${change.field || 'value'}]: ${change.oldValue ?? '∅'} -> ${change.newValue ?? '∅'}`
+    })
+    .join('\n')
+)
 
 watch(
-	groups,
-	(nextGroups) => {
-		if (nextGroups.length === 0) {
-			selectedKey.value = null;
-			return;
-		}
-		const stillVisible = nextGroups
-			.flatMap((group) => group.changes)
-			.some((change) => changeKey(change) === selectedKey.value);
-		if (!stillVisible) {
-			selectedKey.value = changeKey(nextGroups[0].changes[0]);
-		}
-	},
-	{ immediate: true },
-);
+  groups,
+  (nextGroups) => {
+    if (nextGroups.length === 0) {
+      selectedKey.value = null
+      return
+    }
+    const stillVisible = nextGroups
+      .flatMap((group) => group.changes)
+      .some((change) => changeKey(change) === selectedKey.value)
+    if (!stillVisible) {
+      selectedKey.value = changeKey(nextGroups[0].changes[0])
+    }
+  },
+  { immediate: true }
+)
 
 watch([filter, query], () => {
-	logDiff("filter", { filter: filter.value, queryLength: query.value.length });
-});
+  logDiff('filter', { filter: filter.value, queryLength: query.value.length })
+})
 
 watch(
-	() => [
-		selectedChange.value?.entityId,
-		props.ontologyId,
-		props.projectId,
-		props.mergeRequestIid,
-	],
-	() => {
-		void loadComments();
-	},
-	{ immediate: true },
-);
+  () => [selectedChange.value?.entityId, props.ontologyId, props.projectId, props.mergeRequestIid],
+  () => {
+    void loadComments()
+  },
+  { immediate: true }
+)
 
 async function loadComments(): Promise<void> {
-	const change = selectedChange.value;
-	if (!change) {
-		threadComments.value = [];
-		return;
-	}
-	const hasOntology = Boolean(props.ontologyId);
-	const hasMergeRequest =
-		Boolean(props.projectId) &&
-		props.mergeRequestIid !== null &&
-		props.mergeRequestIid !== undefined;
-	if (!hasOntology && !hasMergeRequest) {
-		threadComments.value = [];
-		commentsError.value = null;
-		return;
-	}
-	commentsLoading.value = true;
-	commentsError.value = null;
-	try {
-		if (hasOntology) {
-			const result = await listComments(
-				props.ontologyId,
-				change.entityId,
-				1,
-				50,
-			);
-			threadComments.value = result.comments;
-		} else {
-			const all = await listMergeRequestComments(
-				props.projectId,
-				props.mergeRequestIid as number | string,
-			);
-			threadComments.value = all.filter(
-				(comment) => !comment.entityId || comment.entityId === change.entityId,
-			);
-		}
-	} catch (err: unknown) {
-		const mapped = mapApiError(err);
-		commentsError.value =
-			mapped.code === "unavailable"
-				? t("diff.comments_unavailable")
-				: mapped.message;
-		threadComments.value = [];
-	} finally {
-		commentsLoading.value = false;
-	}
+  const change = selectedChange.value
+  if (!change) {
+    threadComments.value = []
+    return
+  }
+  const hasOntology = Boolean(props.ontologyId)
+  const hasMergeRequest =
+    Boolean(props.projectId) &&
+    props.mergeRequestIid !== null &&
+    props.mergeRequestIid !== undefined
+  if (!hasOntology && !hasMergeRequest) {
+    threadComments.value = []
+    commentsError.value = null
+    return
+  }
+  commentsLoading.value = true
+  commentsError.value = null
+  try {
+    if (hasOntology) {
+      const result = await listComments(props.ontologyId, change.entityId, 1, 50)
+      threadComments.value = result.comments
+    } else {
+      const all = await listMergeRequestComments(
+        props.projectId,
+        props.mergeRequestIid as number | string
+      )
+      threadComments.value = all.filter(
+        (comment) => !comment.entityId || comment.entityId === change.entityId
+      )
+    }
+  } catch (err: unknown) {
+    const mapped = mapApiError(err)
+    commentsError.value =
+      mapped.code === 'unavailable' ? t('diff.comments_unavailable') : mapped.message
+    threadComments.value = []
+  } finally {
+    commentsLoading.value = false
+  }
 }
 
 async function handleAddComment(text: string): Promise<void> {
-	const change = selectedChange.value;
-	if (!change) return;
-	try {
-		let created: CommentInfo;
-		if (props.ontologyId) {
-			created = await createComment(props.ontologyId, change.entityId, text);
-		} else if (
-			props.projectId &&
-			props.mergeRequestIid !== null &&
-			props.mergeRequestIid !== undefined
-		) {
-			created = await createMergeRequestComment(
-				props.projectId,
-				props.mergeRequestIid,
-				text,
-			);
-		} else {
-			commentsError.value = t("diff.comments_unavailable");
-			return;
-		}
-		threadComments.value = [...threadComments.value, created];
-		commentsError.value = null;
-		logDiff("comment_add", {
-			entityId: change.entityId,
-			commentId: created.id,
-		});
-	} catch (err: unknown) {
-		const mapped = mapApiError(err);
-		commentsError.value =
-			mapped.code === "unavailable"
-				? t("diff.comments_unavailable")
-				: mapped.message;
-		logDiff(
-			"comment_error",
-			{ entityId: change.entityId, errorCode: mapped.code },
-			"error",
-		);
-	}
+  const change = selectedChange.value
+  if (!change) return
+  try {
+    let created: CommentInfo
+    if (props.ontologyId) {
+      created = await createComment(props.ontologyId, change.entityId, text)
+    } else if (
+      props.projectId &&
+      props.mergeRequestIid !== null &&
+      props.mergeRequestIid !== undefined
+    ) {
+      created = await createMergeRequestComment(props.projectId, props.mergeRequestIid, text)
+    } else {
+      commentsError.value = t('diff.comments_unavailable')
+      return
+    }
+    threadComments.value = [...threadComments.value, created]
+    commentsError.value = null
+    logDiff('comment_add', {
+      entityId: change.entityId,
+      commentId: created.id
+    })
+  } catch (err: unknown) {
+    const mapped = mapApiError(err)
+    commentsError.value =
+      mapped.code === 'unavailable' ? t('diff.comments_unavailable') : mapped.message
+    logDiff('comment_error', { entityId: change.entityId, errorCode: mapped.code }, 'error')
+  }
 }
 
 async function handleReply(payload: {
-	parentId: string;
-	text: string;
+  parentId: string
+  text: string
 }): Promise<void> {
-	const change = selectedChange.value;
-	if (!change) return;
-	try {
-		let created: CommentInfo;
-		if (props.ontologyId) {
-			created = await createComment(
-				props.ontologyId,
-				change.entityId,
-				payload.text,
-				{
-					parentCommentId: payload.parentId,
-				},
-			);
-		} else if (
-			props.projectId &&
-			props.mergeRequestIid !== null &&
-			props.mergeRequestIid !== undefined
-		) {
-			created = await createMergeRequestComment(
-				props.projectId,
-				props.mergeRequestIid,
-				payload.text,
-				{ parentCommentId: payload.parentId },
-			);
-		} else {
-			commentsError.value = t("diff.comments_unavailable");
-			return;
-		}
-		threadComments.value = [...threadComments.value, created];
-		logDiff("comment_reply", {
-			entityId: change.entityId,
-			commentId: created.id,
-		});
-	} catch (err: unknown) {
-		const mapped = mapApiError(err);
-		commentsError.value =
-			mapped.code === "unavailable"
-				? t("diff.comments_unavailable")
-				: mapped.message;
-	}
+  const change = selectedChange.value
+  if (!change) return
+  try {
+    let created: CommentInfo
+    if (props.ontologyId) {
+      created = await createComment(props.ontologyId, change.entityId, payload.text, {
+        parentCommentId: payload.parentId
+      })
+    } else if (
+      props.projectId &&
+      props.mergeRequestIid !== null &&
+      props.mergeRequestIid !== undefined
+    ) {
+      created = await createMergeRequestComment(
+        props.projectId,
+        props.mergeRequestIid,
+        payload.text,
+        { parentCommentId: payload.parentId }
+      )
+    } else {
+      commentsError.value = t('diff.comments_unavailable')
+      return
+    }
+    threadComments.value = [...threadComments.value, created]
+    logDiff('comment_reply', {
+      entityId: change.entityId,
+      commentId: created.id
+    })
+  } catch (err: unknown) {
+    const mapped = mapApiError(err)
+    commentsError.value =
+      mapped.code === 'unavailable' ? t('diff.comments_unavailable') : mapped.message
+  }
 }
 
 async function handleResolve(comment: CommentInfo): Promise<void> {
-	const ontologyId = props.ontologyId || props.projectId;
-	if (!ontologyId) {
-		commentsError.value = t("diff.comments_unavailable");
-		return;
-	}
-	try {
-		await resolveCommentThread(ontologyId, comment.id);
-		threadComments.value = threadComments.value.map((item) =>
-			item.id === comment.id ? { ...item, resolved: true } : item,
-		);
-		logDiff("comment_resolve", { commentId: comment.id });
-	} catch (err: unknown) {
-		const mapped = mapApiError(err);
-		commentsError.value =
-			mapped.code === "unavailable"
-				? t("diff.comments_unavailable")
-				: mapped.message;
-	}
+  const ontologyId = props.ontologyId || props.projectId
+  if (!ontologyId) {
+    commentsError.value = t('diff.comments_unavailable')
+    return
+  }
+  try {
+    await resolveCommentThread(ontologyId, comment.id)
+    threadComments.value = threadComments.value.map((item) =>
+      item.id === comment.id ? { ...item, resolved: true } : item
+    )
+    logDiff('comment_resolve', { commentId: comment.id })
+  } catch (err: unknown) {
+    const mapped = mapApiError(err)
+    commentsError.value =
+      mapped.code === 'unavailable' ? t('diff.comments_unavailable') : mapped.message
+  }
 }
 
 async function handleUnresolve(comment: CommentInfo): Promise<void> {
-	const ontologyId = props.ontologyId || props.projectId;
-	if (!ontologyId) {
-		commentsError.value = t("diff.comments_unavailable");
-		return;
-	}
-	try {
-		await unresolveCommentThread(ontologyId, comment.id);
-		threadComments.value = threadComments.value.map((item) =>
-			item.id === comment.id ? { ...item, resolved: false } : item,
-		);
-		logDiff("comment_unresolve", { commentId: comment.id });
-	} catch (err: unknown) {
-		const mapped = mapApiError(err);
-		commentsError.value =
-			mapped.code === "unavailable"
-				? t("diff.comments_unavailable")
-				: mapped.message;
-	}
+  const ontologyId = props.ontologyId || props.projectId
+  if (!ontologyId) {
+    commentsError.value = t('diff.comments_unavailable')
+    return
+  }
+  try {
+    await unresolveCommentThread(ontologyId, comment.id)
+    threadComments.value = threadComments.value.map((item) =>
+      item.id === comment.id ? { ...item, resolved: false } : item
+    )
+    logDiff('comment_unresolve', { commentId: comment.id })
+  } catch (err: unknown) {
+    const mapped = mapApiError(err)
+    commentsError.value =
+      mapped.code === 'unavailable' ? t('diff.comments_unavailable') : mapped.message
+  }
 }
 
-function normalizeType(type: string): "added" | "removed" | "modified" {
-	if (type === "added") return "added";
-	if (type === "removed") return "removed";
-	return "modified";
+function normalizeType(type: string): 'added' | 'removed' | 'modified' {
+  if (type === 'added') return 'added'
+  if (type === 'removed') return 'removed'
+  return 'modified'
 }
 
-function groupKey(type: string): DiffGroup["key"] {
-	const normalized = (type || "").toLowerCase();
-	if (normalized.includes("propert")) return "properties";
-	if (normalized.includes("individual") || normalized.includes("instance"))
-		return "individuals";
-	if (normalized.includes("axiom") || normalized.includes("restriction"))
-		return "axioms";
-	if (normalized.includes("class") || normalized.includes("entity"))
-		return "classes";
-	return "axioms";
+function groupKey(type: string): DiffGroup['key'] {
+  const normalized = (type || '').toLowerCase()
+  if (normalized.includes('propert')) return 'properties'
+  if (normalized.includes('individual') || normalized.includes('instance')) return 'individuals'
+  if (normalized.includes('axiom') || normalized.includes('restriction')) return 'axioms'
+  if (normalized.includes('class') || normalized.includes('entity')) return 'classes'
+  return 'axioms'
 }
 
 function changeKey(change: SemanticChange): string {
-	return `${change.entityId}:${change.field}:${change.changeType}`;
+  return `${change.entityId}:${change.field}:${change.changeType}`
 }
 
 function selectChange(change: SemanticChange): void {
-	selectedKey.value = changeKey(change);
-	logDiff("select", { entityId: change.entityId });
+  selectedKey.value = changeKey(change)
+  logDiff('select', { entityId: change.entityId })
 }
 
 function isViewed(change: SemanticChange): boolean {
-	return viewedSet.value.has(change.entityId);
+  return viewedSet.value.has(change.entityId)
 }
 
 function toggleViewed(change: SemanticChange): void {
-	const next = new Set(viewedSet.value);
-	if (next.has(change.entityId)) next.delete(change.entityId);
-	else next.add(change.entityId);
-	viewedSet.value = next;
-	try {
-		localStorage.setItem(viewedStorageKey.value, JSON.stringify([...next]));
-	} catch {
-		// localStorage unavailable — viewed state remains in memory
-	}
-	logDiff("viewed", {
-		entityId: change.entityId,
-		viewed: next.has(change.entityId),
-	});
+  const next = new Set(viewedSet.value)
+  if (next.has(change.entityId)) next.delete(change.entityId)
+  else next.add(change.entityId)
+  viewedSet.value = next
+  try {
+    localStorage.setItem(viewedStorageKey.value, JSON.stringify([...next]))
+  } catch {
+    // localStorage unavailable — viewed state remains in memory
+  }
+  logDiff('viewed', {
+    entityId: change.entityId,
+    viewed: next.has(change.entityId)
+  })
 }
 
 function setMode(nextMode: DiffMode): void {
-	modeState.value = nextMode;
-	logDiff("mode", { mode: nextMode });
+  modeState.value = nextMode
+  logDiff('mode', { mode: nextMode })
 }
 
 function swapRevisions(): void {
-	const nextBase = targetLabel.value;
-	const nextTarget = baseLabel.value;
-	baseLabel.value = nextBase;
-	targetLabel.value = nextTarget;
-	logDiff("swap", { base: nextBase, target: nextTarget });
-	emit("swap", { base: nextBase, target: nextTarget });
+  const nextBase = targetLabel.value
+  const nextTarget = baseLabel.value
+  baseLabel.value = nextBase
+  targetLabel.value = nextTarget
+  logDiff('swap', { base: nextBase, target: nextTarget })
+  emit('swap', { base: nextBase, target: nextTarget })
 }
 
 function logDiff(
-	action: string,
-	extra: Record<string, unknown> = {},
-	level: "debug" | "info" | "warn" | "error" = "debug",
+  action: string,
+  extra: Record<string, unknown> = {},
+  level: 'debug' | 'info' | 'warn' | 'error' = 'debug'
 ): void {
-	logUiEvent(
-		"ui.semantic-diff",
-		{
-			action,
-			baseRef: baseLabel.value,
-			targetRef: targetLabel.value,
-			groups: groups.value.length,
-			totalChanges: filteredChanges.value.length,
-			mode: modeState.value,
-			...extra,
-		},
-		level,
-	);
+  logUiEvent(
+    'ui.semantic-diff',
+    {
+      action,
+      baseRef: baseLabel.value,
+      targetRef: targetLabel.value,
+      groups: groups.value.length,
+      totalChanges: filteredChanges.value.length,
+      mode: modeState.value,
+      ...extra
+    },
+    level
+  )
 }
 </script>
 

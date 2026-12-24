@@ -39,96 +39,87 @@
 </template>
 
 <script setup lang="ts">
-import { runValidation as apiRunValidation } from "@/api/validation";
-import type { ValidationReport as ValidationReportPayload } from "@/api/validation";
-import ValidationReport from "@/components/organisms/ValidationReport.vue";
-import { useI18n } from "@/composables/useI18n";
-import { useVersionContext } from "@/composables/useVersionContext";
-import { Calendar, Folder, GitBranch, Loader, Play, Shield } from "@lucide/vue";
-import { computed, ref } from "vue";
-import { useRoute } from "vue-router";
+import { runValidation as apiRunValidation } from '@/api/validation'
+import type { ValidationReport as ValidationReportPayload } from '@/api/validation'
+import ValidationReport from '@/components/organisms/ValidationReport.vue'
+import { useI18n } from '@/composables/useI18n'
+import { useVersionContext } from '@/composables/useVersionContext'
+import { Calendar, Folder, GitBranch, Loader, Play, Shield } from '@lucide/vue'
+import { computed, ref } from 'vue'
+import { useRoute } from 'vue-router'
 
-const { t, locale } = useI18n();
-const route = useRoute();
-const { ref: currentRef, workingBranch } = useVersionContext();
+const { t, locale } = useI18n()
+const route = useRoute()
+const { ref: currentRef, workingBranch } = useVersionContext()
 const ontologyId = computed(
-	() =>
-		(route.params.id as string) ||
-		(route.params.ontologyId as string) ||
-		(route.query.ontologyId as string) ||
-		"",
-);
-const branchLabel = computed(
-	() => currentRef.value || workingBranch.value || "main",
-);
+  () =>
+    (route.params.id as string) ||
+    (route.params.ontologyId as string) ||
+    (route.query.ontologyId as string) ||
+    ''
+)
+const branchLabel = computed(() => currentRef.value || workingBranch.value || 'main')
 
 // @m4 — Validation migrated from GraphQL to REST
-const loading = ref(false);
+const loading = ref(false)
 
-const validationResult = ref<ValidationReportPayload | null>(null);
+const validationResult = ref<ValidationReportPayload | null>(null)
 
 const summary = computed(() => {
-	if (!validationResult.value)
-		return { total_rules: 0, passed: 0, failed: 0, warnings: 0 };
-	const violations = validationResult.value.violations || [];
-	const errors = violations.filter((v) => v.severity === "error").length;
-	const warnings = violations.filter((v) => v.severity === "warning").length;
-	const total = violations.length;
-	return {
-		total_rules: total + errors + warnings + 1,
-		passed: Math.max(0, total + errors + warnings + 1 - errors - warnings),
-		failed: errors,
-		warnings,
-	};
-});
+  if (!validationResult.value) return { total_rules: 0, passed: 0, failed: 0, warnings: 0 }
+  const violations = validationResult.value.violations || []
+  const errors = violations.filter((v) => v.severity === 'error').length
+  const warnings = violations.filter((v) => v.severity === 'warning').length
+  const total = violations.length
+  return {
+    total_rules: total + errors + warnings + 1,
+    passed: Math.max(0, total + errors + warnings + 1 - errors - warnings),
+    failed: errors,
+    warnings
+  }
+})
 
 const lastValidatedAt = computed(() => {
-	if (!validationResult.value?.validatedAt) return t("validation.never");
-	return new Date(validationResult.value.validatedAt).toLocaleString(
-		locale.value,
-		{
-			month: "short",
-			day: "numeric",
-			year: "numeric",
-			hour: "2-digit",
-			minute: "2-digit",
-			second: "2-digit",
-		},
-	);
-});
+  if (!validationResult.value?.validatedAt) return t('validation.never')
+  return new Date(validationResult.value.validatedAt).toLocaleString(locale.value, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit'
+  })
+})
 
 async function runValidation(): Promise<void> {
-	loading.value = true;
-	console.debug(
-		JSON.stringify({
-			level: "debug",
-			msg: "validation.run_started",
-			ontologyId: ontologyId.value,
-			ts: new Date().toISOString(),
-		}),
-	);
-	try {
-		const res = await apiRunValidation(
-			ontologyId.value || "default",
-			currentRef.value ?? undefined,
-		);
-		validationResult.value = res || {
-			status: "ok",
-			violations: [],
-			validatedAt: new Date().toISOString(),
-		};
-	} catch (e) {
-		console.error(
-			JSON.stringify({
-				level: "error",
-				msg: "validation.run_failed",
-				error: String(e),
-				ts: new Date().toISOString(),
-			}),
-		);
-	} finally {
-		loading.value = false;
-	}
+  loading.value = true
+  console.debug(
+    JSON.stringify({
+      level: 'debug',
+      msg: 'validation.run_started',
+      ontologyId: ontologyId.value,
+      ts: new Date().toISOString()
+    })
+  )
+  try {
+    const res = await apiRunValidation(ontologyId.value || 'default', currentRef.value ?? undefined)
+    validationResult.value = res || {
+      status: 'ok',
+      violations: [],
+      validatedAt: new Date().toISOString()
+    }
+  } catch (e) {
+    console.error(
+      JSON.stringify({
+        level: 'error',
+        msg: 'validation.run_failed',
+        error: String(e),
+        ts: new Date().toISOString()
+      })
+    )
+  } finally {
+    loading.value = false
+  }
 }
 </script>
 

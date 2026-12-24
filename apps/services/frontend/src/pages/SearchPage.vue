@@ -7,19 +7,19 @@
 </template>
 
 <script setup lang="ts">
-import { useCommandPalette } from "@/composables/useCommandPalette";
-import { useI18n } from "@/composables/useI18n";
-import { onMounted } from "vue";
-import { useRoute } from "vue-router";
+import { useCommandPalette } from '@/composables/useCommandPalette'
+import { useI18n } from '@/composables/useI18n'
+import { onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 
-const { t } = useI18n();
-const route = useRoute();
-const { openPalette } = useCommandPalette();
+const { t } = useI18n()
+const route = useRoute()
+const { openPalette } = useCommandPalette()
 
 onMounted(() => {
-	const initial = typeof route.query.q === "string" ? route.query.q : "";
-	openPalette(initial);
-});
+  const initial = typeof route.query.q === 'string' ? route.query.q : ''
+  openPalette(initial)
+})
 </script>
 
 <style scoped>

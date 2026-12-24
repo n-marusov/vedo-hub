@@ -101,61 +101,61 @@
 </template>
 
 <script setup lang="ts">
-import type { RefInfo } from "@/api/versioning";
-import RevisionContextSwitcher from "@/components/organisms/RevisionContextSwitcher.vue";
-import { useI18n } from "@/composables/useI18n";
-import type { RefType } from "@/composables/useVersionContext";
-import { Plus, Zap } from "@lucide/vue";
-import { ref, watch } from "vue";
+import type { RefInfo } from '@/api/versioning'
+import RevisionContextSwitcher from '@/components/organisms/RevisionContextSwitcher.vue'
+import { useI18n } from '@/composables/useI18n'
+import type { RefType } from '@/composables/useVersionContext'
+import { Plus, Zap } from '@lucide/vue'
+import { ref, watch } from 'vue'
 
 const props = withDefaults(
-	defineProps<{
-		ontologyName?: string;
-		ontologyId: string;
-		refs: RefInfo[];
-		currentRef: string | null;
-		refType?: RefType;
-		workingBranch: string | null;
-		dirty?: boolean;
-		isReadOnly?: boolean;
-		saving?: boolean;
-		aiOpen?: boolean;
-		refsLoading?: boolean;
-		refsError?: string | null;
-	}>(),
-	{
-		ontologyName: "",
-		refType: "branch",
-		dirty: false,
-		isReadOnly: false,
-		saving: false,
-		aiOpen: false,
-		refsLoading: false,
-		refsError: null,
-	},
-);
+  defineProps<{
+    ontologyName?: string
+    ontologyId: string
+    refs: RefInfo[]
+    currentRef: string | null
+    refType?: RefType
+    workingBranch: string | null
+    dirty?: boolean
+    isReadOnly?: boolean
+    saving?: boolean
+    aiOpen?: boolean
+    refsLoading?: boolean
+    refsError?: string | null
+  }>(),
+  {
+    ontologyName: '',
+    refType: 'branch',
+    dirty: false,
+    isReadOnly: false,
+    saving: false,
+    aiOpen: false,
+    refsLoading: false,
+    refsError: null
+  }
+)
 
 defineEmits<{
-	selectRef: [payload: { ref: RefInfo; force: boolean }];
-	returnToBranch: [];
-	save: [];
-	commit: [];
-	publish: [];
-	createClass: [];
-	createProperty: [];
-	createIndividual: [];
-	toggleAi: [];
-}>();
+  selectRef: [payload: { ref: RefInfo; force: boolean }]
+  returnToBranch: []
+  save: []
+  commit: []
+  publish: []
+  createClass: []
+  createProperty: []
+  createIndividual: []
+  toggleAi: []
+}>()
 
-const { t } = useI18n();
-const createOpen = ref(false);
+const { t } = useI18n()
+const createOpen = ref(false)
 
 watch(
-	() => props.isReadOnly,
-	(readOnly) => {
-		if (readOnly) createOpen.value = false;
-	},
-);
+  () => props.isReadOnly,
+  (readOnly) => {
+    if (readOnly) createOpen.value = false
+  }
+)
 </script>
 
 <style scoped>

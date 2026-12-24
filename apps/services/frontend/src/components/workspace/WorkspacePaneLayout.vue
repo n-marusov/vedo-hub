@@ -16,15 +16,15 @@
 
 <script setup lang="ts">
 withDefaults(
-	defineProps<{
-		leadingLabel?: string;
-		trailingLabel?: string;
-	}>(),
-	{
-		leadingLabel: "Tree",
-		trailingLabel: "Inspector",
-	},
-);
+  defineProps<{
+    leadingLabel?: string
+    trailingLabel?: string
+  }>(),
+  {
+    leadingLabel: 'Tree',
+    trailingLabel: 'Inspector'
+  }
+)
 </script>
 
 <style scoped>

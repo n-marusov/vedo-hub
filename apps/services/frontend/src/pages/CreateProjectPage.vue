@@ -133,213 +133,207 @@
 </template>
 
 <script setup lang="ts">
-import { createProject, listGroups } from "@/api/org";
-import type { GroupInfo } from "@/api/org";
-import InputGroup from "@/components/ui-kit/InputGroup.vue";
-import { useI18n } from "@/composables/useI18n";
-import { useToast } from "@/composables/useToast";
-import { getPublicDomain } from "@/config";
-import { slugify } from "@/utils/slug";
-import {
-	ChevronRight,
-	Globe,
-	Lock,
-	Shield,
-	Loader as Spinner,
-} from "@lucide/vue";
-import type { Component } from "vue";
-import { computed, onMounted, ref } from "vue";
-import { useRouter } from "vue-router";
+import { createProject, listGroups } from '@/api/org'
+import type { GroupInfo } from '@/api/org'
+import InputGroup from '@/components/ui-kit/InputGroup.vue'
+import { useI18n } from '@/composables/useI18n'
+import { useToast } from '@/composables/useToast'
+import { getPublicDomain } from '@/config'
+import { slugify } from '@/utils/slug'
+import { ChevronRight, Globe, Lock, Shield, Loader as Spinner } from '@lucide/vue'
+import type { Component } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 
-const { t } = useI18n();
-const { showToast } = useToast();
-const router = useRouter();
+const { t } = useI18n()
+const { showToast } = useToast()
+const router = useRouter()
 
-const groups = ref<GroupInfo[]>([]);
-const selectedGroupId = ref("");
-const projectName = ref("");
-const slug = ref("");
-const slugTouched = ref(false);
-const projectDescription = ref("");
-const nameError = ref("");
-const groupError = ref("");
-const creating = ref(false);
-const loadingGroups = ref(true);
-const selectedVisibility = ref("Private");
+const groups = ref<GroupInfo[]>([])
+const selectedGroupId = ref('')
+const projectName = ref('')
+const slug = ref('')
+const slugTouched = ref(false)
+const projectDescription = ref('')
+const nameError = ref('')
+const groupError = ref('')
+const creating = ref(false)
+const loadingGroups = ref(true)
+const selectedVisibility = ref('Private')
 
 interface VisOption {
-	value: string;
-	labelKey: string;
-	descKey: string;
-	icon: Component;
+  value: string
+  labelKey: string
+  descKey: string
+  icon: Component
 }
 
 const visOptions: VisOption[] = [
-	{
-		value: "Private",
-		labelKey: "projects.visibility_private",
-		descKey: "projects.visibility_private_desc",
-		icon: Lock,
-	},
-	{
-		value: "Internal",
-		labelKey: "projects.visibility_internal",
-		descKey: "projects.visibility_internal_desc",
-		icon: Shield,
-	},
-	{
-		value: "Public",
-		labelKey: "projects.visibility_public",
-		descKey: "projects.visibility_public_desc",
-		icon: Globe,
-	},
-];
+  {
+    value: 'Private',
+    labelKey: 'projects.visibility_private',
+    descKey: 'projects.visibility_private_desc',
+    icon: Lock
+  },
+  {
+    value: 'Internal',
+    labelKey: 'projects.visibility_internal',
+    descKey: 'projects.visibility_internal_desc',
+    icon: Shield
+  },
+  {
+    value: 'Public',
+    labelKey: 'projects.visibility_public',
+    descKey: 'projects.visibility_public_desc',
+    icon: Globe
+  }
+]
 
 const selectedGroupSlug = computed(() => {
-	const g = groups.value.find((gr) => gr.id === selectedGroupId.value);
-	if (!g) return "";
-	// Prefer the server-provided slug; fall back to a slugified name so
-	// the URL preview stays correct for legacy/no-slug groups.
-	return g.slug || slugify(g.name, 32);
-});
+  const g = groups.value.find((gr) => gr.id === selectedGroupId.value)
+  if (!g) return ''
+  // Prefer the server-provided slug; fall back to a slugified name so
+  // the URL preview stays correct for legacy/no-slug groups.
+  return g.slug || slugify(g.name, 32)
+})
 
 // Immutable URL prefix: {domain}/{groupSlug}/ — domain comes from the
 // runtime env (VEDO_PUBLIC_DOMAIN).
 const urlPrefix = computed(() => {
-	const group = selectedGroupSlug.value;
-	return group ? `${getPublicDomain()}/${group}/` : `${getPublicDomain()}/`;
-});
+  const group = selectedGroupSlug.value
+  return group ? `${getPublicDomain()}/${group}/` : `${getPublicDomain()}/`
+})
 
 function onNameInput() {
-	nameError.value = "";
-	// Auto-fill the slug from the name until the user edits it manually.
-	// Transliteration (Cyrillic → Latin) is applied so non-Latin names
-	// still produce a valid URL path segment.
-	if (!slugTouched.value) {
-		slug.value = slugify(projectName.value);
-		console.info(
-			JSON.stringify({
-				level: "info",
-				msg: "[FIX] CreateProjectPage.slug_autofill",
-				name: projectName.value,
-				slug: slug.value,
-				transliterated: /[а-яё]/i.test(projectName.value),
-				ts: new Date().toISOString(),
-			}),
-		);
-	}
+  nameError.value = ''
+  // Auto-fill the slug from the name until the user edits it manually.
+  // Transliteration (Cyrillic → Latin) is applied so non-Latin names
+  // still produce a valid URL path segment.
+  if (!slugTouched.value) {
+    slug.value = slugify(projectName.value)
+    console.info(
+      JSON.stringify({
+        level: 'info',
+        msg: '[FIX] CreateProjectPage.slug_autofill',
+        name: projectName.value,
+        slug: slug.value,
+        transliterated: /[а-яё]/i.test(projectName.value),
+        ts: new Date().toISOString()
+      })
+    )
+  }
 }
 
 function onSlugInput(value: string) {
-	slugTouched.value = true;
-	// Sanitize what the user types: keep only [a-z0-9-], transliterate
-	// any Cyrillic typed directly into the field.
-	slug.value = slugify(value);
+  slugTouched.value = true
+  // Sanitize what the user types: keep only [a-z0-9-], transliterate
+  // any Cyrillic typed directly into the field.
+  slug.value = slugify(value)
 }
 
 function onGroupChange() {
-	groupError.value = "";
+  groupError.value = ''
 }
 
 async function fetchGroups() {
-	loadingGroups.value = true;
-	try {
-		groups.value = await listGroups();
-		console.info(
-			JSON.stringify({
-				event: "CreateProjectPage.groups_loaded",
-				count: groups.value.length,
-				ts: new Date().toISOString(),
-			}),
-		);
-	} catch (err: unknown) {
-		const msg = err instanceof Error ? err.message : "Unknown error";
-		console.error(
-			JSON.stringify({
-				event: "CreateProjectPage.groups_load_failed",
-				error: msg,
-				ts: new Date().toISOString(),
-			}),
-		);
-		showToast(t("projects.load_error"), "error");
-	} finally {
-		loadingGroups.value = false;
-	}
+  loadingGroups.value = true
+  try {
+    groups.value = await listGroups()
+    console.info(
+      JSON.stringify({
+        event: 'CreateProjectPage.groups_loaded',
+        count: groups.value.length,
+        ts: new Date().toISOString()
+      })
+    )
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Unknown error'
+    console.error(
+      JSON.stringify({
+        event: 'CreateProjectPage.groups_load_failed',
+        error: msg,
+        ts: new Date().toISOString()
+      })
+    )
+    showToast(t('projects.load_error'), 'error')
+  } finally {
+    loadingGroups.value = false
+  }
 }
 
 async function handleCreate() {
-	const trimmed = projectName.value.trim();
-	nameError.value = "";
-	groupError.value = "";
+  const trimmed = projectName.value.trim()
+  nameError.value = ''
+  groupError.value = ''
 
-	if (!selectedGroupId.value) {
-		groupError.value = t("projects.group_required");
-		return;
-	}
+  if (!selectedGroupId.value) {
+    groupError.value = t('projects.group_required')
+    return
+  }
 
-	if (!trimmed) {
-		nameError.value = t("projects.name_required");
-		return;
-	}
+  if (!trimmed) {
+    nameError.value = t('projects.name_required')
+    return
+  }
 
-	creating.value = true;
+  creating.value = true
 
-	console.info(
-		JSON.stringify({
-			event: "CreateProjectPage.submit",
-			name: trimmed,
-			group_id: selectedGroupId.value,
-			visibility: selectedVisibility.value,
-			ts: new Date().toISOString(),
-		}),
-	);
+  console.info(
+    JSON.stringify({
+      event: 'CreateProjectPage.submit',
+      name: trimmed,
+      group_id: selectedGroupId.value,
+      visibility: selectedVisibility.value,
+      ts: new Date().toISOString()
+    })
+  )
 
-	try {
-		const result = await createProject({
-			name: trimmed,
-			description: projectDescription.value || undefined,
-			groupId: selectedGroupId.value,
-			visibility: selectedVisibility.value,
-			slug: slug.value || undefined,
-		});
+  try {
+    const result = await createProject({
+      name: trimmed,
+      description: projectDescription.value || undefined,
+      groupId: selectedGroupId.value,
+      visibility: selectedVisibility.value,
+      slug: slug.value || undefined
+    })
 
-		console.info(
-			JSON.stringify({
-				event: "CreateProjectPage.success",
-				project_id: result.id,
-				name: trimmed,
-				ontology_id: result.ontologyId,
-				visibility: selectedVisibility.value,
-				ts: new Date().toISOString(),
-			}),
-		);
+    console.info(
+      JSON.stringify({
+        event: 'CreateProjectPage.success',
+        project_id: result.id,
+        name: trimmed,
+        ontology_id: result.ontologyId,
+        visibility: selectedVisibility.value,
+        ts: new Date().toISOString()
+      })
+    )
 
-		showToast(t("projects.create_success"), "success");
-		router.push(`/project/${result.id}/workspace`);
-	} catch (err: unknown) {
-		const msg = err instanceof Error ? err.message : "Unknown error";
-		console.error(
-			JSON.stringify({
-				event: "CreateProjectPage.error",
-				error: msg,
-				ts: new Date().toISOString(),
-			}),
-		);
-		showToast(t("projects.create_error", { error: msg }), "error");
-	} finally {
-		creating.value = false;
-	}
+    showToast(t('projects.create_success'), 'success')
+    router.push(`/project/${result.id}/workspace`)
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Unknown error'
+    console.error(
+      JSON.stringify({
+        event: 'CreateProjectPage.error',
+        error: msg,
+        ts: new Date().toISOString()
+      })
+    )
+    showToast(t('projects.create_error', { error: msg }), 'error')
+  } finally {
+    creating.value = false
+  }
 }
 
 onMounted(() => {
-	console.info(
-		JSON.stringify({
-			event: "CreateProjectPage.mounted",
-			ts: new Date().toISOString(),
-		}),
-	);
-	fetchGroups();
-});
+  console.info(
+    JSON.stringify({
+      event: 'CreateProjectPage.mounted',
+      ts: new Date().toISOString()
+    })
+  )
+  fetchGroups()
+})
 </script>
 
 <style scoped>

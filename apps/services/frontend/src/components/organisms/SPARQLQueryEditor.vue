@@ -43,41 +43,41 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
-import GhostButton from "../ui-kit/GhostButton.vue";
-import PrimaryButton from "../ui-kit/PrimaryButton.vue";
-import Select from "../ui-kit/Select.vue";
+import { ref } from 'vue'
+import GhostButton from '../ui-kit/GhostButton.vue'
+import PrimaryButton from '../ui-kit/PrimaryButton.vue'
+import Select from '../ui-kit/Select.vue'
 
 const props = defineProps<{
-	query?: string;
-	results?: {
-		head: { vars: string[] };
-		results: { bindings: Record<string, { value: string }>[] };
-		total_results: number;
-		execution_time_ms: number;
-	};
-	loading?: boolean;
-	error?: string | null;
-	showResults?: boolean;
-}>();
+  query?: string
+  results?: {
+    head: { vars: string[] }
+    results: { bindings: Record<string, { value: string }>[] }
+    total_results: number
+    execution_time_ms: number
+  }
+  loading?: boolean
+  error?: string | null
+  showResults?: boolean
+}>()
 
 const emit = defineEmits<{
-	"update:query": [v: string];
-	run: [q: string];
-	format: [q: string];
-	export: [q: string, format: "csv" | "json" | "turtle"];
-}>();
+  'update:query': [v: string]
+  run: [q: string]
+  format: [q: string]
+  export: [q: string, format: 'csv' | 'json' | 'turtle']
+}>()
 
-const format = ref<"csv" | "json" | "turtle">("csv");
+const format = ref<'csv' | 'json' | 'turtle'>('csv')
 const formatOptions = [
-	{ value: "csv", label: "CSV" },
-	{ value: "json", label: "JSON" },
-	{ value: "turtle", label: "Turtle" },
-];
+  { value: 'csv', label: 'CSV' },
+  { value: 'json', label: 'JSON' },
+  { value: 'turtle', label: 'Turtle' }
+]
 
 function onExport(): void {
-	if (!props.query || !props.results) return;
-	emit("export", props.query, format.value);
+  if (!props.query || !props.results) return
+  emit('export', props.query, format.value)
 }
 </script>
 

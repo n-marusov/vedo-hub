@@ -21,29 +21,29 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed } from 'vue'
 
 const props = withDefaults(
-	defineProps<{
-		modelValue?: string;
-		label: string;
-		options: Array<{ value: string; label: string }>;
-		disabled?: boolean;
-		error?: string;
-		size?: "sm" | "md" | "lg";
-		id?: string;
-	}>(),
-	{ size: "md" },
-);
+  defineProps<{
+    modelValue?: string
+    label: string
+    options: Array<{ value: string; label: string }>
+    disabled?: boolean
+    error?: string
+    size?: 'sm' | 'md' | 'lg'
+    id?: string
+  }>(),
+  { size: 'md' }
+)
 
 defineEmits<{
-	"update:modelValue": [value: string];
-}>();
+  'update:modelValue': [value: string]
+}>()
 
 const selectId = computed(
-	() => props.id ?? `select-${props.label.toLowerCase().replace(/\s+/g, "-")}`,
-);
-const errorId = computed(() => `${selectId.value}-error`);
+  () => props.id ?? `select-${props.label.toLowerCase().replace(/\s+/g, '-')}`
+)
+const errorId = computed(() => `${selectId.value}-error`)
 </script>
 
 <style scoped>

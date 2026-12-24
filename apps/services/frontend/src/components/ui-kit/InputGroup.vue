@@ -26,35 +26,33 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed } from 'vue'
 
 const props = defineProps<{
-	modelValue?: string;
-	label?: string;
-	/** Immutable prefix rendered inside the field (e.g. "vedo-core.local/"). */
-	prefix?: string;
-	type?: string;
-	placeholder?: string;
-	disabled?: boolean;
-	autocomplete?: string;
-	/** Explicit id for the input element (used for label for= association). */
-	id?: string;
-	ariaLabel?: string;
-	error?: string;
-}>();
+  modelValue?: string
+  label?: string
+  /** Immutable prefix rendered inside the field (e.g. "vedo-core.local/"). */
+  prefix?: string
+  type?: string
+  placeholder?: string
+  disabled?: boolean
+  autocomplete?: string
+  /** Explicit id for the input element (used for label for= association). */
+  id?: string
+  ariaLabel?: string
+  error?: string
+}>()
 
 defineEmits<{
-	"update:modelValue": [value: string];
-}>();
+  'update:modelValue': [value: string]
+}>()
 
 const inputId = computed(
-	() =>
-		props.id ??
-		(props.label
-			? `input-${props.label.toLowerCase().replace(/\s+/g, "-")}`
-			: "input-group"),
-);
-const errorId = computed(() => `${inputId.value}-error`);
+  () =>
+    props.id ??
+    (props.label ? `input-${props.label.toLowerCase().replace(/\s+/g, '-')}` : 'input-group')
+)
+const errorId = computed(() => `${inputId.value}-error`)
 </script>
 
 <style scoped>

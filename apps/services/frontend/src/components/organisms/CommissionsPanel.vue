@@ -50,39 +50,39 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from "@/composables/useI18n";
+import { useI18n } from '@/composables/useI18n'
 
 export interface CommissionSummary {
-	id: string;
-	title: string;
-	amount: string;
-	status: string;
-	date?: string;
+  id: string
+  title: string
+  amount: string
+  status: string
+  date?: string
 }
 
 withDefaults(
-	defineProps<{
-		commissions?: CommissionSummary[];
-		loading?: boolean;
-		error?: string | null;
-		unavailable?: boolean;
-		disabled?: boolean;
-	}>(),
-	{
-		commissions: () => [],
-		loading: false,
-		error: null,
-		unavailable: false,
-		disabled: false,
-	},
-);
+  defineProps<{
+    commissions?: CommissionSummary[]
+    loading?: boolean
+    error?: string | null
+    unavailable?: boolean
+    disabled?: boolean
+  }>(),
+  {
+    commissions: () => [],
+    loading: false,
+    error: null,
+    unavailable: false,
+    disabled: false
+  }
+)
 
 defineEmits<{
-	requestPayout: [id: string];
-	retry: [];
-}>();
+  requestPayout: [id: string]
+  retry: []
+}>()
 
-const { t } = useI18n();
+const { t } = useI18n()
 </script>
 
 <style scoped>

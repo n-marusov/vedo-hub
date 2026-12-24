@@ -61,83 +61,72 @@
 </template>
 
 <script setup lang="ts">
-import { type GroupInfo, getGroup } from "@/api/org";
-import { useI18n } from "@/composables/useI18n";
-import {
-	ChevronRight,
-	Folder,
-	FolderTree,
-	Globe,
-	Loader,
-	Lock,
-	Shield,
-	Users,
-} from "@lucide/vue";
-import type { Component } from "vue";
-import { computed, onMounted, ref } from "vue";
-import { useRoute } from "vue-router";
+import { type GroupInfo, getGroup } from '@/api/org'
+import { useI18n } from '@/composables/useI18n'
+import { ChevronRight, Folder, FolderTree, Globe, Loader, Lock, Shield, Users } from '@lucide/vue'
+import type { Component } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 
-const { t } = useI18n();
-const route = useRoute();
+const { t } = useI18n()
+const route = useRoute()
 
-const loading = ref(false);
-const error = ref<string | null>(null);
-const group = ref<GroupInfo | null>(null);
+const loading = ref(false)
+const error = ref<string | null>(null)
+const group = ref<GroupInfo | null>(null)
 
 const visIconMap: Record<string, Component> = {
-	private: Lock,
-	internal: Shield,
-	public: Globe,
-};
+  private: Lock,
+  internal: Shield,
+  public: Globe
+}
 
-const visIcon = computed(
-	() => visIconMap[group.value?.visibility || ""] || Globe,
-);
+const visIcon = computed(() => visIconMap[group.value?.visibility || ''] || Globe)
 
 async function fetchGroup() {
-	const id = route.params.id as string;
-	if (!id) return;
+  const id = route.params.id as string
+  if (!id) return
 
-	loading.value = true;
-	error.value = null;
+  loading.value = true
+  error.value = null
 
-	console.info(
-		JSON.stringify({
-			event: "GroupDetailPage.fetch",
-			group_id: id,
-			ts: new Date().toISOString(),
-		}),
-	);
+  console.info(
+    JSON.stringify({
+      event: 'GroupDetailPage.fetch',
+      group_id: id,
+      ts: new Date().toISOString()
+    })
+  )
 
-	try {
-		group.value = await getGroup(id);
-		console.info(
-			JSON.stringify({
-				event: "GroupDetailPage.success",
-				group_id: id,
-				name: group.value.name,
-				ts: new Date().toISOString(),
-			}),
-		);
-	} catch (err: unknown) {
-		const msg = err instanceof Error ? err.message : String(err);
-		error.value = msg || t("groups.load_error");
-		console.error(
-			JSON.stringify({
-				event: "GroupDetailPage.error",
-				group_id: id,
-				error: msg,
-				ts: new Date().toISOString(),
-			}),
-		);
-	} finally {
-		loading.value = false;
-	}
+  try {
+    group.value = await getGroup(id)
+    console.info(
+      JSON.stringify({
+        event: 'GroupDetailPage.success',
+        group_id: id,
+        name: group.value.name,
+        ts: new Date().toISOString()
+      })
+    )
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err)
+    error.value = msg || t('groups.load_error')
+    console.error(
+      JSON.stringify({
+        event: 'GroupDetailPage.error',
+        group_id: id,
+        error: msg,
+        ts: new Date().toISOString()
+      })
+    )
+  } finally {
+    loading.value = false
+  }
 }
 
 onMounted(() => {
-	fetchGroup();
-});
+  fetchGroup()
+})
 </script>
 
 <style scoped>

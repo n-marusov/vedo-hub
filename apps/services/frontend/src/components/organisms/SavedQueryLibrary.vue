@@ -66,48 +66,48 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from "@/composables/useI18n";
-import { ref } from "vue";
+import { useI18n } from '@/composables/useI18n'
+import { ref } from 'vue'
 
 export interface SavedQuerySummary {
-	id: string;
-	name: string;
-	query_text: string;
-	dialect?: string;
-	visibility?: string;
+  id: string
+  name: string
+  query_text: string
+  dialect?: string
+  visibility?: string
 }
 
 withDefaults(
-	defineProps<{
-		queries?: SavedQuerySummary[];
-		loading?: boolean;
-		error?: string | null;
-		disabled?: boolean;
-		saving?: boolean;
-	}>(),
-	{
-		queries: () => [],
-		loading: false,
-		error: null,
-		disabled: false,
-		saving: false,
-	},
-);
+  defineProps<{
+    queries?: SavedQuerySummary[]
+    loading?: boolean
+    error?: string | null
+    disabled?: boolean
+    saving?: boolean
+  }>(),
+  {
+    queries: () => [],
+    loading: false,
+    error: null,
+    disabled: false,
+    saving: false
+  }
+)
 
 const emit = defineEmits<{
-	load: [query: SavedQuerySummary];
-	save: [name: string];
-	remove: [id: string];
-}>();
+  load: [query: SavedQuerySummary]
+  save: [name: string]
+  remove: [id: string]
+}>()
 
-const { t } = useI18n();
-const name = ref("");
+const { t } = useI18n()
+const name = ref('')
 
 function onSave(): void {
-	const trimmed = name.value.trim();
-	if (!trimmed) return;
-	emit("save", trimmed);
-	name.value = "";
+  const trimmed = name.value.trim()
+  if (!trimmed) return
+  emit('save', trimmed)
+  name.value = ''
 }
 </script>
 

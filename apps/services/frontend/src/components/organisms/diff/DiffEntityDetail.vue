@@ -56,41 +56,41 @@
 </template>
 
 <script setup lang="ts">
-import Badge from "@/components/ui-kit/Badge.vue";
-import { useI18n } from "@/composables/useI18n";
-import type { SemanticChange } from "@/types/diff";
-import { Minus, Pencil, Plus } from "@lucide/vue";
+import Badge from '@/components/ui-kit/Badge.vue'
+import { useI18n } from '@/composables/useI18n'
+import type { SemanticChange } from '@/types/diff'
+import { Minus, Pencil, Plus } from '@lucide/vue'
 
 defineProps<{
-	change: SemanticChange | null;
-	viewed?: boolean;
-	showViewed?: boolean;
-}>();
+  change: SemanticChange | null
+  viewed?: boolean
+  showViewed?: boolean
+}>()
 
 defineEmits<{
-	toggleViewed: [change: SemanticChange];
-}>();
+  toggleViewed: [change: SemanticChange]
+}>()
 
-const { t } = useI18n();
+const { t } = useI18n()
 
-function normalizeType(type: string): "added" | "removed" | "modified" {
-	if (type === "added") return "added";
-	if (type === "removed") return "removed";
-	return "modified";
+function normalizeType(type: string): 'added' | 'removed' | 'modified' {
+  if (type === 'added') return 'added'
+  if (type === 'removed') return 'removed'
+  return 'modified'
 }
 
 function statusLabel(type: string): string {
-	const normalized = normalizeType(type);
-	if (normalized === "added") return t("diff.added");
-	if (normalized === "removed") return t("diff.removed");
-	return t("diff.modified");
+  const normalized = normalizeType(type)
+  if (normalized === 'added') return t('diff.added')
+  if (normalized === 'removed') return t('diff.removed')
+  return t('diff.modified')
 }
 
 function statusIcon(type: string) {
-	const normalized = normalizeType(type);
-	if (normalized === "added") return Plus;
-	if (normalized === "removed") return Minus;
-	return Pencil;
+  const normalized = normalizeType(type)
+  if (normalized === 'added') return Plus
+  if (normalized === 'removed') return Minus
+  return Pencil
 }
 </script>
 

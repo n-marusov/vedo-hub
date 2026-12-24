@@ -21,37 +21,35 @@
 </template>
 
 <script setup lang="ts">
-import StatusBadge from "@/components/ui-kit/StatusBadge.vue";
-import { ChevronDown } from "@lucide/vue";
+import StatusBadge from '@/components/ui-kit/StatusBadge.vue'
+import { ChevronDown } from '@lucide/vue'
 
 export interface DashboardAttentionItem {
-	id: string;
-	text: string;
-	severity: string;
-	time: string;
+  id: string
+  text: string
+  severity: string
+  time: string
 }
 
 defineProps<{
-	title: string;
-	filterLabel: string;
-	items: DashboardAttentionItem[];
-}>();
+  title: string
+  filterLabel: string
+  items: DashboardAttentionItem[]
+}>()
 
-defineEmits<{ "toggle-filter": [] }>();
+defineEmits<{ 'toggle-filter': [] }>()
 
-function toneFor(
-	severity: string,
-): "neutral" | "info" | "success" | "warning" | "error" {
-	switch (severity) {
-		case "warning":
-			return "warning";
-		case "error":
-			return "error";
-		case "info":
-			return "info";
-		default:
-			return "neutral";
-	}
+function toneFor(severity: string): 'neutral' | 'info' | 'success' | 'warning' | 'error' {
+  switch (severity) {
+    case 'warning':
+      return 'warning'
+    case 'error':
+      return 'error'
+    case 'info':
+      return 'info'
+    default:
+      return 'neutral'
+  }
 }
 </script>
 

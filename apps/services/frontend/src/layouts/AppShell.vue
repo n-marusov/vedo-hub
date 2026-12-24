@@ -49,264 +49,246 @@
 </template>
 
 <script setup lang="ts">
-import { getDashboard } from "@/api/dashboard";
-import { getInboxCounters } from "@/api/inbox";
-import AppTopbar from "@/components/layout/AppTopbar.vue";
-import MobileNavDrawer from "@/components/layout/MobileNavDrawer.vue";
-import SkipLink from "@/components/layout/SkipLink.vue";
-import WorkspaceSidebar, {
-	type SidebarNavItem,
-} from "@/components/layout/WorkspaceSidebar.vue";
-import CommandPalette from "@/components/organisms/CommandPalette.vue";
-import Toast from "@/components/ui-kit/Toast.vue";
-import { useCommandPalette } from "@/composables/useCommandPalette";
-import { useCurrentUser } from "@/composables/useCurrentUser";
-import { useI18n } from "@/composables/useI18n";
-import { useNavigationState } from "@/composables/useNavigationState";
-import { applyThemeMode } from "@/theme/manager";
-import { logUiEvent } from "@/utils/structured-logger";
+import { getDashboard } from '@/api/dashboard'
+import { getInboxCounters } from '@/api/inbox'
+import AppTopbar from '@/components/layout/AppTopbar.vue'
+import MobileNavDrawer from '@/components/layout/MobileNavDrawer.vue'
+import SkipLink from '@/components/layout/SkipLink.vue'
+import WorkspaceSidebar, { type SidebarNavItem } from '@/components/layout/WorkspaceSidebar.vue'
+import CommandPalette from '@/components/organisms/CommandPalette.vue'
+import Toast from '@/components/ui-kit/Toast.vue'
+import { useCommandPalette } from '@/composables/useCommandPalette'
+import { useCurrentUser } from '@/composables/useCurrentUser'
+import { useI18n } from '@/composables/useI18n'
+import { useNavigationState } from '@/composables/useNavigationState'
+import { applyThemeMode } from '@/theme/manager'
+import { logUiEvent } from '@/utils/structured-logger'
 import {
-	Cloud,
-	Folder,
-	GitMerge,
-	History,
-	Inbox,
-	Layers,
-	LayoutDashboard,
-	MessageSquare,
-	Moon,
-	Sun,
-} from "@lucide/vue";
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
-import { useRoute, useRouter } from "vue-router";
+  Cloud,
+  Folder,
+  GitMerge,
+  History,
+  Inbox,
+  Layers,
+  LayoutDashboard,
+  MessageSquare,
+  Moon,
+  Sun
+} from '@lucide/vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
-const route = useRoute();
-const router = useRouter();
-const { displayName, displayInitials } = useCurrentUser();
-const { t } = useI18n();
-const { openPalette } = useCommandPalette();
+const route = useRoute()
+const router = useRouter()
+const { displayName, displayInitials } = useCurrentUser()
+const { t } = useI18n()
+const { openPalette } = useCommandPalette()
 
-const searchQuery = ref("");
-const drawerOpen = ref(false);
+const searchQuery = ref('')
+const drawerOpen = ref(false)
 
 const showShell = computed(() => {
-	return !["login", "not-found", "public-ontology", "auth-callback"].includes(
-		String(route.name),
-	);
-});
+  return !['login', 'not-found', 'public-ontology', 'auth-callback'].includes(String(route.name))
+})
 
 const navCounts = reactive({
-	inbox: "0",
-	mr: "0",
-	commits: "0",
-	comments: "0",
-	deployments: "0",
-});
+  inbox: '0',
+  mr: '0',
+  commits: '0',
+  comments: '0',
+  deployments: '0'
+})
 
 onMounted(async () => {
-	await router.isReady();
-	if (!showShell.value) return;
-	let inboxLoaded = false;
-	try {
-		const counters = await getInboxCounters();
-		navCounts.inbox = String(counters.unread || 0);
-		navCounts.mr = String(counters.reviewRequested || 0);
-		navCounts.comments = String(counters.mentions || 0);
-		inboxLoaded = true;
-	} catch {
-		// Inbox API unavailable — fall back to dashboard counters below.
-	}
-	if (inboxLoaded) return;
-	try {
-		const dash = await getDashboard();
-		const mrWidget = dash.widgets?.find((w) => w.title === "Merge Requests");
-		if (mrWidget) navCounts.mr = String(mrWidget.count || 0);
-		const attMR = dash.attentionItems?.filter((a) =>
-			a.text.includes("merge request"),
-		);
-		if (attMR?.length)
-			navCounts.mr = String(attMR.reduce((sum, a) => sum + (a.count || 0), 0));
-		navCounts.comments = String(dash.activityFeed?.length || 0);
-	} catch (error) {
-		logUiEvent(
-			"ui.shell.dashboard_unavailable",
-			{
-				action: "load_counters",
-				error: error instanceof Error ? error.message : String(error),
-			},
-			"warn",
-		);
-	}
-});
+  await router.isReady()
+  if (!showShell.value) return
+  let inboxLoaded = false
+  try {
+    const counters = await getInboxCounters()
+    navCounts.inbox = String(counters.unread || 0)
+    navCounts.mr = String(counters.reviewRequested || 0)
+    navCounts.comments = String(counters.mentions || 0)
+    inboxLoaded = true
+  } catch {
+    // Inbox API unavailable — fall back to dashboard counters below.
+  }
+  if (inboxLoaded) return
+  try {
+    const dash = await getDashboard()
+    const mrWidget = dash.widgets?.find((w) => w.title === 'Merge Requests')
+    if (mrWidget) navCounts.mr = String(mrWidget.count || 0)
+    const attMR = dash.attentionItems?.filter((a) => a.text.includes('merge request'))
+    if (attMR?.length) navCounts.mr = String(attMR.reduce((sum, a) => sum + (a.count || 0), 0))
+    navCounts.comments = String(dash.activityFeed?.length || 0)
+  } catch (error) {
+    logUiEvent(
+      'ui.shell.dashboard_unavailable',
+      {
+        action: 'load_counters',
+        error: error instanceof Error ? error.message : String(error)
+      },
+      'warn'
+    )
+  }
+})
 
 const mainItems = computed<SidebarNavItem[]>(() => [
-	{
-		key: "nav.home",
-		label: t("nav.home"),
-		icon: LayoutDashboard,
-		to: "/dashboard/home",
-		matches: ["/dashboard/home"],
-	},
-	{
-		key: "nav.inbox",
-		label: t("nav.inbox"),
-		icon: Inbox,
-		to: "/dashboard/inbox",
-		matches: ["/dashboard/inbox"],
-		badge: navCounts.inbox,
-	},
-	{
-		key: "nav.groups",
-		label: t("nav.groups"),
-		icon: Layers,
-		to: "/dashboard/groups",
-		matches: [
-			"/dashboard/groups",
-			"/dashboard/groups/new",
-			"/dashboard/groups/",
-		],
-	},
-	{
-		key: "nav.projects",
-		label: t("nav.projects"),
-		icon: Folder,
-		to: "/dashboard/projects",
-		matches: ["/dashboard/projects"],
-	},
-	{
-		key: "nav.merge_requests",
-		label: t("nav.merge_requests"),
-		icon: GitMerge,
-		to: "/dashboard/merge_requests",
-		matches: ["/dashboard/merge_requests"],
-		badge: navCounts.mr,
-	},
-	{
-		key: "nav.commits",
-		label: t("nav.commits"),
-		icon: History,
-		to: "/commits",
-		matches: ["/commits", "/ontology/", "/versioning"],
-		badge: navCounts.commits,
-	},
-	{
-		key: "nav.comments",
-		label: t("nav.comments"),
-		icon: MessageSquare,
-		to: "/comments",
-		matches: ["/comments"],
-		badge: navCounts.comments,
-	},
-	{
-		key: "nav.deployments",
-		label: t("nav.deployments"),
-		icon: Cloud,
-		to: "/dashboard/deployments",
-		matches: ["/dashboard/deployments"],
-		badge: navCounts.deployments,
-	},
-]);
+  {
+    key: 'nav.home',
+    label: t('nav.home'),
+    icon: LayoutDashboard,
+    to: '/dashboard/home',
+    matches: ['/dashboard/home']
+  },
+  {
+    key: 'nav.inbox',
+    label: t('nav.inbox'),
+    icon: Inbox,
+    to: '/dashboard/inbox',
+    matches: ['/dashboard/inbox'],
+    badge: navCounts.inbox
+  },
+  {
+    key: 'nav.groups',
+    label: t('nav.groups'),
+    icon: Layers,
+    to: '/dashboard/groups',
+    matches: ['/dashboard/groups', '/dashboard/groups/new', '/dashboard/groups/']
+  },
+  {
+    key: 'nav.projects',
+    label: t('nav.projects'),
+    icon: Folder,
+    to: '/dashboard/projects',
+    matches: ['/dashboard/projects']
+  },
+  {
+    key: 'nav.merge_requests',
+    label: t('nav.merge_requests'),
+    icon: GitMerge,
+    to: '/dashboard/merge_requests',
+    matches: ['/dashboard/merge_requests'],
+    badge: navCounts.mr
+  },
+  {
+    key: 'nav.commits',
+    label: t('nav.commits'),
+    icon: History,
+    to: '/commits',
+    matches: ['/commits', '/ontology/', '/versioning'],
+    badge: navCounts.commits
+  },
+  {
+    key: 'nav.comments',
+    label: t('nav.comments'),
+    icon: MessageSquare,
+    to: '/comments',
+    matches: ['/comments'],
+    badge: navCounts.comments
+  },
+  {
+    key: 'nav.deployments',
+    label: t('nav.deployments'),
+    icon: Cloud,
+    to: '/dashboard/deployments',
+    matches: ['/dashboard/deployments'],
+    badge: navCounts.deployments
+  }
+])
 
 function navigate(to: string): void {
-	const resolved = router.resolve(to);
-	logUiEvent(
-		"shell.route.navigate",
-		{ routeName: resolved.name ?? to },
-		"debug",
-	);
-	router.push(to);
+  const resolved = router.resolve(to)
+  logUiEvent('shell.route.navigate', { routeName: resolved.name ?? to }, 'debug')
+  router.push(to)
 }
 
-const { sidebarCollapsed: collapsed, toggleSidebar: toggleNavigationSidebar } =
-	useNavigationState();
-const currentTheme = ref<"light" | "dark">("dark");
+const { sidebarCollapsed: collapsed, toggleSidebar: toggleNavigationSidebar } = useNavigationState()
+const currentTheme = ref<'light' | 'dark'>('dark')
 
-const themeIcon = computed(() => (currentTheme.value === "dark" ? Sun : Moon));
+const themeIcon = computed(() => (currentTheme.value === 'dark' ? Sun : Moon))
 const themeLabel = computed(() =>
-	currentTheme.value === "dark"
-		? t("theme.switch_to_light")
-		: t("theme.switch_to_dark"),
-);
+  currentTheme.value === 'dark' ? t('theme.switch_to_light') : t('theme.switch_to_dark')
+)
 
 onMounted(() => {
-	const theme = document.documentElement.getAttribute("data-theme") || "dark";
-	currentTheme.value = theme as "light" | "dark";
-	document.addEventListener("keydown", handleShellKeydown);
-});
+  const theme = document.documentElement.getAttribute('data-theme') || 'dark'
+  currentTheme.value = theme as 'light' | 'dark'
+  document.addEventListener('keydown', handleShellKeydown)
+})
 
 onBeforeUnmount(() => {
-	document.removeEventListener("keydown", handleShellKeydown);
-});
+  document.removeEventListener('keydown', handleShellKeydown)
+})
 
 function toggleSidebar(): void {
-	toggleNavigationSidebar();
-	logUiEvent("shell.nav.toggle", { collapsed: collapsed.value });
+  toggleNavigationSidebar()
+  logUiEvent('shell.nav.toggle', { collapsed: collapsed.value })
 }
 
 function toggleTheme(): void {
-	const next = currentTheme.value === "dark" ? "light" : "dark";
-	applyThemeMode(next);
-	currentTheme.value = next;
-	logUiEvent("shell.theme.change", { mode: next });
+  const next = currentTheme.value === 'dark' ? 'light' : 'dark'
+  applyThemeMode(next)
+  currentTheme.value = next
+  logUiEvent('shell.theme.change', { mode: next })
 }
 
 function openDrawer(): void {
-	drawerOpen.value = true;
-	logUiEvent("shell.drawer.open", { source: "topbar" });
+  drawerOpen.value = true
+  logUiEvent('shell.drawer.open', { source: 'topbar' })
 }
 
 function closeDrawer(reason: string): void {
-	if (!drawerOpen.value) return;
-	drawerOpen.value = false;
-	logUiEvent("shell.drawer.close", { reason });
+  if (!drawerOpen.value) return
+  drawerOpen.value = false
+  logUiEvent('shell.drawer.close', { reason })
 }
 
 function handleCreate(): void {
-	logUiEvent("shell.header.action", { action: "create" }, "debug");
-	router.push("/dashboard/projects");
+  logUiEvent('shell.header.action', { action: 'create' }, 'debug')
+  router.push('/dashboard/projects')
 }
 
 function handleHelp(): void {
-	logUiEvent("shell.header.action", { action: "help" }, "debug");
-	router.push("/help");
+  logUiEvent('shell.header.action', { action: 'help' }, 'debug')
+  router.push('/help')
 }
 
 function handleSearch(): void {
-	if (!searchQuery.value.trim()) return;
-	const queryText = searchQuery.value.trim();
-	searchQuery.value = "";
-	openPalette(queryText);
+  if (!searchQuery.value.trim()) return
+  const queryText = searchQuery.value.trim()
+  searchQuery.value = ''
+  openPalette(queryText)
 }
 
 function handleShellKeydown(event: KeyboardEvent): void {
-	if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
-		event.preventDefault();
-		openPalette();
-		return;
-	}
-	if (event.key === "/" && !isInputFocused()) {
-		event.preventDefault();
-		openPalette();
-		return;
-	}
-	if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "b") {
-		event.preventDefault();
-		toggleSidebar();
-		return;
-	}
-	if (event.key === "Escape" && drawerOpen.value) {
-		closeDrawer("escape");
-	}
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault()
+    openPalette()
+    return
+  }
+  if (event.key === '/' && !isInputFocused()) {
+    event.preventDefault()
+    openPalette()
+    return
+  }
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'b') {
+    event.preventDefault()
+    toggleSidebar()
+    return
+  }
+  if (event.key === 'Escape' && drawerOpen.value) {
+    closeDrawer('escape')
+  }
 }
 
 function isInputFocused(): boolean {
-	const el = document.activeElement;
-	return (
-		el instanceof HTMLInputElement ||
-		el instanceof HTMLTextAreaElement ||
-		el instanceof HTMLSelectElement ||
-		(el instanceof HTMLElement && el.isContentEditable)
-	);
+  const el = document.activeElement
+  return (
+    el instanceof HTMLInputElement ||
+    el instanceof HTMLTextAreaElement ||
+    el instanceof HTMLSelectElement ||
+    (el instanceof HTMLElement && el.isContentEditable)
+  )
 }
 </script>
 

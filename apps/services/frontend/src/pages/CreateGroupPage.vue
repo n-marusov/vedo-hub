@@ -104,171 +104,162 @@
 </template>
 
 <script setup lang="ts">
-import { createGroup } from "@/api/org";
-import InputGroup from "@/components/ui-kit/InputGroup.vue";
-import { useI18n } from "@/composables/useI18n";
-import { useToast } from "@/composables/useToast";
-import { getPublicDomain } from "@/config";
-import { slugify } from "@/utils/slug";
-import {
-	ChevronRight,
-	FolderTree,
-	Globe,
-	Lock,
-	Loader as Spinner,
-	Users,
-} from "@lucide/vue";
-import type { Component } from "vue";
-import { computed, onMounted, ref } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { createGroup } from '@/api/org'
+import InputGroup from '@/components/ui-kit/InputGroup.vue'
+import { useI18n } from '@/composables/useI18n'
+import { useToast } from '@/composables/useToast'
+import { getPublicDomain } from '@/config'
+import { slugify } from '@/utils/slug'
+import { ChevronRight, FolderTree, Globe, Lock, Loader as Spinner, Users } from '@lucide/vue'
+import type { Component } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
-const { t } = useI18n();
-const { showToast } = useToast();
-const route = useRoute();
-const router = useRouter();
+const { t } = useI18n()
+const { showToast } = useToast()
+const route = useRoute()
+const router = useRouter()
 
-const groupName = ref("");
-const slug = ref("");
-const slugTouched = ref(false);
-const nameError = ref("");
-const creating = ref(false);
-const parentName = ref("");
-const parentVisibility = ref("private");
+const groupName = ref('')
+const slug = ref('')
+const slugTouched = ref(false)
+const nameError = ref('')
+const creating = ref(false)
+const parentName = ref('')
+const parentVisibility = ref('private')
 
-const parentId = computed(() => (route.query.parent_id as string) || "");
-const isSubgroup = computed(() => !!parentId.value);
+const parentId = computed(() => (route.query.parent_id as string) || '')
+const isSubgroup = computed(() => !!parentId.value)
 
 interface VisOption {
-	value: string;
-	labelKey: string;
-	descKey: string;
-	icon: Component;
+  value: string
+  labelKey: string
+  descKey: string
+  icon: Component
 }
 
 const visOptions: VisOption[] = [
-	{
-		value: "private",
-		labelKey: "groups.visibility_private",
-		descKey: "groups.visibility_private_desc",
-		icon: Lock,
-	},
-	{
-		value: "internal",
-		labelKey: "groups.visibility_internal",
-		descKey: "groups.visibility_internal_desc",
-		icon: Users,
-	},
-	{
-		value: "public",
-		labelKey: "groups.visibility_public",
-		descKey: "groups.visibility_public_desc",
-		icon: Globe,
-	},
-];
+  {
+    value: 'private',
+    labelKey: 'groups.visibility_private',
+    descKey: 'groups.visibility_private_desc',
+    icon: Lock
+  },
+  {
+    value: 'internal',
+    labelKey: 'groups.visibility_internal',
+    descKey: 'groups.visibility_internal_desc',
+    icon: Users
+  },
+  {
+    value: 'public',
+    labelKey: 'groups.visibility_public',
+    descKey: 'groups.visibility_public_desc',
+    icon: Globe
+  }
+]
 
 const visibilityOptions: Record<string, string> = {
-	private: "Private",
-	internal: "Internal",
-	public: "Public",
-};
+  private: 'Private',
+  internal: 'Internal',
+  public: 'Public'
+}
 
-const selectedVisibility = ref(
-	isSubgroup.value ? parentVisibility.value : "private",
-);
+const selectedVisibility = ref(isSubgroup.value ? parentVisibility.value : 'private')
 
 // Immutable domain prefix — resolved from the runtime env (VEDO_PUBLIC_DOMAIN).
-const urlPrefix = computed(() => `${getPublicDomain()}/`);
+const urlPrefix = computed(() => `${getPublicDomain()}/`)
 
 function onNameInput() {
-	nameError.value = "";
-	// Auto-fill the slug from the name until the user edits it manually.
-	// Transliteration (Cyrillic → Latin) is applied so non-Latin names
-	// still produce a valid URL path segment.
-	if (!slugTouched.value) {
-		slug.value = slugify(groupName.value);
-		console.info(
-			JSON.stringify({
-				level: "info",
-				msg: "[FIX] CreateGroupPage.slug_autofill",
-				name: groupName.value,
-				slug: slug.value,
-				transliterated: /[а-яё]/i.test(groupName.value),
-				ts: new Date().toISOString(),
-			}),
-		);
-	}
+  nameError.value = ''
+  // Auto-fill the slug from the name until the user edits it manually.
+  // Transliteration (Cyrillic → Latin) is applied so non-Latin names
+  // still produce a valid URL path segment.
+  if (!slugTouched.value) {
+    slug.value = slugify(groupName.value)
+    console.info(
+      JSON.stringify({
+        level: 'info',
+        msg: '[FIX] CreateGroupPage.slug_autofill',
+        name: groupName.value,
+        slug: slug.value,
+        transliterated: /[а-яё]/i.test(groupName.value),
+        ts: new Date().toISOString()
+      })
+    )
+  }
 }
 
 function onSlugInput(value: string) {
-	slugTouched.value = true;
-	// Sanitize what the user types: keep only [a-z0-9-], transliterate
-	// any Cyrillic typed directly into the field.
-	slug.value = slugify(value);
+  slugTouched.value = true
+  // Sanitize what the user types: keep only [a-z0-9-], transliterate
+  // any Cyrillic typed directly into the field.
+  slug.value = slugify(value)
 }
 
 async function handleCreate() {
-	const trimmed = groupName.value.trim();
-	if (!trimmed) {
-		nameError.value = t("groups.name_required");
-		return;
-	}
+  const trimmed = groupName.value.trim()
+  if (!trimmed) {
+    nameError.value = t('groups.name_required')
+    return
+  }
 
-	creating.value = true;
-	nameError.value = "";
+  creating.value = true
+  nameError.value = ''
 
-	console.info(
-		JSON.stringify({
-			event: "CreateGroupPage.submit",
-			name: trimmed,
-			visibility: selectedVisibility.value,
-			parent_id: parentId.value || null,
-			ts: new Date().toISOString(),
-		}),
-	);
+  console.info(
+    JSON.stringify({
+      event: 'CreateGroupPage.submit',
+      name: trimmed,
+      visibility: selectedVisibility.value,
+      parent_id: parentId.value || null,
+      ts: new Date().toISOString()
+    })
+  )
 
-	try {
-		const result = await createGroup({
-			name: trimmed,
-			slug: slug.value || undefined,
-			visibility: selectedVisibility.value,
-			parent_id: parentId.value || undefined,
-		});
+  try {
+    const result = await createGroup({
+      name: trimmed,
+      slug: slug.value || undefined,
+      visibility: selectedVisibility.value,
+      parent_id: parentId.value || undefined
+    })
 
-		console.info(
-			JSON.stringify({
-				event: "CreateGroupPage.success",
-				group_id: result.id,
-				name: trimmed,
-				ts: new Date().toISOString(),
-			}),
-		);
+    console.info(
+      JSON.stringify({
+        event: 'CreateGroupPage.success',
+        group_id: result.id,
+        name: trimmed,
+        ts: new Date().toISOString()
+      })
+    )
 
-		showToast(t("groups.create_success", { name: trimmed }));
-		router.push(`/dashboard/groups/${result.id}`);
-	} catch (err: unknown) {
-		const msg = err instanceof Error ? err.message : String(err);
-		console.error(
-			JSON.stringify({
-				event: "CreateGroupPage.error",
-				error: msg,
-				ts: new Date().toISOString(),
-			}),
-		);
-		showToast(t("groups.create_error"), "error");
-	} finally {
-		creating.value = false;
-	}
+    showToast(t('groups.create_success', { name: trimmed }))
+    router.push(`/dashboard/groups/${result.id}`)
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err)
+    console.error(
+      JSON.stringify({
+        event: 'CreateGroupPage.error',
+        error: msg,
+        ts: new Date().toISOString()
+      })
+    )
+    showToast(t('groups.create_error'), 'error')
+  } finally {
+    creating.value = false
+  }
 }
 
 onMounted(() => {
-	console.info(
-		JSON.stringify({
-			event: "CreateGroupPage.mounted",
-			parent_id: parentId.value || null,
-			ts: new Date().toISOString(),
-		}),
-	);
-});
+  console.info(
+    JSON.stringify({
+      event: 'CreateGroupPage.mounted',
+      parent_id: parentId.value || null,
+      ts: new Date().toISOString()
+    })
+  )
+})
 </script>
 
 <style scoped>

@@ -106,412 +106,394 @@
 </template>
 
 <script setup lang="ts">
-import { type MergeRequestInfo, listMergeRequests } from "@/api/merge-requests";
+import { type MergeRequestInfo, listMergeRequests } from '@/api/merge-requests'
 import {
-	type BranchInfo,
-	type CommitSummary,
-	type TagInfo,
-	compareRevisions,
-	listBranches,
-	listCommits,
-	listTags,
-} from "@/api/versioning";
-import { GRAPH_NEIGHBORHOOD_QUERY } from "@/apollo/queries";
-import BranchList from "@/components/organisms/BranchList.vue";
-import CommitHistory from "@/components/organisms/CommitHistory.vue";
-import MergeRequests from "@/components/organisms/MergeRequests.vue";
-import RepositoryGraph from "@/components/organisms/RepositoryGraph.vue";
-import SemanticDiffView from "@/components/organisms/SemanticDiffView.vue";
-import TagList from "@/components/organisms/TagList.vue";
-import { useI18n } from "@/composables/useI18n";
-import type { SemanticChange } from "@/types/diff";
-import { GitBranch, Search, User } from "@lucide/vue";
-import { useQuery } from "@vue/apollo-composable";
-import { computed, onMounted, ref, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+  type BranchInfo,
+  type CommitSummary,
+  type TagInfo,
+  compareRevisions,
+  listBranches,
+  listCommits,
+  listTags
+} from '@/api/versioning'
+import { GRAPH_NEIGHBORHOOD_QUERY } from '@/apollo/queries'
+import BranchList from '@/components/organisms/BranchList.vue'
+import CommitHistory from '@/components/organisms/CommitHistory.vue'
+import MergeRequests from '@/components/organisms/MergeRequests.vue'
+import RepositoryGraph from '@/components/organisms/RepositoryGraph.vue'
+import SemanticDiffView from '@/components/organisms/SemanticDiffView.vue'
+import TagList from '@/components/organisms/TagList.vue'
+import { useI18n } from '@/composables/useI18n'
+import type { SemanticChange } from '@/types/diff'
+import { GitBranch, Search, User } from '@lucide/vue'
+import { useQuery } from '@vue/apollo-composable'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
-const { t } = useI18n();
-const route = useRoute();
-const router = useRouter();
+const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
 
-const view = computed(() => String(route.params.view || "commits"));
-const ontologyId = computed(() => String(route.params.id));
+const view = computed(() => String(route.params.view || 'commits'))
+const ontologyId = computed(() => String(route.params.id))
 
 const tabs = [
-	{ id: "commits", label: t("versioning.tab_commits") },
-	{ id: "branches", label: t("versioning.tab_branches") },
-	{ id: "compare", label: t("versioning.tab_compare") },
-	{ id: "tags", label: t("versioning.tab_tags") },
-	{ id: "graph", label: t("versioning.tab_graph") },
-	{ id: "merge_requests", label: t("versioning.tab_merge_requests") },
-];
+  { id: 'commits', label: t('versioning.tab_commits') },
+  { id: 'branches', label: t('versioning.tab_branches') },
+  { id: 'compare', label: t('versioning.tab_compare') },
+  { id: 'tags', label: t('versioning.tab_tags') },
+  { id: 'graph', label: t('versioning.tab_graph') },
+  { id: 'merge_requests', label: t('versioning.tab_merge_requests') }
+]
 
 function onArrowRight(e: KeyboardEvent) {
-	const target = e.target as HTMLElement;
-	const parent = target?.closest(".ver-tabs");
-	if (!parent) return;
-	const buttons = Array.from(parent.querySelectorAll("button"));
-	const idx = buttons.indexOf(target as HTMLButtonElement);
-	if (idx < buttons.length - 1) buttons[idx + 1]?.focus();
+  const target = e.target as HTMLElement
+  const parent = target?.closest('.ver-tabs')
+  if (!parent) return
+  const buttons = Array.from(parent.querySelectorAll('button'))
+  const idx = buttons.indexOf(target as HTMLButtonElement)
+  if (idx < buttons.length - 1) buttons[idx + 1]?.focus()
 }
 
 function onArrowLeft(e: KeyboardEvent) {
-	const target = e.target as HTMLElement;
-	const parent = target?.closest(".ver-tabs");
-	if (!parent) return;
-	const buttons = Array.from(parent.querySelectorAll("button"));
-	const idx = buttons.indexOf(target as HTMLButtonElement);
-	if (idx > 0) buttons[idx - 1]?.focus();
+  const target = e.target as HTMLElement
+  const parent = target?.closest('.ver-tabs')
+  if (!parent) return
+  const buttons = Array.from(parent.querySelectorAll('button'))
+  const idx = buttons.indexOf(target as HTMLButtonElement)
+  if (idx > 0) buttons[idx - 1]?.focus()
 }
 
 const titles: Record<string, string> = {
-	commits: t("versioning.title_commits"),
-	branches: t("versioning.title_branches"),
-	compare: t("versioning.title_compare"),
-	tags: t("versioning.title_tags"),
-	graph: t("versioning.title_graph"),
-	merge_requests: t("versioning.title_merge_requests"),
-};
+  commits: t('versioning.title_commits'),
+  branches: t('versioning.title_branches'),
+  compare: t('versioning.title_compare'),
+  tags: t('versioning.title_tags'),
+  graph: t('versioning.title_graph'),
+  merge_requests: t('versioning.title_merge_requests')
+}
 
 // ── REST Data (migrated from Apollo) ─────────────────────────────────────────────
 
-const commitsLoading = ref(false);
-const commitsError = ref<string | null>(null);
-const commitsData = ref<CommitSummary[]>([]);
+const commitsLoading = ref(false)
+const commitsError = ref<string | null>(null)
+const commitsData = ref<CommitSummary[]>([])
 
-const branchesLoading = ref(false);
-const branchesError = ref<string | null>(null);
-const branchesData = ref<BranchInfo[]>([]);
+const branchesLoading = ref(false)
+const branchesError = ref<string | null>(null)
+const branchesData = ref<BranchInfo[]>([])
 
-const tagsLoading = ref(false);
-const tagsError = ref<string | null>(null);
-const tagsData = ref<TagInfo[]>([]);
+const tagsLoading = ref(false)
+const tagsError = ref<string | null>(null)
+const tagsData = ref<TagInfo[]>([])
 
-const mrLoading = ref(false);
-const mrError = ref<string | null>(null);
-const mrData = ref<MergeRequestInfo[]>([]);
-const commitBranchFilter = ref("");
-const commitAuthorFilter = ref("");
-const commitSearch = ref("");
+const mrLoading = ref(false)
+const mrError = ref<string | null>(null)
+const mrData = ref<MergeRequestInfo[]>([])
+const commitBranchFilter = ref('')
+const commitAuthorFilter = ref('')
+const commitSearch = ref('')
 
-const compareLoading = ref(false);
-const compareError = ref<string | null>(null);
-const compareBase = ref(
-	typeof route.query.from === "string" ? route.query.from : "",
-);
-const compareTarget = ref(
-	typeof route.query.to === "string" ? route.query.to : "",
-);
+const compareLoading = ref(false)
+const compareError = ref<string | null>(null)
+const compareBase = ref(typeof route.query.from === 'string' ? route.query.from : '')
+const compareTarget = ref(typeof route.query.to === 'string' ? route.query.to : '')
 const compareData = ref<{
-	changes: Array<{
-		entityLabel?: string;
-		entityId?: string;
-		entityType?: string;
-		changeType: string;
-		field?: string;
-		oldValue?: string | null;
-		newValue?: string | null;
-	}>;
-} | null>(null);
+  changes: Array<{
+    entityLabel?: string
+    entityId?: string
+    entityType?: string
+    changeType: string
+    field?: string
+    oldValue?: string | null
+    newValue?: string | null
+  }>
+} | null>(null)
 
 async function fetchCompare() {
-	if (!compareBase.value || !compareTarget.value) return;
-	compareLoading.value = true;
-	compareError.value = null;
-	try {
-		const result = await compareRevisions(
-			ontologyId.value,
-			compareBase.value,
-			compareTarget.value,
-		);
-		compareData.value = { changes: result.changes };
-	} catch (e: unknown) {
-		compareError.value = e instanceof Error ? e.message : String(e);
-	} finally {
-		compareLoading.value = false;
-	}
+  if (!compareBase.value || !compareTarget.value) return
+  compareLoading.value = true
+  compareError.value = null
+  try {
+    const result = await compareRevisions(ontologyId.value, compareBase.value, compareTarget.value)
+    compareData.value = { changes: result.changes }
+  } catch (e: unknown) {
+    compareError.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    compareLoading.value = false
+  }
 }
 
 async function fetchCommits() {
-	commitsLoading.value = true;
-	commitsError.value = null;
-	try {
-		const result = await listCommits(ontologyId.value, undefined, 0, 50);
-		commitsData.value = result.items;
-	} catch (e: unknown) {
-		commitsError.value = e instanceof Error ? e.message : String(e);
-	} finally {
-		commitsLoading.value = false;
-	}
+  commitsLoading.value = true
+  commitsError.value = null
+  try {
+    const result = await listCommits(ontologyId.value, undefined, 0, 50)
+    commitsData.value = result.items
+  } catch (e: unknown) {
+    commitsError.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    commitsLoading.value = false
+  }
 }
 
 async function fetchBranches() {
-	branchesLoading.value = true;
-	branchesError.value = null;
-	try {
-		const result = await listBranches(ontologyId.value);
-		branchesData.value = result.items;
-	} catch (e: unknown) {
-		branchesError.value = e instanceof Error ? e.message : String(e);
-	} finally {
-		branchesLoading.value = false;
-	}
+  branchesLoading.value = true
+  branchesError.value = null
+  try {
+    const result = await listBranches(ontologyId.value)
+    branchesData.value = result.items
+  } catch (e: unknown) {
+    branchesError.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    branchesLoading.value = false
+  }
 }
 
 async function fetchTags() {
-	tagsLoading.value = true;
-	tagsError.value = null;
-	try {
-		tagsData.value = await listTags(ontologyId.value);
-	} catch (e: unknown) {
-		tagsError.value = e instanceof Error ? e.message : String(e);
-	} finally {
-		tagsLoading.value = false;
-	}
+  tagsLoading.value = true
+  tagsError.value = null
+  try {
+    tagsData.value = await listTags(ontologyId.value)
+  } catch (e: unknown) {
+    tagsError.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    tagsLoading.value = false
+  }
 }
 
 async function fetchMergeRequests() {
-	mrLoading.value = true;
-	mrError.value = null;
-	try {
-		mrData.value = await listMergeRequests({ projectId: ontologyId.value });
-	} catch (e: unknown) {
-		mrError.value = e instanceof Error ? e.message : String(e);
-	} finally {
-		mrLoading.value = false;
-	}
+  mrLoading.value = true
+  mrError.value = null
+  try {
+    mrData.value = await listMergeRequests({ projectId: ontologyId.value })
+  } catch (e: unknown) {
+    mrError.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    mrLoading.value = false
+  }
 }
 
 const commitAuthors = computed(() =>
-	Array.from(
-		new Set(commitsData.value.map((commit) => commit.authorName)),
-	).filter(Boolean),
-);
+  Array.from(new Set(commitsData.value.map((commit) => commit.authorName))).filter(Boolean)
+)
 
 onMounted(() => {
-	fetchCommits();
-	fetchBranches();
-	fetchTags();
-	if (view.value === "compare") void fetchCompare();
-	if (view.value === "merge_requests") void fetchMergeRequests();
-});
+  fetchCommits()
+  fetchBranches()
+  fetchTags()
+  if (view.value === 'compare') void fetchCompare()
+  if (view.value === 'merge_requests') void fetchMergeRequests()
+})
 
 watch(view, (next) => {
-	if (next === "compare" && !compareData.value) void fetchCompare();
-	if (next === "merge_requests" && mrData.value.length === 0) {
-		void fetchMergeRequests();
-	}
-});
+  if (next === 'compare' && !compareData.value) void fetchCompare()
+  if (next === 'merge_requests' && mrData.value.length === 0) {
+    void fetchMergeRequests()
+  }
+})
 
 // ── GraphQL (graph navigation — kept as-is) ────────────────────────────────────
 
 const {
-	result: graphResult,
-	loading: graphLoading,
-	error: graphError,
-	refetch: refetchGraph,
+  result: graphResult,
+  loading: graphLoading,
+  error: graphError,
+  refetch: refetchGraph
 } = useQuery(
-	GRAPH_NEIGHBORHOOD_QUERY,
-	() => ({
-		ontologyId: ontologyId.value,
-		classId: "",
-		depth: 2,
-	}),
-	{
-		fetchPolicy: "cache-and-network",
-		enabled: computed(() => view.value === "graph"),
-	},
-);
+  GRAPH_NEIGHBORHOOD_QUERY,
+  () => ({
+    ontologyId: ontologyId.value,
+    classId: '',
+    depth: 2
+  }),
+  {
+    fetchPolicy: 'cache-and-network',
+    enabled: computed(() => view.value === 'graph')
+  }
+)
 
 // ── Computed Data ───────────────────────────────────────────────────────────────
 
 const commits = computed(() => {
-	const selectedBranch = branchesData.value.find(
-		(branch) => branch.id === commitBranchFilter.value,
-	);
-	const term = commitSearch.value.trim().toLowerCase();
-	return commitsData.value
-		.filter(
-			(c) =>
-				!commitBranchFilter.value ||
-				c.branchId === commitBranchFilter.value ||
-				c.branchId === selectedBranch?.name,
-		)
-		.filter(
-			(c) =>
-				!commitAuthorFilter.value || c.authorName === commitAuthorFilter.value,
-		)
-		.filter(
-			(c) =>
-				!term ||
-				c.message.toLowerCase().includes(term) ||
-				c.id.toLowerCase().includes(term),
-		)
-		.map((c) => ({
-			author: c.authorName,
-			message: c.message,
-			sha: c.id,
-			date: c.createdAt,
-			branch: c.branchId,
-		}));
-});
+  const selectedBranch = branchesData.value.find((branch) => branch.id === commitBranchFilter.value)
+  const term = commitSearch.value.trim().toLowerCase()
+  return commitsData.value
+    .filter(
+      (c) =>
+        !commitBranchFilter.value ||
+        c.branchId === commitBranchFilter.value ||
+        c.branchId === selectedBranch?.name
+    )
+    .filter((c) => !commitAuthorFilter.value || c.authorName === commitAuthorFilter.value)
+    .filter(
+      (c) => !term || c.message.toLowerCase().includes(term) || c.id.toLowerCase().includes(term)
+    )
+    .map((c) => ({
+      author: c.authorName,
+      message: c.message,
+      sha: c.id,
+      date: c.createdAt,
+      branch: c.branchId
+    }))
+})
 
 const branches = computed(() =>
-	branchesData.value.map((b) => ({
-		name: b.name,
-		status: b.isProtected ? ("active" as const) : ("default" as const),
-		lastCommit: b.headCommitId ?? "",
-	})),
-);
+  branchesData.value.map((b) => ({
+    name: b.name,
+    status: b.isProtected ? ('active' as const) : ('default' as const),
+    lastCommit: b.headCommitId ?? ''
+  }))
+)
 
 const tags = computed(() =>
-	tagsData.value.map((t) => ({
-		name: t.name,
-		commit: t.commitId,
-		description: t.message,
-		updated: t.createdAt,
-	})),
-);
+  tagsData.value.map((t) => ({
+    name: t.name,
+    commit: t.commitId,
+    description: t.message,
+    updated: t.createdAt
+  }))
+)
 
 const currentBranch = computed(() => {
-	if (branchesData.value.length) {
-		const active = branchesData.value.find((b) => b.isProtected);
-		return active?.name || "main";
-	}
-	return "main";
-});
+  if (branchesData.value.length) {
+    const active = branchesData.value.find((b) => b.isProtected)
+    return active?.name || 'main'
+  }
+  return 'main'
+})
 
 const semanticChanges = computed<SemanticChange[]>(() => {
-	const data = compareData.value;
-	if (!data?.changes?.length) return [];
-	return data.changes.map((c) => ({
-		entityId: String(c.entityId || c.entityLabel || ""),
-		entityType: String(c.entityType || "entity"),
-		entityLabel: String(c.entityLabel || c.entityId || ""),
-		changeType: c.changeType,
-		field: String(c.field || ""),
-		oldValue: c.oldValue ?? null,
-		newValue: c.newValue ?? null,
-	}));
-});
+  const data = compareData.value
+  if (!data?.changes?.length) return []
+  return data.changes.map((c) => ({
+    entityId: String(c.entityId || c.entityLabel || ''),
+    entityType: String(c.entityType || 'entity'),
+    entityLabel: String(c.entityLabel || c.entityId || ''),
+    changeType: c.changeType,
+    field: String(c.field || ''),
+    oldValue: c.oldValue ?? null,
+    newValue: c.newValue ?? null
+  }))
+})
 
 function handleCompareSwap(payload: { base: string; target: string }): void {
-	compareBase.value = payload.base;
-	compareTarget.value = payload.target;
-	void router.replace({
-		name: "ontology-versioning",
-		params: { id: route.params.id, view: "compare" },
-		query: { from: payload.base, to: payload.target },
-	});
-	void fetchCompare();
+  compareBase.value = payload.base
+  compareTarget.value = payload.target
+  void router.replace({
+    name: 'ontology-versioning',
+    params: { id: route.params.id, view: 'compare' },
+    query: { from: payload.base, to: payload.target }
+  })
+  void fetchCompare()
 }
 
 function handleCreateMr(): void {
-	void router.replace({
-		name: "ontology-versioning",
-		params: { id: route.params.id, view: "merge_requests" },
-	});
+  void router.replace({
+    name: 'ontology-versioning',
+    params: { id: route.params.id, view: 'merge_requests' }
+  })
 }
 
 const graphNodes = computed(() => {
-	const data = graphResult.value?.graphNeighborhood;
-	if (!data?.nodes) return [];
-	return data.nodes.map((n: Record<string, unknown>, i: number) => ({
-		sha: n.id,
-		message: n.label,
-		type: "commit" as const,
-		x: 120 + i * 80,
-		y: 100 + i * 40,
-	}));
-});
+  const data = graphResult.value?.graphNeighborhood
+  if (!data?.nodes) return []
+  return data.nodes.map((n: Record<string, unknown>, i: number) => ({
+    sha: n.id,
+    message: n.label,
+    type: 'commit' as const,
+    x: 120 + i * 80,
+    y: 100 + i * 40
+  }))
+})
 
 // ── Combined Loading / Error ────────────────────────────────────────────────────
 
 const loading = computed(() => {
-	if (view.value === "commits") return commitsLoading.value;
-	if (view.value === "branches") return branchesLoading.value;
-	if (view.value === "tags") return tagsLoading.value;
-	if (view.value === "compare") return compareLoading.value;
-	if (view.value === "graph") return graphLoading.value;
-	if (view.value === "merge_requests") return mrLoading.value;
-	return false;
-});
+  if (view.value === 'commits') return commitsLoading.value
+  if (view.value === 'branches') return branchesLoading.value
+  if (view.value === 'tags') return tagsLoading.value
+  if (view.value === 'compare') return compareLoading.value
+  if (view.value === 'graph') return graphLoading.value
+  if (view.value === 'merge_requests') return mrLoading.value
+  return false
+})
 
 const error = computed(() => {
-	if (view.value === "commits") return commitsError.value;
-	if (view.value === "branches") return branchesError.value;
-	if (view.value === "tags") return tagsError.value;
-	if (view.value === "compare") return compareError.value;
-	if (view.value === "graph") return graphError.value;
-	if (view.value === "merge_requests") return mrError.value;
-	return null;
-});
+  if (view.value === 'commits') return commitsError.value
+  if (view.value === 'branches') return branchesError.value
+  if (view.value === 'tags') return tagsError.value
+  if (view.value === 'compare') return compareError.value
+  if (view.value === 'graph') return graphError.value
+  if (view.value === 'merge_requests') return mrError.value
+  return null
+})
 
 function refetchAll(): void {
-	fetchCommits();
-	fetchBranches();
-	fetchTags();
-	if (view.value === "compare") void fetchCompare();
-	if (view.value === "merge_requests") void fetchMergeRequests();
-	refetchGraph();
+  fetchCommits()
+  fetchBranches()
+  fetchTags()
+  if (view.value === 'compare') void fetchCompare()
+  if (view.value === 'merge_requests') void fetchMergeRequests()
+  refetchGraph()
 }
 
 // ── Navigation ───────────────────────────────────────────────────────────────────
 
 function go(next: string): void {
-	router.replace({
-		name: "ontology-versioning",
-		params: { id: route.params.id, view: next },
-	});
+  router.replace({
+    name: 'ontology-versioning',
+    params: { id: route.params.id, view: next }
+  })
 }
 
 // ── Logging ──────────────────────────────────────────────────────────────────────
 
 watch(commits, (val) => {
-	console.debug(
-		JSON.stringify({
-			level: "debug",
-			msg: "versioning.commits.loaded",
-			count: val.length,
-			ts: new Date().toISOString(),
-		}),
-	);
-});
+  console.debug(
+    JSON.stringify({
+      level: 'debug',
+      msg: 'versioning.commits.loaded',
+      count: val.length,
+      ts: new Date().toISOString()
+    })
+  )
+})
 
 watch(tags, (val) => {
-	console.debug(
-		JSON.stringify({
-			level: "debug",
-			msg: "versioning.tags.loaded",
-			count: val.length,
-			ts: new Date().toISOString(),
-		}),
-	);
-});
+  console.debug(
+    JSON.stringify({
+      level: 'debug',
+      msg: 'versioning.tags.loaded',
+      count: val.length,
+      ts: new Date().toISOString()
+    })
+  )
+})
 
 watch(semanticChanges, (val) => {
-	console.debug(
-		JSON.stringify({
-			level: "debug",
-			msg: "versioning.compare.loaded",
-			count: val.length,
-			ts: new Date().toISOString(),
-		}),
-	);
-});
+  console.debug(
+    JSON.stringify({
+      level: 'debug',
+      msg: 'versioning.compare.loaded',
+      count: val.length,
+      ts: new Date().toISOString()
+    })
+  )
+})
 
 watch(error, (err) => {
-	if (err) {
-		console.error(
-			JSON.stringify({
-				level: "error",
-				msg: "versioning.query.error",
-				error: String(err),
-				ts: new Date().toISOString(),
-			}),
-		);
-	}
-});
+  if (err) {
+    console.error(
+      JSON.stringify({
+        level: 'error',
+        msg: 'versioning.query.error',
+        error: String(err),
+        ts: new Date().toISOString()
+      })
+    )
+  }
+})
 </script>
 
 <style scoped>

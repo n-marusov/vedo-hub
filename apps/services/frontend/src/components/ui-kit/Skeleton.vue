@@ -13,14 +13,14 @@
 
 <script setup lang="ts">
 withDefaults(
-	defineProps<{
-		lines?: number;
-		height?: number;
-		width?: number;
-		circle?: boolean;
-	}>(),
-	{ lines: 3, height: 12, width: 60, circle: false },
-);
+  defineProps<{
+    lines?: number
+    height?: number
+    width?: number
+    circle?: boolean
+  }>(),
+  { lines: 3, height: 12, width: 60, circle: false }
+)
 </script>
 
 <style scoped>

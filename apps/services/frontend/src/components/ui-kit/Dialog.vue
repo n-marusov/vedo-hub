@@ -29,102 +29,100 @@
 </template>
 
 <script setup lang="ts">
-import { logUiEvent } from "@/utils/structured-logger";
-import { X } from "@lucide/vue";
-import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { logUiEvent } from '@/utils/structured-logger'
+import { X } from '@lucide/vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
 const props = withDefaults(
-	defineProps<{
-		open: boolean;
-		title: string;
-		description?: string;
-		size?: "sm" | "md" | "form" | "lg" | "xl";
-		modal?: boolean;
-		dialogName?: string;
-	}>(),
-	{ modal: false },
-);
+  defineProps<{
+    open: boolean
+    title: string
+    description?: string
+    size?: 'sm' | 'md' | 'form' | 'lg' | 'xl'
+    modal?: boolean
+    dialogName?: string
+  }>(),
+  { modal: false }
+)
 
-const emit = defineEmits<{ close: [] }>();
-const titleId = computed(
-	() => `dialog-title-${props.title.toLowerCase().replace(/\s+/g, "-")}`,
-);
-const descriptionId = computed(() => `${titleId.value}-description`);
-const dialogRef = ref<HTMLElement | null>(null);
-let previousFocus: HTMLElement | null = null;
+const emit = defineEmits<{ close: [] }>()
+const titleId = computed(() => `dialog-title-${props.title.toLowerCase().replace(/\s+/g, '-')}`)
+const descriptionId = computed(() => `${titleId.value}-description`)
+const dialogRef = ref<HTMLElement | null>(null)
+let previousFocus: HTMLElement | null = null
 
 function logName(): string {
-	return props.dialogName ?? props.title.toLowerCase().replace(/\s+/g, "-");
+  return props.dialogName ?? props.title.toLowerCase().replace(/\s+/g, '-')
 }
 
 function requestClose(reason: string): void {
-	logUiEvent("ui.dialog.close", { dialog: logName(), reason }, "debug");
-	emit("close");
+  logUiEvent('ui.dialog.close', { dialog: logName(), reason }, 'debug')
+  emit('close')
 }
 
 function focusableElements(): HTMLElement[] {
-	if (!dialogRef.value) return [];
-	return Array.from(
-		dialogRef.value.querySelectorAll<HTMLElement>(
-			'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
-		),
-	);
+  if (!dialogRef.value) return []
+  return Array.from(
+    dialogRef.value.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )
+  )
 }
 
 function onDocumentKeydown(event: KeyboardEvent): void {
-	if (!props.open) return;
-	if (event.key === "Escape") {
-		event.preventDefault();
-		requestClose("escape");
-		return;
-	}
-	if (event.key !== "Tab") return;
-	const focusable = focusableElements();
-	if (focusable.length === 0) {
-		event.preventDefault();
-		dialogRef.value?.focus();
-		return;
-	}
-	const first = focusable[0];
-	const last = focusable[focusable.length - 1];
-	const active = document.activeElement;
-	if (event.shiftKey && (active === first || active === dialogRef.value)) {
-		event.preventDefault();
-		last.focus();
-	} else if (!event.shiftKey && active === last) {
-		event.preventDefault();
-		first.focus();
-	}
+  if (!props.open) return
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    requestClose('escape')
+    return
+  }
+  if (event.key !== 'Tab') return
+  const focusable = focusableElements()
+  if (focusable.length === 0) {
+    event.preventDefault()
+    dialogRef.value?.focus()
+    return
+  }
+  const first = focusable[0]
+  const last = focusable[focusable.length - 1]
+  const active = document.activeElement
+  if (event.shiftKey && (active === first || active === dialogRef.value)) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && active === last) {
+    event.preventDefault()
+    first.focus()
+  }
 }
 
 function onOverlayClick() {
-	if (props.modal) return;
-	requestClose("overlay");
+  if (props.modal) return
+  requestClose('overlay')
 }
 
 watch(
-	() => props.open,
-	async (isOpen) => {
-		if (isOpen) {
-			previousFocus = document.activeElement as HTMLElement | null;
-			document.addEventListener("keydown", onDocumentKeydown);
-			logUiEvent("ui.dialog.open", { dialog: logName() }, "debug");
-			await nextTick();
-			const focusable = focusableElements();
-			if (focusable.length > 0) focusable[0].focus();
-			else dialogRef.value?.focus();
-		} else {
-			document.removeEventListener("keydown", onDocumentKeydown);
-			previousFocus?.focus?.();
-			previousFocus = null;
-		}
-	},
-	{ immediate: true },
-);
+  () => props.open,
+  async (isOpen) => {
+    if (isOpen) {
+      previousFocus = document.activeElement as HTMLElement | null
+      document.addEventListener('keydown', onDocumentKeydown)
+      logUiEvent('ui.dialog.open', { dialog: logName() }, 'debug')
+      await nextTick()
+      const focusable = focusableElements()
+      if (focusable.length > 0) focusable[0].focus()
+      else dialogRef.value?.focus()
+    } else {
+      document.removeEventListener('keydown', onDocumentKeydown)
+      previousFocus?.focus?.()
+      previousFocus = null
+    }
+  },
+  { immediate: true }
+)
 
 onBeforeUnmount(() => {
-	document.removeEventListener("keydown", onDocumentKeydown);
-});
+  document.removeEventListener('keydown', onDocumentKeydown)
+})
 </script>
 
 <style scoped>

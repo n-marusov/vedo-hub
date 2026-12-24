@@ -48,84 +48,84 @@
 </template>
 
 <script setup lang="ts">
-import type { SidebarNavItem } from "@/components/layout/WorkspaceSidebar.vue";
-import { useI18n } from "@/composables/useI18n";
-import { X } from "@lucide/vue";
-import { nextTick, ref, watch } from "vue";
-import { useRoute } from "vue-router";
+import type { SidebarNavItem } from '@/components/layout/WorkspaceSidebar.vue'
+import { useI18n } from '@/composables/useI18n'
+import { X } from '@lucide/vue'
+import { nextTick, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 
 const props = defineProps<{
-	open: boolean;
-	items: SidebarNavItem[];
-}>();
+  open: boolean
+  items: SidebarNavItem[]
+}>()
 
 const emit = defineEmits<{
-	close: [reason: string];
-	navigate: [to: string];
-}>();
+  close: [reason: string]
+  navigate: [to: string]
+}>()
 
-const { t } = useI18n();
-const route = useRoute();
-const drawerRef = ref<HTMLElement | null>(null);
-let previousFocus: HTMLElement | null = null;
+const { t } = useI18n()
+const route = useRoute()
+const drawerRef = ref<HTMLElement | null>(null)
+let previousFocus: HTMLElement | null = null
 
 function isActive(matches: string[]): boolean {
-	return matches.some((value) => route.path.startsWith(value));
+  return matches.some((value) => route.path.startsWith(value))
 }
 
 function navigate(to: string): void {
-	emit("navigate", to);
-	emit("close", "navigate");
+  emit('navigate', to)
+  emit('close', 'navigate')
 }
 
 function focusable(): HTMLElement[] {
-	if (!drawerRef.value) return [];
-	return Array.from(
-		drawerRef.value.querySelectorAll<HTMLElement>(
-			'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
-		),
-	);
+  if (!drawerRef.value) return []
+  return Array.from(
+    drawerRef.value.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+    )
+  )
 }
 
 function onKeydown(event: KeyboardEvent): void {
-	if (event.key === "Escape") {
-		event.preventDefault();
-		emit("close", "escape");
-		return;
-	}
-	if (event.key !== "Tab") return;
-	const items = focusable();
-	if (items.length === 0) {
-		event.preventDefault();
-		return;
-	}
-	const first = items[0];
-	const last = items[items.length - 1];
-	if (event.shiftKey && document.activeElement === first) {
-		event.preventDefault();
-		last.focus();
-	} else if (!event.shiftKey && document.activeElement === last) {
-		event.preventDefault();
-		first.focus();
-	}
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    emit('close', 'escape')
+    return
+  }
+  if (event.key !== 'Tab') return
+  const items = focusable()
+  if (items.length === 0) {
+    event.preventDefault()
+    return
+  }
+  const first = items[0]
+  const last = items[items.length - 1]
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault()
+    first.focus()
+  }
 }
 
 watch(
-	() => props.open,
-	async (isOpen) => {
-		if (isOpen) {
-			previousFocus = document.activeElement as HTMLElement | null;
-			await nextTick();
-			const items = focusable();
-			if (items.length > 0) items[0].focus();
-			else drawerRef.value?.focus();
-		} else {
-			previousFocus?.focus?.();
-			previousFocus = null;
-		}
-	},
-	{ immediate: true },
-);
+  () => props.open,
+  async (isOpen) => {
+    if (isOpen) {
+      previousFocus = document.activeElement as HTMLElement | null
+      await nextTick()
+      const items = focusable()
+      if (items.length > 0) items[0].focus()
+      else drawerRef.value?.focus()
+    } else {
+      previousFocus?.focus?.()
+      previousFocus = null
+    }
+  },
+  { immediate: true }
+)
 </script>
 
 <style scoped>

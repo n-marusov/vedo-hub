@@ -61,40 +61,40 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from "@/composables/useI18n";
+import { useI18n } from '@/composables/useI18n'
 
 export interface PolicyAuditEntry {
-	id: string;
-	action: string;
-	decision: string;
-	actor: string;
-	at: string;
+  id: string
+  action: string
+  decision: string
+  actor: string
+  at: string
 }
 
 withDefaults(
-	defineProps<{
-		scopes?: string[];
-		deniedScopes?: string[];
-		gateStatus?: string;
-		audit?: PolicyAuditEntry[];
-		loading?: boolean;
-		error?: string | null;
-	}>(),
-	{
-		scopes: () => [],
-		deniedScopes: () => [],
-		gateStatus: "",
-		audit: () => [],
-		loading: false,
-		error: null,
-	},
-);
+  defineProps<{
+    scopes?: string[]
+    deniedScopes?: string[]
+    gateStatus?: string
+    audit?: PolicyAuditEntry[]
+    loading?: boolean
+    error?: string | null
+  }>(),
+  {
+    scopes: () => [],
+    deniedScopes: () => [],
+    gateStatus: '',
+    audit: () => [],
+    loading: false,
+    error: null
+  }
+)
 
 defineEmits<{
-	retry: [];
-}>();
+  retry: []
+}>()
 
-const { t } = useI18n();
+const { t } = useI18n()
 </script>
 
 <style scoped>

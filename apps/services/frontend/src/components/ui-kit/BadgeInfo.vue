@@ -7,9 +7,9 @@
   </span>
 </template>
 <script setup lang="ts">
-import { Info } from "@lucide/vue";
+import { Info } from '@lucide/vue'
 
-defineProps<{ text: string }>();
+defineProps<{ text: string }>()
 </script>
 <style scoped>
 .badge-info {

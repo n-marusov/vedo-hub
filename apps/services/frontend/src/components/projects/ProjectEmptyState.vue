@@ -14,22 +14,22 @@
 </template>
 
 <script setup lang="ts">
-import EmptyState from "@/components/ui-kit/EmptyState.vue";
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
 
 withDefaults(
-	defineProps<{
-		tone?: "empty" | "error";
-		title?: string;
-		description?: string;
-	}>(),
-	{
-		tone: "empty",
-		title: "No projects found.",
-		description: "Create a new project or fork a demo project to get started.",
-	},
-);
+  defineProps<{
+    tone?: 'empty' | 'error'
+    title?: string
+    description?: string
+  }>(),
+  {
+    tone: 'empty',
+    title: 'No projects found.',
+    description: 'Create a new project or fork a demo project to get started.'
+  }
+)
 
-defineEmits<{ retry: [] }>();
+defineEmits<{ retry: [] }>()
 </script>
 
 <style scoped>

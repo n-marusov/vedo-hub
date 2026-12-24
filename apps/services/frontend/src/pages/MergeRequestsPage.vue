@@ -55,132 +55,126 @@
 </template>
 
 <script setup lang="ts">
-import { listMergeRequests } from "@/api/merge-requests";
-import type { MergeRequestInfo } from "@/api/merge-requests";
-import { type ProjectInfo, listProjects } from "@/api/org";
-import MergeRequests from "@/components/organisms/MergeRequests.vue";
-import Tab from "@/components/ui-kit/Tab.vue";
-import { useI18n } from "@/composables/useI18n";
-import { ChevronRight } from "@lucide/vue";
-import { computed, onMounted, ref, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { listMergeRequests } from '@/api/merge-requests'
+import type { MergeRequestInfo } from '@/api/merge-requests'
+import { type ProjectInfo, listProjects } from '@/api/org'
+import MergeRequests from '@/components/organisms/MergeRequests.vue'
+import Tab from '@/components/ui-kit/Tab.vue'
+import { useI18n } from '@/composables/useI18n'
+import { ChevronRight } from '@lucide/vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
-const { t } = useI18n();
-const route = useRoute();
-const router = useRouter();
+const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
 
 const tabs = computed(() => [
-	{ value: "active", label: t("merge_requests.tab_active") },
-	{ value: "merged", label: t("merge_requests.tab_merged") },
-	{ value: "all", label: t("merge_requests.tab_all") },
-]);
+  { value: 'active', label: t('merge_requests.tab_active') },
+  { value: 'merged', label: t('merge_requests.tab_merged') },
+  { value: 'all', label: t('merge_requests.tab_all') }
+])
 
-const activeTab = ref("active");
+const activeTab = ref('active')
 
-const loading = ref(false);
-const error = ref<string | null>(null);
-const mrData = ref<MergeRequestInfo[]>([]);
-const projects = ref<ProjectInfo[]>([]);
-const selectedProjectId = ref(
-	String(route.params.id || route.query.projectId || ""),
-);
+const loading = ref(false)
+const error = ref<string | null>(null)
+const mrData = ref<MergeRequestInfo[]>([])
+const projects = ref<ProjectInfo[]>([])
+const selectedProjectId = ref(String(route.params.id || route.query.projectId || ''))
 
-const effectiveProjectId = computed(
-	() => selectedProjectId.value || String(route.params.id || ""),
-);
+const effectiveProjectId = computed(() => selectedProjectId.value || String(route.params.id || ''))
 
 async function fetchProjects() {
-	try {
-		const result = await listProjects();
-		projects.value = result.items;
-	} catch {
-		projects.value = [];
-	}
+  try {
+    const result = await listProjects()
+    projects.value = result.items
+  } catch {
+    projects.value = []
+  }
 }
 
 async function fetchMRs() {
-	loading.value = true;
-	error.value = null;
-	try {
-		mrData.value = await listMergeRequests({
-			projectId: effectiveProjectId.value || undefined,
-			state: activeTab.value === "all" ? undefined : activeTab.value,
-		});
-	} catch (e: unknown) {
-		const err = e as { message?: string };
-		error.value = err.message ?? String(e);
-	} finally {
-		loading.value = false;
-	}
+  loading.value = true
+  error.value = null
+  try {
+    mrData.value = await listMergeRequests({
+      projectId: effectiveProjectId.value || undefined,
+      state: activeTab.value === 'all' ? undefined : activeTab.value
+    })
+  } catch (e: unknown) {
+    const err = e as { message?: string }
+    error.value = err.message ?? String(e)
+  } finally {
+    loading.value = false
+  }
 }
 
 async function initPage() {
-	await fetchProjects();
-	if (!selectedProjectId.value) {
-		selectedProjectId.value =
-			String(route.params.id || route.query.projectId || "") ||
-			projects.value[0]?.id ||
-			"";
-	}
-	await fetchMRs();
+  await fetchProjects()
+  if (!selectedProjectId.value) {
+    selectedProjectId.value =
+      String(route.params.id || route.query.projectId || '') || projects.value[0]?.id || ''
+  }
+  await fetchMRs()
 }
 
 function handleProjectChange(): void {
-	void router.replace({
-		query: {
-			...route.query,
-			projectId: selectedProjectId.value || undefined,
-		},
-	});
-	void fetchMRs();
+  void router.replace({
+    query: {
+      ...route.query,
+      projectId: selectedProjectId.value || undefined
+    }
+  })
+  void fetchMRs()
 }
 
 onMounted(() => {
-	void initPage();
-});
+  void initPage()
+})
 
 watch(activeTab, () => {
-	fetchMRs();
-});
+  fetchMRs()
+})
 
 const filteredMRs = computed<MergeRequestInfo[]>(() => {
-	const mrs = mrData.value;
-	if (!mrs) return [];
-	if (activeTab.value === "all") return mrs;
-	return mrs.filter((mr) => {
-		const state = (mr.state ?? mr.status ?? "").toLowerCase();
-		if (activeTab.value === "active") {
-			return ["open", "opened", "active"].includes(state);
-		}
-		return state === activeTab.value;
-	});
-});
+  const mrs = mrData.value
+  if (!mrs) return []
+  if (activeTab.value === 'all') return mrs
+  return mrs.filter((mr) => {
+    const state = (mr.state ?? mr.status ?? '').toLowerCase()
+    if (activeTab.value === 'active') {
+      return ['open', 'opened', 'active'].includes(state)
+    }
+    return state === activeTab.value
+  })
+})
 
 // ── Logging ─────────────────────────────────────────────────────────────────
 
 watch(filteredMRs, (val) => {
-	console.debug(
-		JSON.stringify({
-			level: "debug",
-			msg: "merge_requests.list.loaded",
-			count: val.length,
-			ts: new Date().toISOString(),
-		}),
-	);
-});
+  console.debug(
+    JSON.stringify({
+      level: 'debug',
+      msg: 'merge_requests.list.loaded',
+      count: val.length,
+      ts: new Date().toISOString()
+    })
+  )
+})
 
 watch(error, (err) => {
-	if (err) {
-		console.error(
-			JSON.stringify({
-				level: "error",
-				msg: "merge_requests.query.error",
-				error: String(err),
-				ts: new Date().toISOString(),
-			}),
-		);
-	}
-});
+  if (err) {
+    console.error(
+      JSON.stringify({
+        level: 'error',
+        msg: 'merge_requests.query.error',
+        error: String(err),
+        ts: new Date().toISOString()
+      })
+    )
+  }
+})
 </script>
 
 <style scoped>

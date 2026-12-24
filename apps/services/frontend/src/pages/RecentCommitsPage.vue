@@ -17,11 +17,11 @@
 </template>
 
 <script setup lang="ts">
-import RecentCommits from "@/components/organisms/RecentCommits.vue";
-import { useI18n } from "@/composables/useI18n";
-import { ChevronRight } from "@lucide/vue";
+import RecentCommits from '@/components/organisms/RecentCommits.vue'
+import { useI18n } from '@/composables/useI18n'
+import { ChevronRight } from '@lucide/vue'
 
-const { t } = useI18n();
+const { t } = useI18n()
 </script>
 
 <style scoped>

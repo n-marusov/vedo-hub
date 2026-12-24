@@ -35,38 +35,30 @@
 </template>
 
 <script setup lang="ts">
-import IconButton from "@/components/ui-kit/IconButton.vue";
-import {
-	BadgeCheck,
-	GitFork,
-	GitMerge,
-	Globe,
-	Lock,
-	MoreVertical,
-	Star,
-} from "@lucide/vue";
+import IconButton from '@/components/ui-kit/IconButton.vue'
+import { BadgeCheck, GitFork, GitMerge, Globe, Lock, MoreVertical, Star } from '@lucide/vue'
 
 export interface ProjectRowModel {
-	id: string;
-	slug: string;
-	name: string;
-	visibility: "public" | "private";
-	description: string;
-	tags: string[];
-	stars: number;
-	forks: number;
-	mergeRequests: number;
-	created: string;
-	verified: boolean;
-	logoLetter: string;
+  id: string
+  slug: string
+  name: string
+  visibility: 'public' | 'private'
+  description: string
+  tags: string[]
+  stars: number
+  forks: number
+  mergeRequests: number
+  created: string
+  verified: boolean
+  logoLetter: string
 }
 
-defineProps<{ project: ProjectRowModel }>();
+defineProps<{ project: ProjectRowModel }>()
 
 defineEmits<{
-	open: [];
-	action: [];
-}>();
+  open: []
+  action: []
+}>()
 </script>
 
 <style scoped>

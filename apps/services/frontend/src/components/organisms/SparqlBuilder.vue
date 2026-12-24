@@ -115,120 +115,114 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from "@/composables/useI18n";
-import { computed, ref, watch } from "vue";
-import GhostButton from "../ui-kit/GhostButton.vue";
+import { useI18n } from '@/composables/useI18n'
+import { computed, ref, watch } from 'vue'
+import GhostButton from '../ui-kit/GhostButton.vue'
 
-const { t } = useI18n();
+const { t } = useI18n()
 
 const props = withDefaults(
-	defineProps<{
-		classes?: Array<{ id: string; label: string }>;
-		properties?: Array<{
-			id: string;
-			label: string;
-			domain?: string | null;
-			range?: string | null;
-		}>;
-		disabled?: boolean;
-	}>(),
-	{ classes: () => [], properties: () => [], disabled: false },
-);
+  defineProps<{
+    classes?: Array<{ id: string; label: string }>
+    properties?: Array<{
+      id: string
+      label: string
+      domain?: string | null
+      range?: string | null
+    }>
+    disabled?: boolean
+  }>(),
+  { classes: () => [], properties: () => [], disabled: false }
+)
 
 const emit = defineEmits<{
-	"update:query": [query: string];
-}>();
+  'update:query': [query: string]
+}>()
 
-const subjectClass = ref("");
-const objectClass = ref("");
-const selectedProperty = ref("");
-const filterProperty = ref("");
-const filterValue = ref("");
+const subjectClass = ref('')
+const objectClass = ref('')
+const selectedProperty = ref('')
+const filterProperty = ref('')
+const filterValue = ref('')
 
 function isPropertyAvailable(prop: {
-	id: string;
-	domain?: string | null;
+  id: string
+  domain?: string | null
 }): boolean {
-	return (
-		!prop.domain || !subjectClass.value || prop.domain === subjectClass.value
-	);
+  return !prop.domain || !subjectClass.value || prop.domain === subjectClass.value
 }
 
 const domainBlockedCount = computed(
-	() => props.properties.filter((prop) => !isPropertyAvailable(prop)).length,
-);
+  () => props.properties.filter((prop) => !isPropertyAvailable(prop)).length
+)
 
 function escapeIri(value: string): string {
-	return value.replace(/[<>"\\]/g, "");
+  return value.replace(/[<>"\\]/g, '')
 }
 
 function escapeLiteral(value: string): string {
-	return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
 }
 
 const generatedQuery = computed(() => {
-	const lines: string[] = ["SELECT ?subject ?object WHERE {"];
-	if (subjectClass.value) {
-		lines.push(`  ?subject a <${escapeIri(subjectClass.value)}> .`);
-	}
-	if (selectedProperty.value) {
-		lines.push(`  ?subject <${escapeIri(selectedProperty.value)}> ?object .`);
-	}
-	if (objectClass.value) {
-		lines.push(`  ?object a <${escapeIri(objectClass.value)}> .`);
-	}
-	const filterProp = filterProperty.value.trim();
-	const filterVal = filterValue.value.trim();
-	if (filterProp && filterVal) {
-		lines.push(
-			`  FILTER(?${escapeIri(filterProp)} = "${escapeLiteral(filterVal)}")`,
-		);
-	}
-	lines.push("}");
-	lines.push("LIMIT 100");
-	return lines.join("\n");
-});
+  const lines: string[] = ['SELECT ?subject ?object WHERE {']
+  if (subjectClass.value) {
+    lines.push(`  ?subject a <${escapeIri(subjectClass.value)}> .`)
+  }
+  if (selectedProperty.value) {
+    lines.push(`  ?subject <${escapeIri(selectedProperty.value)}> ?object .`)
+  }
+  if (objectClass.value) {
+    lines.push(`  ?object a <${escapeIri(objectClass.value)}> .`)
+  }
+  const filterProp = filterProperty.value.trim()
+  const filterVal = filterValue.value.trim()
+  if (filterProp && filterVal) {
+    lines.push(`  FILTER(?${escapeIri(filterProp)} = "${escapeLiteral(filterVal)}")`)
+  }
+  lines.push('}')
+  lines.push('LIMIT 100')
+  return lines.join('\n')
+})
 
 watch(generatedQuery, (query) => {
-	emit("update:query", query);
-});
+  emit('update:query', query)
+})
 
 watch(subjectClass, () => {
-	if (
-		selectedProperty.value &&
-		!isPropertyAvailable(
-			props.properties.find((p) => p.id === selectedProperty.value) ?? {
-				id: selectedProperty.value,
-			},
-		)
-	) {
-		selectedProperty.value = "";
-	}
-});
+  if (
+    selectedProperty.value &&
+    !isPropertyAvailable(
+      props.properties.find((p) => p.id === selectedProperty.value) ?? {
+        id: selectedProperty.value
+      }
+    )
+  ) {
+    selectedProperty.value = ''
+  }
+})
 
 function onDragStart(propertyId: string, event: DragEvent): void {
-	event.dataTransfer?.setData("text/plain", propertyId);
+  event.dataTransfer?.setData('text/plain', propertyId)
 }
 
 function onDragOver(event: DragEvent): void {
-	if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
 }
 
 function onDrop(event: DragEvent): void {
-	const propertyId = event.dataTransfer?.getData("text/plain") ?? "";
-	const prop = props.properties.find(
-		(candidate) => candidate.id === propertyId,
-	);
-	if (!prop || !isPropertyAvailable(prop)) return;
-	selectedProperty.value = propertyId;
+  const propertyId = event.dataTransfer?.getData('text/plain') ?? ''
+  const prop = props.properties.find((candidate) => candidate.id === propertyId)
+  if (!prop || !isPropertyAvailable(prop)) return
+  selectedProperty.value = propertyId
 }
 
 function reset(): void {
-	subjectClass.value = "";
-	objectClass.value = "";
-	selectedProperty.value = "";
-	filterProperty.value = "";
-	filterValue.value = "";
+  subjectClass.value = ''
+  objectClass.value = ''
+  selectedProperty.value = ''
+  filterProperty.value = ''
+  filterValue.value = ''
 }
 </script>
 

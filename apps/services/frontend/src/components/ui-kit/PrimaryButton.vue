@@ -21,18 +21,18 @@
 
 <script setup lang="ts">
 withDefaults(
-	defineProps<{
-		disabled?: boolean;
-		loading?: boolean;
-		size?: "sm" | "md" | "lg";
-		type?: "button" | "submit" | "reset";
-	}>(),
-	{ size: "md", type: "button" },
-);
+  defineProps<{
+    disabled?: boolean
+    loading?: boolean
+    size?: 'sm' | 'md' | 'lg'
+    type?: 'button' | 'submit' | 'reset'
+  }>(),
+  { size: 'md', type: 'button' }
+)
 
 defineEmits<{
-	click: [event: MouseEvent];
-}>();
+  click: [event: MouseEvent]
+}>()
 </script>
 
 <style scoped>

@@ -85,111 +85,110 @@
 </template>
 
 <script setup lang="ts">
-import { mapApiError } from "@/api/errors";
-import { type ReleaseInfo, publishRelease } from "@/api/releases";
-import Dialog from "@/components/ui-kit/Dialog.vue";
-import GhostButton from "@/components/ui-kit/GhostButton.vue";
-import PrimaryButton from "@/components/ui-kit/PrimaryButton.vue";
-import { useErrorPresentation } from "@/composables/useErrorPresentation";
-import { useI18n } from "@/composables/useI18n";
-import { logUiEvent } from "@/utils/structured-logger";
-import { computed, ref } from "vue";
+import { mapApiError } from '@/api/errors'
+import { type ReleaseInfo, publishRelease } from '@/api/releases'
+import Dialog from '@/components/ui-kit/Dialog.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
+import { useErrorPresentation } from '@/composables/useErrorPresentation'
+import { useI18n } from '@/composables/useI18n'
+import { logUiEvent } from '@/utils/structured-logger'
+import { computed, ref } from 'vue'
 
 const props = defineProps<{
-	open: boolean;
-	ontologyId?: string;
-	ontologyName?: string;
-}>();
+  open: boolean
+  ontologyId?: string
+  ontologyName?: string
+}>()
 const emit = defineEmits<{
-	close: [];
-	published: [versionName: string, release?: ReleaseInfo];
-}>();
+  close: []
+  published: [versionName: string, release?: ReleaseInfo]
+}>()
 
-const { t } = useI18n();
-const { addError } = useErrorPresentation();
+const { t } = useI18n()
+const { addError } = useErrorPresentation()
 
-const versionName = ref("");
-const visibility = ref("public");
-const description = ref("");
-const publishing = ref(false);
-const copied = ref(false);
-const error = ref<string | null>(null);
-const publishedRelease = ref<ReleaseInfo | null>(null);
+const versionName = ref('')
+const visibility = ref('public')
+const description = ref('')
+const publishing = ref(false)
+const copied = ref(false)
+const error = ref<string | null>(null)
+const publishedRelease = ref<ReleaseInfo | null>(null)
 
-const publishedUrl = computed(() => publishedRelease.value?.publicUrl ?? "");
+const publishedUrl = computed(() => publishedRelease.value?.publicUrl ?? '')
 
 async function publish(): Promise<void> {
-	if (!versionName.value.trim() || publishing.value) return;
-	error.value = null;
-	publishing.value = true;
-	logUiEvent(
-		"ui.releases",
-		{
-			action: "publish",
-			projectId: props.ontologyId,
-			releaseId: versionName.value.trim(),
-			status: "start",
-		},
-		"debug",
-	);
-	try {
-		const release = await publishRelease(props.ontologyId || "default", {
-			tagName: versionName.value.trim(),
-			visibility: visibility.value === "private" ? "private" : "public",
-			description: description.value.trim() || undefined,
-		});
-		publishedRelease.value = release;
-		logUiEvent(
-			"ui.releases",
-			{
-				action: "publish",
-				projectId: props.ontologyId,
-				releaseId: release.id || versionName.value.trim(),
-				status: release.publicUrl ? "published" : "saved",
-			},
-			"info",
-		);
-		emit("published", release.tagName || versionName.value.trim(), release);
-		reset();
-	} catch (err: unknown) {
-		const mapped = mapApiError(err);
-		error.value =
-			mapped.code === "unavailable" ? t("publish.unavailable") : mapped.message;
-		addError("PUBLISH-FAILED", error.value);
-		logUiEvent(
-			"ui.releases",
-			{
-				action: "publish",
-				projectId: props.ontologyId,
-				releaseId: versionName.value.trim(),
-				status: "error",
-				errorCode: mapped.code,
-			},
-			"error",
-		);
-	} finally {
-		publishing.value = false;
-	}
+  if (!versionName.value.trim() || publishing.value) return
+  error.value = null
+  publishing.value = true
+  logUiEvent(
+    'ui.releases',
+    {
+      action: 'publish',
+      projectId: props.ontologyId,
+      releaseId: versionName.value.trim(),
+      status: 'start'
+    },
+    'debug'
+  )
+  try {
+    const release = await publishRelease(props.ontologyId || 'default', {
+      tagName: versionName.value.trim(),
+      visibility: visibility.value === 'private' ? 'private' : 'public',
+      description: description.value.trim() || undefined
+    })
+    publishedRelease.value = release
+    logUiEvent(
+      'ui.releases',
+      {
+        action: 'publish',
+        projectId: props.ontologyId,
+        releaseId: release.id || versionName.value.trim(),
+        status: release.publicUrl ? 'published' : 'saved'
+      },
+      'info'
+    )
+    emit('published', release.tagName || versionName.value.trim(), release)
+    reset()
+  } catch (err: unknown) {
+    const mapped = mapApiError(err)
+    error.value = mapped.code === 'unavailable' ? t('publish.unavailable') : mapped.message
+    addError('PUBLISH-FAILED', error.value)
+    logUiEvent(
+      'ui.releases',
+      {
+        action: 'publish',
+        projectId: props.ontologyId,
+        releaseId: versionName.value.trim(),
+        status: 'error',
+        errorCode: mapped.code
+      },
+      'error'
+    )
+  } finally {
+    publishing.value = false
+  }
 }
 
 async function copyUrl(): Promise<void> {
-	if (!publishedUrl.value) return;
-	try {
-		await navigator.clipboard.writeText(publishedUrl.value);
-		copied.value = true;
-		setTimeout(() => {
-			copied.value = false;
-		}, 2000);
-	} catch {
-		addError("CLIPBOARD-FAILED", t("publish.copy_failed"));
-	}
+  if (!publishedUrl.value) return
+  try {
+    await navigator.clipboard.writeText(publishedUrl.value)
+    copied.value = true
+    setTimeout(() => {
+      copied.value = false
+    }, 2000)
+  } catch {
+    addError('CLIPBOARD-FAILED', t('publish.copy_failed'))
+  }
 }
 
 function reset(): void {
-	versionName.value = "";
-	visibility.value = "public";
-	description.value = "";
-	copied.value = false;
+  versionName.value = ''
+  visibility.value = 'public'
+  description.value = ''
+  copied.value = false
 }
 </script>
 

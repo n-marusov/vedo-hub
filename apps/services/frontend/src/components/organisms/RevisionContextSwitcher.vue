@@ -131,130 +131,125 @@
 </template>
 
 <script setup lang="ts">
-import type { RefInfo } from "@/api/versioning";
-import { useI18n } from "@/composables/useI18n";
-import type { RefType } from "@/composables/useVersionContext";
-import { ChevronDown, GitBranch, Lock, Search } from "@lucide/vue";
-import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import type { RefInfo } from '@/api/versioning'
+import { useI18n } from '@/composables/useI18n'
+import type { RefType } from '@/composables/useVersionContext'
+import { ChevronDown, GitBranch, Lock, Search } from '@lucide/vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
 const props = defineProps<{
-	refs: RefInfo[];
-	currentRef: string | null;
-	refType?: RefType;
-	workingBranch: string | null;
-	dirty?: boolean;
-	isReadOnly?: boolean;
-	loading?: boolean;
-	error?: string | null;
-}>();
+  refs: RefInfo[]
+  currentRef: string | null
+  refType?: RefType
+  workingBranch: string | null
+  dirty?: boolean
+  isReadOnly?: boolean
+  loading?: boolean
+  error?: string | null
+}>()
 
 const emit = defineEmits<{
-	select: [payload: { ref: RefInfo; force: boolean }];
-	returnToBranch: [];
-}>();
+  select: [payload: { ref: RefInfo; force: boolean }]
+  returnToBranch: []
+}>()
 
-const { t } = useI18n();
+const { t } = useI18n()
 
-const open = ref(false);
-const query = ref("");
-const activeIndex = ref(0);
-const pendingRef = ref<RefInfo | null>(null);
-const triggerRef = ref<HTMLButtonElement | null>(null);
-const searchRef = ref<HTMLInputElement | null>(null);
-const listboxId = "revision-context-listbox";
+const open = ref(false)
+const query = ref('')
+const activeIndex = ref(0)
+const pendingRef = ref<RefInfo | null>(null)
+const triggerRef = ref<HTMLButtonElement | null>(null)
+const searchRef = ref<HTMLInputElement | null>(null)
+const listboxId = 'revision-context-listbox'
 
 const filteredRefs = computed(() => {
-	const term = query.value.trim().toLowerCase();
-	if (!term) return props.refs;
-	return props.refs.filter((item) =>
-		`${item.name} ${item.type}`.toLowerCase().includes(term),
-	);
-});
+  const term = query.value.trim().toLowerCase()
+  if (!term) return props.refs
+  return props.refs.filter((item) => `${item.name} ${item.type}`.toLowerCase().includes(term))
+})
 
 const activeOptionId = computed(() => {
-	const item = filteredRefs.value[activeIndex.value];
-	return item ? optionId(item, activeIndex.value) : undefined;
-});
+  const item = filteredRefs.value[activeIndex.value]
+  return item ? optionId(item, activeIndex.value) : undefined
+})
 
 watch(filteredRefs, (list) => {
-	if (activeIndex.value >= list.length)
-		activeIndex.value = Math.max(0, list.length - 1);
-});
+  if (activeIndex.value >= list.length) activeIndex.value = Math.max(0, list.length - 1)
+})
 
 function optionId(item: RefInfo, index: number): string {
-	return `revision-context-option-${item.type}-${item.name}-${index}`;
+  return `revision-context-option-${item.type}-${item.name}-${index}`
 }
 
 function refTypeLabel(type: RefType): string {
-	if (type === "tag") return t("revision_context.type_tag");
-	if (type === "commit") return t("revision_context.type_commit");
-	return t("revision_context.type_branch");
+  if (type === 'tag') return t('revision_context.type_tag')
+  if (type === 'commit') return t('revision_context.type_commit')
+  return t('revision_context.type_branch')
 }
 
 function toggleOpen(): void {
-	if (open.value) close();
-	else openList();
+  if (open.value) close()
+  else openList()
 }
 
 function openList(): void {
-	open.value = true;
-	query.value = "";
-	activeIndex.value = Math.max(
-		0,
-		props.refs.findIndex((item) => item.name === props.currentRef),
-	);
-	void nextTick(() => searchRef.value?.focus());
+  open.value = true
+  query.value = ''
+  activeIndex.value = Math.max(
+    0,
+    props.refs.findIndex((item) => item.name === props.currentRef)
+  )
+  void nextTick(() => searchRef.value?.focus())
 }
 
 function close(): void {
-	open.value = false;
-	void nextTick(() => triggerRef.value?.focus());
+  open.value = false
+  void nextTick(() => triggerRef.value?.focus())
 }
 
 function moveActive(delta: number): void {
-	const total = filteredRefs.value.length;
-	if (total === 0) return;
-	activeIndex.value = (activeIndex.value + delta + total) % total;
+  const total = filteredRefs.value.length
+  if (total === 0) return
+  activeIndex.value = (activeIndex.value + delta + total) % total
 }
 
 function selectActive(): void {
-	const item = filteredRefs.value[activeIndex.value];
-	if (item) requestSelect(item);
+  const item = filteredRefs.value[activeIndex.value]
+  if (item) requestSelect(item)
 }
 
 function requestSelect(item: RefInfo): void {
-	if (props.dirty && item.name !== props.currentRef) {
-		pendingRef.value = item;
-		close();
-		return;
-	}
-	emit("select", { ref: item, force: false });
-	close();
+  if (props.dirty && item.name !== props.currentRef) {
+    pendingRef.value = item
+    close()
+    return
+  }
+  emit('select', { ref: item, force: false })
+  close()
 }
 
 function cancelPending(): void {
-	pendingRef.value = null;
-	void nextTick(() => triggerRef.value?.focus());
+  pendingRef.value = null
+  void nextTick(() => triggerRef.value?.focus())
 }
 
 function acceptPending(): void {
-	const target = pendingRef.value;
-	pendingRef.value = null;
-	if (target) emit("select", { ref: target, force: true });
-	close();
+  const target = pendingRef.value
+  pendingRef.value = null
+  if (target) emit('select', { ref: target, force: true })
+  close()
 }
 
 function onDocumentPointerDown(event: MouseEvent): void {
-	const target = event.target as Node | null;
-	if (!open.value || !target) return;
-	const root = triggerRef.value?.closest(".revision-context");
-	if (root && !root.contains(target)) open.value = false;
+  const target = event.target as Node | null
+  if (!open.value || !target) return
+  const root = triggerRef.value?.closest('.revision-context')
+  if (root && !root.contains(target)) open.value = false
 }
 
-document.addEventListener("mousedown", onDocumentPointerDown);
-onBeforeUnmount(() =>
-	document.removeEventListener("mousedown", onDocumentPointerDown),
-);
+document.addEventListener('mousedown', onDocumentPointerDown)
+onBeforeUnmount(() => document.removeEventListener('mousedown', onDocumentPointerDown))
 </script>
 
 <style scoped>

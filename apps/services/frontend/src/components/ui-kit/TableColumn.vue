@@ -18,18 +18,18 @@
 
 <script setup lang="ts">
 withDefaults(
-	defineProps<{
-		label: string;
-		field?: string;
-		sortable?: boolean;
-		sortDirection?: "ascending" | "descending" | "none";
-	}>(),
-	{ sortDirection: "none" },
-);
+  defineProps<{
+    label: string
+    field?: string
+    sortable?: boolean
+    sortDirection?: 'ascending' | 'descending' | 'none'
+  }>(),
+  { sortDirection: 'none' }
+)
 
 defineEmits<{
-	sort: [field: string];
-}>();
+  sort: [field: string]
+}>()
 </script>
 
 <style scoped>

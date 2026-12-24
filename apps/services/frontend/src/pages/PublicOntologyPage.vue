@@ -70,35 +70,27 @@
 </template>
 
 <script setup lang="ts">
-import BrandLogo from "@/components/brand/BrandLogo.vue";
-import ErrorState from "@/components/ui-kit/ErrorState.vue";
-import Skeleton from "@/components/ui-kit/Skeleton.vue";
-import { useI18n } from "@/composables/useI18n";
-import { usePublicOntology } from "@/composables/usePublicOntology";
-import { logUiEvent } from "@/utils/structured-logger";
-import { ChevronDown, Folder, Globe, Search } from "@lucide/vue";
-import { watch } from "vue";
-import { useRoute } from "vue-router";
+import BrandLogo from '@/components/brand/BrandLogo.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
+import { useI18n } from '@/composables/useI18n'
+import { usePublicOntology } from '@/composables/usePublicOntology'
+import { logUiEvent } from '@/utils/structured-logger'
+import { ChevronDown, Folder, Globe, Search } from '@lucide/vue'
+import { watch } from 'vue'
+import { useRoute } from 'vue-router'
 
-const { t } = useI18n();
-const route = useRoute();
-const slug = (route.params.id as string) || "default";
-const {
-	metadata,
-	classTree,
-	properties,
-	loading,
-	error,
-	selectedClassId,
-	selectClass,
-	reload,
-} = usePublicOntology(slug);
+const { t } = useI18n()
+const route = useRoute()
+const slug = (route.params.id as string) || 'default'
+const { metadata, classTree, properties, loading, error, selectedClassId, selectClass, reload } =
+  usePublicOntology(slug)
 
 watch(error, (value) => {
-	if (value) {
-		logUiEvent("public_ontology.load.failed", { errorKind: "public" }, "error");
-	}
-});
+  if (value) {
+    logUiEvent('public_ontology.load.failed', { errorKind: 'public' }, 'error')
+  }
+})
 </script>
 
 <style scoped>

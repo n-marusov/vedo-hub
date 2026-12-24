@@ -56,70 +56,66 @@
 </template>
 
 <script setup lang="ts">
-import EmptyState from "@/components/ui-kit/EmptyState.vue";
-import ErrorState from "@/components/ui-kit/ErrorState.vue";
-import Skeleton from "@/components/ui-kit/Skeleton.vue";
-import TableColumn from "@/components/ui-kit/TableColumn.vue";
-import { logUiEvent } from "@/utils/structured-logger";
-import { computed, getCurrentInstance } from "vue";
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
+import TableColumn from '@/components/ui-kit/TableColumn.vue'
+import { logUiEvent } from '@/utils/structured-logger'
+import { computed, getCurrentInstance } from 'vue'
 
 export interface DataTableColumn {
-	key: string;
-	label: string;
-	sortable?: boolean;
-	align?: "left" | "center" | "right";
+  key: string
+  label: string
+  sortable?: boolean
+  align?: 'left' | 'center' | 'right'
 }
 
 const props = withDefaults(
-	defineProps<{
-		columns: DataTableColumn[];
-		rows: Array<Record<string, unknown>>;
-		tableName?: string;
-		rowKey?: string;
-		caption?: string;
-		emptyTitle?: string;
-		emptyDescription?: string;
-		errorTitle?: string;
-		retryLabel?: string;
-		loading?: boolean;
-		error?: string;
-		sortField?: string;
-		sortDirection?: "ascending" | "descending" | "none";
-	}>(),
-	{
-		emptyTitle: "Nothing here yet",
-		errorTitle: "Failed to load",
-		retryLabel: "Retry",
-		sortDirection: "none",
-	},
-);
+  defineProps<{
+    columns: DataTableColumn[]
+    rows: Array<Record<string, unknown>>
+    tableName?: string
+    rowKey?: string
+    caption?: string
+    emptyTitle?: string
+    emptyDescription?: string
+    errorTitle?: string
+    retryLabel?: string
+    loading?: boolean
+    error?: string
+    sortField?: string
+    sortDirection?: 'ascending' | 'descending' | 'none'
+  }>(),
+  {
+    emptyTitle: 'Nothing here yet',
+    errorTitle: 'Failed to load',
+    retryLabel: 'Retry',
+    sortDirection: 'none'
+  }
+)
 
 const emit = defineEmits<{
-	sort: [field: string, direction: "ascending" | "descending"];
-	rowActivate: [row: Record<string, unknown>];
-	retry: [];
-}>();
+  sort: [field: string, direction: 'ascending' | 'descending']
+  rowActivate: [row: Record<string, unknown>]
+  retry: []
+}>()
 
-const instance = getCurrentInstance();
-const clickable = computed(() => Boolean(instance?.vnode.props?.onRowActivate));
+const instance = getCurrentInstance()
+const clickable = computed(() => Boolean(instance?.vnode.props?.onRowActivate))
 
-function nextDirection(field: string): "ascending" | "descending" {
-	if (props.sortField !== field) return "ascending";
-	return props.sortDirection === "ascending" ? "descending" : "ascending";
+function nextDirection(field: string): 'ascending' | 'descending' {
+  if (props.sortField !== field) return 'ascending'
+  return props.sortDirection === 'ascending' ? 'descending' : 'ascending'
 }
 
 function onSort(field: string): void {
-	const direction = nextDirection(field);
-	logUiEvent(
-		"ui.table.sort",
-		{ table: props.tableName ?? "table", direction },
-		"debug",
-	);
-	emit("sort", field, direction);
+  const direction = nextDirection(field)
+  logUiEvent('ui.table.sort', { table: props.tableName ?? 'table', direction }, 'debug')
+  emit('sort', field, direction)
 }
 
 function onRowActivate(row: Record<string, unknown>): void {
-	emit("rowActivate", row);
+  emit('rowActivate', row)
 }
 </script>
 

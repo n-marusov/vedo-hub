@@ -65,63 +65,63 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from "@/composables/useI18n";
-import { computed, ref } from "vue";
+import { useI18n } from '@/composables/useI18n'
+import { computed, ref } from 'vue'
 
 const props = withDefaults(
-	defineProps<{
-		doi?: string | null;
-		releaseTag?: string;
-		releaseTitle?: string;
-		authors?: string;
-		publishedAt?: string;
-		unavailable?: boolean;
-		disabled?: boolean;
-		registering?: boolean;
-		error?: string | null;
-	}>(),
-	{
-		doi: null,
-		releaseTag: "",
-		releaseTitle: "",
-		authors: "",
-		publishedAt: "",
-		unavailable: false,
-		disabled: false,
-		registering: false,
-		error: null,
-	},
-);
+  defineProps<{
+    doi?: string | null
+    releaseTag?: string
+    releaseTitle?: string
+    authors?: string
+    publishedAt?: string
+    unavailable?: boolean
+    disabled?: boolean
+    registering?: boolean
+    error?: string | null
+  }>(),
+  {
+    doi: null,
+    releaseTag: '',
+    releaseTitle: '',
+    authors: '',
+    publishedAt: '',
+    unavailable: false,
+    disabled: false,
+    registering: false,
+    error: null
+  }
+)
 
 const emit = defineEmits<{
-	register: [];
-	copy: [text: string];
-}>();
+  register: []
+  copy: [text: string]
+}>()
 
-const { t } = useI18n();
-const copied = ref(false);
+const { t } = useI18n()
+const copied = ref(false)
 
 const citation = computed(() => {
-	const parts = [
-		props.authors,
-		props.releaseTitle || props.releaseTag,
-		props.publishedAt,
-		props.doi ? `DOI: ${props.doi}` : "",
-	].filter(Boolean);
-	return parts.join(". ");
-});
+  const parts = [
+    props.authors,
+    props.releaseTitle || props.releaseTag,
+    props.publishedAt,
+    props.doi ? `DOI: ${props.doi}` : ''
+  ].filter(Boolean)
+  return parts.join('. ')
+})
 
 async function copyCitation(): Promise<void> {
-	emit("copy", citation.value);
-	try {
-		await navigator.clipboard?.writeText(citation.value);
-	} catch {
-		// Clipboard access may be denied; the copy event still fires for callers.
-	}
-	copied.value = true;
-	setTimeout(() => {
-		copied.value = false;
-	}, 2000);
+  emit('copy', citation.value)
+  try {
+    await navigator.clipboard?.writeText(citation.value)
+  } catch {
+    // Clipboard access may be denied; the copy event still fires for callers.
+  }
+  copied.value = true
+  setTimeout(() => {
+    copied.value = false
+  }, 2000)
 }
 </script>
 

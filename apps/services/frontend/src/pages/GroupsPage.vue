@@ -100,169 +100,169 @@
 </template>
 
 <script setup lang="ts">
-import { type GroupInfo, listGroups } from "@/api/org";
-import { useI18n } from "@/composables/useI18n";
+import { type GroupInfo, listGroups } from '@/api/org'
+import { useI18n } from '@/composables/useI18n'
 import {
-	ChevronDown,
-	ChevronRight,
-	Folder,
-	FolderTree,
-	Globe,
-	Lock,
-	MoreVertical,
-	Plus,
-	Search,
-	Star,
-	Users,
-} from "@lucide/vue";
-import type { Component } from "vue";
-import { computed, onMounted, reactive, ref, watch } from "vue";
-import { useRouter } from "vue-router";
+  ChevronDown,
+  ChevronRight,
+  Folder,
+  FolderTree,
+  Globe,
+  Lock,
+  MoreVertical,
+  Plus,
+  Search,
+  Star,
+  Users
+} from '@lucide/vue'
+import type { Component } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 
-const { t } = useI18n();
-const router = useRouter();
-const searchQuery = ref("");
+const { t } = useI18n()
+const router = useRouter()
+const searchQuery = ref('')
 
 // @m4 Reactive expand/collapse map — keyed by group name
-type ExpandedMap = Record<string, boolean>;
-const expanded = reactive<ExpandedMap>({});
+type ExpandedMap = Record<string, boolean>
+const expanded = reactive<ExpandedMap>({})
 
 function toggleExpand(name: string): void {
-	expanded[name] = !expanded[name];
-	console.debug(
-		JSON.stringify({
-			level: "debug",
-			msg: "Groups.expand",
-			group: name,
-			expanded: expanded[name],
-			ts: new Date().toISOString(),
-		}),
-	);
+  expanded[name] = !expanded[name]
+  console.debug(
+    JSON.stringify({
+      level: 'debug',
+      msg: 'Groups.expand',
+      group: name,
+      expanded: expanded[name],
+      ts: new Date().toISOString()
+    })
+  )
 }
 
-type RowType = "group" | "project";
+type RowType = 'group' | 'project'
 
 interface GroupRow {
-	name: string;
-	slug: string;
-	indent: number;
-	chevronIcon: Component;
-	logoLetter: string;
-	logoBg: string;
-	visibility: "public" | "private";
-	description: string;
-	type: RowType;
-	subgroups?: number;
-	projects?: number;
-	members?: number;
-	stars?: number;
-	created: string;
-	active: boolean;
-	isChild: boolean;
+  name: string
+  slug: string
+  indent: number
+  chevronIcon: Component
+  logoLetter: string
+  logoBg: string
+  visibility: 'public' | 'private'
+  description: string
+  type: RowType
+  subgroups?: number
+  projects?: number
+  members?: number
+  stars?: number
+  created: string
+  active: boolean
+  isChild: boolean
 }
 
-const loading = ref(false);
-const error = ref<string | null>(null);
-const groupsData = ref<GroupInfo[]>([]);
+const loading = ref(false)
+const error = ref<string | null>(null)
+const groupsData = ref<GroupInfo[]>([])
 
 async function fetchGroups() {
-	loading.value = true;
-	error.value = null;
-	try {
-		groupsData.value = await listGroups(searchQuery.value || undefined);
-	} catch (e: unknown) {
-		error.value = (e as Error).message ?? String(e);
-	} finally {
-		loading.value = false;
-	}
+  loading.value = true
+  error.value = null
+  try {
+    groupsData.value = await listGroups(searchQuery.value || undefined)
+  } catch (e: unknown) {
+    error.value = (e as Error).message ?? String(e)
+  } finally {
+    loading.value = false
+  }
 }
 
 onMounted(() => {
-	fetchGroups();
-});
+  fetchGroups()
+})
 
 const groupRows = computed<GroupRow[]>(() => {
-	const items = groupsData.value;
-	if (!items || items.length === 0) {
-		return [];
-	}
-	// Build a hierarchy from the flat API response. The REST groups endpoint
-	// returns groups with parentGroupId; children are looked up by parent id.
-	const childrenByParent = new Map<string | null, GroupInfo[]>();
-	for (const g of items) {
-		const key = g.parentGroupId || null;
-		const list = childrenByParent.get(key) ?? [];
-		list.push(g);
-		childrenByParent.set(key, list);
-	}
-	const rows: GroupRow[] = [];
-	function walk(group: GroupInfo, indent: number, isChild: boolean): void {
-		const groupName = String(group.name || "");
-		const children = childrenByParent.get(group.id) ?? [];
-		rows.push({
-			name: groupName,
-			slug: group.slug || deriveSlug(groupName),
-			indent,
-			chevronIcon: children.length ? ChevronDown : ChevronRight,
-			logoLetter: String(group.name ? group.name[0] : "?").toUpperCase(),
-			logoBg: "var(--primary-muted)",
-			visibility: (group.visibility as "public" | "private") || "public",
-			description: String(group.description || ""),
-			type: "group",
-			subgroups: children.length,
-			projects: Number(group.projectCount || 0),
-			members: Number(group.memberCount || 0),
-			created: "",
-			active: false,
-			isChild,
-		});
-		// Only walk children if this group is expanded (keyed by slug)
-		const slugKey = group.slug || deriveSlug(groupName);
-		if (children.length && expanded[slugKey]) {
-			for (const child of children) {
-				walk(child, indent + 18, true);
-			}
-		}
-	}
-	// Top-level groups are those without a parent
-	for (const g of childrenByParent.get(null) ?? []) {
-		walk(g, 0, false);
-	}
-	return rows;
-});
+  const items = groupsData.value
+  if (!items || items.length === 0) {
+    return []
+  }
+  // Build a hierarchy from the flat API response. The REST groups endpoint
+  // returns groups with parentGroupId; children are looked up by parent id.
+  const childrenByParent = new Map<string | null, GroupInfo[]>()
+  for (const g of items) {
+    const key = g.parentGroupId || null
+    const list = childrenByParent.get(key) ?? []
+    list.push(g)
+    childrenByParent.set(key, list)
+  }
+  const rows: GroupRow[] = []
+  function walk(group: GroupInfo, indent: number, isChild: boolean): void {
+    const groupName = String(group.name || '')
+    const children = childrenByParent.get(group.id) ?? []
+    rows.push({
+      name: groupName,
+      slug: group.slug || deriveSlug(groupName),
+      indent,
+      chevronIcon: children.length ? ChevronDown : ChevronRight,
+      logoLetter: String(group.name ? group.name[0] : '?').toUpperCase(),
+      logoBg: 'var(--primary-muted)',
+      visibility: (group.visibility as 'public' | 'private') || 'public',
+      description: String(group.description || ''),
+      type: 'group',
+      subgroups: children.length,
+      projects: Number(group.projectCount || 0),
+      members: Number(group.memberCount || 0),
+      created: '',
+      active: false,
+      isChild
+    })
+    // Only walk children if this group is expanded (keyed by slug)
+    const slugKey = group.slug || deriveSlug(groupName)
+    if (children.length && expanded[slugKey]) {
+      for (const child of children) {
+        walk(child, indent + 18, true)
+      }
+    }
+  }
+  // Top-level groups are those without a parent
+  for (const g of childrenByParent.get(null) ?? []) {
+    walk(g, 0, false)
+  }
+  return rows
+})
 
 // ── Logging ─────────────────────────────────────────────────────────────────
 
 watch(groupRows, (val) => {
-	console.debug(
-		JSON.stringify({
-			level: "debug",
-			msg: "groups.list.loaded",
-			count: val.length,
-			ts: new Date().toISOString(),
-		}),
-	);
-});
+  console.debug(
+    JSON.stringify({
+      level: 'debug',
+      msg: 'groups.list.loaded',
+      count: val.length,
+      ts: new Date().toISOString()
+    })
+  )
+})
 
 watch(error, (err) => {
-	if (err) {
-		console.error(
-			JSON.stringify({
-				level: "error",
-				msg: "groups.query.error",
-				error: String(err),
-				ts: new Date().toISOString(),
-			}),
-		);
-	}
-});
+  if (err) {
+    console.error(
+      JSON.stringify({
+        level: 'error',
+        msg: 'groups.query.error',
+        error: String(err),
+        ts: new Date().toISOString()
+      })
+    )
+  }
+})
 
 // GitLab-style slug derivation for expand keys when the API omits slug.
 function deriveSlug(name: string): string {
-	return name
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^-+|-+$/g, "");
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
 }
 </script>
 

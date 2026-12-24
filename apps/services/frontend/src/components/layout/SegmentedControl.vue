@@ -21,42 +21,38 @@
 </template>
 
 <script setup lang="ts">
-import { type ComponentPublicInstance, ref } from "vue";
+import { type ComponentPublicInstance, ref } from 'vue'
 
 const props = defineProps<{
-	modelValue?: string;
-	options: Array<{ value: string; label: string; disabled?: boolean }>;
-	label?: string;
-}>();
-const emit = defineEmits<{ "update:modelValue": [value: string] }>();
+  modelValue?: string
+  options: Array<{ value: string; label: string; disabled?: boolean }>
+  label?: string
+}>()
+const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
-const refs = ref<Array<HTMLElement | null>>([]);
-function setRef(
-	el: Element | ComponentPublicInstance | null,
-	index: number,
-): void {
-	refs.value[index] = el instanceof HTMLElement ? el : null;
+const refs = ref<Array<HTMLElement | null>>([])
+function setRef(el: Element | ComponentPublicInstance | null, index: number): void {
+  refs.value[index] = el instanceof HTMLElement ? el : null
 }
 function select(option: { value: string; disabled?: boolean }): void {
-	if (option.disabled) return;
-	emit("update:modelValue", option.value);
+  if (option.disabled) return
+  emit('update:modelValue', option.value)
 }
 function onKeydown(event: KeyboardEvent, index: number): void {
-	const enabled = props.options
-		.map((option, i) => ({ option, i }))
-		.filter(({ option }) => !option.disabled);
-	const current = enabled.findIndex(({ i }) => i === index);
-	if (current < 0) return;
-	let next = -1;
-	if (event.key === "ArrowRight" || event.key === "ArrowDown")
-		next = (current + 1) % enabled.length;
-	else if (event.key === "ArrowLeft" || event.key === "ArrowUp")
-		next = (current - 1 + enabled.length) % enabled.length;
-	if (next < 0) return;
-	event.preventDefault();
-	const target = enabled[next];
-	select(target.option);
-	refs.value[target.i]?.focus();
+  const enabled = props.options
+    .map((option, i) => ({ option, i }))
+    .filter(({ option }) => !option.disabled)
+  const current = enabled.findIndex(({ i }) => i === index)
+  if (current < 0) return
+  let next = -1
+  if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (current + 1) % enabled.length
+  else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp')
+    next = (current - 1 + enabled.length) % enabled.length
+  if (next < 0) return
+  event.preventDefault()
+  const target = enabled[next]
+  select(target.option)
+  refs.value[target.i]?.focus()
 }
 </script>
 

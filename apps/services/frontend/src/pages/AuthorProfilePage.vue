@@ -63,75 +63,75 @@
 
 <script setup lang="ts">
 import {
-	type PublicProfile,
-	type PublishedOntology,
-	type SponsorshipTier,
-	createSponsorship,
-	getPublicProfile,
-	listPublicOntologies,
-	listSponsorshipTiers,
-} from "@/api/social";
-import SponsorshipPanel from "@/components/organisms/SponsorshipPanel.vue";
-import { useI18n } from "@/composables/useI18n";
-import { computed, onMounted, ref } from "vue";
-import { useRoute } from "vue-router";
+  type PublicProfile,
+  type PublishedOntology,
+  type SponsorshipTier,
+  createSponsorship,
+  getPublicProfile,
+  listPublicOntologies,
+  listSponsorshipTiers
+} from '@/api/social'
+import SponsorshipPanel from '@/components/organisms/SponsorshipPanel.vue'
+import { useI18n } from '@/composables/useI18n'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 
-const route = useRoute();
-const { t } = useI18n();
-const handle = computed(() => String(route.params.handle ?? ""));
+const route = useRoute()
+const { t } = useI18n()
+const handle = computed(() => String(route.params.handle ?? ''))
 
-const profile = ref<PublicProfile | null>(null);
-const ontologies = ref<PublishedOntology[]>([]);
-const tiers = ref<SponsorshipTier[]>([]);
-const loading = ref(false);
-const error = ref<string | null>(null);
-const sponsoring = ref(false);
-const sponsorError = ref<string | null>(null);
-const sponsorMessage = ref<string | null>(null);
-const sponsorshipUnavailable = ref(false);
+const profile = ref<PublicProfile | null>(null)
+const ontologies = ref<PublishedOntology[]>([])
+const tiers = ref<SponsorshipTier[]>([])
+const loading = ref(false)
+const error = ref<string | null>(null)
+const sponsoring = ref(false)
+const sponsorError = ref<string | null>(null)
+const sponsorMessage = ref<string | null>(null)
+const sponsorshipUnavailable = ref(false)
 
 async function loadProfile(): Promise<void> {
-	if (!handle.value) return;
-	loading.value = true;
-	error.value = null;
-	try {
-		const [loadedProfile, loadedOntologies, loadedTiers] = await Promise.all([
-			getPublicProfile(handle.value),
-			listPublicOntologies(handle.value).catch(() => []),
-			listSponsorshipTiers(handle.value).catch(() => []),
-		]);
-		profile.value = loadedProfile;
-		ontologies.value = loadedOntologies;
-		tiers.value = loadedTiers;
-	} catch (err) {
-		error.value = err instanceof Error ? err.message : String(err);
-	} finally {
-		loading.value = false;
-	}
+  if (!handle.value) return
+  loading.value = true
+  error.value = null
+  try {
+    const [loadedProfile, loadedOntologies, loadedTiers] = await Promise.all([
+      getPublicProfile(handle.value),
+      listPublicOntologies(handle.value).catch(() => []),
+      listSponsorshipTiers(handle.value).catch(() => [])
+    ])
+    profile.value = loadedProfile
+    ontologies.value = loadedOntologies
+    tiers.value = loadedTiers
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : String(err)
+  } finally {
+    loading.value = false
+  }
 }
 
 async function onSponsor(tierId: string): Promise<void> {
-	sponsoring.value = true;
-	sponsorError.value = null;
-	sponsorMessage.value = null;
-	try {
-		const result = await createSponsorship(handle.value, tierId);
-		sponsorMessage.value = t("social.profile_sponsored", {
-			status: result.status,
-		});
-	} catch (err) {
-		const message = err instanceof Error ? err.message : String(err);
-		if (/unavailable|PAYMENT_PROVIDER/i.test(message)) {
-			sponsorshipUnavailable.value = true;
-		} else {
-			sponsorError.value = message;
-		}
-	} finally {
-		sponsoring.value = false;
-	}
+  sponsoring.value = true
+  sponsorError.value = null
+  sponsorMessage.value = null
+  try {
+    const result = await createSponsorship(handle.value, tierId)
+    sponsorMessage.value = t('social.profile_sponsored', {
+      status: result.status
+    })
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    if (/unavailable|PAYMENT_PROVIDER/i.test(message)) {
+      sponsorshipUnavailable.value = true
+    } else {
+      sponsorError.value = message
+    }
+  } finally {
+    sponsoring.value = false
+  }
 }
 
-onMounted(loadProfile);
+onMounted(loadProfile)
 </script>
 
 <style scoped>

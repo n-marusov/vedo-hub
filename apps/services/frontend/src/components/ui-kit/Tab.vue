@@ -21,50 +21,44 @@
 </template>
 
 <script setup lang="ts">
-import { logUiEvent } from "@/utils/structured-logger";
-import { type ComponentPublicInstance, ref } from "vue";
+import { logUiEvent } from '@/utils/structured-logger'
+import { type ComponentPublicInstance, ref } from 'vue'
 
 const props = defineProps<{
-	modelValue?: string;
-	tabs: Array<{ value: string; label: string; disabled?: boolean }>;
-	label?: string;
-}>();
+  modelValue?: string
+  tabs: Array<{ value: string; label: string; disabled?: boolean }>
+  label?: string
+}>()
 const emit = defineEmits<{
-	"update:modelValue": [value: string];
-}>();
+  'update:modelValue': [value: string]
+}>()
 
-const tabRefs = ref<Array<HTMLElement | null>>([]);
+const tabRefs = ref<Array<HTMLElement | null>>([])
 
-function setTabRef(
-	el: Element | ComponentPublicInstance | null,
-	index: number,
-): void {
-	tabRefs.value[index] = el instanceof HTMLElement ? el : null;
+function setTabRef(el: Element | ComponentPublicInstance | null, index: number): void {
+  tabRefs.value[index] = el instanceof HTMLElement ? el : null
 }
 
 function select(tab: { value: string; disabled?: boolean }): void {
-	if (tab.disabled) return;
-	logUiEvent("ui.tabs.change", { tabs: props.tabs.length }, "debug");
-	emit("update:modelValue", tab.value);
+  if (tab.disabled) return
+  logUiEvent('ui.tabs.change', { tabs: props.tabs.length }, 'debug')
+  emit('update:modelValue', tab.value)
 }
 
 function onKeydown(event: KeyboardEvent, index: number): void {
-	const enabled = props.tabs
-		.map((tab, i) => ({ tab, i }))
-		.filter(({ tab }) => !tab.disabled);
-	const current = enabled.findIndex(({ i }) => i === index);
-	if (current < 0) return;
-	let next = -1;
-	if (event.key === "ArrowRight") next = (current + 1) % enabled.length;
-	else if (event.key === "ArrowLeft")
-		next = (current - 1 + enabled.length) % enabled.length;
-	else if (event.key === "Home") next = 0;
-	else if (event.key === "End") next = enabled.length - 1;
-	if (next < 0) return;
-	event.preventDefault();
-	const target = enabled[next];
-	select(target.tab);
-	tabRefs.value[target.i]?.focus();
+  const enabled = props.tabs.map((tab, i) => ({ tab, i })).filter(({ tab }) => !tab.disabled)
+  const current = enabled.findIndex(({ i }) => i === index)
+  if (current < 0) return
+  let next = -1
+  if (event.key === 'ArrowRight') next = (current + 1) % enabled.length
+  else if (event.key === 'ArrowLeft') next = (current - 1 + enabled.length) % enabled.length
+  else if (event.key === 'Home') next = 0
+  else if (event.key === 'End') next = enabled.length - 1
+  if (next < 0) return
+  event.preventDefault()
+  const target = enabled[next]
+  select(target.tab)
+  tabRefs.value[target.i]?.focus()
 }
 </script>
 
