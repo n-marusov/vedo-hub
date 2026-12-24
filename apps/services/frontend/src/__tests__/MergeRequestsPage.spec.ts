@@ -99,7 +99,7 @@ describePage('MergeRequestsPage', () => {
     const wrapper = mountWithProviders(MergeRequestsPage)
     await waitForQuery()
     await nextTick()
-    expect(wrapper.find('.mr-breadcrumbs').exists()).toBe(true)
+    expect(wrapper.find('.breadcrumbs').exists()).toBe(true)
   })
 
   it('should show error state when merge requests API fails', async () => {

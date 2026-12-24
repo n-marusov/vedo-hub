@@ -2,24 +2,27 @@
 <!-- @ctx: Deployments page — aligned to design/gui-tree.yaml DeploymentsPage -->
 <!-- @m4 — Wired to LIST_DEPLOYMENTS_QUERY via Apollo GraphQL -->
 <template>
-    <div class="dp-page" role="main" :aria-label="t('deployments.page_label')">
-        <div class="dp-title-col">
-            <div class="dp-breadcrumbs">
-                <span class="dp-crumb">{{ t('nav.workspace') }}</span>
-                <ChevronRight :size="12" class="dp-crumb-sep" />
-                <span class="dp-crumb">{{ t('nav.deployments') }}</span>
-            </div>
-            <h1 class="dp-page-title">{{ t('nav.deployments') }}</h1>
-            <label class="dp-stopped-filter">
-                <input
-                    v-model="includeStopped"
-                    type="checkbox"
-                    data-testid="deployments-show-stopped"
-                    @change="fetchDeployments"
-                />
-                <span>{{ t('deployments.show_stopped') }}</span>
-            </label>
-        </div>
+    <PageShell class="dp-page" :aria-label="t('deployments.page_label')">
+        <PageHeader
+            title-class="dp-page-title"
+            :title="t('nav.deployments')"
+            :breadcrumbs="[
+                { label: t('nav.workspace'), to: '/dashboard/home' },
+                { label: t('nav.deployments') }
+            ]"
+        >
+            <template #actions>
+                <label class="dp-stopped-filter">
+                    <input
+                        v-model="includeStopped"
+                        type="checkbox"
+                        data-testid="deployments-show-stopped"
+                        @change="fetchDeployments"
+                    />
+                    <span>{{ t('deployments.show_stopped') }}</span>
+                </label>
+            </template>
+        </PageHeader>
 
         <!-- @m4 Loading state -->
         <div v-if="loading" class="dp-section">
@@ -39,14 +42,15 @@
 
         <!-- @m4 Data state — pass API deployments to organism -->
         <Deployments v-else class="dp-section" :deployments="resolvedDeployments" @delete="handleDelete" />
-    </div>
+    </PageShell>
 </template>
 
 <script setup lang="ts">
 import { type DeploymentInfo, listDeployments } from '@/api/deployments'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import PageShell from '@/components/layout/PageShell.vue'
 import Deployments from '@/components/organisms/Deployments.vue'
 import { useI18n } from '@/composables/useI18n'
-import { ChevronRight } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 
 const { t } = useI18n()
@@ -106,44 +110,18 @@ function handleDelete(deploymentId: string): void {
 </script>
 
 <style scoped>
-.dp-page {
-  padding: var(--space-6) var(--space-8);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.dp-title-col {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.dp-breadcrumbs {
-  display: flex;
+.dp-stopped-filter {
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  flex-wrap: wrap;
-}
-
-.dp-crumb {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
-}
-
-.dp-crumb-sep {
-  color: var(--text-muted);
-  flex-shrink: 0;
-}
-
-.dp-page-title {
-  margin: 0;
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
+  gap: var(--space-2);
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
 }
 
 .dp-section {
@@ -201,7 +179,4 @@ function handleDelete(deploymentId: string): void {
   outline-offset: 2px;
 }
 
-@media (max-width: 768px) {
-  .dp-page { padding: var(--space-4); }
-}
 </style>

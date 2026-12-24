@@ -1,6 +1,12 @@
 <!-- @ctx: Public author profile page — accessible without auth, hides private fields (US-social.profiles.view-author-profile) -->
 <template>
-  <div class="profile-page" role="main" :aria-label="t('social.profile_page_label')">
+  <PageShell class="profile-page" width="narrow" :aria-label="t('social.profile_page_label')">
+    <Breadcrumbs
+      :items="[
+        { label: t('nav.workspace'), to: '/dashboard/home' },
+        { label: t('social.profile_page_label') }
+      ]"
+    />
     <p v-if="loading" class="profile-page__state" role="status">{{ t("common.loading") }}</p>
     <div v-else-if="error" class="profile-page__state profile-page__state--error" role="alert">
       <span>{{ error }}</span>
@@ -58,7 +64,7 @@
         {{ sponsorMessage }}
       </p>
     </template>
-  </div>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
@@ -71,7 +77,9 @@ import {
   listPublicOntologies,
   listSponsorshipTiers
 } from '@/api/social'
+import PageShell from '@/components/layout/PageShell.vue'
 import SponsorshipPanel from '@/components/organisms/SponsorshipPanel.vue'
+import Breadcrumbs from '@/components/ui-kit/Breadcrumbs.vue'
 import { useI18n } from '@/composables/useI18n'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -135,14 +143,6 @@ onMounted(loadProfile)
 </script>
 
 <style scoped>
-.profile-page {
-  padding: var(--space-6) var(--space-8);
-  max-width: 900px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
 .profile-page__header {
   display: flex;
   align-items: center;
@@ -170,6 +170,7 @@ onMounted(loadProfile)
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-semibold);
   letter-spacing: -0.02em;
+  line-height: 1.25;
   color: var(--text-primary);
 }
 
@@ -281,7 +282,6 @@ onMounted(loadProfile)
 }
 
 @media (max-width: 640px) {
-  .profile-page { padding: var(--space-4); }
   .profile-page__header { flex-direction: column; align-items: flex-start; }
 }
 </style>

@@ -1,19 +1,13 @@
 <!-- @ctx: Merge request detail page — header, tabs, timeline, semantic diff, checks, merge box -->
 <template>
-  <div class="mr-detail-page" role="main" :aria-label="t('merge_requests.detail_page_label')">
-    <nav class="mr-detail-page__breadcrumbs" :aria-label="t('common.breadcrumb')">
-      <ol class="mr-detail-page__crumbs-list">
-        <li>
-          <RouterLink to="/dashboard/home" class="mr-detail-page__crumb">{{ t('nav.workspace') }}</RouterLink>
-          <span aria-hidden="true">/</span>
-        </li>
-        <li>
-          <RouterLink to="/dashboard/merge_requests" class="mr-detail-page__crumb">{{ t('merge_requests.title') }}</RouterLink>
-          <span aria-hidden="true">/</span>
-        </li>
-        <li aria-current="page">!{{ iid }}</li>
-      </ol>
-    </nav>
+  <PageShell class="mr-detail-page" :aria-label="t('merge_requests.detail_page_label')">
+    <Breadcrumbs
+      :items="[
+        { label: t('nav.workspace'), to: '/dashboard/home' },
+        { label: t('merge_requests.title'), to: '/dashboard/merge_requests' },
+        { label: `!${iid}` }
+      ]"
+    />
 
     <div v-if="loading" class="mr-detail-page__state" data-testid="mr-loading" role="status">
       {{ t('merge_requests.loading_detail') }}
@@ -108,7 +102,7 @@
         @apply="showConflictResolver = false"
       />
     </template>
-  </div>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
@@ -137,18 +131,19 @@ import { listMembers } from '@/api/org'
 import { type ValidationHistoryEntry, getValidationHistory } from '@/api/validation'
 import { type CommitSummary, type RevisionChange, listCommits } from '@/api/versioning'
 import { getSession, getUserRole } from '@/auth/session'
+import PageShell from '@/components/layout/PageShell.vue'
 import ConflictResolver from '@/components/ontology/ConflictResolver.vue'
 import ChecksList from '@/components/organisms/ChecksList.vue'
 import MergeRequestHeader from '@/components/organisms/MergeRequestHeader.vue'
 import MergeRequestSidebar from '@/components/organisms/MergeRequestSidebar.vue'
 import MergeRequestTimeline from '@/components/organisms/MergeRequestTimeline.vue'
 import SemanticDiffView from '@/components/organisms/SemanticDiffView.vue'
+import Breadcrumbs from '@/components/ui-kit/Breadcrumbs.vue'
 import { useI18n } from '@/composables/useI18n'
 import type { SemanticChange } from '@/types/diff'
 import type { ConflictResolution } from '@/types/extraction'
 import { logUiEvent } from '@/utils/structured-logger'
 import { computed, onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
 import { useRoute } from 'vue-router'
 
 const route = useRoute()
@@ -550,39 +545,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.mr-detail-page {
-  padding: var(--space-4) var(--space-6);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.mr-detail-page__breadcrumbs {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--text-muted);
-  font-size: var(--font-size-xs);
-  font-family: var(--font-family-sans);
-}
-
-.mr-detail-page__crumbs-list {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.mr-detail-page__crumb {
-  color: var(--text-secondary);
-  text-decoration: none;
-}
-
-.mr-detail-page__crumb:hover {
-  color: var(--text-primary);
-  text-decoration: none;
-}
-
 .mr-detail-page__state {
   padding: var(--space-6);
   text-align: center;
@@ -692,9 +654,4 @@ onMounted(() => {
   }
 }
 
-@media (max-width: 640px) {
-  .mr-detail-page {
-    padding: var(--space-3);
-  }
-}
 </style>

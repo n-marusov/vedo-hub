@@ -86,6 +86,10 @@ defineEmits<{
   outline-offset: 2px;
 }
 .pp-sort-label {
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 .pp-sort-chevron {

@@ -1,18 +1,26 @@
 <!-- @ctx: Project issues page — issue list and creation with templates (US-social.issues.create-issue) -->
 <template>
-  <div class="issues-page" role="main" :aria-label="t('social.issues_page_label')">
-    <header class="issues-page__header">
-      <h1 class="issues-page__title">{{ t("social.issues_title") }}</h1>
-      <button
-        type="button"
-        class="issues-page__create"
-        data-testid="issues-new-button"
-        :disabled="loading"
-        @click="showForm = !showForm"
-      >
-        {{ showForm ? t("common.cancel") : t("social.issue_create") }}
-      </button>
-    </header>
+  <PageShell class="issues-page" width="narrow" :aria-label="t('social.issues_page_label')">
+    <PageHeader
+      :title="t('social.issues_title')"
+      :breadcrumbs="[
+        { label: t('nav.workspace'), to: '/dashboard/home' },
+        { label: projectId || '—', to: `/project/${projectId}/overview` },
+        { label: t('social.issues_title') }
+      ]"
+    >
+      <template #actions>
+        <button
+          type="button"
+          class="issues-page__create"
+          data-testid="issues-new-button"
+          :disabled="loading"
+          @click="showForm = !showForm"
+        >
+          {{ showForm ? t("common.cancel") : t("social.issue_create") }}
+        </button>
+      </template>
+    </PageHeader>
 
     <IssueForm
       v-if="showForm"
@@ -36,11 +44,13 @@
       <h2 class="issues-page__detail-title">{{ selectedIssue.title }}</h2>
       <p class="issues-page__detail-body">{{ selectedIssue.body }}</p>
     </section>
-  </div>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
 import { type IssueTemplate, createIssue, listIssueTemplates, listIssues } from '@/api/social'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import PageShell from '@/components/layout/PageShell.vue'
 import IssueForm from '@/components/organisms/IssueForm.vue'
 import IssueList, { type IssueSummary } from '@/components/organisms/IssueList.vue'
 import { useI18n } from '@/composables/useI18n'
@@ -108,30 +118,6 @@ onMounted(fetchIssues)
 </script>
 
 <style scoped>
-.issues-page {
-  padding: var(--space-6) var(--space-8);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  max-width: 900px;
-}
-
-.issues-page__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.issues-page__title {
-  margin: 0;
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.02em;
-}
-
 .issues-page__create {
   min-height: var(--control-height-md);
   padding: 0 var(--space-4);
@@ -177,7 +163,4 @@ onMounted(fetchIssues)
   white-space: pre-wrap;
 }
 
-@media (max-width: 768px) {
-  .issues-page { padding: var(--space-4); }
-}
 </style>

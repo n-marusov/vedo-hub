@@ -1,7 +1,7 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-org-001 -->
 <!-- @ctx: Projects catalog — Lattice data list with semantic rows, toolbar, and explicit states -->
 <template>
-  <div class="projects-page" role="main" :aria-label="t('projects.page_label')">
+  <PageShell class="projects-page" :aria-label="t('projects.page_label')">
     <PageHeader
       class="pp-top"
       :title="t('projects.title')"
@@ -54,12 +54,13 @@
     </section>
 
     <ForkDemoDialog v-model="showForkDialog" />
-  </div>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
 import { listProjects } from '@/api/org'
 import PageHeader from '@/components/layout/PageHeader.vue'
+import PageShell from '@/components/layout/PageShell.vue'
 import ForkDemoDialog from '@/components/projects/ForkDemoDialog.vue'
 import ProjectEmptyState from '@/components/projects/ProjectEmptyState.vue'
 import ProjectRow, { type ProjectRowModel } from '@/components/projects/ProjectRow.vue'
@@ -183,13 +184,6 @@ watch(searchQuery, () => {
 </script>
 
 <style scoped>
-.projects-page {
-  padding: var(--space-6) var(--space-8);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
 .pp-list {
   display: flex;
   flex-direction: column;
@@ -203,9 +197,4 @@ watch(searchQuery, () => {
   background: var(--card);
 }
 
-@media (max-width: 720px) {
-  .projects-page {
-    padding: var(--space-4);
-  }
-}
 </style>

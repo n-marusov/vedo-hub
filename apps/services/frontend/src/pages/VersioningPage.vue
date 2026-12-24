@@ -1,10 +1,18 @@
 <!-- @ctx: Versioning page per design/gui-tree.yaml VersioningPage (Commits/Branches/Compare/Tags/Repository Graph/Merge Requests) -->
 <template>
-  <div class="version-page" role="main" :aria-label="t('versioning.page_label')">
-    <section class="version-head">
-      <h1 class="version-title">{{ titles[view] || t('versioning.title_commits') }}</h1>
-      <span v-if="view === 'commits'" class="branch-badge">{{ currentBranch }}</span>
-    </section>
+  <PageShell class="version-page" :aria-label="t('versioning.page_label')">
+    <PageHeader
+      :title="titles[view] || t('versioning.title_commits')"
+      :breadcrumbs="[
+        { label: t('nav.workspace'), to: '/dashboard/home' },
+        { label: String(ontologyId), to: { name: 'ontology-workspace', params: { id: ontologyId } } },
+        { label: t('versioning.title') }
+      ]"
+    >
+      <template v-if="view === 'commits'" #actions>
+        <span class="branch-badge">{{ currentBranch }}</span>
+      </template>
+    </PageHeader>
 
     <section class="version-tabs ver-tabs" role="tablist" :aria-label="t('versioning.tabs_label')">
       <button
@@ -102,7 +110,7 @@
         <MergeRequests v-else :merge-requests="mrData" />
       </section>
     </template>
-  </div>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
@@ -118,6 +126,8 @@ import {
   listTags
 } from '@/api/versioning'
 import { GRAPH_NEIGHBORHOOD_QUERY } from '@/apollo/queries'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import PageShell from '@/components/layout/PageShell.vue'
 import BranchList from '@/components/organisms/BranchList.vue'
 import CommitHistory from '@/components/organisms/CommitHistory.vue'
 import MergeRequests from '@/components/organisms/MergeRequests.vue'
@@ -526,29 +536,6 @@ watch(error, (err) => {
 </script>
 
 <style scoped>
-.version-page {
-  padding: var(--space-6) var(--space-8);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.version-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.version-title {
-  margin: 0;
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.02em;
-}
-
 .version-error {
   display: flex;
   align-items: center;
@@ -730,7 +717,4 @@ watch(error, (err) => {
   }
 }
 
-@media (max-width: 768px) {
-  .version-page { padding: var(--space-4); }
-}
 </style>

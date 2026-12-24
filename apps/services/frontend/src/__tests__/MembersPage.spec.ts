@@ -31,7 +31,7 @@ describePage('MembersPage', () => {
     const wrapper = mountWithProviders(MembersPage)
     await waitForQuery()
     await nextTick()
-    expect(wrapper.find('.members-title-row').exists()).toBe(true)
+    expect(wrapper.find('.page-header').exists()).toBe(true)
   })
 
   it('should render empty state when no members from API', async () => {

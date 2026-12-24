@@ -1,13 +1,19 @@
 <!-- @ctx: SPARQL page per design/gui-tree.yaml SPARQLPage -->
 <template>
-  <div class="spq-page" role="main" :aria-label="t('sparql.page_label')">
-    <section class="spq-title-row">
-      <div class="spq-title-wrap">
-        <Search :size="20" class="spq-title-icon" />
-        <h1 class="spq-title">{{ t('sparql.title') }}</h1>
-      </div>
-      <span class="spq-readonly">{{ t('sparql.readonly_note') }}</span>
-    </section>
+  <PageShell class="spq-page" :aria-label="t('sparql.page_label')">
+    <PageHeader
+      :icon="Search"
+      :title="t('sparql.title')"
+      :breadcrumbs="[
+        { label: t('nav.workspace'), to: '/dashboard/home' },
+        { label: String(projectId), to: { name: 'ontology-workspace', params: { id: projectId } } },
+        { label: t('sparql.title') }
+      ]"
+    >
+      <template #actions>
+        <span class="spq-readonly">{{ t('sparql.readonly_note') }}</span>
+      </template>
+    </PageHeader>
 
     <section class="spq-context" :aria-label="t('sparql.ontology_context')">
       <Folder :size="14" class="muted" />
@@ -71,7 +77,7 @@
     </div>
 
     <p v-if="error && !results" class="spq-error" role="alert" aria-live="assertive">{{ error }}</p>
-  </div>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
@@ -89,6 +95,8 @@ import {
   listSavedQueries
 } from '@/api/query-library'
 import { executeSparql } from '@/api/sparql'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import PageShell from '@/components/layout/PageShell.vue'
 import QueryResultView from '@/components/organisms/QueryResultView.vue'
 import SPARQLQueryEditor from '@/components/organisms/SPARQLQueryEditor.vue'
 import SavedQueryLibrary from '@/components/organisms/SavedQueryLibrary.vue'
@@ -334,37 +342,6 @@ function onFormatQuery(q: string): void {
 </script>
 
 <style scoped>
-.spq-page {
-  padding: var(--space-6) var(--space-8);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.spq-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.spq-title-wrap {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.spq-title-icon { color: var(--primary-text); }
-
-.spq-title {
-  margin: 0;
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.02em;
-}
-
 .spq-readonly {
   border-radius: var(--radius-full);
   border: 1px solid var(--info);
@@ -473,8 +450,6 @@ function onFormatQuery(q: string): void {
 }
 
 @media (max-width: 900px) {
-  .spq-page { padding: var(--space-4); }
-  .spq-title-row { flex-direction: column; align-items: flex-start; gap: var(--space-2); }
   .spq-context { flex-wrap: wrap; }
   .spq-workspace { grid-template-columns: 1fr; }
 }

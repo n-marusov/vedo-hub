@@ -2,15 +2,15 @@
 <!-- @ctx: Comments page — full-page view with real Apollo-backed comment feed -->
 <!-- Matches design/gui-tree.yaml CommentsPage -->
 <template>
-    <div class="comments-page" role="main" :aria-label="t('comments.page_label')">
-        <div class="cm-title-col">
-            <div class="cm-breadcrumbs">
-                <span class="cm-crumb">{{ t('nav.workspace') }}</span>
-                <ChevronRight :size="12" class="cm-crumb-sep" />
-                <span class="cm-crumb">{{ t('nav.comments') }}</span>
-            </div>
-            <h1 class="cm-page-title">{{ t('nav.comments') }}</h1>
-        </div>
+    <PageShell class="comments-page" :aria-label="t('comments.page_label')">
+        <PageHeader
+            title-class="cm-page-title"
+            :title="t('nav.comments')"
+            :breadcrumbs="[
+                { label: t('nav.workspace'), to: '/dashboard/home' },
+                { label: t('nav.comments') }
+            ]"
+        />
 
         <div v-if="!hasProjectContext" class="cm-error" role="status" data-testid="comments-no-project">
             {{ t('comments.no_project_context') }}
@@ -44,7 +44,7 @@
                 </div>
             </div>
         </template>
-    </div>
+    </PageShell>
 </template>
 
 <script setup lang="ts">
@@ -54,10 +54,11 @@ import {
   listComments as apiListComments
 } from '@/api/comments'
 import { mapApiError } from '@/api/errors'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import PageShell from '@/components/layout/PageShell.vue'
 import Comments from '@/components/organisms/Comments.vue'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
-import { ChevronRight } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -216,35 +217,10 @@ watch(error, (err) => {
 </script>
 
 <style scoped>
-.comments-page {
-  padding: var(--space-6) var(--space-8);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
 .cm-title-col {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-}
-
-.cm-breadcrumbs {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  flex-wrap: wrap;
-}
-
-.cm-crumb {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
-}
-
-.cm-crumb-sep {
-  color: var(--text-muted);
-  flex-shrink: 0;
 }
 
 .cm-page-title {

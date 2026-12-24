@@ -1,19 +1,25 @@
 <!-- @ctx: Agent sandbox page — sandbox list/detail, draft acceptance with semantic diff, gate and policy status (US-agent.sandbox.create-draft) -->
 <template>
-  <div class="agent-page" role="main" :aria-label="t('agent.sandbox_page_label')">
-    <header class="agent-page__header">
-      <div>
-        <p class="agent-page__eyebrow">{{ t("agent.policy_label") }}</p>
-        <h1 class="agent-page__title">{{ t("agent.sandbox_title") }}</h1>
-      </div>
-      <router-link
-        class="agent-page__link"
-        :to="{ path: '/organization/agent-policy', query: { project: projectId } }"
-        data-testid="agent-policy-link"
-      >
-        {{ t("agent.policy_title") }}
-      </router-link>
-    </header>
+  <PageShell class="agent-page" width="narrow" :aria-label="t('agent.sandbox_page_label')">
+    <PageHeader
+      :eyebrow="t('agent.policy_label')"
+      :title="t('agent.sandbox_title')"
+      :breadcrumbs="[
+        { label: t('nav.workspace'), to: '/dashboard/home' },
+        { label: t('agent.sandbox_label'), to: projectId ? `/project/${projectId}/overview` : '/dashboard/home' },
+        { label: t('agent.sandbox_title') }
+      ]"
+    >
+      <template #actions>
+        <router-link
+          class="agent-page__link"
+          :to="{ path: '/organization/agent-policy', query: { project: projectId } }"
+          data-testid="agent-policy-link"
+        >
+          {{ t("agent.policy_title") }}
+        </router-link>
+      </template>
+    </PageHeader>
 
     <p class="agent-page__boundary" data-testid="agent-page-boundary">
       {{ t("agent.policy_boundary") }}
@@ -86,7 +92,7 @@
         </li>
       </ul>
     </section>
-  </div>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
@@ -99,6 +105,8 @@ import {
   listSandboxes,
   runDeterministicGate
 } from '@/api/agent'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import PageShell from '@/components/layout/PageShell.vue'
 import AgentSandboxPanel, {
   type SandboxSummary
 } from '@/components/organisms/AgentSandboxPanel.vue'
@@ -228,38 +236,6 @@ onMounted(loadSandboxes)
 </script>
 
 <style scoped>
-.agent-page {
-  padding: 24px 32px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  max-width: 980px;
-}
-
-.agent-page__header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.agent-page__eyebrow {
-  margin: 0;
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.agent-page__title {
-  margin: 4px 0 0;
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
-}
-
 .agent-page__link {
   font-size: var(--font-size-sm);
   color: var(--primary);

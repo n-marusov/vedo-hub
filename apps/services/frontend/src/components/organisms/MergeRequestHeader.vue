@@ -124,8 +124,11 @@ function focusTab(event: KeyboardEvent, delta: number): void {
 
 .mr-header__title {
   margin: 0;
-  font-size: var(--font-size-xl);
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
 .mr-header__meta {

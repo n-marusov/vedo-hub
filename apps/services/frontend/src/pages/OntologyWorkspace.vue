@@ -1,6 +1,6 @@
 <!-- @ctx: Ontology workspace page — wired to real backend via Apollo GraphQL queries -->
 <template>
-  <div class="workspace-page" role="main" :aria-label="t('ontology_workspace.page_label')">
+  <div class="workspace-page" :aria-label="t('ontology_workspace.page_label')">
     <div v-if="loading" class="workspace-loading">
       <span>{{ t('ontology_workspace.loading') }}</span>
     </div>
@@ -18,6 +18,15 @@
         <div class="splitter"><GripVertical :size="8" /></div>
 
         <section class="workspace-content panel-center">
+            <div class="workspace-breadcrumbs">
+              <Breadcrumbs
+                :items="[
+                  { label: t('nav.workspace'), to: '/dashboard/home' },
+                  { label: t('nav.projects'), to: '/dashboard/projects' },
+                  { label: ontologyName || ontologyId }
+                ]"
+              />
+            </div>
             <OntologyToolbar
               :ontology-name="ontologyName"
               :ontology-id="ontologyId"
@@ -556,6 +565,7 @@ import IndividualExportDialog from '@/components/organisms/IndividualExportDialo
 import IndividualReferenceLink from '@/components/organisms/IndividualReferenceLink.vue'
 import OntologyToolbar from '@/components/organisms/OntologyToolbar.vue'
 import PropertyPanel from '@/components/organisms/PropertyPanel.vue'
+import Breadcrumbs from '@/components/ui-kit/Breadcrumbs.vue'
 import Dialog from '@/components/ui-kit/Dialog.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
@@ -1608,6 +1618,12 @@ watch(selectedClassId, () => {
   display: flex;
   flex-direction: column;
   min-width: 0;
+}
+
+.workspace-breadcrumbs {
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--card);
 }
 
 .workspace-toolbar {

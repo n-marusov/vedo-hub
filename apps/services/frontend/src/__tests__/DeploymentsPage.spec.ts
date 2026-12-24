@@ -78,7 +78,7 @@ describePage('DeploymentsPage', () => {
     const wrapper = mountWithProviders(DeploymentsPage)
     await waitForQuery()
     await nextTick()
-    expect(wrapper.find('.dp-breadcrumbs').exists()).toBe(true)
+    expect(wrapper.find('.breadcrumbs').exists()).toBe(true)
   })
 
   it('should show error state when deployments API fails', async () => {

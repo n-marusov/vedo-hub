@@ -1,14 +1,15 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-dash-001 -->
 <!-- @ctx: Dashboard command center — Lattice KPI strip, attention queue, activity feed, recent ontologies, fork quick start -->
 <template>
-  <div class="dash-page" role="main" :aria-label="t('dashboard.page_label')">
-    <div class="dash-breadcrumbs">
-      <span class="crumb">{{ t('dashboard.breadcrumb_workspace') }}</span>
-      <ChevronRight :size="12" class="crumb-sep" aria-hidden="true" />
-      <span class="crumb crumb--current" aria-current="page">{{ t('dashboard.breadcrumb_home') }}</span>
-    </div>
-
-    <h1 class="dash-title">{{ t('nav.home') }}</h1>
+  <PageShell class="dash-page" width="wide" :aria-label="t('dashboard.page_label')">
+    <PageHeader
+      title-class="dash-title"
+      :title="t('nav.home')"
+      :breadcrumbs="[
+        { label: t('dashboard.breadcrumb_workspace'), to: '/dashboard/home' },
+        { label: t('dashboard.breadcrumb_home') }
+      ]"
+    />
 
     <section class="dash-greeting card">
       <div class="dash-avatar" aria-hidden="true">
@@ -65,7 +66,7 @@
         @open="navigateToOntology"
       />
     </section>
-  </div>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
@@ -82,18 +83,12 @@ import ForkQuickStart from '@/components/dashboard/ForkQuickStart.vue'
 import RecentOntologies, {
   type DashboardRecentOntology
 } from '@/components/dashboard/RecentOntologies.vue'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import PageShell from '@/components/layout/PageShell.vue'
 import { useCurrentUser } from '@/composables/useCurrentUser'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
-import {
-  AlertCircle,
-  ChevronRight,
-  Folder,
-  GitMerge,
-  MessageSquare,
-  User,
-  UserCheck
-} from '@lucide/vue'
+import { AlertCircle, Folder, GitMerge, MessageSquare, User, UserCheck } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -259,48 +254,11 @@ function formatTimeAgo(timestamp: string): string {
 </script>
 
 <style scoped>
-.dash-page {
-  width: 100%;
-  max-width: 1360px;
-  margin: 0 auto;
-  padding: clamp(20px, 2.6vw, 32px);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-}
-
-.dash-title {
-  margin: 0;
-  font-size: clamp(26px, 2.8vw, 34px);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: -0.035em;
-  line-height: 1.1;
-}
-
 .card {
   background: var(--card);
   border: 1px solid var(--border-subtle);
   border-radius: 16px;
   box-shadow: var(--shadow-sm);
-}
-
-.dash-breadcrumbs {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.crumb {
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
-}
-
-.crumb--current {
-  color: var(--text-secondary);
-}
-
-.crumb-sep {
-  color: var(--text-muted);
 }
 
 .dash-greeting {
@@ -411,10 +369,6 @@ function formatTimeAgo(timestamp: string): string {
 }
 
 @media (max-width: 900px) {
-  .dash-page {
-    padding: var(--space-4);
-    gap: var(--space-4);
-  }
   .dash-columns {
     grid-template-columns: 1fr;
   }

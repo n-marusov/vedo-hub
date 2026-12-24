@@ -1,12 +1,16 @@
 <!-- @ctx: Releases page — list, maintainer-gated publish, error/retry/unavailable states -->
 <template>
-  <div class="releases-page" data-testid="releases-page" role="main" :aria-label="t('releases.page_label')">
-    <header class="releases-page__header">
-      <div>
-        <p class="releases-page__eyebrow">{{ t('releases.eyebrow') }}</p>
-        <h1 class="releases-page__title">{{ t('releases.title') }}</h1>
-      </div>
-      <div class="releases-page__actions">
+  <PageShell class="releases-page" data-testid="releases-page" :aria-label="t('releases.page_label')">
+    <PageHeader
+      :eyebrow="t('releases.eyebrow')"
+      :title="t('releases.title')"
+      :breadcrumbs="[
+        { label: t('nav.workspace'), to: '/dashboard/home' },
+        { label: projectId || '—', to: `/project/${projectId}/overview` },
+        { label: t('releases.title') }
+      ]"
+    >
+      <template #actions>
         <StarButton
           :starred="starState.starred"
           :count="starState.count"
@@ -26,8 +30,8 @@
         <button class="releases-page__btn" type="button" @click="fetchReleases">
           {{ t('common.retry') }}
         </button>
-      </div>
-    </header>
+      </template>
+    </PageHeader>
 
     <p v-if="roleExplanation" class="releases-page__explanation" data-testid="release-role-explanation" role="status">
       {{ roleExplanation }}
@@ -66,7 +70,7 @@
       @close="showPublishDialog = false"
       @published="handlePublished"
     />
-  </div>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
@@ -80,6 +84,8 @@ import {
 } from '@/api/releases'
 import { type StarState, getStarState, starProject, unstarProject } from '@/api/social'
 import { getSession, getUserRole } from '@/auth/session'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import PageShell from '@/components/layout/PageShell.vue'
 import PublishSnapshotDialog from '@/components/ontology/PublishSnapshotDialog.vue'
 import DoiCitationCard from '@/components/organisms/DoiCitationCard.vue'
 import ReleaseList from '@/components/organisms/ReleaseList.vue'
@@ -224,45 +230,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.releases-page {
-  padding: var(--space-6) var(--space-8);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.releases-page__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.releases-page__eyebrow {
-  margin: 0;
-  color: var(--text-muted);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.releases-page__title {
-  margin: var(--space-1) 0 0;
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.02em;
-}
-
-.releases-page__actions {
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
 .releases-page__btn {
   display: inline-flex;
   align-items: center;
@@ -332,9 +299,4 @@ onMounted(() => {
   flex-wrap: wrap;
 }
 
-@media (max-width: 640px) {
-  .releases-page {
-    padding: var(--space-4);
-  }
-}
 </style>

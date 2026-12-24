@@ -1,13 +1,19 @@
 <!-- @ctx: Members page per design/gui-tree.yaml MembersPage -->
 <template>
-  <div class="members-page" role="main" :aria-label="t('members.page_label')">
-    <section class="members-title-row">
-      <div class="members-title-wrap">
-        <Users :size="20" class="primary" />
-        <h1 class="members-title">{{ t('members.title') }}</h1>
-      </div>
-      <span class="members-count">{{ members.length }}</span>
-    </section>
+  <PageShell class="members-page" :aria-label="t('members.page_label')">
+    <PageHeader
+      :icon="Users"
+      :title="t('members.title')"
+      :breadcrumbs="[
+        { label: t('nav.workspace'), to: '/dashboard/home' },
+        { label: projectId || '—', to: { name: 'ontology-workspace', params: { id: projectId } } },
+        { label: t('members.title') }
+      ]"
+    >
+      <template #actions>
+        <span class="members-count">{{ members.length }}</span>
+      </template>
+    </PageHeader>
 
     <!-- Loading state -->
     <div v-if="loading" class="members-loading">
@@ -98,11 +104,13 @@
 
     <!-- @m4 Notification toast -->
     <div v-if="notifyMessage" class="members-notify" role="status">{{ notifyMessage }}</div>
-  </div>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
 import { type MemberInfo, listMembers } from '@/api/org'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import PageShell from '@/components/layout/PageShell.vue'
 import Dialog from '@/components/ui-kit/Dialog.vue'
 import { useI18n } from '@/composables/useI18n'
 import { Folder, Pencil, Shield, Trash2, Users } from '@lucide/vue'
@@ -253,35 +261,6 @@ watch(error, (err) => {
 </script>
 
 <style scoped>
-.members-page {
-  padding: var(--space-6) var(--space-8);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.members-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.members-title-wrap {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.members-title {
-  margin: 0;
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
-}
-
 .members-count {
   min-width: 28px;
   height: 24px;
@@ -593,7 +572,4 @@ watch(error, (err) => {
   .actions-col { width: 100%; }
 }
 
-@media (max-width: 768px) {
-  .members-page { padding: var(--space-4); }
-}
 </style>

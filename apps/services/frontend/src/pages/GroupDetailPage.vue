@@ -1,5 +1,5 @@
 <template>
-  <div class="group-detail-page" role="main" :aria-label="t('groups.detail_page_label')">
+  <PageShell class="group-detail-page" width="narrow" :aria-label="t('groups.detail_page_label')">
     <!-- Loading -->
     <div v-if="loading" class="gdp-state">
       <Loader :size="24" class="gdp-spinner" />
@@ -14,27 +14,23 @@
 
     <!-- Data -->
     <template v-else-if="group">
-      <!-- Breadcrumbs -->
-      <div class="gdp-breadcrumbs">
-        <router-link to="/dashboard/home" class="gdp-breadcrumb-link">{{ t('groups.breadcrumb_workspace') }}</router-link>
-        <ChevronRight :size="12" class="gdp-breadcrumb-sep" />
-        <router-link to="/dashboard/groups" class="gdp-breadcrumb-link">{{ t('groups.breadcrumb_groups') }}</router-link>
-        <ChevronRight :size="12" class="gdp-breadcrumb-sep" />
-        <span class="gdp-breadcrumb-current">{{ group.name }}</span>
-      </div>
-
-      <!-- Header -->
-      <div class="gdp-header">
-        <div class="gdp-name-row">
-          <FolderTree :size="24" class="gdp-folder-icon" />
-          <h1 class="gdp-title">{{ group.name }}</h1>
+      <PageHeader
+        :icon="FolderTree"
+        :title="group.name"
+        :subtitle="group.description ?? undefined"
+        :breadcrumbs="[
+          { label: t('groups.breadcrumb_workspace'), to: '/dashboard/home' },
+          { label: t('groups.breadcrumb_groups'), to: '/dashboard/groups' },
+          { label: group.name }
+        ]"
+      >
+        <template #actions>
           <span :class="['gdp-vis-badge', `gdp-vis-badge--${group.visibility}`]">
             <component :is="visIcon" :size="12" />
             {{ visibilityLabel(group.visibility) }}
           </span>
-        </div>
-        <p v-if="group.description" class="gdp-desc">{{ group.description }}</p>
-      </div>
+        </template>
+      </PageHeader>
 
       <!-- Stats -->
       <div class="gdp-stats">
@@ -52,18 +48,16 @@
         </div>
       </div>
 
-      <!-- Back button -->
-      <router-link to="/dashboard/groups" class="gdp-back-btn">
-        ← {{ t('groups.breadcrumb_groups') }}
-      </router-link>
     </template>
-  </div>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
 import { type GroupInfo, getGroup } from '@/api/org'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import PageShell from '@/components/layout/PageShell.vue'
 import { useI18n } from '@/composables/useI18n'
-import { ChevronRight, Folder, FolderTree, Globe, Loader, Lock, Shield, Users } from '@lucide/vue'
+import { Folder, FolderTree, Globe, Loader, Lock, Shield, Users } from '@lucide/vue'
 import type { Component } from 'vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -136,15 +130,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.group-detail-page {
-  padding: var(--space-6) var(--space-8);
-  max-width: 840px;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
 .gdp-breadcrumbs {
   display: flex;
   align-items: center;
@@ -328,7 +313,4 @@ onMounted(() => {
   .gdp-spinner { animation: none; }
 }
 
-@media (max-width: 768px) {
-  .group-detail-page { padding: var(--space-4); }
-}
 </style>

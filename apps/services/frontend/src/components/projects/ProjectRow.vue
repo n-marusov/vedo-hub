@@ -110,8 +110,8 @@ function onActionSelect(item: DropdownMenuItem): void {
   gap: var(--space-2);
   background: var(--card);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3) var(--space-4);
   transition:
     border-color var(--transition-fast),
     background-color var(--transition-fast);

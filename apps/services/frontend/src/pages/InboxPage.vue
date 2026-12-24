@@ -1,35 +1,58 @@
-<!-- @ctx: Inbox page — filters, counters, mark read/done, deep links, j/k/Enter keyboard -->
+<!-- @ctx: Inbox page — unified page header, explained filters with counters, keyboard hints and action list -->
 <template>
-  <div class="inbox-page" data-testid="inbox-page" role="main" :aria-label="t('inbox.page_label')">
-    <header class="inbox-page__header">
-      <div>
-        <h1 class="inbox-page__title">{{ t('inbox.title') }}</h1>
+  <PageShell class="inbox-page" data-testid="inbox-page" :aria-label="t('inbox.page_label')">
+    <PageHeader
+      :icon="InboxIcon"
+      :title="t('inbox.title')"
+      :subtitle="t('inbox.description')"
+      :breadcrumbs="[
+        { label: t('nav.workspace'), to: '/dashboard/home' },
+        { label: t('inbox.title') }
+      ]"
+    >
+      <template #actions>
+        <span class="inbox-page__counter" aria-live="polite" data-testid="inbox-unread-count">
+          {{ t('inbox.unread_count', { count: String(counters.unread) }) }}
+        </span>
+        <button
+          class="inbox-page__refresh"
+          type="button"
+          :disabled="loading"
+          @click="retryLoad"
+        >
+          <RefreshCw :size="14" aria-hidden="true" />
+          {{ t('inbox.refresh') }}
+        </button>
+      </template>
+    </PageHeader>
+
+    <section class="inbox-filters" :aria-label="t('inbox.filters_label')">
+      <div class="inbox-filters__tabs" role="tablist" :aria-label="t('inbox.filters_label')">
+        <button
+          v-for="filter in filters"
+          :key="filter.value"
+          class="inbox-filter"
+          :class="{ 'inbox-filter--active': activeFilter === filter.value }"
+          type="button"
+          role="tab"
+          :aria-selected="activeFilter === filter.value"
+          :data-testid="`inbox-filter-${filter.value}`"
+          @click="setFilter(filter.value)"
+        >
+          <component :is="filter.icon" :size="14" aria-hidden="true" />
+          <span>{{ filter.label }}</span>
+          <span v-if="filterCount(filter.value) !== null" class="inbox-filter__count">
+            {{ filterCount(filter.value) }}
+          </span>
+        </button>
+      </div>
+      <div class="inbox-filters__meta">
+        <p class="inbox-page__result-count" aria-live="polite" data-testid="inbox-result-count">
+          {{ t('inbox.result_count', { count: String(items.length) }) }}
+        </p>
         <p class="inbox-page__hint">{{ t('inbox.keyboard_hint') }}</p>
       </div>
-      <span class="inbox-page__counter" aria-live="polite" data-testid="inbox-unread-count">
-        {{ t('inbox.unread_count', { count: String(counters.unread) }) }}
-      </span>
-    </header>
-
-    <div class="inbox-page__filters" role="tablist" :aria-label="t('inbox.filters_label')">
-      <button
-        v-for="filter in filters"
-        :key="filter.value"
-        class="inbox-page__filter"
-        :class="{ 'inbox-page__filter--active': activeFilter === filter.value }"
-        type="button"
-        role="tab"
-        :aria-selected="activeFilter === filter.value"
-        :data-testid="`inbox-filter-${filter.value}`"
-        @click="setFilter(filter.value)"
-      >
-        {{ filter.label }}
-      </button>
-    </div>
-
-    <p class="inbox-page__result-count" aria-live="polite" data-testid="inbox-result-count">
-      {{ t('inbox.result_count', { count: String(items.length) }) }}
-    </p>
+    </section>
 
     <InboxList
       :items="items"
@@ -41,7 +64,7 @@
       @mark-done="markDone"
       @retry="retryLoad"
     />
-  </div>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
@@ -55,9 +78,20 @@ import {
   markInboxDone,
   markInboxRead
 } from '@/api/inbox'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import PageShell from '@/components/layout/PageShell.vue'
 import InboxList from '@/components/organisms/InboxList.vue'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
+import {
+  AtSign,
+  Clock,
+  GitPullRequest,
+  Inbox as InboxIcon,
+  RefreshCw,
+  ShieldAlert,
+  Undo2
+} from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -66,19 +100,29 @@ const route = useRoute()
 const router = useRouter()
 
 const filters = computed(() => [
-  { value: 'all' as const, label: t('inbox.filter_all') },
+  { value: 'all' as const, label: t('inbox.filter_all'), icon: InboxIcon },
   {
     value: 'review_requested' as const,
-    label: t('inbox.filter_review_requested')
+    label: t('inbox.filter_review_requested'),
+    icon: GitPullRequest
   },
-  { value: 'mentions' as const, label: t('inbox.filter_mentions') },
-  { value: 'returned' as const, label: t('inbox.filter_returned') },
+  { value: 'mentions' as const, label: t('inbox.filter_mentions'), icon: AtSign },
+  { value: 'returned' as const, label: t('inbox.filter_returned'), icon: Undo2 },
   {
     value: 'failed_validation' as const,
-    label: t('inbox.filter_failed_validation')
+    label: t('inbox.filter_failed_validation'),
+    icon: ShieldAlert
   },
-  { value: 'waiting_for_me' as const, label: t('inbox.filter_waiting_for_me') }
+  { value: 'waiting_for_me' as const, label: t('inbox.filter_waiting_for_me'), icon: Clock }
 ])
+
+const counterKeys: Record<Exclude<InboxFilter, 'all'>, keyof InboxCounters> = {
+  review_requested: 'reviewRequested',
+  mentions: 'mentions',
+  returned: 'returned',
+  failed_validation: 'failedValidation',
+  waiting_for_me: 'waitingForMe'
+}
 
 const activeFilter = ref<InboxFilter>(
   typeof route.query.filter === 'string' ? (route.query.filter as InboxFilter) : 'all'
@@ -95,6 +139,11 @@ const counters = ref<InboxCounters>({
   failedValidation: 0,
   waitingForMe: 0
 })
+
+function filterCount(filter: InboxFilter): number | null {
+  if (filter === 'all') return null
+  return counters.value[counterKeys[filter]]
+}
 
 async function fetchCounters(): Promise<void> {
   try {
@@ -229,40 +278,14 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.inbox-page {
-  padding: var(--space-6) var(--space-8);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.inbox-page__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.inbox-page__title {
-  margin: 0;
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.02em;
-}
-
-.inbox-page__hint {
-  margin: var(--space-1) 0 0;
-  color: var(--text-secondary);
-  font-size: var(--font-size-sm);
-}
-
 .inbox-page__counter {
-  padding: var(--space-1) var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-3);
   border-radius: var(--radius-full);
-  border: 1px solid var(--border-default);
-  background: var(--muted);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-sunken);
   font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
@@ -270,16 +293,59 @@ onBeforeUnmount(() => {
   color: var(--text-secondary);
 }
 
-.inbox-page__filters {
-  display: flex;
+.inbox-page__refresh {
+  display: inline-flex;
+  align-items: center;
   gap: var(--space-2);
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.inbox-page__refresh:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--primary-border);
+}
+
+.inbox-page__refresh:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.inbox-filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+}
+
+.inbox-filters__tabs {
+  display: flex;
+  gap: var(--space-1);
   flex-wrap: wrap;
 }
 
-.inbox-page__filter {
+.inbox-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   min-height: var(--control-height-sm);
   padding: 0 var(--space-3);
-  border: 1px solid var(--border-default);
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
@@ -293,31 +359,54 @@ onBeforeUnmount(() => {
     border-color var(--transition-fast);
 }
 
-.inbox-page__filter:hover {
+.inbox-filter:hover {
   background: var(--surface-hover);
   color: var(--text-primary);
 }
 
-.inbox-page__filter--active {
+.inbox-filter--active {
   border-color: var(--primary-border);
   background: var(--primary-muted);
   color: var(--primary-text);
 }
 
-.inbox-page__filter:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
+.inbox-filter__count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: var(--surface-sunken);
+  color: var(--text-secondary);
+  font-size: var(--font-size-3xs);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
-.inbox-page__result-count {
+.inbox-filter--active .inbox-filter__count {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.inbox-filters__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.inbox-page__result-count,
+.inbox-page__hint {
   margin: 0;
   color: var(--text-muted);
   font-size: var(--font-size-xs);
 }
 
 @media (max-width: 640px) {
-  .inbox-page {
-    padding: var(--space-4);
+  .inbox-page__counter,
+  .inbox-page__refresh {
+    min-height: var(--touch-target);
   }
 }
 </style>

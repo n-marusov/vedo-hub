@@ -1,7 +1,13 @@
 <!-- @ctx: Commissions and payouts page (US-social.commissions.earn-commission) -->
 <template>
-  <div class="commissions-page" role="main" :aria-label="t('social.commissions_page_label')">
-    <h1 class="commissions-page__title">{{ t("social.commissions_title") }}</h1>
+  <PageShell class="commissions-page" width="narrow" :aria-label="t('social.commissions_page_label')">
+    <PageHeader
+      :title="t('social.commissions_title')"
+      :breadcrumbs="[
+        { label: t('nav.workspace'), to: '/dashboard/home' },
+        { label: t('social.commissions_title') }
+      ]"
+    />
     <p v-if="message" class="commissions-page__message" role="status" data-testid="commissions-message">
       {{ message }}
     </p>
@@ -14,11 +20,13 @@
       @request-payout="onRequestPayout"
       @retry="loadCommissions"
     />
-  </div>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
 import { listCommissions, requestCommissionPayout } from '@/api/social'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import PageShell from '@/components/layout/PageShell.vue'
 import CommissionsPanel, {
   type CommissionSummary
 } from '@/components/organisms/CommissionsPanel.vue'
@@ -78,30 +86,10 @@ onMounted(loadCommissions)
 </script>
 
 <style scoped>
-.commissions-page {
-  padding: var(--space-6) var(--space-8);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  max-width: 860px;
-}
-
-.commissions-page__title {
-  margin: 0;
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
-}
-
 .commissions-page__message {
   margin: 0;
   font-size: var(--font-size-sm);
   color: var(--success);
 }
 
-@media (max-width: 768px) {
-  .commissions-page { padding: var(--space-4); }
-}
 </style>

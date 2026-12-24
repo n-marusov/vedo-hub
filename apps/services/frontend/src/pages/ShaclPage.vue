@@ -1,26 +1,16 @@
 <!-- @m4 — SHACL Rule Builder page -->
 <!-- @hlv:artifact shacl-page implements GUI-OW-001 -->
 <template>
-  <div class="shacl-page" role="main" :aria-label="t('shacl.title')">
-    <section class="shacl-title-row">
-      <div class="shacl-title-wrap">
-        <Shield :size="20" class="warning" />
-        <h1 class="shacl-title">{{ t('shacl.title') }}</h1>
-      </div>
-    </section>
-
-    <nav class="shacl-breadcrumbs" :aria-label="t('shacl.breadcrumbs')">
-      <router-link
-        :to="{ name: 'ontology-workspace', params: { id: ontologyId } }"
-        class="breadcrumb-link"
-      >
-        {{ t('nav.workspace') }}
-      </router-link>
-      <ChevronRight :size="12" class="breadcrumb-sep" />
-      <span class="breadcrumb-current">{{ ontologyName || ontologyId }}</span>
-      <ChevronRight :size="12" class="breadcrumb-sep" />
-      <span class="breadcrumb-current">{{ t('shacl.title') }}</span>
-    </nav>
+  <PageShell class="shacl-page" :aria-label="t('shacl.title')">
+    <PageHeader
+      :icon="Shield"
+      :title="t('shacl.title')"
+      :breadcrumbs="[
+        { label: t('nav.workspace'), to: { name: 'ontology-workspace', params: { id: ontologyId } } },
+        { label: ontologyName || ontologyId, to: { name: 'ontology-workspace', params: { id: ontologyId } } },
+        { label: t('shacl.title') }
+      ]"
+    />
 
     <!-- Loading state -->
     <div v-if="loading" class="shacl-loading">
@@ -48,17 +38,19 @@
     <div v-else class="shacl-content">
       <SHACLRuleBuilder :rules="rules" @run-validation="runValidation" />
     </div>
-  </div>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
 import { runValidation as apiRunValidation } from '@/api/validation'
 import type { ValidationViolation } from '@/api/validation'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import PageShell from '@/components/layout/PageShell.vue'
 import SHACLRuleBuilder from '@/components/organisms/SHACLRuleBuilder.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'
 import { useI18n } from '@/composables/useI18n'
-import { AlertTriangle, ChevronRight, FileText, Shield } from '@lucide/vue'
+import { AlertTriangle, FileText, Shield } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -148,13 +140,6 @@ async function runValidation(): Promise<void> {
 </script>
 
 <style scoped>
-.shacl-page {
-  padding: var(--space-6) var(--space-8);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
 .shacl-title-row {
   display: flex;
   align-items: center;
@@ -270,7 +255,4 @@ async function runValidation(): Promise<void> {
 
 .warning { color: var(--warning); }
 
-@media (max-width: 768px) {
-  .shacl-page { padding: var(--space-4); }
-}
 </style>

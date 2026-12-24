@@ -111,7 +111,7 @@ describePage('CreateProjectPage', () => {
     await nextTick()
     expect(wrapper.text()).toContain('New project')
     expect(wrapper.text()).toContain('Workspace')
-    expect(wrapper.find('.cpp-breadcrumbs').exists()).toBe(true)
+    expect(wrapper.find('.breadcrumbs').exists()).toBe(true)
   })
 
   it('should load and display groups in selector', async () => {

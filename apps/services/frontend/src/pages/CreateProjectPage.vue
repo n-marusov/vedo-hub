@@ -1,20 +1,19 @@
 <template>
-  <div class="create-project-page" role="main" :aria-label="t('projects.create_title')">
-    <!-- Breadcrumbs -->
-    <div class="cpp-breadcrumbs">
-      <span class="cpp-breadcrumb-text">{{ t('projects.breadcrumb_workspace') }}</span>
-      <ChevronRight :size="12" class="cpp-breadcrumb-sep" />
-      <router-link to="/dashboard/projects" class="cpp-breadcrumb-link">{{ t('projects.breadcrumb_projects') }}</router-link>
-      <ChevronRight :size="12" class="cpp-breadcrumb-sep" />
-      <span class="cpp-breadcrumb-current">{{ t('projects.breadcrumb_new') }}</span>
-    </div>
+  <PageShell class="create-project-page" :aria-label="t('projects.create_title')">
+    <PageHeader
+      title-class="cpp-title"
+      :title="t('projects.create_title')"
+      :subtitle="t('projects.create_description')"
+      :breadcrumbs="[
+        { label: t('projects.breadcrumb_workspace'), to: '/dashboard/home' },
+        { label: t('projects.breadcrumb_projects'), to: '/dashboard/projects' },
+        { label: t('projects.breadcrumb_new') }
+      ]"
+    />
 
-    <!-- Page Title -->
-    <h1 class="cpp-title">{{ t('projects.create_title') }}</h1>
-    <p class="cpp-desc">{{ t('projects.create_description') }}</p>
-
-    <!-- Form Card -->
-    <div class="cpp-card">
+    <div class="cpp-form">
+      <!-- Form Card -->
+      <div class="cpp-card">
       <!-- Group Selector -->
       <div class="cpp-field">
         <label class="cpp-label" for="cpp-group-select">{{ t('projects.group') }}</label>
@@ -128,19 +127,22 @@
           {{ creating ? t('projects.creating') : t('projects.create_button') }}
         </button>
       </div>
+      </div>
     </div>
-  </div>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
 import { createProject, listGroups } from '@/api/org'
 import type { GroupInfo } from '@/api/org'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import PageShell from '@/components/layout/PageShell.vue'
 import InputGroup from '@/components/ui-kit/InputGroup.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useToast } from '@/composables/useToast'
 import { getPublicDomain } from '@/config'
 import { slugify } from '@/utils/slug'
-import { ChevronRight, Globe, Lock, Shield, Loader as Spinner } from '@lucide/vue'
+import { Globe, Lock, Shield, Loader as Spinner } from '@lucide/vue'
 import type { Component } from 'vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -337,71 +339,17 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.create-project-page {
-  padding: var(--space-6) var(--space-8);
+.cpp-form {
+  width: 100%;
   max-width: 760px;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
-.cpp-breadcrumbs {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  flex-wrap: wrap;
-}
-
-.cpp-breadcrumb-text,
-.cpp-breadcrumb-link {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
-}
-
-.cpp-breadcrumb-link {
-  color: var(--text-secondary);
-  text-decoration: none;
-  transition: color var(--transition-fast);
-}
-
-.cpp-breadcrumb-link:hover {
-  color: var(--text-primary);
-  text-decoration: none;
-}
-
-.cpp-breadcrumb-current {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
-}
-
-.cpp-breadcrumb-sep {
-  color: var(--text-muted);
-  flex-shrink: 0;
-}
-
-.cpp-title {
-  margin: 0;
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
-}
-
-.cpp-desc {
-  margin: 0 0 var(--space-2);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  line-height: var(--line-height-normal);
-  color: var(--text-secondary);
-}
-
 .cpp-card {
   background: var(--card);
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: var(--space-6);
   box-shadow: var(--shadow-sm);
@@ -658,10 +606,6 @@ onMounted(() => {
 }
 
 @media (max-width: 640px) {
-  .create-project-page {
-    padding: var(--space-4);
-  }
-
   .cpp-card {
     padding: var(--space-4);
   }

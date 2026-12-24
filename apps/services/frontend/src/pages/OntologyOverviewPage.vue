@@ -1,6 +1,6 @@
 <!-- @ctx: Ontology overview page — description, metrics, validation, recent activity, members, checklist -->
 <template>
-  <div class="overview-page" data-testid="overview-page" role="main" :aria-label="t('overview.page_label')">
+  <PageShell class="overview-page" data-testid="overview-page" :aria-label="t('overview.page_label')">
     <div v-if="loading" class="overview-page__state" role="status">{{ t('overview.loading') }}</div>
 
     <div v-else-if="error" class="overview-page__state overview-page__state--error" role="alert">
@@ -9,20 +9,26 @@
     </div>
 
     <template v-else>
-      <header class="overview-page__header">
-        <div>
-          <p class="overview-page__eyebrow">{{ t('overview.eyebrow') }}</p>
-          <h1 class="overview-page__title">{{ project?.name || projectId }}</h1>
-          <p v-if="project?.description" class="overview-page__description">{{ project.description }}</p>
-        </div>
-        <router-link
-          class="overview-page__btn"
-          :to="`/project/${projectId}/workspace`"
-          data-testid="overview-open-workspace"
-        >
-          {{ t('overview.open_workspace') }}
-        </router-link>
-      </header>
+      <PageHeader
+        :eyebrow="t('overview.eyebrow')"
+        :title="project?.name || projectId"
+        :subtitle="project?.description ?? undefined"
+        :breadcrumbs="[
+          { label: t('nav.workspace'), to: '/dashboard/home' },
+          { label: t('nav.projects'), to: '/dashboard/projects' },
+          { label: project?.name || projectId }
+        ]"
+      >
+        <template #actions>
+          <router-link
+            class="overview-page__btn"
+            :to="`/project/${projectId}/workspace`"
+            data-testid="overview-open-workspace"
+          >
+            {{ t('overview.open_workspace') }}
+          </router-link>
+        </template>
+      </PageHeader>
 
       <section class="overview-page__stats" :aria-label="t('overview.metrics_title')">
         <article class="overview-stat" data-testid="overview-stat-classes">
@@ -112,7 +118,7 @@
         </section>
       </div>
     </template>
-  </div>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
@@ -124,6 +130,8 @@ import { type MemberInfo, listMembers } from '@/api/org'
 import { listReleases } from '@/api/releases'
 import { type ValidationHistoryEntry, getValidationHistory } from '@/api/validation'
 import { type CommitSummary, listCommits } from '@/api/versioning'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import PageShell from '@/components/layout/PageShell.vue'
 import OnboardingChecklist, {
   type OnboardingItem
 } from '@/components/organisms/OnboardingChecklist.vue'
@@ -277,13 +285,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.overview-page {
-  padding: var(--space-4) var(--space-6);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
 .overview-page__state {
   padding: var(--space-6);
   text-align: center;
@@ -462,10 +463,6 @@ onMounted(() => {
 }
 
 @media (max-width: 640px) {
-  .overview-page {
-    padding: var(--space-3);
-  }
-
   .overview-page__stats {
     grid-template-columns: 1fr;
   }

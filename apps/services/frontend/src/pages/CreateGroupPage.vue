@@ -1,26 +1,25 @@
 <template>
-  <div class="create-group-page" role="main" :aria-label="t('groups.create_title')">
-    <!-- Breadcrumbs -->
-    <div class="cgp-breadcrumbs">
-      <span class="cgp-breadcrumb-text">{{ t('groups.breadcrumb_workspace') }}</span>
-      <ChevronRight :size="12" class="cgp-breadcrumb-sep" />
-      <router-link to="/dashboard/groups" class="cgp-breadcrumb-link">{{ t('groups.breadcrumb_groups') }}</router-link>
-      <ChevronRight :size="12" class="cgp-breadcrumb-sep" />
-      <span class="cgp-breadcrumb-current">{{ t('groups.breadcrumb_new') }}</span>
-    </div>
+  <PageShell class="create-group-page" :aria-label="t('groups.create_title')">
+    <PageHeader
+      title-class="cgp-title"
+      :title="t('groups.create_title')"
+      :subtitle="t('groups.create_description')"
+      :breadcrumbs="[
+        { label: t('groups.breadcrumb_workspace'), to: '/dashboard/home' },
+        { label: t('groups.breadcrumb_groups'), to: '/dashboard/groups' },
+        { label: t('groups.breadcrumb_new') }
+      ]"
+    />
 
-    <!-- Page Title -->
-    <h1 class="cgp-title">{{ t('groups.create_title') }}</h1>
-    <p class="cgp-desc">{{ t('groups.create_description') }}</p>
+    <div class="cgp-form">
+      <!-- Parent Group Info (when creating subgroup) -->
+      <div v-if="parentName" class="cgp-parent-info">
+        <FolderTree :size="16" />
+        <span>{{ t('groups.parent_group') }}: {{ parentName }}</span>
+      </div>
 
-    <!-- Parent Group Info (when creating subgroup) -->
-    <div v-if="parentName" class="cgp-parent-info">
-      <FolderTree :size="16" />
-      <span>{{ t('groups.parent_group') }}: {{ parentName }}</span>
-    </div>
-
-    <!-- Form Card -->
-    <div class="cgp-card">
+      <!-- Form Card -->
+      <div class="cgp-card">
       <!-- Group Name -->
       <div class="cgp-field">
         <label class="cgp-label">{{ t('groups.group_name') }}</label>
@@ -99,18 +98,21 @@
           {{ creating ? t('groups.creating') : t('groups.create_button') }}
         </button>
       </div>
+      </div>
     </div>
-  </div>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
 import { createGroup } from '@/api/org'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import PageShell from '@/components/layout/PageShell.vue'
 import InputGroup from '@/components/ui-kit/InputGroup.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useToast } from '@/composables/useToast'
 import { getPublicDomain } from '@/config'
 import { slugify } from '@/utils/slug'
-import { ChevronRight, FolderTree, Globe, Lock, Loader as Spinner, Users } from '@lucide/vue'
+import { FolderTree, Globe, Lock, Loader as Spinner, Users } from '@lucide/vue'
 import type { Component } from 'vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -263,67 +265,12 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.create-group-page {
-  padding: var(--space-6) var(--space-8);
-  max-width: 760px;
+.cgp-form {
   width: 100%;
+  max-width: 760px;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-}
-
-.cgp-breadcrumbs {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  flex-wrap: wrap;
-}
-
-.cgp-breadcrumb-text,
-.cgp-breadcrumb-link {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
-}
-
-.cgp-breadcrumb-link {
-  color: var(--text-secondary);
-  text-decoration: none;
-  transition: color var(--transition-fast);
-}
-
-.cgp-breadcrumb-link:hover {
-  color: var(--text-primary);
-  text-decoration: none;
-}
-
-.cgp-breadcrumb-current {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
-}
-
-.cgp-breadcrumb-sep {
-  color: var(--text-muted);
-  flex-shrink: 0;
-}
-
-.cgp-title {
-  margin: 0;
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
-}
-
-.cgp-desc {
-  margin: 0 0 var(--space-2);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  line-height: var(--line-height-normal);
-  color: var(--text-secondary);
 }
 
 .cgp-parent-info {
@@ -341,7 +288,7 @@ onMounted(() => {
 
 .cgp-card {
   background: var(--card);
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: var(--space-6);
   box-shadow: var(--shadow-sm);
@@ -560,10 +507,6 @@ onMounted(() => {
 }
 
 @media (max-width: 640px) {
-  .create-group-page {
-    padding: var(--space-4);
-  }
-
   .cgp-card {
     padding: var(--space-4);
   }

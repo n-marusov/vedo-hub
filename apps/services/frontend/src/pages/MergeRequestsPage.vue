@@ -2,29 +2,30 @@
 <!-- @ctx: Merge Requests page — aligned to design/gui-tree.yaml MergeRequestsPage -->
 <!-- @m4 — Wired to LIST_MERGE_REQUESTS_QUERY via Apollo GraphQL, filtered by tab -->
 <template>
-    <div class="mr-page" role="main" :aria-label="t('merge_requests.page_label')">
-        <div class="mr-title-row">
-            <div class="mr-title-left">
-                <div class="mr-breadcrumbs">
-                    <span class="mr-crumb">{{ t('nav.workspace') }}</span>
-                    <ChevronRight :size="12" class="mr-crumb-sep" />
-                    <span class="mr-crumb">{{ t('merge_requests.title') }}</span>
-                </div>
-                <h1 class="mr-title">{{ t('merge_requests.title') }}</h1>
-            </div>
-            <select
-                v-model="selectedProjectId"
-                class="mr-project-select"
-                data-testid="mr-project-select"
-                :aria-label="t('merge_requests.select_project')"
-                @change="handleProjectChange"
-            >
-                <option value="">{{ t('merge_requests.all_projects') }}</option>
-                <option v-for="project in projects" :key="project.id" :value="project.id">
-                    {{ project.name }}
-                </option>
-            </select>
-        </div>
+    <PageShell class="mr-page" :aria-label="t('merge_requests.page_label')">
+        <PageHeader
+            title-class="mr-title"
+            :title="t('merge_requests.title')"
+            :breadcrumbs="[
+                { label: t('nav.workspace'), to: '/dashboard/home' },
+                { label: t('merge_requests.title') }
+            ]"
+        >
+            <template #actions>
+                <select
+                    v-model="selectedProjectId"
+                    class="mr-project-select"
+                    data-testid="mr-project-select"
+                    :aria-label="t('merge_requests.select_project')"
+                    @change="handleProjectChange"
+                >
+                    <option value="">{{ t('merge_requests.all_projects') }}</option>
+                    <option v-for="project in projects" :key="project.id" :value="project.id">
+                        {{ project.name }}
+                    </option>
+                </select>
+            </template>
+        </PageHeader>
 
         <Tab v-model="activeTab" :tabs="tabs" :label="t('merge_requests.tab_label')" />
 
@@ -59,7 +60,7 @@
             :merge-requests="filteredMRs"
             :project-id="effectiveProjectId"
         />
-    </div>
+    </PageShell>
 </template>
 
 <script setup lang="ts">
@@ -67,11 +68,12 @@ import { mapApiError } from '@/api/errors'
 import { listMergeRequests } from '@/api/merge-requests'
 import type { MergeRequestInfo } from '@/api/merge-requests'
 import { type ProjectInfo, listProjects } from '@/api/org'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import PageShell from '@/components/layout/PageShell.vue'
 import MergeRequests from '@/components/organisms/MergeRequests.vue'
 import Tab from '@/components/ui-kit/Tab.vue'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
-import { ChevronRight } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -200,54 +202,6 @@ watch(error, (err) => {
 </script>
 
 <style scoped>
-.mr-page {
-  padding: var(--space-6) var(--space-8);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.mr-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.mr-title-left {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.mr-breadcrumbs {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  flex-wrap: wrap;
-}
-
-.mr-crumb {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
-}
-
-.mr-crumb-sep {
-  color: var(--text-muted);
-  flex-shrink: 0;
-}
-
-.mr-title {
-  margin: 0;
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
-}
-
 .mr-project-select {
   min-height: var(--control-height-md);
   border: 1px solid var(--border-default);
@@ -322,7 +276,4 @@ watch(error, (err) => {
   outline-offset: 2px;
 }
 
-@media (max-width: 768px) {
-  .mr-page { padding: var(--space-4); }
-}
 </style>

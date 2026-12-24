@@ -1,5 +1,5 @@
 <template>
-  <div class="groups-page" role="main" :aria-label="t('groups.page_label')">
+  <PageShell class="groups-page" :aria-label="t('groups.page_label')">
     <PageHeader
       class="gp-top"
       :title="t('groups.title')"
@@ -116,12 +116,13 @@
         </div>
       </div>
     </section>
-  </div>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
 import { type GroupInfo, listGroups } from '@/api/org'
 import PageHeader from '@/components/layout/PageHeader.vue'
+import PageShell from '@/components/layout/PageShell.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
@@ -313,13 +314,6 @@ function deriveSlug(name: string): string {
 </script>
 
 <style scoped>
-.groups-page {
-  padding: var(--space-6) var(--space-8);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
 .gp-new-btn {
   flex-shrink: 0;
 }
@@ -392,7 +386,7 @@ function deriveSlug(name: string): string {
 
 .gp-row {
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   background: var(--card);
   display: flex;
@@ -552,10 +546,6 @@ function deriveSlug(name: string): string {
 }
 
 @media (max-width: 768px) {
-  .groups-page {
-    padding: var(--space-4);
-  }
-
   .gp-row {
     align-items: flex-start;
     flex-direction: column;

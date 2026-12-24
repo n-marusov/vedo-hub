@@ -1,13 +1,16 @@
 <!-- @ctx: Metrics page per design/gui-tree.yaml MetricsPage -->
 <!-- @m4 — Wired to ONTOLOGY_METRICS_QUERY via Apollo GraphQL -->
 <template>
-  <div class="metrics-page" role="main" :aria-label="t('metrics.page_label')">
-    <section class="metrics-title-row">
-      <div class="metrics-title-wrap">
-        <ChartColumn :size="20" class="primary" />
-        <h1 class="metrics-title">{{ t('metrics.title') }}</h1>
-      </div>
-    </section>
+  <PageShell class="metrics-page" :aria-label="t('metrics.page_label')">
+    <PageHeader
+      :icon="ChartColumn"
+      :title="t('metrics.title')"
+      :breadcrumbs="[
+        { label: t('nav.workspace'), to: '/dashboard/home' },
+        { label: ontologyId || '—', to: { name: 'ontology-workspace', params: { id: ontologyId } } },
+        { label: t('metrics.title') }
+      ]"
+    />
 
     <section class="metrics-context">
       <Folder :size="14" class="muted" />
@@ -74,11 +77,13 @@
         </article>
       </div>
     </section>
-  </div>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
 import { type MetricsTrendPoint, type OntologyMetrics, getOntologyMetrics } from '@/api/metrics'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import PageShell from '@/components/layout/PageShell.vue'
 import { useI18n } from '@/composables/useI18n'
 import { Calendar, ChartColumn, Folder, GitBranch } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -181,35 +186,6 @@ watch(error, (err) => {
 </script>
 
 <style scoped>
-.metrics-page {
-  padding: var(--space-6) var(--space-8);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.metrics-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.metrics-title-wrap {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.metrics-title {
-  margin: 0;
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.02em;
-}
-
 .metrics-context {
   border-radius: var(--radius-md);
   border: 1px solid var(--border-default);
@@ -375,7 +351,6 @@ watch(error, (err) => {
 }
 
 @media (max-width: 768px) {
-  .metrics-page { padding: var(--space-4); }
   .kpi-grid { grid-template-columns: 1fr; }
 }
 </style>

@@ -1,13 +1,24 @@
 <!-- @ctx: Validation page per design/gui-tree.yaml ValidationPage -->
 <!-- @m4 — Wired to RUN_VALIDATION_MUTATION via Apollo GraphQL -->
 <template>
-  <div class="validation-page" role="main" :aria-label="t('validation.page_label')">
-    <section class="validation-title-row">
-      <div class="validation-title-wrap">
-        <Shield :size="20" class="warning" />
-        <h1 class="validation-title">{{ t('validation.title') }}</h1>
-      </div>
-    </section>
+  <PageShell class="validation-page" :aria-label="t('validation.page_label')">
+    <PageHeader
+      :icon="Shield"
+      :title="t('validation.title')"
+      :breadcrumbs="[
+        { label: t('nav.workspace'), to: '/dashboard/home' },
+        { label: ontologyId || '—', to: { name: 'ontology-workspace', params: { id: ontologyId } } },
+        { label: t('validation.title') }
+      ]"
+    >
+      <template #actions>
+        <button class="run-btn" type="button" :disabled="loading" @click="runValidation">
+          <Loader v-if="loading" :size="14" class="spinning spinner" />
+          <Play v-else :size="14" aria-hidden="true" />
+          {{ loading ? t('validation.running') : t('validation.run') }}
+        </button>
+      </template>
+    </PageHeader>
 
     <section class="validation-context">
       <Folder :size="14" class="muted" />
@@ -17,19 +28,6 @@
       <span class="context-badge" data-testid="validation-branch">{{ branchLabel }}</span>
       <Calendar :size="14" class="muted" />
       <span class="context-time validation-timestamp">{{ t('validation.last_validation', { date: lastValidatedAt }) }}</span>
-    </section>
-
-    <section class="validation-actions">
-      <button
-        class="run-btn"
-        type="button"
-        :disabled="loading"
-        @click="runValidation"
-      >
-        <Loader v-if="loading" :size="14" class="spinning spinner" />
-        <Play v-else :size="14" />
-        {{ loading ? t('validation.running') : t('validation.run') }}
-      </button>
     </section>
 
     <div v-if="error" class="validation-error" role="alert" data-testid="validation-error">
@@ -42,13 +40,15 @@
     <section class="validation-card">
       <ValidationReport v-if="validationResult" :summary="summary" :results="(validationResult.violations as unknown as Array<{ rule_id: string; rule_name: string; severity: string; focus_node: string; message: string }>)" />
     </section>
-  </div>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
 import { mapApiError } from '@/api/errors'
 import { runValidation as apiRunValidation } from '@/api/validation'
 import type { ValidationReport as ValidationReportPayload } from '@/api/validation'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import PageShell from '@/components/layout/PageShell.vue'
 import ValidationReport from '@/components/organisms/ValidationReport.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useVersionContext } from '@/composables/useVersionContext'
@@ -123,35 +123,6 @@ async function runValidation(): Promise<void> {
 </script>
 
 <style scoped>
-.validation-page {
-  padding: var(--space-6) var(--space-8);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.validation-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.validation-title-wrap {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.validation-title {
-  margin: 0;
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.02em;
-}
-
 .validation-context {
   border-radius: var(--radius-md);
   border: 1px solid var(--border-default);
@@ -259,8 +230,4 @@ async function runValidation(): Promise<void> {
   .spinning { animation: none; }
 }
 
-@media (max-width: 768px) {
-  .validation-page { padding: var(--space-4); }
-  .validation-actions { justify-content: flex-start; padding-right: 0; }
-}
 </style>

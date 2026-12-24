@@ -1,7 +1,13 @@
 <!-- @ctx: Agent autonomy policy page — allowed/denied scopes, deterministic gate status and audit (US-agent.autonomy.define-boundaries) -->
 <template>
-  <div class="agent-policy-page" role="main" :aria-label="t('agent.policy_page_label')">
-    <h1 class="agent-policy-page__title">{{ t("agent.policy_title") }}</h1>
+  <PageShell class="agent-policy-page" width="narrow" :aria-label="t('agent.policy_page_label')">
+    <PageHeader
+      :title="t('agent.policy_title')"
+      :breadcrumbs="[
+        { label: t('nav.workspace'), to: '/dashboard/home' },
+        { label: t('agent.policy_title') }
+      ]"
+    />
     <AgentPolicyView
       :scopes="policy.allowed_scopes"
       :denied-scopes="policy.denied_scopes"
@@ -11,11 +17,13 @@
       :error="error"
       @retry="loadPolicy"
     />
-  </div>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
 import { type AgentPolicy, getAgentAudit, getAgentPolicy } from '@/api/agent'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import PageShell from '@/components/layout/PageShell.vue'
 import AgentPolicyView, { type PolicyAuditEntry } from '@/components/organisms/AgentPolicyView.vue'
 import { useI18n } from '@/composables/useI18n'
 import { onMounted, ref } from 'vue'
@@ -65,24 +73,4 @@ onMounted(loadPolicy)
 </script>
 
 <style scoped>
-.agent-policy-page {
-  padding: var(--space-6) var(--space-8);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  max-width: 900px;
-}
-
-.agent-policy-page__title {
-  margin: 0;
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
-}
-
-@media (max-width: 768px) {
-  .agent-policy-page { padding: var(--space-4); }
-}
 </style>

@@ -35,7 +35,7 @@
     "OnboardingChecklist",
     "ReleaseList"
   ],
-  "componentCount": 159,
+  "componentCount": 161,
   "components": [
     {
       "name": "App",
@@ -492,10 +492,28 @@
       "props": [
         "title",
         "subtitle",
+        "eyebrow",
+        "titleClass",
+        "icon",
         "breadcrumbs"
       ],
       "slots": [
         "actions"
+      ],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "PageShell",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/layout/PageShell.vue",
+      "core": false,
+      "props": [
+        "width"
+      ],
+      "slots": [
+        "default"
       ],
       "events": [],
       "states": [],
@@ -2698,6 +2716,20 @@
       "core": false,
       "props": [
         "text"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
+      "name": "Breadcrumbs",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/Breadcrumbs.vue",
+      "core": false,
+      "props": [
+        "items",
+        "ariaLabel"
       ],
       "slots": [],
       "events": [],

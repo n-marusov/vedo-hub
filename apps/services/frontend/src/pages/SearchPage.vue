@@ -1,14 +1,24 @@
 <!-- @ctx: Search route — opens the global command palette with the query -->
 <template>
-  <div class="search-page" data-testid="search-page">
-    <h1 class="search-page__title">{{ t('palette.title') }}</h1>
-    <p class="search-page__hint">{{ t('palette.search_page_hint') }}</p>
-  </div>
+  <PageShell class="search-page" width="narrow" data-testid="search-page">
+    <PageHeader
+      :icon="SearchIcon"
+      :title="t('palette.title')"
+      :subtitle="t('palette.search_page_hint')"
+      :breadcrumbs="[
+        { label: t('nav.workspace'), to: '/dashboard/home' },
+        { label: t('palette.title') }
+      ]"
+    />
+  </PageShell>
 </template>
 
 <script setup lang="ts">
+import PageHeader from '@/components/layout/PageHeader.vue'
+import PageShell from '@/components/layout/PageShell.vue'
 import { useCommandPalette } from '@/composables/useCommandPalette'
 import { useI18n } from '@/composables/useI18n'
+import { Search as SearchIcon } from '@lucide/vue'
 import { onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -23,19 +33,4 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.search-page {
-  padding: var(--space-6);
-}
-
-.search-page__title {
-  margin: 0 0 var(--space-2);
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-semibold);
-}
-
-.search-page__hint {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: var(--font-size-sm);
-}
 </style>
