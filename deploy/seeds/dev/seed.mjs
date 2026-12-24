@@ -1,0 +1,792 @@
+#!/usr/bin/env node
+// Dev-environment seed for VEDO Core.
+//
+// Seeds through the public API surface (API Gateway + internal ontology
+// materialization endpoint) so the data follows the same write path as real
+// clients:
+//   - groups + projects + memberships (auth-service via gateway)
+//   - branches + commits (versioning-service)
+//   - materialized TBox/ABox in Neo4j (checkout -> ontology-service)
+//   - comments (commenting-service)
+//   - releases (publisher-service)
+//
+// The script is idempotent: existing groups/projects/branches/commits/comments/
+// releases are detected by natural keys and skipped.
+
+import crypto from 'node:crypto'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import {
+  COMMENTS,
+  DEFAULT_PROJECT,
+  DEMO_INDIVIDUALS,
+  DEMO_PROJECTS,
+  FEATURE_BRANCHES,
+  GROUPS,
+  MEMBERS
+} from './seed-data.mjs'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+
+const BASE_URL = (process.env.API_GATEWAY_URL || process.env.VEDO_BASE_URL || 'http://localhost:8080').replace(/\/+$/, '')
+const ONTOLOGY_URL = (process.env.ONTOLOGY_SERVICE_URL || '').replace(/\/+$/, '')
+const KEY_PATH = process.env.JWT_PRIVATE_KEY_PATH || path.resolve(__dirname, '../../../tests/e2e/scripts/test-jwt-key.pem')
+const WAIT_TIMEOUT_SECONDS = Number(process.env.SEED_WAIT_TIMEOUT_SECONDS || 120)
+
+const privateKey = fs.readFileSync(KEY_PATH, 'utf8')
+
+const AUTHORS = {
+  owner: { id: 'user-123', name: 'VEDO Owner' },
+  alice: { id: 'alice', name: 'Alice Researcher' },
+  bob: { id: 'bob', name: 'Bob Analyst' }
+}
+
+function b64url(value) {
+  return Buffer.from(value).toString('base64url')
+}
+
+function mintToken(authorKey, roles) {
+  const author = AUTHORS[authorKey]
+  const now = Math.floor(Date.now() / 1000)
+  const header = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))
+  const payload = b64url(
+    JSON.stringify({
+      sub: author.id,
+      user_id: author.id,
+      name: author.name,
+      preferred_username: author.id,
+      tenant_id: '',
+      organization_id: 'org-001',
+      roles,
+      iat: now,
+      exp: now + 24 * 60 * 60
+    })
+  )
+  const data = `${header}.${payload}`
+  const signature = crypto.sign('RSA-SHA256', Buffer.from(data), privateKey).toString('base64url')
+  return `${data}.${signature}`
+}
+
+const TOKENS = {
+  owner: mintToken('owner', ['Owner']),
+  alice: mintToken('alice', ['Maintainer']),
+  bob: mintToken('bob', ['Editor'])
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+function isTransient(err) {
+  const text = String(err?.cause ?? err?.message ?? err)
+  return (
+    err instanceof TypeError ||
+    /fetch failed|ECONNREFUSED|ECONNRESET|socket hang up|ETIMEDOUT|EAI_AGAIN/i.test(text)
+  )
+}
+
+async function rawRequest(method, url, options = {}) {
+  const {
+    token,
+    body,
+    headers = {},
+    allow = [],
+    retry = true,
+    attempts = 30
+  } = options
+  const maxAttempts = retry ? attempts : 1
+  let lastError
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const requestHeaders = { ...headers }
+      if (token) requestHeaders.Authorization = `Bearer ${token}`
+      if (body !== undefined) requestHeaders['Content-Type'] = 'application/json'
+      if (method !== 'GET' && method !== 'HEAD' && url.startsWith(BASE_URL)) {
+        requestHeaders['Idempotency-Key'] = crypto.randomUUID()
+      }
+
+      const response = await fetch(url, {
+        method,
+        headers: requestHeaders,
+        body: body === undefined ? undefined : JSON.stringify(body)
+      })
+      const text = await response.text()
+      let payload = null
+      if (text) {
+        try {
+          payload = JSON.parse(text)
+        } catch {
+          payload = text
+        }
+      }
+
+      if (response.ok || allow.includes(response.status)) {
+        return { status: response.status, data: payload }
+      }
+
+      if (retry && [502, 503, 504].includes(response.status) && attempt < maxAttempts) {
+        await sleep(1000)
+        continue
+      }
+
+      const detail = typeof payload === 'string' ? payload : JSON.stringify(payload)
+      throw new Error(`${method} ${url} -> HTTP ${response.status}: ${detail}`)
+    } catch (error) {
+      lastError = error
+      if (!retry || attempt === maxAttempts || !isTransient(error)) throw error
+      await sleep(1000)
+    }
+  }
+  throw lastError
+}
+
+function api(pathname, options = {}) {
+  return rawRequest(options.method || 'GET', `${BASE_URL}${pathname}`, options)
+}
+
+async function waitForGateway() {
+  const deadline = Date.now() + WAIT_TIMEOUT_SECONDS * 1000
+  let lastError = 'not ready'
+
+  while (Date.now() < deadline) {
+    try {
+      const health = await fetch(`${BASE_URL}/health`)
+      if (health.ok) {
+        const groups = await api('/api/v1/groups', { token: TOKENS.owner, retry: false })
+        if (groups.status === 200) return
+      }
+      lastError = `health=${health.status}`
+    } catch (error) {
+      lastError = String(error)
+    }
+    await sleep(1000)
+  }
+
+  throw new Error(`API Gateway is not ready at ${BASE_URL} after ${WAIT_TIMEOUT_SECONDS}s (${lastError})`)
+}
+
+// ── Triple builders (mirror ontology-service/mutations.rs) ───────────────
+
+function classTriples(cls) {
+  const out = [
+    { s: cls.id, p: 'rdf:type', o: 'owl:Class' },
+    { s: cls.id, p: 'rdfs:label', o: cls.label }
+  ]
+  if (cls.comment) out.push({ s: cls.id, p: 'rdfs:comment', o: cls.comment })
+  for (const parent of cls.parents ?? []) {
+    out.push({ s: cls.id, p: 'rdfs:subClassOf', o: parent })
+  }
+  return out
+}
+
+function propertyTriples(prop) {
+  const type =
+    prop.type === 'datatype'
+      ? 'owl:DatatypeProperty'
+      : prop.type === 'annotation'
+        ? 'owl:AnnotationProperty'
+        : 'owl:ObjectProperty'
+  const out = [
+    { s: prop.id, p: 'rdf:type', o: type },
+    { s: prop.id, p: 'rdfs:label', o: prop.label }
+  ]
+  if (prop.comment) out.push({ s: prop.id, p: 'rdfs:comment', o: prop.comment })
+  for (const domain of prop.domains ?? []) {
+    out.push({ s: prop.id, p: 'rdfs:domain', o: domain })
+  }
+  if (prop.type === 'datatype') {
+    if (prop.xsdType) out.push({ s: prop.id, p: 'vedo:xsdType', o: prop.xsdType })
+  } else {
+    for (const range of prop.ranges ?? []) {
+      out.push({ s: prop.id, p: 'rdfs:range', o: range })
+    }
+  }
+  return out
+}
+
+function individualTriples(ind) {
+  const out = [
+    { s: ind.id, p: 'rdf:type', o: ind.classId },
+    { s: ind.id, p: 'rdfs:label', o: ind.label ?? ind.id }
+  ]
+  if (ind.comment) out.push({ s: ind.id, p: 'rdfs:comment', o: ind.comment })
+  for (const literal of ind.literals ?? []) {
+    out.push({ s: ind.id, p: `vedo:literal:${literal.propertyId}`, o: String(literal.value) })
+    if (literal.xsdType) {
+      out.push({ s: ind.id, p: `vedo:literalType:${literal.propertyId}`, o: literal.xsdType })
+    }
+  }
+  for (const ref of ind.refs ?? []) {
+    out.push({ s: ind.id, p: `vedo:ref:${ref.propertyId}`, o: ref.targetId })
+  }
+  return out
+}
+
+function ontologyMaterializedTriples(ontology) {
+  return [
+    ...ontology.classes.flatMap(classTriples),
+    ...ontology.properties.flatMap(propertyTriples),
+    ...ontology.individuals.flatMap(individualTriples)
+  ]
+}
+
+// ── Demo ontology loader (reuses deploy/seeds/vedo-demos/*.json) ────────
+
+function loadDemoOntology(projectKey) {
+  const file = path.resolve(__dirname, '..', 'vedo-demos', `${projectKey}.json`)
+  const operations = JSON.parse(fs.readFileSync(file, 'utf8'))
+  const classes = []
+  const properties = []
+  const annotations = []
+
+  for (const op of operations) {
+    switch (op.operation) {
+      case 'CREATE_CLASS':
+        classes.push({
+          id: op.entity_id,
+          label: op.label ?? op.entity_id,
+          comment: op.comment,
+          parents: op.parent_id ? [op.parent_id] : (op.parent_ids ?? [])
+        })
+        break
+      case 'CREATE_OBJECT_PROPERTY':
+        properties.push({
+          id: op.entity_id,
+          label: op.label ?? op.entity_id,
+          type: 'object',
+          domains: op.domain ? [op.domain] : (op.domains ?? []),
+          ranges: op.range ? [op.range] : (op.ranges ?? [])
+        })
+        break
+      case 'CREATE_DATATYPE_PROPERTY': {
+        const range = op.range ?? 'xsd:string'
+        const short = range.replace(/^xsd:/, '').replace(/^decimal$/, 'float')
+        properties.push({
+          id: op.entity_id,
+          label: op.label ?? op.entity_id,
+          type: 'datatype',
+          domains: op.domain ? [op.domain] : (op.domains ?? []),
+          xsdType: short
+        })
+        break
+      }
+      case 'ADD_ANNOTATION':
+        annotations.push(op)
+        break
+      default:
+        break
+    }
+  }
+
+  for (const op of annotations) {
+    const target = classes.find((c) => c.id === op.entity_id) || properties.find((p) => p.id === op.entity_id)
+    if (!target) continue
+    for (const raw of op.annotations ?? []) {
+      const match = /^([^=]+)=(.*)$/s.exec(raw)
+      if (!match) continue
+      const [, predicate, value] = match
+      if (predicate === 'rdfs:comment') target.comment = value
+    }
+  }
+
+  return {
+    name: projectKey,
+    classes,
+    properties,
+    individuals: DEMO_INDIVIDUALS[projectKey] ?? []
+  }
+}
+
+// ── Org seeding ──────────────────────────────────────────────────────────
+
+async function listGroups() {
+  const response = await api('/api/v1/groups', { token: TOKENS.owner })
+  return response.data?.data ?? []
+}
+
+async function ensureGroup(def, parentId) {
+  const existing = (await listGroups()).find(
+    (group) => group.name === def.name && (!parentId || group.parent_id === parentId)
+  )
+  if (existing) return existing
+
+  const body = {
+    name: def.name,
+    description: def.description,
+    visibility: def.visibility,
+    slug: def.slug
+  }
+  if (parentId) body.parent_id = parentId
+
+  const response = await api('/api/v1/groups', {
+    method: 'POST',
+    token: TOKENS.owner,
+    body,
+    allow: [409]
+  })
+  if (response.status === 409) {
+    const raced = (await listGroups()).find((group) => group.name === def.name)
+    if (raced) return raced
+  }
+  return response.data?.data ?? response.data
+}
+
+async function listProjects() {
+  const response = await api('/api/v1/projects?perPage=100', { token: TOKENS.owner })
+  return response.data?.data ?? []
+}
+
+async function ensureProject(def, groupId) {
+  const projects = await listProjects()
+  const existing =
+    projects.find((project) => project.name === def.name && project.parent_id === groupId) ||
+    projects.find((project) => project.name === def.name)
+  if (existing) return existing
+
+  const response = await api('/api/v1/projects', {
+    method: 'POST',
+    token: TOKENS.owner,
+    body: {
+      name: def.name,
+      description: def.description,
+      visibility: def.visibility,
+      slug: def.slug,
+      group_id: groupId
+    },
+    allow: [409]
+  })
+  if (response.status === 409) {
+    const raced = (await listProjects()).find((project) => project.name === def.name)
+    if (raced) return raced
+  }
+  return response.data?.data ?? response.data
+}
+
+async function ensureMember(projectId, userId, role) {
+  const response = await api(`/api/v1/projects/${encodeURIComponent(projectId)}/members`, {
+    token: TOKENS.owner
+  })
+  const members = response.data?.data ?? []
+  const existing = members.find((member) => (member.user_id ?? member.userId) === userId)
+  if (existing?.role === role) return
+
+  if (existing) {
+    await api(
+      `/api/v1/projects/${encodeURIComponent(projectId)}/members/${encodeURIComponent(userId)}`,
+      { method: 'PUT', token: TOKENS.owner, body: { role } }
+    )
+  } else {
+    await api(`/api/v1/projects/${encodeURIComponent(projectId)}/members`, {
+      method: 'POST',
+      token: TOKENS.owner,
+      body: { user_id: userId, role }
+    })
+  }
+}
+
+// ── Versioning seeding ───────────────────────────────────────────────────
+
+async function getBranch(projectId, name) {
+  // List + match by name instead of GET /branches/:name: branch names such as
+  // feature/review-notes contain a slash, which path-encoded routing resolves
+  // inconsistently through the gateway/versioning stack.
+  const response = await api(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/repository/branches`,
+    { token: TOKENS.owner }
+  )
+  const items = response.data?.items ?? []
+  return items.find((branch) => branch.name === name) ?? null
+}
+
+async function createBranch(projectKey, name, sourceBranchId) {
+  const body = { name, ontology_id: projectKey }
+  if (sourceBranchId) body.source_branch_id = sourceBranchId
+  const response = await api('/api/v1/versioning/branches', {
+    method: 'POST',
+    token: TOKENS.owner,
+    body
+  })
+  return response.data
+}
+
+async function listBranchCommits(branchId) {
+  const response = await api(
+    `/api/v1/versioning/commits?branch_id=${encodeURIComponent(branchId)}&per_page=100`,
+    { token: TOKENS.owner }
+  )
+  return response.data?.items ?? []
+}
+
+async function createCommit(branchId, message, triples, authorKey = 'owner') {
+  const author = AUTHORS[authorKey]
+  const response = await api('/api/v1/versioning/commits', {
+    method: 'POST',
+    token: TOKENS[authorKey],
+    body: {
+      branch_id: branchId,
+      message,
+      author_id: author.id,
+      author_name: author.name,
+      delta: { added_triples: triples }
+    }
+  })
+  return response.data
+}
+
+async function checkoutCommit(branchId, commitId) {
+  return api(`/api/v1/versioning/commits/${encodeURIComponent(commitId)}/checkout`, {
+    method: 'POST',
+    token: TOKENS.owner,
+    body: { branch_id: branchId }
+  })
+}
+
+async function ensureMainHistory(project, ontology) {
+  let main = await getBranch(project.id, 'main')
+  if (!main) {
+    main = await createBranch(project.id, 'main')
+  }
+
+  const existing = await listBranchCommits(main.id)
+  const existingMessages = new Set(existing.map((commit) => commit.message))
+
+  const plan = [
+    {
+      message: `Add classes: ${ontology.name}`,
+      triples: ontology.classes.flatMap(classTriples),
+      author: 'alice'
+    },
+    {
+      message: `Add properties: ${ontology.name}`,
+      triples: ontology.properties.flatMap(propertyTriples),
+      author: 'alice'
+    }
+  ]
+  if (ontology.individuals.length > 0) {
+    plan.push({
+      message: `Add sample individuals: ${ontology.name}`,
+      triples: ontology.individuals.flatMap(individualTriples),
+      author: 'bob'
+    })
+  }
+
+  for (const step of plan) {
+    if (step.triples.length === 0 || existingMessages.has(step.message)) continue
+    await createCommit(main.id, step.message, step.triples, step.author)
+  }
+
+  main = await getBranch(project.id, 'main')
+  if (!main?.head_commit_id) {
+    throw new Error(`main branch for project ${project.name} has no head commit`)
+  }
+
+  // Materialize the project-scoped graph through the real checkout path.
+  const checkout = await checkoutCommit(main.id, main.head_commit_id)
+  if (checkout.data?.synced !== true) {
+    console.warn(
+      `WARN: checkout for ${project.name} did not report synced=true; ` +
+        'versioning-service may lack ONTOLOGY_SERVICE_URL'
+    )
+    await materializeOntology(project.id, ontology)
+  }
+
+  return main
+}
+
+async function ensureFeatureBranch(projectId, mainBranch, spec) {
+  if (!spec) return
+  let branch = await getBranch(projectId, spec.name)
+  if (!branch) {
+    branch = await createBranch(projectId, spec.name, mainBranch.id)
+  }
+  const commits = await listBranchCommits(branch.id)
+  if (commits.some((commit) => commit.message === spec.message)) return
+  const triples = spec.classes.flatMap(classTriples)
+  await createCommit(branch.id, spec.message, triples, 'alice')
+}
+
+async function materializeOntology(ontologyId, ontology) {
+  if (!ONTOLOGY_URL) {
+    console.warn(
+      `WARN: ONTOLOGY_SERVICE_URL is not set; skipped direct materialization for ${ontologyId}`
+    )
+    return
+  }
+  const triples = ontologyMaterializedTriples(ontology)
+  await rawRequest(
+    'POST',
+    `${ONTOLOGY_URL}/api/v1/internal/ontologies/${encodeURIComponent(ontologyId)}/state`,
+    { body: { ontology_id: ontologyId, triples } }
+  )
+}
+
+// ── Comments ─────────────────────────────────────────────────────────────
+
+function flattenComments(list, out = []) {
+  for (const comment of list ?? []) {
+    out.push(comment)
+    if (Array.isArray(comment.replies)) flattenComments(comment.replies, out)
+  }
+  return out
+}
+
+async function fetchEntityComments(ontologyKey, entityId) {
+  const response = await api(
+    `/api/v1/ontologies/${encodeURIComponent(ontologyKey)}/comments?entity_id=${encodeURIComponent(entityId)}&page_size=100`,
+    { token: TOKENS.owner }
+  )
+  return flattenComments(response.data?.comments ?? [])
+}
+
+async function ensureThread(ontologyKey, entityId, entityType, thread, cache) {
+  const cacheKey = `${ontologyKey}|${entityId}`
+  if (!cache.has(cacheKey)) {
+    cache.set(cacheKey, await fetchEntityComments(ontologyKey, entityId))
+  }
+  let known = cache.get(cacheKey)
+  const findComment = (body, parentId = null) =>
+    known.find((comment) => {
+      const commentParent = comment.parent_comment_id ?? comment.parentCommentId ?? null
+      return comment.body === body && (parentId ? commentParent === parentId : true)
+    })
+
+  let root = known.find(
+    (comment) =>
+      comment.body === thread.body &&
+      !(comment.parent_comment_id ?? comment.parentCommentId)
+  )
+  if (!root) {
+    const response = await api(
+      `/api/v1/ontologies/${encodeURIComponent(ontologyKey)}/comments`,
+      {
+        method: 'POST',
+        token: TOKENS[thread.author],
+        body: { entity_id: entityId, entity_type: entityType, body: thread.body }
+      }
+    )
+    root = response.data
+    known.push(root)
+    cache.set(cacheKey, known)
+  }
+
+  for (const reply of thread.replies ?? []) {
+    if (findComment(reply.body, root.id)) continue
+    const response = await api(
+      `/api/v1/ontologies/${encodeURIComponent(ontologyKey)}/comments`,
+      {
+        method: 'POST',
+        token: TOKENS[reply.author],
+        body: {
+          entity_id: entityId,
+          entity_type: entityType,
+          body: reply.body,
+          parent_id: root.id
+        }
+      }
+    )
+    known.push(response.data)
+    cache.set(cacheKey, known)
+  }
+}
+
+async function seedComments(project, commentDefinitions) {
+  if (!commentDefinitions?.length) return
+
+  const keys = [...new Set([project.id, project.ontology_id].filter(Boolean))]
+  for (const ontologyKey of keys) {
+    const cache = new Map()
+    for (const definition of commentDefinitions) {
+      for (const thread of definition.threads ?? []) {
+        await ensureThread(
+          ontologyKey,
+          definition.entityId,
+          definition.entityType,
+          thread,
+          cache
+        )
+      }
+    }
+  }
+}
+
+// ── Releases ─────────────────────────────────────────────────────────────
+
+async function ensureRelease(project, headCommitId) {
+  if (!headCommitId) return
+  const tag = 'v1.0.0'
+  const list = await api(`/api/v1/projects/${encodeURIComponent(project.id)}/releases`, {
+    token: TOKENS.owner,
+    allow: [404]
+  })
+  const releases = list.data?.releases ?? []
+  if (releases.some((release) => (release.tag_name ?? release.tagName) === tag)) return
+
+  await api(`/api/v1/projects/${encodeURIComponent(project.id)}/releases`, {
+    method: 'POST',
+    token: TOKENS.owner,
+    body: {
+      tag_name: tag,
+      name: 'Initial release',
+      description: 'Seeded development release',
+      commit_id: headCommitId,
+      visibility: String(project.visibility ?? 'Private').toLowerCase() === 'public' ? 'public' : 'private',
+      changelog: ['Initial seeded ontology']
+    }
+  })
+}
+
+// ── Verification ─────────────────────────────────────────────────────────
+
+async function verifyProject(project, ontology) {
+  const classesResponse = await api(
+    `/api/v1/ontologies/${encodeURIComponent(project.id)}/classes?per_page=100`,
+    { token: TOKENS.owner }
+  )
+  const classCount = Number(classesResponse.data?.total ?? classesResponse.data?.items?.length ?? 0)
+  if (classCount < ontology.classes.length) {
+    throw new Error(
+      `verification failed for ${project.name}: expected >= ${ontology.classes.length} classes for project id, got ${classCount}`
+    )
+  }
+
+  if (project.ontology_id && project.ontology_id !== project.id) {
+    const aliasResponse = await api(
+      `/api/v1/ontologies/${encodeURIComponent(project.ontology_id)}/classes?per_page=100`,
+      { token: TOKENS.owner }
+    )
+    const aliasCount = Number(aliasResponse.data?.total ?? aliasResponse.data?.items?.length ?? 0)
+    if (aliasCount < ontology.classes.length) {
+      throw new Error(
+        `verification failed for ${project.name}: expected >= ${ontology.classes.length} classes for ontology id, got ${aliasCount}`
+      )
+    }
+  }
+
+  const branches = await api(
+    `/api/v1/projects/${encodeURIComponent(project.id)}/repository/branches`,
+    { token: TOKENS.owner }
+  )
+  const branchItems = branches.data?.items ?? []
+  if (!branchItems.some((branch) => branch.name === 'main')) {
+    throw new Error(`verification failed for ${project.name}: main branch missing`)
+  }
+
+  const commits = await api(
+    `/api/v1/projects/${encodeURIComponent(project.id)}/repository/commits?per_page=100`,
+    { token: TOKENS.owner }
+  )
+  if ((commits.data?.items ?? []).length === 0) {
+    throw new Error(`verification failed for ${project.name}: commits missing`)
+  }
+
+  const graphql = await api('/api/v1/graphql', {
+    method: 'POST',
+    token: TOKENS.owner,
+    body: {
+      query:
+        'query ClassTree($ontologyId: String!) { classTree(ontologyId: $ontologyId) { id label } }',
+      variables: { ontologyId: project.id }
+    }
+  })
+  const roots = graphql.data?.data?.classTree ?? []
+  if (roots.length === 0) {
+    throw new Error(`verification failed for ${project.name}: GraphQL classTree is empty`)
+  }
+
+  return { classCount, rootCount: roots.length }
+}
+
+async function verifyComments(project, definitions) {
+  const first = definitions?.[0]
+  if (!first) return 0
+  const response = await api(
+    `/api/v1/ontologies/${encodeURIComponent(project.id)}/comments?entity_id=${encodeURIComponent(first.entityId)}&page_size=100`,
+    { token: TOKENS.owner }
+  )
+  const count = (response.data?.comments ?? []).length
+  if (count === 0) {
+    throw new Error(
+      `verification failed for ${project.name}: comments for ${first.entityId} are empty`
+    )
+  }
+  return count
+}
+
+// ── Main ─────────────────────────────────────────────────────────────────
+
+async function main() {
+  console.log(`[seed] API Gateway: ${BASE_URL}`)
+  await waitForGateway()
+
+  const groupIds = {}
+  for (const group of GROUPS) {
+    const parentId = group.parent ? groupIds[group.parent] : null
+    const created = await ensureGroup(group, parentId)
+    groupIds[group.key] = created.id
+    console.log(`[seed] group ${group.name}: ${created.id}`)
+  }
+
+  const summary = []
+
+  async function seedProject(def, ontology, members) {
+    const groupId = groupIds[def.group]
+    if (!groupId) throw new Error(`group "${def.group}" was not seeded`)
+    const project = await ensureProject(def, groupId)
+    if (!project?.id || !project?.ontology_id) {
+      throw new Error(`project ${def.name} is missing id/ontology_id in response`)
+    }
+    console.log(`[seed] project ${def.name}: ${project.id} (ontology ${project.ontology_id})`)
+
+    for (const member of members ?? []) {
+      await ensureMember(project.id, member.userId, member.role)
+    }
+
+    const main = await ensureMainHistory(project, ontology)
+    if (def.key === 'default') {
+      await ensureFeatureBranch(project.id, main, FEATURE_BRANCHES.default)
+    }
+
+    if (project.ontology_id && project.ontology_id !== project.id) {
+      await materializeOntology(project.ontology_id, ontology)
+    }
+
+    await seedComments(project, COMMENTS[def.key] ?? [])
+    await ensureRelease(project, main.head_commit_id)
+
+    const verified = await verifyProject(project, ontology)
+    const commentDefinitions = COMMENTS[def.key] ?? []
+    const commentCount = commentDefinitions.length > 0
+      ? await verifyComments(project, commentDefinitions)
+      : 0
+    summary.push({
+      name: def.name,
+      projectId: project.id,
+      ontologyId: project.ontology_id,
+      classes: verified.classCount,
+      roots: verified.rootCount,
+      comments: commentCount
+    })
+  }
+
+  await seedProject(DEFAULT_PROJECT, DEFAULT_PROJECT.ontology, MEMBERS.default)
+
+  for (const demo of DEMO_PROJECTS) {
+    const ontology = loadDemoOntology(demo.key)
+    await seedProject(demo, ontology, MEMBERS.demo ?? MEMBERS.demos)
+  }
+
+  console.log('\n[seed] done:')
+  for (const item of summary) {
+    console.log(
+      `  - ${item.name}: project=${item.projectId} ontology=${item.ontologyId} ` +
+        `classes=${item.classes} roots=${item.roots} comments=${item.comments}`
+    )
+  }
+  console.log('\n[seed] seeded default ontology, demo projects, commits, comments and releases.')
+}
+
+main().catch((error) => {
+  console.error(`[seed] FAILED: ${error?.stack ?? error}`)
+  process.exitCode = 1
+})

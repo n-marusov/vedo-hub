@@ -55,3 +55,34 @@ services:
       # (deploy/dev-jwt/gen-dev-jwt.js). Injected into config.js →
       # localStorage.vedo-jwt-token by the entrypoint + session.ts.
       VEDO_DEV_JWT_TOKEN: ${VEDO_DEV_JWT_TOKEN:-}
+
+  # One-shot dev seed: default ontology, demo projects, commits, comments,
+  # releases. Started explicitly by `make seed-dev` / `make docker-up`
+  # (profile "seed" keeps it out of plain `docker compose up`).
+  dev-seed:
+    image: node:22-alpine
+    profiles: ["seed"]
+    working_dir: /seeds/dev
+    volumes:
+      - ./seeds:/seeds:ro
+      - ../tests/e2e/scripts/test-jwt-key.pem:/run/secrets/dev-jwt-key.pem:ro
+    environment:
+      API_GATEWAY_URL: http://api-gateway:8080
+      ONTOLOGY_SERVICE_URL: http://ontology-service:8082
+      JWT_PRIVATE_KEY_PATH: /run/secrets/dev-jwt-key.pem
+      SEED_WAIT_TIMEOUT_SECONDS: "120"
+    command: ["node", "/seeds/dev/seed.mjs"]
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+      ontology-service:
+        condition: service_healthy
+      versioning-service:
+        condition: service_healthy
+      commenting-service:
+        condition: service_healthy
+      publisher-service:
+        condition: service_healthy
+    networks:
+      - vedo-network
+    restart: "no"

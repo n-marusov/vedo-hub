@@ -382,24 +382,26 @@ healthcheck:
 
 Compose waits for `condition: service_healthy` before starting dependent services.
 
-== Seed Data: VEDO Demos Bootstrap
+== Seed Data: Dev Environment
 
-After deploying the stack, run the bootstrap script to create the `VEDO Demos` group with 5 demo projects:
+After starting the dev stack, seed a realistic default ontology and supporting content:
 
 [source,bash]
 ----
-cd deploy/seeds/vedo-demos
-bash bootstrap.sh
+make seed-dev
 ----
 
-The bootstrap script:
+`make docker-up ENV=dev` runs the same seed automatically after the stack starts.
+The seed is idempotent — safe to run repeatedly.
 
-. Creates the `VEDO Demos` group (idempotent — checks by slug).
-. For each of the 5 demo projects (Organization, Product, Process, Glossary, Event):
-.. Creates a Project in the group.
-.. Applies the ontology sequence via the `ontology.ApplySequence` gRPC (reuses the Published Language `ApplySequenceRequest`).
-.. Sets visibility to `public`.
-. Logs completion with the count of created projects.
+It creates through the public API surface (API Gateway + ontology materialization):
+
+. Groups `VEDO Dev` (with subgroup `Platform`) and public `VEDO Demos`.
+. Default project `VEDO Hub Domain` with the VEDO Hub domain ontology (classes, properties, sample individuals).
+. Five public demo projects in `VEDO Demos` (Organization, Product, Process, Glossary, Event) with TBox and minimal ABox content.
+. `main` branches with three commits per ontology and a `feature/review-notes` branch on the default project.
+. Threaded comments on classes, properties and individuals.
+. A `v1.0.0` release and deployment record for each project.
 
 Each demo project is a forkable starting point for users to explore the ontology editor without creating content from scratch. See xref:user-guide:ontology-editing.adoc[Fork Demo Projects] in the User Guide.
 

@@ -1080,7 +1080,18 @@ docker-up: ## Start all services via Docker Compose (usage: make docker-up [ENV=
 		--env-file $(ROOT)/config/.env.$(ENV) \
 		-f $(ROOT)/$(COMPOSE_FILE) \
 		$(if $(COMPOSE_PROFILE),--profile $(COMPOSE_PROFILE)) \
-		up -d --build
+		up -d --build; \
+	if [ "$(ENV)" = "dev" ]; then \
+		$(MAKE) seed-dev; \
+	fi
+
+.PHONY: seed-dev
+seed-dev: ## Seed dev environment (default ontology, groups, projects, commits, comments, releases)
+	@bash $(ROOT)/deploy/seeds/dev/ensure-dbs.sh
+	@docker compose \
+		--env-file $(ROOT)/config/.env.dev \
+		-f $(ROOT)/deploy/docker-compose.dev.yml \
+		run --rm --no-deps dev-seed
 
 docker-env-check: ## Show resolved environment values for current ENV
 	@echo "ENV=$(ENV)"
