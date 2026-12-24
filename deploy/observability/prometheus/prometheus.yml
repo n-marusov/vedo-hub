@@ -144,11 +144,11 @@ scrape_configs:
 
   - job_name: vedo-frontend
     static_configs:
-      - targets: ["frontend:5173"]
+      - targets: ["frontend:3000"]
         labels:
           service: frontend
           team: frontend-team
-    metrics_path: /metrics
+    metrics_path: /internal/metrics
     scheme: http
 
   - job_name: vedo-publish-browse-ui

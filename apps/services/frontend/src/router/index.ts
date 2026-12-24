@@ -228,6 +228,12 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, title: 'Commissions' }
   },
   {
+    path: '/help',
+    name: 'help',
+    component: () => import('@/pages/HelpPage.vue'),
+    meta: { requiresAuth: true, title: 'Help' }
+  },
+  {
     path: '/public/:id',
     name: 'public-ontology',
     component: () => import('@/pages/PublicOntologyPage.vue'),

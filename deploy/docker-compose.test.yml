@@ -45,6 +45,9 @@ services:
         BUILD_PROFILE: e2e
     environment:
       VEDO_SKIP_AUTH: "true"
+      # Fresh self-signed JWT minted on the host by `make docker-up` (ENV=test,
+      # deploy/dev-jwt/gen-dev-jwt.js); matches JWT_DEV_PUBLIC_KEY_PEM above.
+      VEDO_DEV_JWT_TOKEN: ${VEDO_DEV_JWT_TOKEN:-}
 
   social-service:
     environment:

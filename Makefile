@@ -1073,7 +1073,7 @@ endif
 
 docker-up: ## Start all services via Docker Compose (usage: make docker-up [ENV=dev|test|staging])
 	@DEV_JWT_TOKEN=""; \
-	if [ "$(ENV)" = "dev" ]; then \
+	if [ "$(ENV)" = "dev" ] || [ "$(ENV)" = "test" ]; then \
 		DEV_JWT_TOKEN="$$(node $(ROOT)/deploy/dev-jwt/gen-dev-jwt.js 2>/dev/null || true)"; \
 	fi; \
 	SERVICE_VERSION=$(VERSION) VEDO_DEV_JWT_TOKEN="$$DEV_JWT_TOKEN" docker compose \

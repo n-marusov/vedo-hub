@@ -10,7 +10,7 @@
 #   - App version and environment name
 #
 # DEV-ONLY EXCEPTION — DEV_JWT_TOKEN:
-#   The dev Makefile (`make docker-up` with ENV=dev) mints a fresh self-signed
+#   The dev Makefile (`make docker-up` with ENV=dev or ENV=test) mints a fresh self-signed
 #   RS256 JWT on the HOST (node + jsonwebtoken + tests/e2e/scripts/test-jwt-key.pem)
 #   and passes it as VEDO_DEV_JWT_TOKEN. The entrypoint copies it into config.js.
 #   The token is only accepted by the dev API Gateway (JWT_DEV_PUBLIC_KEY_PEM
