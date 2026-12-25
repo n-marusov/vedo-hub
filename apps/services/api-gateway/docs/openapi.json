@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "VEDO Core REST API",
-    "description": "REST API for ontology management — classes, properties, individuals, versioning, and queries.\n\nBase URL: `/api/v1`\n\nAll endpoints require authentication via Bearer JWT token in the `Authorization` header.\n\n## Error format\n\nAll errors return:\n```json\n{\n  \"error\": {\n    \"code\": \"GATEWAY-ERROR-CODE\",\n    \"message\": \"Human-readable error description\"\n  }\n}\n```\n\n## Pagination\n\nList endpoints accept `page` and `per_page` query parameters and return:\n```json\n{\n  \"data\": [...],\n  \"meta\": {\n    \"page\": 1,\n    \"per_page\": 20,\n    \"total\": 42,\n    \"total_pages\": 3\n  }\n}\n```",
-    "version": "0.6.0",
+    "description": "REST API for ontology management — classes, properties, individuals, versioning, and queries.\n\nBase URL: `/api/v1`\n\nAll endpoints require authentication via Bearer JWT token in the `Authorization` header.\n\n## Error format\n\nAll errors return:\n```json\n{\n  \"error\": {\n    \"code\": \"GATEWAY-ERROR-CODE\",\n    \"message\": \"Human-readable error description\"\n  }\n}\n```\n\n## Pagination\n\nList endpoints accept `page` and `per_page` query parameters and return:\n```json\n{\n  \"data\": [...],\n  \"meta\": {\n    \"page\": 1,\n    \"per_page\": 20,\n    \"total\": 42,\n    \"total_pages\": 3\n  }\n}\n```\n\n## Authentication & machine principals\n\nHuman principals use Keycloak roles (Viewer/Editor/Maintainer/Owner). Machine principals carry capability scopes `read`, `propose:abox`, `propose:tbox`, `mr:create`; `write:direct`, `merge:self` and `publish:public` are always denied. Machine writes are restricted to create-only proposals on `branches/{client}/*` followed by a merge request; the client identity is derived from verified JWT claims, never from the request body.",
+    "version": "0.7.0",
     "contact": {
       "name": "VEDO Core Team",
       "url": "https://vedo.dev"
@@ -23,7 +23,7 @@
     "/ontologies": {
       "get": {
         "summary": "List ontologies",
-        "description": "Returns a paginated list of ontologies the authenticated user has access to.",
+        "description": "Returns a paginated list of ontologies the authenticated user has access to. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "listOntologies",
         "tags": [
           "Ontologies"
@@ -66,12 +66,28 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       },
       "post": {
         "summary": "Create ontology (deprecated)",
-        "description": "Deprecated: under the 1:1 Project ↔ Ontology model, an Ontology is created implicitly when its Project is created via POST /api/v1/projects. This endpoint is retained only for the legacy standalone-import flow and will be removed in a follow-up after the deprecation window.",
+        "description": "Deprecated: under the 1:1 Project ↔ Ontology model, an Ontology is created implicitly when its Project is created via POST /api/v1/projects. This endpoint is retained only for the legacy standalone-import flow and will be removed in a follow-up after the deprecation window. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "createOntology",
         "tags": [
           "Ontologies"
@@ -123,13 +139,23 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       }
     },
     "/ontologies/{id}": {
       "get": {
         "summary": "Get ontology details",
-        "description": "Returns full ontology details including counts of classes, properties, and individuals.",
+        "description": "Returns full ontology details including counts of classes, properties, and individuals. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "getOntology",
         "tags": [
           "Ontologies"
@@ -170,12 +196,28 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       },
       "put": {
         "summary": "Update ontology",
-        "description": "Updates an existing ontology's label, description, or IRI.",
+        "description": "Updates an existing ontology's label, description, or IRI. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "updateOntology",
         "tags": [
           "Ontologies"
@@ -238,11 +280,21 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       },
       "delete": {
         "summary": "Delete ontology",
-        "description": "Deletes an ontology and all associated classes, properties, and individuals.",
+        "description": "Deletes an ontology and all associated classes, properties, and individuals. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "deleteOntology",
         "tags": [
           "Ontologies"
@@ -280,13 +332,23 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       }
     },
     "/ontologies/{id}/classes": {
       "get": {
         "summary": "List classes",
-        "description": "Returns a paginated list of classes in an ontology. Supports text search and parent filter.",
+        "description": "Returns a paginated list of classes in an ontology. Supports text search and parent filter. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "listClasses",
         "tags": [
           "Classes"
@@ -357,12 +419,28 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       },
       "post": {
         "summary": "Create class",
-        "description": "Creates a new class in an ontology.",
+        "description": "Creates a new class in an ontology. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "createClass",
         "tags": [
           "Classes"
@@ -425,13 +503,23 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       }
     },
     "/ontologies/{id}/classes/{classId}": {
       "get": {
         "summary": "Get class details",
-        "description": "Returns full class details including hierarchy breadcrumb, property count, and individual count.",
+        "description": "Returns full class details including hierarchy breadcrumb, property count, and individual count. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "getClass",
         "tags": [
           "Classes"
@@ -481,12 +569,28 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       },
       "put": {
         "summary": "Update class",
-        "description": "Updates an existing class's label, comment, parent, or IRI.",
+        "description": "Updates an existing class's label, comment, parent, or IRI. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "updateClass",
         "tags": [
           "Classes"
@@ -558,11 +662,21 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       },
       "delete": {
         "summary": "Delete class",
-        "description": "Deletes a class. Fails if the class still has subclasses or individuals.",
+        "description": "Deletes a class. Fails if the class still has subclasses or individuals. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "deleteClass",
         "tags": [
           "Classes"
@@ -609,13 +723,23 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       }
     },
     "/ontologies/{id}/properties": {
       "get": {
         "summary": "List properties",
-        "description": "Returns a paginated list of properties. Can be filtered by type (object or datatype).",
+        "description": "Returns a paginated list of properties. Can be filtered by type (object or datatype). Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "listProperties",
         "tags": [
           "Properties"
@@ -681,12 +805,28 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       },
       "post": {
         "summary": "Create property",
-        "description": "Creates a new property (object or datatype) in an ontology.",
+        "description": "Creates a new property (object or datatype) in an ontology. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "createProperty",
         "tags": [
           "Properties"
@@ -749,13 +889,23 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       }
     },
     "/ontologies/{id}/individuals": {
       "get": {
         "summary": "List individuals",
-        "description": "Returns a paginated list of individuals. Can be filtered by class.",
+        "description": "Returns a paginated list of individuals. Can be filtered by class. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "listIndividuals",
         "tags": [
           "Individuals"
@@ -817,12 +967,28 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       },
       "post": {
         "summary": "Create individual",
-        "description": "Creates a new individual of the specified class in an ontology.",
+        "description": "Creates a new individual of the specified class in an ontology. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "createIndividual",
         "tags": [
           "Individuals"
@@ -885,6 +1051,16 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       }
     },
@@ -956,8 +1132,19 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/cypher": {
@@ -1028,8 +1215,19 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/introspection": {
@@ -1089,7 +1287,12 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/saved_queries": {
@@ -1132,7 +1335,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "summary": "Create a saved SPARQL query",
@@ -1209,7 +1417,12 @@
           "403": {
             "$ref": "#/components/responses/403Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/saved_queries/{queryId}": {
@@ -1257,7 +1470,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "put": {
         "summary": "Update a saved query",
@@ -1333,7 +1551,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "delete": {
         "summary": "Delete a saved query",
@@ -1372,7 +1595,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/user/queries/export": {
@@ -1433,8 +1661,16 @@
           },
           "429": {
             "$ref": "#/components/responses/429RateLimit"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/user/queries/export/{jobId}": {
@@ -1474,7 +1710,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/user/queries/export/{jobId}/download": {
@@ -1518,7 +1759,12 @@
           "409": {
             "$ref": "#/components/responses/409Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/abox/individuals": {
@@ -1598,7 +1844,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "summary": "Create an individual through the branch/commit write path",
@@ -1657,7 +1908,12 @@
           "409": {
             "$ref": "#/components/responses/409Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/abox/search": {
@@ -1713,7 +1969,12 @@
           "403": {
             "$ref": "#/components/responses/403Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/abox/bulk_edit": {
@@ -1784,7 +2045,12 @@
           "409": {
             "$ref": "#/components/responses/409Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/abox/bulk_delete": {
@@ -1855,7 +2121,12 @@
           "409": {
             "$ref": "#/components/responses/409Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/abox/export_xlsx": {
@@ -1924,7 +2195,12 @@
           "403": {
             "$ref": "#/components/responses/403Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/abox/individuals/{individualId}": {
@@ -1980,7 +2256,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "put": {
         "summary": "Update an individual through the branch/commit write path",
@@ -2050,7 +2331,12 @@
           "409": {
             "$ref": "#/components/responses/409Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "delete": {
         "summary": "Delete an individual through the branch/commit write path",
@@ -2115,7 +2401,12 @@
           "409": {
             "$ref": "#/components/responses/409Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/abox/individuals/{individualId}/links": {
@@ -2174,7 +2465,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/releases": {
@@ -2230,7 +2526,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "summary": "Publish a project release (Maintainer+ gate)",
@@ -2312,7 +2613,12 @@
           "409": {
             "$ref": "#/components/responses/409Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/releases/{releaseId}": {
@@ -2360,7 +2666,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/releases/{releaseId}/diff": {
@@ -2416,7 +2727,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/releases/{releaseId}/doi": {
@@ -2467,7 +2783,12 @@
           "409": {
             "$ref": "#/components/responses/409Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/releases/{releaseId}/citation": {
@@ -2515,7 +2836,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/star": {
@@ -2555,7 +2881,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "summary": "Star a project (idempotent, Viewer+)",
@@ -2593,7 +2924,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "delete": {
         "summary": "Unstar a project (idempotent, Viewer+)",
@@ -2631,7 +2967,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/issues": {
@@ -2682,7 +3023,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "summary": "Create an issue (Viewer+)",
@@ -2744,7 +3090,12 @@
           "403": {
             "$ref": "#/components/responses/403Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/issues/{issueId}": {
@@ -2792,7 +3143,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/issue_templates": {
@@ -2832,7 +3188,12 @@
           "403": {
             "$ref": "#/components/responses/403Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/public/profiles/{handle}": {
@@ -2944,8 +3305,16 @@
           },
           "404": {
             "$ref": "#/components/responses/404Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/authors/{handle}/sponsorships": {
@@ -3006,7 +3375,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/commissions": {
@@ -3036,7 +3410,12 @@
           "403": {
             "$ref": "#/components/responses/403Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/commissions/{commissionId}/payout": {
@@ -3079,7 +3458,12 @@
           "409": {
             "$ref": "#/components/responses/409Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/deployments": {
@@ -3119,7 +3503,12 @@
           "403": {
             "$ref": "#/components/responses/403Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/deployments/{deploymentId}": {
@@ -3159,7 +3548,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/deployments": {
@@ -3210,7 +3604,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "summary": "Create a deployment for a project (maintainer+)",
@@ -3269,7 +3668,12 @@
           "422": {
             "description": "Deployment rejected"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/agent/sandboxes": {
@@ -3312,7 +3716,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "summary": "Create an agent sandbox (branch namespace branches/{client}/*)",
@@ -3336,17 +3745,21 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "name"
-                ],
                 "properties": {
                   "name": {
                     "type": "string"
                   },
-                  "client": {
+                  "client_id": {
+                    "type": "string",
+                    "description": "Human principals only; machine principals are bound to the token client"
+                  },
+                  "base_commit_id": {
                     "type": "string"
                   }
-                }
+                },
+                "required": [
+                  "name"
+                ]
               }
             }
           }
@@ -3357,7 +3770,59 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/AgentSandbox"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Client mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AGENT-CLIENT-MISMATCH"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Versioning pipeline unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AGENT-VERSIONING-UNAVAILABLE"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -3367,11 +3832,18 @@
           },
           "401": {
             "$ref": "#/components/responses/401Response"
-          },
-          "403": {
-            "$ref": "#/components/responses/403Response"
           }
-        }
+        },
+        "description": "Creates a sandbox and ensures branches/{client}/{sandbox} exists in versioning (forked from main). For machine principals client_id is derived from verified token claims; a mismatching body/header client_id returns 403 AGENT-CLIENT-MISMATCH.",
+        "x-vedo-machine-capability-scopes": [
+          "propose:abox",
+          "propose:tbox"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/agent/sandboxes/{sandboxId}": {
@@ -3419,7 +3891,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/agent/sandboxes/{sandboxId}/proposals": {
@@ -3453,10 +3930,6 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "entity_type",
-                  "payload"
-                ],
                 "properties": {
                   "entity_type": {
                     "type": "string",
@@ -3468,20 +3941,112 @@
                     ]
                   },
                   "payload": {
-                    "type": "object"
+                    "type": "object",
+                    "description": "Create-only entity payload (scalar/array aliases parent/domain/range are normalized)"
                   }
-                }
+                },
+                "required": [
+                  "entity_type",
+                  "payload"
+                ]
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Proposal draft created",
+            "description": "Proposal draft created with real branch_name and commit_id",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/AgentProposal"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Capability scope or client mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "FORBIDDEN_CAPABILITY_SCOPE",
+                            "AGENT-CLIENT-MISMATCH"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Upstream duplicate entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Proposal scope violation or upstream validation failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AGENT-PROPOSAL-SCOPE-VIOLATION",
+                            "ONT-CLASS-PARENT-NOT-FOUND",
+                            "ONT-PROPERTY-DOMAIN-NOT-FOUND",
+                            "ONT-PROPERTY-RANGE-NOT-FOUND",
+                            "ONT-INDIVIDUAL-CLASS-NOT-FOUND",
+                            "ONT-ANNOTATION-TARGET-NOT-FOUND"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -3492,13 +4057,20 @@
           "401": {
             "$ref": "#/components/responses/401Response"
           },
-          "403": {
-            "$ref": "#/components/responses/403Response"
-          },
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "description": "Validates a create-only proposal (strict allowlist; forbidden delete/move/rename/constraint/merge/reasoning), ensures the sandbox branch and records a real versioning commit through ontology-service. Machine principals need propose:tbox for class/property and propose:abox for individual/annotation.",
+        "x-vedo-machine-capability-scopes": [
+          "propose:tbox",
+          "propose:abox"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/agent/sandboxes/{sandboxId}/proposals/{proposalId}/accept": {
@@ -3536,11 +4108,11 @@
         ],
         "responses": {
           "200": {
-            "description": "Proposal accepted by a human",
+            "description": "Proposal accepted",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/AgentProposal"
                 }
               }
             }
@@ -3557,7 +4129,13 @@
           "409": {
             "$ref": "#/components/responses/409Response"
           }
-        }
+        },
+        "description": "Human acceptance of a gate_passed proposal. Machine principals are denied.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/agent/sandboxes/{sandboxId}/gate": {
@@ -3587,11 +4165,71 @@
         ],
         "responses": {
           "200": {
-            "description": "Gate decision with identity, policy version, base commit",
+            "description": "Gate decision",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "decision": {
+                      "type": "string",
+                      "enum": [
+                        "passed",
+                        "rejected"
+                      ]
+                    },
+                    "reasons": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "gate_actor": {
+                      "type": "string"
+                    },
+                    "policy_version": {
+                      "type": "string"
+                    },
+                    "base_commit_id": {
+                      "type": "string"
+                    },
+                    "proposals": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AgentProposal"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Gate rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "decision": {
+                      "type": "string",
+                      "enum": [
+                        "rejected"
+                      ]
+                    },
+                    "reasons": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "proposals": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AgentProposal"
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -3604,11 +4242,14 @@
           },
           "404": {
             "$ref": "#/components/responses/404Response"
-          },
-          "409": {
-            "$ref": "#/components/responses/409Response"
           }
-        }
+        },
+        "description": "Deterministic structural gate. Valid proposals move to status gate_passed (never merged); invalid proposals move to gate_rejected. Human acceptance is required to accept gate_passed proposals.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/agent/policy": {
@@ -3634,7 +4275,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/AgentPolicy"
                 }
               }
             }
@@ -3645,7 +4286,12 @@
           "403": {
             "$ref": "#/components/responses/403Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "put": {
         "summary": "Update agent autonomy policy (owner/maintainer)",
@@ -3693,7 +4339,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/AgentPolicy"
                 }
               }
             }
@@ -3707,7 +4353,12 @@
           "403": {
             "$ref": "#/components/responses/403Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/agent/audit": {
@@ -3733,9 +4384,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "entries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    }
                   }
                 }
               }
@@ -3747,7 +4406,12 @@
           "403": {
             "$ref": "#/components/responses/403Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/audit/mcp": {
@@ -3818,7 +4482,12 @@
           "403": {
             "$ref": "#/components/responses/403Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/audit/mcp/{auditId}": {
@@ -3858,7 +4527,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/audit/mcp/export": {
@@ -3910,7 +4584,12 @@
           "403": {
             "$ref": "#/components/responses/403Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/openapi.json": {
@@ -3933,7 +4612,8 @@
               }
             }
           }
-        }
+        },
+        "security": []
       }
     },
     "/groups": {
@@ -3982,8 +4662,19 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "summary": "Create group",
@@ -4051,7 +4742,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/groups/{id}": {
@@ -4099,7 +4795,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "put": {
         "summary": "Update group",
@@ -4167,7 +4868,12 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "delete": {
         "summary": "Delete group",
@@ -4210,7 +4916,12 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/groups/{id}/subgroups": {
@@ -4270,7 +4981,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/groups/{id}/members": {
@@ -4330,7 +5046,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "summary": "Add member",
@@ -4398,7 +5119,12 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects": {
@@ -4448,8 +5174,19 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "summary": "Create project",
@@ -4511,7 +5248,12 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}": {
@@ -4559,7 +5301,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "put": {
         "summary": "Update project",
@@ -4627,7 +5374,12 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "delete": {
         "summary": "Delete project",
@@ -4670,7 +5422,12 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/move": {
@@ -4753,7 +5510,12 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/fork": {
@@ -4825,6 +5587,9 @@
           },
           "503": {
             "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
           }
         }
       }
@@ -4886,7 +5651,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "summary": "Add project member",
@@ -4954,7 +5724,12 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/members/{userId}": {
@@ -5033,7 +5808,12 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "delete": {
         "summary": "Remove project member",
@@ -5085,7 +5865,12 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/visibility": {
@@ -5133,7 +5918,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "put": {
         "summary": "Set visibility level",
@@ -5198,7 +5988,12 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/policies": {
@@ -5249,7 +6044,12 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "post": {
         "summary": "Create policy",
@@ -5317,7 +6117,12 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/projects/{id}/policies/{policyId}": {
@@ -5368,13 +6173,18 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/ontologies/{id}/properties/{propertyId}": {
       "get": {
         "summary": "Get property details",
-        "description": "Returns full property details including domain, range, and functional flag.",
+        "description": "Returns full property details including domain, range, and functional flag. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "getProperty",
         "tags": [
           "Properties"
@@ -5424,11 +6234,21 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       },
       "put": {
         "summary": "Update property",
-        "description": "Updates an existing property's label, type, domain, range, or functional flag.",
+        "description": "Updates an existing property's label, type, domain, range, or functional flag. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "updateProperty",
         "tags": [
           "Properties"
@@ -5500,11 +6320,21 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       },
       "delete": {
         "summary": "Delete property",
-        "description": "Deletes a property. Fails if the property is still in use by any individual.",
+        "description": "Deletes a property. Fails if the property is still in use by any individual. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "deleteProperty",
         "tags": [
           "Properties"
@@ -5551,13 +6381,23 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       }
     },
     "/ontologies/{id}/individuals/{individualId}": {
       "get": {
         "summary": "Get individual details",
-        "description": "Returns full individual details including class, properties, and relations.",
+        "description": "Returns full individual details including class, properties, and relations. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "getIndividual",
         "tags": [
           "Individuals"
@@ -5607,11 +6447,21 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       },
       "put": {
         "summary": "Update individual",
-        "description": "Updates an existing individual's label, class, or IRI.",
+        "description": "Updates an existing individual's label, class, or IRI. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "updateIndividual",
         "tags": [
           "Individuals"
@@ -5683,11 +6533,21 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       },
       "delete": {
         "summary": "Delete individual",
-        "description": "Deletes an individual from an ontology.",
+        "description": "Deletes an individual from an ontology. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "deleteIndividual",
         "tags": [
           "Individuals"
@@ -5734,13 +6594,23 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       }
     },
     "/ontologies/{id}/export": {
       "get": {
         "summary": "Export ontology",
-        "description": "Exports an ontology in a specified format (RDF/XML, Turtle, JSON-LD, OWL/XML).",
+        "description": "Exports an ontology in a specified format (RDF/XML, Turtle, JSON-LD, OWL/XML). Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "exportOntology",
         "tags": [
           "Ontologies"
@@ -5810,13 +6680,23 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       }
     },
     "/ontologies/{id}/import": {
       "post": {
         "summary": "Import ontology",
-        "description": "Imports an ontology from a file in a supported format (RDF/XML, Turtle, JSON-LD, OWL/XML). Merges into the existing ontology unless `replace=true`, which replaces all existing content.",
+        "description": "Imports an ontology from a file in a supported format (RDF/XML, Turtle, JSON-LD, OWL/XML). Merges into the existing ontology unless `replace=true`, which replaces all existing content. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "importOntology",
         "tags": [
           "Ontologies"
@@ -5888,13 +6768,23 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       }
     },
     "/versioning/commits": {
       "post": {
         "summary": "Create commit",
-        "description": "Creates a new commit in the versioning graph, capturing all uncommitted changes to the ontology.",
+        "description": "Creates a new commit in the versioning graph, capturing all uncommitted changes to the ontology. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "createCommit",
         "tags": [
           "Versioning"
@@ -5948,11 +6838,21 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       },
       "get": {
         "summary": "List commits",
-        "description": "Returns a paginated list of commits for an ontology, optionally filtered by branch.",
+        "description": "Returns a paginated list of commits for an ontology, optionally filtered by branch. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "listCommits",
         "tags": [
           "Versioning"
@@ -6016,13 +6916,23 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       }
     },
     "/versioning/commits/{id}": {
       "get": {
         "summary": "Get commit",
-        "description": "Returns commit details including parent SHA, message, and author.",
+        "description": "Returns commit details including parent SHA, message, and author. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "getCommit",
         "tags": [
           "Versioning"
@@ -6063,13 +6973,23 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       }
     },
     "/versioning/commits/{id}/delta": {
       "get": {
         "summary": "Get commit delta",
-        "description": "Returns the changes introduced by a commit (added/modified/removed axioms).",
+        "description": "Returns the changes introduced by a commit (added/modified/removed axioms). Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "getCommitDelta",
         "tags": [
           "Versioning"
@@ -6133,13 +7053,23 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       }
     },
     "/versioning/commits/{id}/checkout": {
       "post": {
         "summary": "Checkout commit",
-        "description": "Sets the active workspace to the state at the specified commit. Uncommitted changes are stashed.",
+        "description": "Sets the active workspace to the state at the specified commit. Uncommitted changes are stashed. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "checkoutCommit",
         "tags": [
           "Versioning"
@@ -6189,13 +7119,23 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       }
     },
     "/versioning/commits/{id}/rollback": {
       "post": {
         "summary": "Rollback to commit",
-        "description": "Creates a new commit that reverts the ontology to the state at the specified commit. Returns the new rollback commit.",
+        "description": "Creates a new commit that reverts the ontology to the state at the specified commit. Returns the new rollback commit. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "rollbackToCommit",
         "tags": [
           "Versioning"
@@ -6261,13 +7201,23 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       }
     },
     "/versioning/branches": {
       "post": {
         "summary": "Create branch",
-        "description": "Creates a new branch from the specified commit or the current HEAD.",
+        "description": "Creates a new branch from the specified commit or the current HEAD. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "createBranch",
         "tags": [
           "Versioning"
@@ -6321,11 +7271,21 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       },
       "get": {
         "summary": "List branches",
-        "description": "Returns a paginated list of branches for an ontology.",
+        "description": "Returns a paginated list of branches for an ontology. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "listBranches",
         "tags": [
           "Versioning"
@@ -6379,13 +7339,23 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       }
     },
     "/versioning/branches/{id}": {
       "get": {
         "summary": "Get branch",
-        "description": "Returns branch details including head SHA.",
+        "description": "Returns branch details including head SHA. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "getBranch",
         "tags": [
           "Versioning"
@@ -6426,11 +7396,21 @@
           "404": {
             "$ref": "#/components/responses/404Response"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       },
       "delete": {
         "summary": "Delete branch",
-        "description": "Deletes a branch. The default branch cannot be deleted.",
+        "description": "Deletes a branch. The default branch cannot be deleted. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "deleteBranch",
         "tags": [
           "Versioning"
@@ -6468,13 +7448,23 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       }
     },
     "/versioning/branches/{id}/switch": {
       "post": {
         "summary": "Switch branch",
-        "description": "Makes the specified branch the active branch for the workspace.",
+        "description": "Makes the specified branch the active branch for the workspace. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "switchBranch",
         "tags": [
           "Versioning"
@@ -6524,13 +7514,23 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       }
     },
     "/versioning/branches/merge": {
       "post": {
         "summary": "Merge branches",
-        "description": "Merges the source branch into the target branch, producing a merge commit on the target.",
+        "description": "Merges the source branch into the target branch, producing a merge commit on the target. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
         "operationId": "mergeBranches",
         "tags": [
           "Versioning"
@@ -6591,6 +7591,16 @@
           "429": {
             "$ref": "#/components/responses/429RateLimit"
           }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
       }
     },
@@ -6608,6 +7618,12 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
           }
         }
       }
@@ -6626,6 +7642,12 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
           }
         },
         "parameters": [
@@ -6661,6 +7683,12 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
           }
         }
       }
@@ -6679,6 +7707,12 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
           }
         },
         "parameters": [
@@ -6707,6 +7741,12 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
           }
         },
         "parameters": [
@@ -6735,6 +7775,12 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
           }
         },
         "parameters": [
@@ -6798,6 +7844,12 @@
           },
           "404": {
             "description": "Project not found"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
           }
         }
       }
@@ -6816,6 +7868,12 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
           }
         }
       }
@@ -6834,6 +7892,12 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
           }
         }
       }
@@ -6852,6 +7916,12 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
           }
         }
       }
@@ -6870,8 +7940,2836 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
           }
+        },
+        "deprecated": true,
+        "description": "Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
         }
+      }
+    },
+    "/projects/{id}/repository/branches": {
+      "get": {
+        "summary": "List repository branches",
+        "operationId": "listProjectBranches",
+        "tags": [
+          "Versioning"
+        ],
+        "description": "Lists branches of the project-scoped repository. Slash-containing branch names (branches/{client}/*) are matched by name.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Branch list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/BranchDetail"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "total"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create repository branch",
+        "operationId": "createProjectBranch",
+        "tags": [
+          "Versioning"
+        ],
+        "description": "Creates a branch for the project ontology. Machine principals cannot create branches directly; the gateway proposal pipeline creates branches/{client}/* on their behalf.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBranchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Branch created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BranchSummary"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Branch already exists"
+          },
+          "400": {
+            "$ref": "#/components/responses/400Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          }
+        },
+        "x-vedo-machine-capability-scopes": [],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/projects/{id}/repository/branches/{name}": {
+      "get": {
+        "summary": "Get repository branch by name",
+        "operationId": "getProjectBranch",
+        "tags": [
+          "Versioning"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Branch name (slash-containing names require list matching)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Branch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BranchSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          },
+          "404": {
+            "$ref": "#/components/responses/404Response"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Delete repository branch by name",
+        "operationId": "deleteProjectBranch",
+        "tags": [
+          "Versioning"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "force": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Branch deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          },
+          "404": {
+            "$ref": "#/components/responses/404Response"
+          },
+          "409": {
+            "$ref": "#/components/responses/409Response"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/projects/{id}/repository/commits": {
+      "get": {
+        "summary": "List project commits",
+        "operationId": "listProjectCommits",
+        "tags": [
+          "Versioning"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filter commits by branch UUID"
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Commit history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CommitSummary"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "per_page": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "total"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create commit",
+        "operationId": "createProjectCommit",
+        "tags": [
+          "Versioning"
+        ],
+        "description": "Records a triple-delta commit on a branch. Machine principals cannot create commits directly; proposal commits are recorded by the gateway pipeline.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCommitRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Commit created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitSummary"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Commit conflict"
+          },
+          "400": {
+            "$ref": "#/components/responses/400Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          }
+        },
+        "x-vedo-machine-capability-scopes": [],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/projects/{id}/repository/commits/{sha}": {
+      "get": {
+        "summary": "Get commit by SHA",
+        "operationId": "getProjectCommit",
+        "tags": [
+          "Versioning"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sha",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Commit detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          },
+          "404": {
+            "$ref": "#/components/responses/404Response"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/projects/{id}/repository/commits/{sha}/diff": {
+      "get": {
+        "summary": "Get semantic diff for a commit",
+        "operationId": "getProjectCommitDiff",
+        "tags": [
+          "Versioning"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sha",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Commit delta preview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "added_total": {
+                      "type": "integer"
+                    },
+                    "added_preview": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TripleRef"
+                      }
+                    },
+                    "removed_total": {
+                      "type": "integer"
+                    },
+                    "removed_preview": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TripleRef"
+                      }
+                    },
+                    "modified_total": {
+                      "type": "integer"
+                    },
+                    "modified_preview": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ModifiedTriple"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          },
+          "404": {
+            "$ref": "#/components/responses/404Response"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/projects/{id}/merge_requests": {
+      "get": {
+        "summary": "List merge requests",
+        "operationId": "listProjectMergeRequests",
+        "tags": [
+          "Merge Requests"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Merge request list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MergeRequest"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "per_page": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "total"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create merge request",
+        "operationId": "createMergeRequest",
+        "tags": [
+          "Merge Requests"
+        ],
+        "description": "Opens a merge request. Machine principals (mr:create) may only open MRs from branches/{client}/* into a non-namespaced target branch (default main); author fields are bound to the verified token identity. Both branches must exist in the path project (VER-BRANCH-NOT-FOUND).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMergeRequestRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Merge request created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeRequest"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Machine principal outside branches/{client}/ namespace or target under branches/*",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AGENT-BRANCH-NAMESPACE-VIOLATION"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Source or target branch not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "VER-BRANCH-NOT-FOUND"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Branch validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "VER-BRANCH-NOT-FOUND"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          }
+        },
+        "x-vedo-machine-capability-scopes": [
+          "mr:create"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/projects/{id}/merge_requests/{iid}": {
+      "get": {
+        "summary": "Get merge request",
+        "operationId": "getMergeRequest",
+        "tags": [
+          "Merge Requests"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "iid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Merge request detail with commits, diffs, checks, approvals and notes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeRequest"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          },
+          "404": {
+            "$ref": "#/components/responses/404Response"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "summary": "Update merge request",
+        "operationId": "updateMergeRequest",
+        "tags": [
+          "Merge Requests"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "iid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMergeRequestRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Merge request updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          },
+          "404": {
+            "$ref": "#/components/responses/404Response"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/projects/{id}/merge_requests/{iid}/merge": {
+      "put": {
+        "summary": "Merge merge request",
+        "operationId": "mergeMergeRequest",
+        "tags": [
+          "Merge Requests"
+        ],
+        "description": "Merges the merge request. Machine principals are always denied (merge:self is forbidden); human Maintainer+ approval is required.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "iid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeActionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Merge request merged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeRequest"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Merge conflict (VER-MERGE-CONFLICT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "VER-MERGE-CONFLICT"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          },
+          "404": {
+            "$ref": "#/components/responses/404Response"
+          }
+        },
+        "x-vedo-machine-capability-scopes": [],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/projects/{id}/merge_requests/{iid}/diffs": {
+      "get": {
+        "summary": "List merge request diffs",
+        "operationId": "getMergeRequestDiffs",
+        "tags": [
+          "Merge Requests"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "iid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Diffs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          },
+          "404": {
+            "$ref": "#/components/responses/404Response"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/projects/{id}/merge_requests/{iid}/checks": {
+      "get": {
+        "summary": "List merge request checks",
+        "operationId": "getMergeRequestChecks",
+        "tags": [
+          "Merge Requests"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "iid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          },
+          "404": {
+            "$ref": "#/components/responses/404Response"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/projects/{id}/merge_requests/{iid}/checks/rerun": {
+      "post": {
+        "summary": "Rerun merge request checks",
+        "operationId": "rerunMergeRequestChecks",
+        "tags": [
+          "Merge Requests"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "iid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          },
+          "404": {
+            "$ref": "#/components/responses/404Response"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/projects/{id}/merge_requests/{iid}/approvals": {
+      "get": {
+        "summary": "List merge request approvals",
+        "operationId": "getMergeRequestApprovals",
+        "tags": [
+          "Merge Requests"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "iid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Approvals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          },
+          "404": {
+            "$ref": "#/components/responses/404Response"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/projects/{id}/merge_requests/{iid}/approve": {
+      "post": {
+        "summary": "Approve merge request",
+        "operationId": "approveMergeRequest",
+        "tags": [
+          "Merge Requests"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "iid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Approval recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          },
+          "404": {
+            "$ref": "#/components/responses/404Response"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/projects/{id}/merge_requests/{iid}/reviews": {
+      "post": {
+        "summary": "Submit merge request review",
+        "operationId": "submitMergeRequestReview",
+        "tags": [
+          "Merge Requests"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "iid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Review recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          },
+          "404": {
+            "$ref": "#/components/responses/404Response"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/projects/{id}/merge_requests/{iid}/notes": {
+      "get": {
+        "summary": "List merge request notes",
+        "operationId": "listMergeRequestNotes",
+        "tags": [
+          "Merge Requests"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "iid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "comments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          },
+          "404": {
+            "$ref": "#/components/responses/404Response"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create merge request note",
+        "operationId": "createMergeRequestNote",
+        "tags": [
+          "Merge Requests"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "iid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Note created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          },
+          "404": {
+            "$ref": "#/components/responses/404Response"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/ontologies/{id}/annotations": {
+      "post": {
+        "summary": "Create annotation (create-only)",
+        "operationId": "createAnnotation",
+        "tags": [
+          "Annotations"
+        ],
+        "description": "Records target_id → vedo:annotation:{property_iri} → value as a versioning commit. Target existence includes entities created earlier on the same branch. Returns commit_id and x-commit-id. Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ref",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Branch/ref (default main)"
+          },
+          {
+            "name": "author_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "author_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAnnotationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Annotation commit recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnotationCreatedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid annotation request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "ONT-ANNOTATION-INVALID-REQUEST"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Annotation target not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "ONT-ANNOTATION-TARGET-NOT-FOUND"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Versioning service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "ONT-VERSIONING-UNAVAILABLE"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
+        }
+      }
+    },
+    "/ontologies/{id}/generate-from-text": {
+      "post": {
+        "summary": "Generate ontology sequence from natural language",
+        "operationId": "generateFromText",
+        "tags": [
+          "AI"
+        ],
+        "description": "Legacy /api/v1/ontologies/* surface (deprecated, migrated under /projects/{id}). Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  },
+                  "document_id": {
+                    "type": "string"
+                  },
+                  "feedback": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "AI response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          },
+          "429": {
+            "$ref": "#/components/responses/429RateLimit"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
+        }
+      }
+    },
+    "/ontologies/{id}/documents/extract": {
+      "post": {
+        "summary": "Extract ontology candidates from a document",
+        "operationId": "extractDocument",
+        "tags": [
+          "AI"
+        ],
+        "description": "Legacy /api/v1/ontologies/* surface (deprecated, migrated under /projects/{id}). Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  },
+                  "document_id": {
+                    "type": "string"
+                  },
+                  "feedback": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "AI response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          },
+          "429": {
+            "$ref": "#/components/responses/429RateLimit"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
+        }
+      }
+    },
+    "/ontologies/{id}/documents/extract/batch": {
+      "post": {
+        "summary": "Extract ontology candidates from a batch of documents",
+        "operationId": "extractDocumentsBatch",
+        "tags": [
+          "AI"
+        ],
+        "description": "Legacy /api/v1/ontologies/* surface (deprecated, migrated under /projects/{id}). Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  },
+                  "document_id": {
+                    "type": "string"
+                  },
+                  "feedback": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "AI response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          },
+          "429": {
+            "$ref": "#/components/responses/429RateLimit"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
+        }
+      }
+    },
+    "/ontologies/{id}/ai/suggest-classes": {
+      "post": {
+        "summary": "Suggest classes with AI",
+        "operationId": "suggestClasses",
+        "tags": [
+          "AI"
+        ],
+        "description": "Legacy /api/v1/ontologies/* surface (deprecated, migrated under /projects/{id}). Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  },
+                  "document_id": {
+                    "type": "string"
+                  },
+                  "feedback": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "AI response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          },
+          "429": {
+            "$ref": "#/components/responses/429RateLimit"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
+        }
+      }
+    },
+    "/ontologies/{id}/ai/suggest-properties": {
+      "post": {
+        "summary": "Suggest properties with AI",
+        "operationId": "suggestProperties",
+        "tags": [
+          "AI"
+        ],
+        "description": "Legacy /api/v1/ontologies/* surface (deprecated, migrated under /projects/{id}). Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  },
+                  "document_id": {
+                    "type": "string"
+                  },
+                  "feedback": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "AI response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          },
+          "429": {
+            "$ref": "#/components/responses/429RateLimit"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
+        }
+      }
+    },
+    "/ontologies/{id}/ai/suggest-relationships": {
+      "post": {
+        "summary": "Suggest relationships with AI",
+        "operationId": "suggestRelationships",
+        "tags": [
+          "AI"
+        ],
+        "description": "Legacy /api/v1/ontologies/* surface (deprecated, migrated under /projects/{id}). Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  },
+                  "document_id": {
+                    "type": "string"
+                  },
+                  "feedback": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "AI response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          },
+          "429": {
+            "$ref": "#/components/responses/429RateLimit"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
+        }
+      }
+    },
+    "/ontologies/{id}/ai/complete": {
+      "post": {
+        "summary": "AI completion (legacy alias)",
+        "operationId": "aiComplete",
+        "tags": [
+          "AI"
+        ],
+        "description": "Legacy /api/v1/ontologies/* surface (deprecated, migrated under /projects/{id}). Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  },
+                  "document_id": {
+                    "type": "string"
+                  },
+                  "feedback": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "AI response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          },
+          "429": {
+            "$ref": "#/components/responses/429RateLimit"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
+        }
+      }
+    },
+    "/ontologies/{id}/ai/refine": {
+      "post": {
+        "summary": "Refine an AI-generated ontology sequence",
+        "operationId": "aiRefine",
+        "tags": [
+          "AI"
+        ],
+        "description": "Legacy /api/v1/ontologies/* surface (deprecated, migrated under /projects/{id}). Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  },
+                  "document_id": {
+                    "type": "string"
+                  },
+                  "feedback": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "AI response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          },
+          "429": {
+            "$ref": "#/components/responses/429RateLimit"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
+        }
+      }
+    },
+    "/ontologies/{id}/comments": {
+      "get": {
+        "summary": "List ontology comments",
+        "operationId": "listOntologyComments",
+        "tags": [
+          "Comments"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Comments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "description": "Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
+        }
+      },
+      "post": {
+        "summary": "Create ontology comment",
+        "operationId": "createOntologyComment",
+        "tags": [
+          "Comments"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "type": "string"
+                  },
+                  "entity_id": {
+                    "type": "string"
+                  },
+                  "parent_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "body"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Comment created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "description": "Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
+        }
+      }
+    },
+    "/comments/count": {
+      "get": {
+        "summary": "Count comments",
+        "operationId": "countComments",
+        "tags": [
+          "Comments"
+        ],
+        "parameters": [
+          {
+            "name": "ontology_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entity_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Comment count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/ontologies/{id}/validate": {
+      "post": {
+        "summary": "Validate ontology (legacy)",
+        "operationId": "validateOntologyLegacy",
+        "tags": [
+          "Validation"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Validation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "description": "Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
+        }
+      }
+    },
+    "/ontologies/{id}/draft": {
+      "put": {
+        "summary": "Update ontology draft state (legacy)",
+        "operationId": "updateOntologyDraft",
+        "tags": [
+          "Ontologies"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Draft updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "deprecated": true,
+        "description": "Deprecated legacy surface: responses carry `Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers; migrate to `/projects/{id}/repository/*`.",
+        "x-vedo-deprecation-headers": {
+          "Deprecation": "true",
+          "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Gateway liveness probe",
+        "operationId": "health",
+        "tags": [
+          "Health"
+        ],
+        "responses": {
+          "200": {
+            "description": "Healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/ready": {
+      "get": {
+        "summary": "Gateway readiness probe",
+        "operationId": "ready",
+        "tags": [
+          "Health"
+        ],
+        "responses": {
+          "200": {
+            "description": "Ready",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Not ready"
+          }
+        },
+        "security": []
+      }
+    },
+    "/projects/{id}/protected_branches": {
+      "get": {
+        "summary": "List protected branches (planned)",
+        "operationId": "listProtectedBranches",
+        "tags": [
+          "Versioning"
+        ],
+        "description": "Planned post-MVP endpoint. Returns 501 Not Implemented with header x-vedo-status: planned.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "501": {
+            "description": "Not implemented — planned",
+            "headers": {
+              "x-vedo-status": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "planned"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "x_vedo_status": {
+                      "type": "string",
+                      "enum": [
+                        "planned"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          }
+        },
+        "x-vedo-status": "planned",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create protected branch rule (planned)",
+        "operationId": "createProtectedBranch",
+        "tags": [
+          "Versioning"
+        ],
+        "description": "Planned post-MVP endpoint. Returns 501 Not Implemented with header x-vedo-status: planned.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "501": {
+            "description": "Not implemented — planned",
+            "headers": {
+              "x-vedo-status": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "planned"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "x_vedo_status": {
+                      "type": "string",
+                      "enum": [
+                        "planned"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          }
+        },
+        "x-vedo-status": "planned",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/projects/{id}/repository/branches/merge": {
+      "post": {
+        "summary": "Merge branches directly (planned)",
+        "operationId": "mergeBranchesDirect",
+        "tags": [
+          "Versioning"
+        ],
+        "description": "Planned post-MVP endpoint. Returns 501 Not Implemented with header x-vedo-status: planned.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "501": {
+            "description": "Not implemented — planned",
+            "headers": {
+              "x-vedo-status": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "planned"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "x_vedo_status": {
+                      "type": "string",
+                      "enum": [
+                        "planned"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          }
+        },
+        "x-vedo-status": "planned",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/merge_requests": {
+      "get": {
+        "summary": "List merge requests across projects",
+        "operationId": "listAllMergeRequests",
+        "tags": [
+          "Merge Requests"
+        ],
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/PerPage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Merge request list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "total"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MergeRequest"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "per_page": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     }
   },
@@ -7140,6 +11038,12 @@
           },
           "individual_count": {
             "type": "integer"
+          },
+          "annotations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Annotation"
+            }
           }
         }
       },
@@ -7167,6 +11071,12 @@
           },
           "is_functional": {
             "type": "boolean"
+          },
+          "annotations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Annotation"
+            }
           }
         }
       },
@@ -7187,6 +11097,12 @@
           },
           "property_count": {
             "type": "integer"
+          },
+          "annotations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Annotation"
+            }
           }
         }
       },
@@ -7624,24 +11540,25 @@
       "CreateClassRequest": {
         "type": "object",
         "properties": {
-          "label": {
+          "id": {
             "type": "string",
-            "description": "Class display name"
+            "description": "Class identifier within the ontology"
+          },
+          "label": {
+            "type": "string"
           },
           "comment": {
-            "type": "string",
-            "description": "Optional class comment"
+            "type": "string"
           },
-          "parent_id": {
-            "type": "string",
-            "description": "Optional parent class ID for taxonomy"
-          },
-          "iri": {
-            "type": "string",
-            "description": "Optional class IRI"
+          "parents": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
+          "id",
           "label"
         ]
       },
@@ -7665,34 +11582,53 @@
       "CreatePropertyRequest": {
         "type": "object",
         "properties": {
-          "label": {
+          "id": {
             "type": "string",
-            "description": "Property display name"
+            "description": "Property identifier within the ontology"
           },
-          "type": {
+          "label": {
+            "type": "string"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "property_type": {
             "type": "string",
             "enum": [
               "object",
-              "datatype"
-            ],
-            "description": "Object properties link individuals to individuals; datatype properties link individuals to literals"
+              "datatype",
+              "annotation"
+            ]
           },
-          "domain": {
-            "type": "string",
-            "description": "Domain class ID (for object properties)"
+          "domains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
-          "range": {
-            "type": "string",
-            "description": "Range class ID (object) or XSD datatype (datatype)"
+          "ranges": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
-          "is_functional": {
-            "type": "boolean",
-            "description": "If true, the property is functional (max 1 value per subject)"
+          "xsd_type": {
+            "type": "string"
+          },
+          "characteristics": {
+            "$ref": "#/components/schemas/PropertyCharacteristics"
+          },
+          "annotations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Annotation"
+            }
           }
         },
         "required": [
+          "id",
           "label",
-          "type"
+          "property_type"
         ]
       },
       "UpdatePropertyRequest": {
@@ -7722,17 +11658,29 @@
       "CreateIndividualRequest": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string"
+          },
           "label": {
-            "type": "string",
-            "description": "Individual display name"
+            "type": "string"
+          },
+          "comment": {
+            "type": "string"
           },
           "class_id": {
-            "type": "string",
-            "description": "Class ID for this individual"
+            "type": "string"
           },
-          "iri": {
-            "type": "string",
-            "description": "Optional individual IRI"
+          "literal_values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LiteralValueInput"
+            }
+          },
+          "reference_values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferenceValueInput"
+            }
           }
         },
         "required": [
@@ -7784,22 +11732,27 @@
       "CreateCommitRequest": {
         "type": "object",
         "properties": {
-          "ontology_id": {
+          "branch_id": {
             "type": "string",
-            "description": "Ontology ID to commit"
+            "format": "uuid"
           },
           "message": {
-            "type": "string",
-            "description": "Commit message"
+            "type": "string"
           },
-          "parent_sha": {
-            "type": "string",
-            "description": "Optional parent commit SHA; if omitted, uses current branch HEAD"
+          "author_id": {
+            "type": "string"
+          },
+          "author_name": {
+            "type": "string"
+          },
+          "delta": {
+            "$ref": "#/components/schemas/CommitDelta"
           }
         },
         "required": [
-          "ontology_id",
-          "message"
+          "branch_id",
+          "message",
+          "delta"
         ]
       },
       "CommitSummary": {
@@ -7844,22 +11797,24 @@
       "CreateBranchRequest": {
         "type": "object",
         "properties": {
-          "ontology_id": {
-            "type": "string",
-            "description": "Ontology ID"
-          },
           "name": {
             "type": "string",
-            "description": "Branch name"
+            "description": "Branch name (e.g. main, branches/{client}/{sandbox})"
           },
-          "from_sha": {
+          "ontology_id": {
             "type": "string",
-            "description": "Optional starting commit SHA; defaults to current HEAD"
+            "format": "uuid",
+            "description": "Project/ontology UUID"
+          },
+          "source_branch_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Optional source branch to fork from"
           }
         },
         "required": [
-          "ontology_id",
-          "name"
+          "name",
+          "ontology_id"
         ]
       },
       "BranchSummary": {
@@ -7889,6 +11844,10 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "head_commit_id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -7912,6 +11871,580 @@
           "source_branch_id",
           "target_branch_id"
         ]
+      },
+      "TripleRef": {
+        "type": "object",
+        "properties": {
+          "s": {
+            "type": "string"
+          },
+          "p": {
+            "type": "string"
+          },
+          "o": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "s",
+          "p",
+          "o"
+        ]
+      },
+      "ModifiedTriple": {
+        "type": "object",
+        "properties": {
+          "s": {
+            "type": "string"
+          },
+          "p": {
+            "type": "string"
+          },
+          "old_o": {
+            "type": "string"
+          },
+          "new_o": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "s",
+          "p",
+          "old_o",
+          "new_o"
+        ]
+      },
+      "CommitDelta": {
+        "type": "object",
+        "properties": {
+          "added_triples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TripleRef"
+            }
+          },
+          "removed_triples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TripleRef"
+            }
+          },
+          "modified_triples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModifiedTriple"
+            }
+          }
+        }
+      },
+      "Annotation": {
+        "type": "object",
+        "properties": {
+          "property_iri": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "property_iri",
+          "value"
+        ]
+      },
+      "PropertyCharacteristics": {
+        "type": "object",
+        "properties": {
+          "functional": {
+            "type": "boolean"
+          },
+          "inverse_functional": {
+            "type": "boolean"
+          },
+          "transitive": {
+            "type": "boolean"
+          },
+          "symmetric": {
+            "type": "boolean"
+          },
+          "min_cardinality": {
+            "type": "integer"
+          },
+          "max_cardinality": {
+            "type": "integer"
+          }
+        }
+      },
+      "LiteralValueInput": {
+        "type": "object",
+        "properties": {
+          "property_id": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "xsd_type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "property_id",
+          "value"
+        ]
+      },
+      "ReferenceValueInput": {
+        "type": "object",
+        "properties": {
+          "property_id": {
+            "type": "string"
+          },
+          "target_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "property_id",
+          "target_id"
+        ]
+      },
+      "BranchDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ontology_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "head_commit_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "is_protected": {
+            "type": "boolean"
+          },
+          "last_commit_message": {
+            "type": "string"
+          },
+          "last_commit_author": {
+            "type": "string"
+          },
+          "last_commit_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ahead_count": {
+            "type": "integer"
+          },
+          "behind_count": {
+            "type": "integer"
+          }
+        }
+      },
+      "CreateMergeRequestRequest": {
+        "type": "object",
+        "properties": {
+          "source_branch": {
+            "type": "string"
+          },
+          "target_branch": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "author_id": {
+            "type": "string"
+          },
+          "author_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_branch",
+          "target_branch",
+          "title"
+        ]
+      },
+      "UpdateMergeRequestRequest": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "target_branch": {
+            "type": "string"
+          },
+          "state_event": {
+            "type": "string",
+            "enum": [
+              "close",
+              "reopen",
+              "merge"
+            ]
+          }
+        }
+      },
+      "MergeActionRequest": {
+        "type": "object",
+        "properties": {
+          "author_id": {
+            "type": "string"
+          },
+          "author_name": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateNoteRequest": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "parent_note_id": {
+            "type": "string"
+          },
+          "parent_comment_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
+        ]
+      },
+      "SubmitReviewRequest": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "request_changes",
+              "comment"
+            ]
+          },
+          "body": {
+            "type": "string"
+          },
+          "author_id": {
+            "type": "string"
+          },
+          "author_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "MergeRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "iid": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "source_branch": {
+            "type": "string"
+          },
+          "target_branch": {
+            "type": "string"
+          },
+          "author_id": {
+            "type": "string"
+          },
+          "author_name": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "opened",
+              "merged",
+              "closed"
+            ]
+          },
+          "merge_status": {
+            "type": "string"
+          },
+          "checks_status": {
+            "type": "string"
+          },
+          "required_approvals": {
+            "type": "integer"
+          },
+          "merge_commit_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CreateAnnotationRequest": {
+        "type": "object",
+        "properties": {
+          "target_id": {
+            "type": "string",
+            "description": "Class, property or individual ID"
+          },
+          "property_iri": {
+            "type": "string",
+            "description": "Annotation property IRI"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_id",
+          "property_iri",
+          "value"
+        ]
+      },
+      "AnnotationCreatedResponse": {
+        "type": "object",
+        "properties": {
+          "target_id": {
+            "type": "string"
+          },
+          "property_iri": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "commit_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_id",
+          "property_iri",
+          "value",
+          "commit_id"
+        ]
+      },
+      "AgentSandbox": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "project_id": {
+            "type": "string"
+          },
+          "client_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "branch_name": {
+            "type": "string"
+          },
+          "base_commit_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "policy_version": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string"
+          }
+        }
+      },
+      "AgentGateDecision": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "rejected"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "gate_actor": {
+            "type": "string"
+          },
+          "policy_version": {
+            "type": "string"
+          },
+          "base_commit_id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        }
+      },
+      "AgentProposal": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "sandbox_id": {
+            "type": "string"
+          },
+          "entity_type": {
+            "type": "string",
+            "enum": [
+              "class",
+              "property",
+              "individual",
+              "annotation"
+            ]
+          },
+          "payload": {
+            "type": "object"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "gate_passed",
+              "gate_rejected",
+              "accepted"
+            ]
+          },
+          "branch_name": {
+            "type": "string"
+          },
+          "commit_id": {
+            "type": "string"
+          },
+          "gate_decision": {
+            "$ref": "#/components/schemas/AgentGateDecision"
+          },
+          "policy_version": {
+            "type": "string"
+          },
+          "base_commit_id": {
+            "type": "string"
+          },
+          "accepted_by": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string"
+          }
+        }
+      },
+      "AgentPolicy": {
+        "type": "object",
+        "properties": {
+          "project_id": {
+            "type": "string"
+          },
+          "allowed_scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "read",
+                "propose:abox",
+                "propose:tbox",
+                "mr:create"
+              ]
+            }
+          },
+          "denied_scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "McpAuditRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "tenant_id": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          },
+          "client_id": {
+            "type": "string"
+          },
+          "tool_name": {
+            "type": "string"
+          },
+          "parameters": {
+            "type": "object"
+          },
+          "status": {
+            "type": "string"
+          },
+          "trace_id": {
+            "type": "string"
+          },
+          "duration_ms": {
+            "type": "integer"
+          }
+        }
       }
     },
     "securitySchemes": {
@@ -7927,5 +12460,106 @@
     {
       "bearerAuth": []
     }
-  ]
+  ],
+  "x-vedo-auth-policy": {
+    "humanRolesByMethod": {
+      "GET": "Viewer+",
+      "POST": "Editor+",
+      "PUT": "Editor+",
+      "PATCH": "Editor+",
+      "DELETE": "Maintainer+"
+    },
+    "adminSurfaces": [
+      "/api/v1/admin/*",
+      "/api/v1/audit/*"
+    ],
+    "machinePrincipal": {
+      "allowedScopes": [
+        "read",
+        "propose:abox",
+        "propose:tbox",
+        "mr:create"
+      ],
+      "deniedScopes": [
+        "write:direct",
+        "merge:self",
+        "publish:public"
+      ],
+      "branchNamespace": "branches/{client}/*",
+      "clientIdentityClaims": [
+        "vedo_client_id",
+        "client_id",
+        "azp",
+        "user_id",
+        "sub"
+      ]
+    }
+  },
+  "x-vedo-capability-matrix": {
+    "allowed": [
+      "read",
+      "propose:abox",
+      "propose:tbox",
+      "mr:create"
+    ],
+    "denied": [
+      "write:direct",
+      "merge:self",
+      "publish:public"
+    ],
+    "tools": {
+      "create_sandbox": [
+        "propose:abox",
+        "propose:tbox"
+      ],
+      "create_proposal:class": [
+        "propose:tbox"
+      ],
+      "create_proposal:property": [
+        "propose:tbox"
+      ],
+      "create_proposal:individual": [
+        "propose:abox"
+      ],
+      "create_proposal:annotation": [
+        "propose:abox"
+      ],
+      "create_merge_request": [
+        "mr:create"
+      ]
+    }
+  },
+  "x-vedo-deprecation-policy": {
+    "legacyPrefixes": [
+      "/ontologies",
+      "/versioning"
+    ],
+    "headers": {
+      "Deprecation": "true",
+      "Sunset": "Sat, 01 Aug 2026 00:00:00 GMT"
+    },
+    "replacement": "/projects/{id}/repository/*"
+  },
+  "x-vedo-planned-stub-policy": {
+    "status": 501,
+    "header": "x-vedo-status: planned"
+  },
+  "x-vedo-endpoint-security-classes": {
+    "bola": [
+      "/projects/{id}",
+      "/projects/{id}/*",
+      "/groups/{id}/*",
+      "/ontologies/{id}/*",
+      "/projects/{id}/merge_requests/{iid}"
+    ],
+    "bfla": [
+      "/audit/mcp",
+      "/projects/{id}/merge_requests",
+      "/projects/{id}/merge_requests/{iid}/merge",
+      "/projects/{id}/repository/branches",
+      "/projects/{id}/repository/commits",
+      "/projects/{id}/agent/*",
+      "/projects/{id}/protected_branches"
+    ]
+  }
 }

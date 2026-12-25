@@ -38,16 +38,25 @@ All external requests go through the API Gateway. The frontend never accesses ba
 
 == Versioning (API Gateway → versioning-service)
 
+The canonical project-scoped surface follows `ADR-DES.API.rest-gitlab-alignment`
+(all paths are relative to `/api/v1`):
+
 |===
 |Method |Path |Description
 
-|`POST` |`/api/v1/ontologies/{id}/commits` |Create a commit
-|`GET` |`/api/v1/ontologies/{id}/commits` |List commits
-|`POST` |`/api/v1/ontologies/{id}/branches` |Create a branch
-|`GET` |`/api/v1/ontologies/{id}/branches` |List branches
-|`POST` |`/api/v1/ontologies/{id}/merge` |Merge branches
-|`GET` |`/api/v1/ontologies/{id}/diff` |Diff between commits/branches
+|`GET` / `POST` |`/projects/{id}/repository/branches` |List / create branches (slash names matched by list)
+|`GET` / `DELETE` |`/projects/{id}/repository/branches/{name}` |Get / delete branch by name
+|`GET` / `POST` |`/projects/{id}/repository/commits` |List commits (`?branch_id=`) / create commit (`delta`)
+|`GET` |`/projects/{id}/repository/commits/{sha}` |Get commit detail
+|`GET` |`/projects/{id}/repository/commits/{sha}/diff` |Semantic diff for a commit
 |===
+
+Commit creation records a triple delta (`added_triples`, `removed_triples`,
+`modified_triples`) on a branch; Neo4j materialization happens only on merge or
+checkout. Machine principals cannot create branches or commits directly.
+
+Legacy `/api/v1/versioning/*` paths stay active during the migration and carry
+`Deprecation: true` + `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` response headers.
 
 == Comments & Collaboration
 
@@ -139,11 +148,59 @@ Write endpoints support `Idempotency-Key` header (UUID). Membership endpoints re
 |===
 |Method |Path |Description
 
-|`POST` |`/api/v1/merge-requests` |Create a merge request
-|`GET` |`/api/v1/merge-requests` |List merge requests
-|`POST` |`/api/v1/merge-requests/{id}/approve` |Approve merge request
-|`POST` |`/api/v1/merge-requests/{id}/merge` |Execute merge
+|`GET` / `POST` |`/projects/{id}/merge_requests` |List / create merge requests (iid-based)
+|`GET` / `PUT` |`/projects/{id}/merge_requests/{iid}` |Get / update merge request
+|`PUT` |`/projects/{id}/merge_requests/{iid}/merge` |Merge (human Maintainer+ only; 409 `VER-MERGE-CONFLICT` on conflicts)
+|`GET` |`/projects/{id}/merge_requests/{iid}/diffs` |Entity-level diffs
+|`GET` / `POST` |`/projects/{id}/merge_requests/{iid}/checks`, `/checks/rerun` |Checks
+|`GET` / `POST` |`/projects/{id}/merge_requests/{iid}/approvals`, `/approve` |Approvals
+|`POST` |`/projects/{id}/merge_requests/{iid}/reviews` |Submit review decision
+|`GET` / `POST` |`/projects/{id}/merge_requests/{iid}/notes` |Discussion notes
 |===
+
+Both `source_branch` and `target_branch` must exist in the path project; missing
+or foreign-project branches return `404 VER-BRANCH-NOT-FOUND`. Machine
+principals (`mr:create`) may only open MRs from `branches/{client}/*` into a
+non-namespaced target (`main`); otherwise `403 AGENT-BRANCH-NAMESPACE-VIOLATION`.
+Author fields from machine requests are bound to the verified token identity.
+
+== Agent & MCP Surface
+
+|===
+|Method |Path |Description
+
+|`GET` / `POST` |`/projects/{id}/agent/sandboxes` |List / create sandboxes (ensures `branches/{client}/*`)
+|`GET` |`/projects/{id}/agent/sandboxes/{sandboxId}` |Sandbox detail
+|`POST` |`/projects/{id}/agent/sandboxes/{sandboxId}/proposals` |Create-only proposal → real versioning commit
+|`POST` |`/projects/{id}/agent/sandboxes/{sandboxId}/gate` |Deterministic gate (`gate_passed`/`gate_rejected`)
+|`POST` |`/projects/{id}/agent/sandboxes/{sandboxId}/proposals/{proposalId}/accept` |Human acceptance (machine denied)
+|`GET` / `PUT` |`/projects/{id}/agent/policy` |Read / update autonomy policy
+|`GET` |`/projects/{id}/agent/audit` |Agent audit entries
+|`POST` |`/ontologies/{id}/annotations` |Create-only annotation commit (`x-commit-id`)
+|`GET` / `POST` |`/audit/mcp`, `/audit/mcp/export` |MCP audit trail (admin-only)
+|===
+
+Machine capability scopes: `read`, `propose:abox`, `propose:tbox`, `mr:create`.
+Denied: `write:direct`, `merge:self`, `publish:public`. See
+xref:agent-and-mcp.adoc[Agent Capabilities and MCP Integration] for tool input
+schemas, branch namespace rules, and error codes.
+
+== Deprecation Policy
+
+The legacy `/api/v1/ontologies/*` and `/api/v1/versioning/*` surfaces stay
+active during the REST API GitLab Alignment migration and return
+`Deprecation: true` and `Sunset: Sat, 01 Aug 2026 00:00:00 GMT` headers.
+Replacements live under `/api/v1/projects/{id}/repository/*` and
+`/api/v1/projects/{id}/merge_requests*`. Planned post-MVP endpoints return
+`501 Not Implemented` with header `x-vedo-status: planned`.
+
+== OpenAPI Specification
+
+The full machine-readable contract is published at `GET /api/v1/openapi.json`
+(OpenAPI 3.1, version 0.7.0). Operation path keys are relative to the
+`servers[].url` base `/api/v1`. Every protected operation declares
+`bearerAuth` security and 401/403 responses; the source contract is mirrored
+in the specifications repository and verified by `tools/scripts/check-openapi-drift.sh`.
 
 == GraphQL
 
@@ -182,6 +239,13 @@ query GetOntology($id: ID!) {
 |405 |`METHOD_NOT_ALLOWED` |HTTP method not supported on this endpoint
 |409 |`CONFLICT` |Version conflict or duplicate resource
 |422 |`UNPROCESSABLE_ENTITY` |Semantic validation failure
+|403 |`FORBIDDEN_CAPABILITY_SCOPE` |Machine token missing a required scope or carrying a denied scope
+|403 |`AGENT-BRANCH-NAMESPACE-VIOLATION` |Machine MR source branch outside `branches/{client}/` or target under `branches/*`
+|403 |`AGENT-CLIENT-MISMATCH` |Body/header `client_id` differs from the token client
+|404 |`VER-BRANCH-NOT-FOUND` |Merge request branch missing in the path project
+|409 |`VER-MERGE-CONFLICT` |Merge blocked by conflicting changes
+|422 |`AGENT-PROPOSAL-SCOPE-VIOLATION` |Proposal contains forbidden operation or unknown field
+|422 |`ONT-ANNOTATION-TARGET-NOT-FOUND` |Annotation target entity does not exist
 |429 |`RATE_LIMITED` |Rate limit exceeded
 |500 |`INTERNAL_ERROR` |Unhandled server error
 |===
@@ -209,4 +273,5 @@ See xref:authentication.adoc[Authentication] for token flow and identity provide
 
 * xref:authentication.adoc[Authentication] — Keycloak, OIDC, identity providers
 * xref:integration-config.adoc[Integration Configuration] — service URLs and environment
+* xref:agent-and-mcp.adoc[Agent Capabilities and MCP Integration] — capability matrix, MCP tools, audit
 * xref:index.adoc[Integrator Guide Home]

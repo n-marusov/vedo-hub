@@ -3,20 +3,63 @@
 == Machine Capability Scopes
 
 Agent and service-account tokens carry capability scopes in the
-`vedo_capabilities` claim:
+`vedo_capabilities` claim (or the standard OAuth2 `scope` claim for
+registry-known scopes):
 
-* Allowed: `read`, `propose:abox`, `propose:tbox`, `mr:create`.
-* Denied: `write:direct`, `merge:self`, `publish:public`.
+[cols="2,4"]
+|===
+|Scope |Allowed operation
+
+|`read` |Read tools, model fragments, queries, branch/commit history
+|`propose:abox` |Create-only individual and annotation proposals in a sandbox
+|`propose:tbox` |Create-only class and property proposals in a sandbox
+|`mr:create` |Open a merge request from `branches/{client}/*`
+|===
+
+Explicitly denied for every machine principal (even if present in a token):
+`write:direct`, `merge:self`, `publish:public`. Direct ontology writes,
+branch/commit creation outside the proposal pipeline, MR merge, human
+acceptance, and publishing are always rejected with
+`403 FORBIDDEN_CAPABILITY_SCOPE`.
 
 The API Gateway enforces scopes for machine principals in addition to human
-role levels. Denied operations return `403 FORBIDDEN_CAPABILITY_SCOPE` and are
-written to the audit log. Machine principals bypass human role weight checks
-only for non-admin endpoints; admin-only surfaces such as `/api/v1/audit/mcp`
-still require an admin role.
+role levels. Machine principals bypass human role weight checks only for
+non-admin endpoints; admin-only surfaces such as `/api/v1/audit/mcp` still
+require an admin role. The auth service stores machine principals and their
+grants (`GrantCapability`, `GetMachinePrincipal`, `CheckCapability` gRPC RPCs)
+and rejects attempts to grant denied scopes.
 
-The auth service stores machine principals and their grants
-(`GrantCapability`, `GetMachinePrincipal`, `CheckCapability` gRPC RPCs) and
-rejects attempts to grant denied scopes.
+=== Client Identity
+
+The client identity used for branch namespaces is derived from verified JWT
+claims, never from the request body:
+
+1. `vedo_client_id`
+2. `client_id`
+3. `azp`
+4. `user_id`
+5. `sub`
+
+The resolved identifier is sanitized (lowercase `a-z0-9-_`). For machine
+principals a body or header `client_id` that differs from the token client
+returns `403 AGENT-CLIENT-MISMATCH`; when absent, the token client is used.
+
+=== Write Path
+
+Machine writes follow the invariant `branch → commit → merge request → review → merge`:
+
+* Sandbox creation ensures `branches/{client}/{sandbox}` exists in the
+  versioning service (forked from `main`; `main` is created when missing).
+* Every proposal is applied through ontology-service with
+  `?ref=branches/{client}/{sandbox}` and recorded as a real versioning commit;
+  the proposal stores the returned `commit_id` and `branch_name`.
+* Opening a merge request (`mr:create`) requires `source_branch` under
+  `branches/{client}/` and a target outside `branches/` (default `main`);
+  otherwise the gateway returns `403 AGENT-BRANCH-NAMESPACE-VIOLATION`.
+  Author fields in the body are bound to the token identity.
+* Merge requests validate both branches against the path project and return
+  `404 VER-BRANCH-NOT-FOUND` for missing or foreign-project branches.
+* Merge requires a human Maintainer+ (machine merge is always denied).
 
 == Agent Sandbox API
 
@@ -34,16 +77,33 @@ GET  /api/v1/projects/{id}/agent/audit
 ----
 
 Proposals are create-only (classes, properties, individuals, annotations).
-Delete, move, rename, constraints, merge, and semantic reasoning are rejected
-with `422`. The deterministic gate (`gate_actor = deterministic-gate`) validates
-structure, records the policy version and base commit, and merges only inside
-the sandbox. Human acceptance is required for the draft to become accepted.
+Allowed payload fields:
+
+* `class`: `id`, `label`/`name`, `comment`, `parent`/`parents`
+* `property`: `id`, `label`/`name`, `comment`, `property_type`, `domain`/`domains`,
+  `range`/`ranges`, `xsd_type`, `characteristics`, `annotations`
+* `individual`: `id`, `label`, `comment`, `class`/`class_id`, `literal_values`,
+  `reference_values`
+* `annotation`: `target`/`target_id`, `property_iri`, `value`/`text`
+
+Scalar/array aliases are normalized (`parent` → `parents`, `domain` → `domains`,
+`range` → `ranges`). Delete, move, rename, constraints, merge, reasoning, and
+unknown fields are rejected with `422 AGENT-PROPOSAL-SCOPE-VIOLATION` before
+any upstream call. Upstream validation errors are propagated (`409` duplicate
+entities, `422` missing references, e.g. `ONT-CLASS-PARENT-NOT-FOUND`).
+
+The deterministic gate (`gate_actor = deterministic-gate`) validates structure,
+records the policy version and base commit, and moves valid proposals to
+`gate_passed` and invalid ones to `gate_rejected`; it never labels a proposal
+`merged`. Human acceptance (`POST .../accept`) is required and is denied for
+machine principals.
 
 == MCP Server Setup
 
-The MCP server is an internal service (`mcp-server:8095`) exposing read/query
-and proposal tools to LLM clients. It calls the API Gateway with the caller's
-capability-scoped token and never performs direct writes, merges, or publishes.
+The MCP server is an internal service (`mcp-server:8095`, host test port
+`18095`) exposing read/query and proposal tools to LLM clients. It calls the
+API Gateway with the caller's capability-scoped token and never performs direct
+writes, merges, or publishes. There is no LLM client inside the MCP server.
 
 Configuration:
 
@@ -52,11 +112,62 @@ Configuration:
 * `VEDO_FEATURE_MCP` — rollout flag (default `false` in production, `true` in
   test).
 
-Every MCP tool call produces an audit row with caller, tool, scope decision,
-and timestamp. Administrators query the audit trail through
+Transport: JSON-RPC 2.0 over `POST /mcp` with `Authorization: Bearer <jwt>` and
+`X-Trace-Id`. Tools are listed with `tools/list` and invoked with `tools/call`.
+
+=== Proposal Tools
+
+[cols="1,3,3"]
+|===
+|Tool |Required arguments |Gateway path
+
+|`create_sandbox` |`project_id`, `name` |`POST /api/v1/projects/{pid}/agent/sandboxes`
+|`create_proposal` |`project_id`, `sandbox_id`, `entity_type` (`class`/`property`/`individual`/`annotation`), `payload` |`POST /api/v1/projects/{pid}/agent/sandboxes/{sandboxId}/proposals`
+|`create_merge_request` |`project_id`, `source_branch`, `title` (optional `target_branch` default `main`, `description`) |`POST /api/v1/projects/{pid}/merge_requests`
+|===
+
+Input schemas are strict (`additionalProperties: false`). `create_proposal`
+requires `propose:tbox` for `class`/`property` and `propose:abox` for
+`individual`/`annotation`. `create_sandbox` requires `propose:abox` or
+`propose:tbox`. `create_merge_request` requires `mr:create` and pre-checks that
+`source_branch` is under `branches/{client}/` before forwarding.
+
+Read/query tools (including `get_commit_history`, `check_proposal`,
+`validate_rule`, `run_sparql_readonly`) require `read`. When
+`get_commit_history` receives `branch`, the MCP server resolves the branch name
+to its `branch_id` through the gateway branch list (safe for slash names) and
+forwards `GET /api/v1/projects/{pid}/repository/commits?branch_id=<id>`; an
+unknown branch returns a structured `BRANCH_NOT_FOUND` error.
+
+Tokens without capability claims are treated as human principals and forwarded
+to the gateway for role-based authorization.
+
+=== MCP Error Codes
+
+[cols="2,4"]
+|===
+|Code |Meaning
+
+|`FORBIDDEN_CAPABILITY_SCOPE` |Missing required scope or token carries a denied scope
+|`AGENT-PROPOSAL-SCOPE-VIOLATION` |Forbidden operation, unknown field, or unsupported entity type (`422` semantics)
+|`AGENT-BRANCH-NAMESPACE-VIOLATION` |MR source branch outside `branches/{client}/`
+|`BRANCH_NOT_FOUND` |Requested branch not present in the project branch list
+|`VER-BRANCH-NOT-FOUND` |Upstream versioning rejected MR branches
+|`TOOL_NOT_FOUND` |Unknown or disallowed tool (including any mutating tool)
+|`UPSTREAM_UNAVAILABLE` |Gateway request failed
+|===
+
+Forbidden tools (`write_class`, `delete_individual`, `merge_self`,
+`publish_public`, etc.) are not exposed at all.
+
+=== MCP Audit
+
+Every MCP tool call — allowed, denied, or failed — produces one audit row with
+caller (`user_id`, `client_id`, `tenant_id`), tool name, masked parameters,
+truncated response preview, status, trace id, and duration. Capability denials
+never reach the gateway. Administrators query the audit trail through
 `GET /api/v1/audit/mcp` (admin-only) and export it with
-`POST /api/v1/audit/mcp/export`. Non-admin access returns `403
-FORBIDDEN_ADMIN_ONLY`.
+`POST /api/v1/audit/mcp/export`. Non-admin access returns `403 FORBIDDEN_ADMIN_ONLY`.
 
 == Metrics
 
