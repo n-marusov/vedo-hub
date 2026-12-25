@@ -20,7 +20,7 @@ use std::sync::Arc;
 use thiserror::Error;
 use tracing::{debug, error, info, warn};
 
-use crate::mutations::{self, class_triples, CommitDelta, MutationParams};
+use crate::mutations::{self, class_triples, CommitDelta, EntityAnnotation, MutationParams};
 use crate::neo4j::Neo4jPool;
 use crate::AppState;
 
@@ -51,6 +51,9 @@ pub struct OwlClass {
     /// Child class IDs (populated on read, empty on create/update input).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<String>,
+    /// Annotations attached through the create-only annotation endpoint.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub annotations: Vec<EntityAnnotation>,
 }
 
 /// Request body for creating a class.
@@ -256,6 +259,7 @@ impl ClassRepository {
                     comment: req.comment.clone(),
                     parents: req.parents.clone(),
                     children: Vec::new(),
+                    annotations: Vec::new(),
                 })
             }
             Err(e) => {
@@ -275,6 +279,7 @@ impl ClassRepository {
             OPTIONAL MATCH (child:Class)-[:CHILD_OF]->(c) \
             RETURN \
                 c.id AS id, c.label AS label, c.comment AS comment, \
+                c.annotations AS annotations, \
                 collect(DISTINCT p.id) AS parent_ids, \
                 collect(DISTINCT child.id) AS child_ids\
         ";
@@ -303,6 +308,8 @@ impl ClassRepository {
                     row.get("comment").ok().filter(|c: &String| !c.is_empty());
                 let parent_ids: Vec<String> = row.get("parent_ids").unwrap_or_default();
                 let child_ids: Vec<String> = row.get("child_ids").unwrap_or_default();
+                let annotations_raw: Option<String> = row.get("annotations").ok();
+                let annotations = mutations::parse_annotations_json(annotations_raw.as_deref());
 
                 if id.is_empty() {
                     return Err(ClassError::NotFound(class_id.to_string()));
@@ -315,6 +322,7 @@ impl ClassRepository {
                     comment: comment_val,
                     parents: parent_ids,
                     children: child_ids,
+                    annotations,
                 })
             }
             None => Err(ClassError::NotFound(class_id.to_string())),
@@ -382,6 +390,7 @@ impl ClassRepository {
             comment: req.comment.clone(),
             parents: req.parents.clone(),
             children: Vec::new(),
+            annotations: Vec::new(),
         })
     }
 
@@ -1197,11 +1206,17 @@ pub async fn create_class_handler(
 ) -> Result<axum::response::Response, ClassError> {
     debug!(ontology_id, class_id = %req.id, ref_name = %params.branch_name(), "POST create class handler invoked");
     let repo = repo_from_state(&state)?;
-    if repo.exists(&ontology_id, &req.id).await? {
+    let branch_name = params.branch_name();
+    let branch_ids =
+        mutations::load_branch_entity_ids(&state.versioning, &ontology_id, &branch_name)
+            .await
+            .map_err(ClassError::VersioningUnavailable)?;
+    let in_branch = |id: &str| branch_ids.as_ref().is_some_and(|ids| ids.contains(id));
+    if repo.exists(&ontology_id, &req.id).await? || in_branch(&req.id) {
         return Err(ClassError::AlreadyExists(req.id.clone()));
     }
     for parent in &req.parents {
-        if !repo.exists(&ontology_id, parent).await? {
+        if !repo.exists(&ontology_id, parent).await? && !in_branch(parent) {
             return Err(ClassError::ParentNotFound(parent.clone()));
         }
     }
@@ -1211,6 +1226,7 @@ pub async fn create_class_handler(
         comment: req.comment.clone(),
         parents: req.parents.clone(),
         children: Vec::new(),
+        annotations: Vec::new(),
     };
     let mut delta = CommitDelta::default();
     add_class_triples(&mut delta, &class);
@@ -1301,6 +1317,7 @@ pub async fn update_class_handler(
         comment: req.comment.clone(),
         parents: req.parents.clone(),
         children: Vec::new(),
+        annotations: Vec::new(),
     };
     let mut delta = CommitDelta::default();
     remove_class_triples(&mut delta, &existing);
@@ -1529,6 +1546,7 @@ mod tests {
             comment: Some("A person".to_string()),
             parents: vec![],
             children: vec!["Student".to_string(), "Professor".to_string()],
+            annotations: vec![],
         };
         let json = serde_json::to_value(&class).unwrap();
         assert_eq!(json["id"], "Person");
@@ -1545,6 +1563,7 @@ mod tests {
             comment: None,
             parents: vec!["Person".to_string()],
             children: vec![],
+            annotations: vec![],
         };
         let json = serde_json::to_value(&class).unwrap();
         assert_eq!(json["id"], "Student");

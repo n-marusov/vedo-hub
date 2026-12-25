@@ -1,16 +1,58 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/gin-gonic/gin"
 
 	"vedo-core/src/services/api-gateway/auth"
 )
+
+type fakeAgentPipeline struct {
+	mu             sync.Mutex
+	ensureBranchFn func(ctx context.Context, projectID, clientID, sandboxName string) (BranchRef, error)
+	applyCreateFn  func(ctx context.Context, req ProposalCreateRequest) (string, error)
+	applyRequests  []ProposalCreateRequest
+	ensureRequests int
+}
+
+func (f *fakeAgentPipeline) EnsureBranch(ctx context.Context, projectID, clientID, sandboxName string) (BranchRef, error) {
+	f.mu.Lock()
+	f.ensureRequests++
+	f.mu.Unlock()
+	if f.ensureBranchFn != nil {
+		return f.ensureBranchFn(ctx, projectID, clientID, sandboxName)
+	}
+	return BranchRef{
+		ID:   "branch-test",
+		Name: "branches/" + sanitizeBranchSegment(clientID) + "/" + sanitizeBranchSegment(sandboxName),
+	}, nil
+}
+
+func (f *fakeAgentPipeline) ApplyCreate(ctx context.Context, req ProposalCreateRequest) (string, error) {
+	f.mu.Lock()
+	f.applyRequests = append(f.applyRequests, req)
+	f.mu.Unlock()
+	if f.applyCreateFn != nil {
+		return f.applyCreateFn(ctx, req)
+	}
+	return "commit-test-1", nil
+}
+
+func (f *fakeAgentPipeline) lastApplyRequest() ProposalCreateRequest {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if len(f.applyRequests) == 0 {
+		return ProposalCreateRequest{}
+	}
+	return f.applyRequests[len(f.applyRequests)-1]
+}
 
 // Validates: US-agent.sandbox.create-draft
 // Validates: US-agent.authoring.propose-changes
@@ -20,10 +62,13 @@ import (
 func newAgentTestRouter(t *testing.T) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
-	h := NewAgentHandler()
+	h := NewAgentHandler(&fakeAgentPipeline{})
 	r := gin.New()
 	r.Use(func(c *gin.Context) {
 		c.Set(string(auth.CtxKeyUserID), c.GetHeader("X-User-Id"))
+		if client := c.GetHeader("X-Test-Client-ID"); client != "" {
+			c.Set(string(auth.CtxKeyClientID), client)
+		}
 		if caps := c.GetHeader("X-Test-Capabilities"); caps != "" {
 			c.Set(string(auth.CtxKeyCapabilities), strings.Split(caps, ","))
 		}
@@ -42,12 +87,19 @@ func newAgentTestRouter(t *testing.T) *gin.Engine {
 }
 
 func agentRequest(r *gin.Engine, method, path, user, caps, body string) *httptest.ResponseRecorder {
+	return agentRequestWithClient(r, method, path, user, "", caps, body)
+}
+
+func agentRequestWithClient(r *gin.Engine, method, path, user, client, caps, body string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(method, path, strings.NewReader(body))
 	if body != "" {
 		req.Header.Set("Content-Type", "application/json")
 	}
 	if user != "" {
 		req.Header.Set("X-User-Id", user)
+	}
+	if client != "" {
+		req.Header.Set("X-Test-Client-ID", client)
 	}
 	if caps != "" {
 		req.Header.Set("X-Test-Capabilities", caps)
@@ -147,6 +199,26 @@ func TestAgentGate_PassesValidAndAuditsIdentityPolicyBaseCommit(t *testing.T) {
 	if gate.Decision != "passed" || gate.GateActor != deterministicGateActor || gate.PolicyVersion != "v1" || gate.BaseCommitID != "base-1" {
 		t.Errorf("gate response = %+v", gate)
 	}
+	var proposals struct {
+		Proposals []struct {
+			Status     string `json:"status"`
+			CommitID   string `json:"commit_id"`
+			BranchName string `json:"branch_name"`
+		} `json:"proposals"`
+	}
+	_ = json.Unmarshal(gateW.Body.Bytes(), &proposals)
+	if len(proposals.Proposals) != 1 {
+		t.Fatalf("gate proposals = %+v, want 1", proposals.Proposals)
+	}
+	if proposals.Proposals[0].Status != "gate_passed" {
+		t.Errorf("gated proposal status = %q, want gate_passed", proposals.Proposals[0].Status)
+	}
+	if proposals.Proposals[0].CommitID == "" {
+		t.Errorf("gated proposal missing real commit_id")
+	}
+	if proposals.Proposals[0].BranchName != "branches/agent-1/draft-one" {
+		t.Errorf("gated proposal branch = %q", proposals.Proposals[0].BranchName)
+	}
 	auditW := agentRequest(r, http.MethodGet, "/api/v1/projects/proj-1/agent/audit", "agent-1", "", "")
 	body := auditW.Body.String()
 	for _, want := range []string{"gate.executed", "deterministic-gate", `"policy_version":"v1"`, `"base_commit_id":"base-1"`} {
@@ -197,6 +269,113 @@ func TestAgentAccept_RecordsResponsibleUser(t *testing.T) {
 	}
 	if !strings.Contains(acceptW.Body.String(), `"accepted_by":"human-owner"`) {
 		t.Errorf("accept body = %s", acceptW.Body.String())
+	}
+}
+
+// TestAgentSandbox_MachineClientIdentity_DerivedFromToken verifies machine
+// sandboxes bind client_id to the token-derived identity and reject overrides.
+func TestAgentSandbox_MachineClientIdentity_DerivedFromToken(t *testing.T) {
+	// given: a machine principal whose client namespace is agent-1
+	cases := []struct {
+		name       string
+		body       string
+		header     string
+		wantStatus int
+		wantCode   string
+		wantBranch string
+		wantClient string
+	}{
+		{
+			name:       "body_foreign_client_id_rejected",
+			body:       `{"name":"Draft One","client_id":"other-agent"}`,
+			wantStatus: http.StatusForbidden,
+			wantCode:   "AGENT-CLIENT-MISMATCH",
+		},
+		{
+			name:       "header_foreign_client_id_rejected",
+			body:       `{"name":"Draft One"}`,
+			header:     "other-agent",
+			wantStatus: http.StatusForbidden,
+			wantCode:   "AGENT-CLIENT-MISMATCH",
+		},
+		{
+			name:       "absent_client_id_uses_token_client",
+			body:       `{"name":"Draft One"}`,
+			wantStatus: http.StatusCreated,
+			wantBranch: "branches/agent-1/draft-one",
+			wantClient: "agent-1",
+		},
+		{
+			name:       "matching_client_id_allowed",
+			body:       `{"name":"Draft One","client_id":"agent-1"}`,
+			wantStatus: http.StatusCreated,
+			wantBranch: "branches/agent-1/draft-one",
+			wantClient: "agent-1",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newAgentTestRouter(t)
+			path := "/api/v1/projects/proj-1/agent/sandboxes"
+			var w *httptest.ResponseRecorder
+			if tc.header != "" {
+				req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(tc.body))
+				req.Header.Set("Content-Type", "application/json")
+				req.Header.Set("X-User-Id", "agent-1")
+				req.Header.Set("X-Test-Client-ID", "agent-1")
+				req.Header.Set("X-Agent-Client", tc.header)
+				req.Header.Set("X-Test-Capabilities", "read,propose:abox,propose:tbox")
+				w = httptest.NewRecorder()
+				r.ServeHTTP(w, req)
+			} else {
+				w = agentRequestWithClient(r, http.MethodPost, path, "agent-1", "agent-1", "read,propose:abox,propose:tbox", tc.body)
+			}
+
+			// then: foreign overrides are refused; otherwise the branch is namespaced to the token client
+			if w.Code != tc.wantStatus {
+				t.Fatalf("status = %d, want %d (body=%s)", w.Code, tc.wantStatus, w.Body.String())
+			}
+			if tc.wantCode != "" && !strings.Contains(w.Body.String(), tc.wantCode) {
+				t.Errorf("body = %s, want %s", w.Body.String(), tc.wantCode)
+			}
+			if tc.wantBranch != "" {
+				var sandbox struct {
+					ClientID   string `json:"client_id"`
+					BranchName string `json:"branch_name"`
+				}
+				_ = json.Unmarshal(w.Body.Bytes(), &sandbox)
+				if sandbox.BranchName != tc.wantBranch {
+					t.Errorf("branch_name = %q, want %q", sandbox.BranchName, tc.wantBranch)
+				}
+				if sandbox.ClientID != tc.wantClient {
+					t.Errorf("client_id = %q, want %q", sandbox.ClientID, tc.wantClient)
+				}
+			}
+		})
+	}
+}
+
+// TestAgentProposal_ForeignSandbox_ReturnsClientMismatch verifies another
+// machine client cannot add proposals or run the gate on a foreign sandbox.
+func TestAgentProposal_ForeignSandbox_ReturnsClientMismatch(t *testing.T) {
+	// given: a sandbox owned by client agent-1
+	r := newAgentTestRouter(t)
+	sandboxID := createTestSandbox(t, r, "proj-1")
+	proposalPath := "/api/v1/projects/proj-1/agent/sandboxes/" + sandboxID + "/proposals"
+	gatePath := "/api/v1/projects/proj-1/agent/sandboxes/" + sandboxID + "/gate"
+
+	// when: client agent-2 tries to add a proposal and run the gate
+	proposalW := agentRequestWithClient(r, http.MethodPost, proposalPath, "agent-2", "agent-2", "read,propose:tbox", `{"entity_type":"class","payload":{"id":"C1","label":"C1"}}`)
+	gateW := agentRequestWithClient(r, http.MethodPost, gatePath, "agent-2", "agent-2", "read,propose:tbox", "")
+
+	// then: both are denied with a client mismatch
+	for name, w := range map[string]*httptest.ResponseRecorder{"proposal": proposalW, "gate": gateW} {
+		if w.Code != http.StatusForbidden {
+			t.Errorf("%s status = %d, want 403 (body=%s)", name, w.Code, w.Body.String())
+		}
+		if !strings.Contains(w.Body.String(), "AGENT-CLIENT-MISMATCH") {
+			t.Errorf("%s body = %s, want AGENT-CLIENT-MISMATCH", name, w.Body.String())
+		}
 	}
 }
 

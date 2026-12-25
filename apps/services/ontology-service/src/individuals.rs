@@ -28,7 +28,7 @@ use thiserror::Error;
 use tracing::{debug, info, warn};
 
 use crate::mutations::{
-    self, individual_triples, CommitDelta, MutationParams, TripleRef, RDF_TYPE,
+    self, individual_triples, CommitDelta, EntityAnnotation, MutationParams, TripleRef, RDF_TYPE,
 };
 use crate::neo4j::Neo4jPool;
 use crate::AppState;
@@ -107,6 +107,9 @@ pub struct Individual {
     /// Commit created for this mutation through the versioning service.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub commit_id: Option<String>,
+    /// Annotations attached through the create-only annotation endpoint.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub annotations: Vec<EntityAnnotation>,
 }
 
 /// Request body for creating an individual.
@@ -1156,6 +1159,7 @@ impl IndividualRepository {
 
     /// Builds an Individual struct from a Neo4j node.
     fn build_individual_from_node(&self, node: &neo4rs::Node) -> Individual {
+        let annotations_raw = node.get::<String>("annotations").ok();
         Individual {
             id: node.get::<String>("id").unwrap_or_default(),
             label: node.get::<String>("label").unwrap_or_default(),
@@ -1165,6 +1169,7 @@ impl IndividualRepository {
             literal_values: Vec::new(),
             reference_values: Vec::new(),
             commit_id: None,
+            annotations: mutations::parse_annotations_json(annotations_raw.as_deref()),
         }
     }
 }
@@ -1295,18 +1300,24 @@ pub async fn create_individual_handler(
 ) -> Result<axum::response::Response, IndividualError> {
     debug!(ontology_id, label = %req.label, class_id = %req.class_id, ref_name = %params.branch_name(), "POST create individual handler invoked");
     let repo = repo_from_state(&state)?;
-    if !repo.class_exists(&ontology_id, &req.class_id).await? {
+    let branch_name = params.branch_name();
+    let branch_ids =
+        mutations::load_branch_entity_ids(&state.versioning, &ontology_id, &branch_name)
+            .await
+            .map_err(IndividualError::VersioningUnavailable)?;
+    let in_branch = |id: &str| branch_ids.as_ref().is_some_and(|ids| ids.contains(id));
+    if !repo.class_exists(&ontology_id, &req.class_id).await? && !in_branch(&req.class_id) {
         return Err(IndividualError::ClassNotFound(req.class_id.clone()));
     }
     let individual_id = req
         .id
         .clone()
         .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
-    if repo.exists(&ontology_id, &individual_id).await? {
+    if repo.exists(&ontology_id, &individual_id).await? || in_branch(&individual_id) {
         return Err(IndividualError::AlreadyExists(individual_id));
     }
     for rv in &req.reference_values {
-        if !repo.exists(&ontology_id, &rv.target_id).await? {
+        if !repo.exists(&ontology_id, &rv.target_id).await? && !in_branch(&rv.target_id) {
             return Err(IndividualError::TargetNotFound(rv.target_id.clone()));
         }
     }
@@ -1339,6 +1350,7 @@ pub async fn create_individual_handler(
             })
             .collect(),
         commit_id: None,
+        annotations: Vec::new(),
     };
     let mut delta = CommitDelta::default();
     add_individual_delta(&mut delta, &individual);
@@ -1695,6 +1707,7 @@ mod tests {
                 edge_id: None,
             }],
             commit_id: None,
+            annotations: vec![],
         };
         let json = serde_json::to_value(&individual).unwrap();
         assert_eq!(json["id"], "person_1");
@@ -1714,6 +1727,7 @@ mod tests {
             literal_values: vec![],
             reference_values: vec![],
             commit_id: None,
+            annotations: vec![],
         };
         let json = serde_json::to_value(&individual).unwrap();
         assert!(json.get("comment").is_none());

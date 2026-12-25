@@ -122,17 +122,27 @@ async fn apply_state(
             .iter()
             .find(|t| t.p == RDFS_COMMENT)
             .map_or("", |t| t.o.as_str());
+        let entity_annotations: Vec<serde_json::Value> = group
+            .iter()
+            .filter_map(|t| {
+                t.p.strip_prefix(VEDO_ANNOTATION_PREFIX)
+                    .map(|iri| serde_json::json!({"property_iri": iri, "value": t.o}))
+            })
+            .collect();
+        let entity_annotations_json =
+            serde_json::to_string(&entity_annotations).unwrap_or_default();
 
         if types.contains(&OWL_CLASS) {
             execute(
                 pool,
                 neo4rs::query(
-                    "CREATE (c:Class {id: $id, label: $label, comment: $comment, ontology_id: $ontology_id})",
+                    "CREATE (c:Class {id: $id, label: $label, comment: $comment, ontology_id: $ontology_id, annotations: $annotations})",
                 )
                 .param("id", *subject)
                 .param("label", label)
                 .param("comment", comment)
-                .param("ontology_id", ontology_id),
+                .param("ontology_id", ontology_id)
+                .param("annotations", entity_annotations_json.clone()),
             )
             .await?;
         } else if types.iter().any(|t| {
@@ -201,12 +211,13 @@ async fn apply_state(
             execute(
                 pool,
                 neo4rs::query(
-                    "CREATE (i:Individual {id: $id, label: $label, comment: $comment, ontology_id: $ontology_id})",
+                    "CREATE (i:Individual {id: $id, label: $label, comment: $comment, ontology_id: $ontology_id, annotations: $annotations})",
                 )
                 .param("id", *subject)
                 .param("label", label)
                 .param("comment", comment)
-                .param("ontology_id", ontology_id),
+                .param("ontology_id", ontology_id)
+                .param("annotations", entity_annotations_json),
             )
             .await?;
             execute(

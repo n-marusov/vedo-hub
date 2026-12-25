@@ -11,13 +11,19 @@
 
 use std::sync::{Arc, Mutex};
 
-use axum::{routing::get, routing::post, Json, Router};
+use axum::{
+    extract::{Path, Query},
+    routing::get,
+    routing::post,
+    Json, Router,
+};
 use neo4rs;
 use ontology_service::clients::auth_client::AuthClient;
 use ontology_service::neo4j::{self, Neo4jPool};
 use ontology_service::versioning_client::VersioningClient;
 use ontology_service::{build_app, AppState};
 use serde_json::{json, Value};
+use std::collections::HashMap;
 use tower::ServiceExt;
 
 /// Captured commits + base URL of the in-process mock versioning service.
@@ -93,11 +99,50 @@ impl TestVersioning {
 async fn start_mock_versioning() -> TestVersioning {
     let commits = Arc::new(Mutex::new(Vec::<Value>::new()));
     let commits_clone = commits.clone();
+    let branches = Arc::new(Mutex::new(Vec::<Value>::new()));
+    let commit_records = Arc::new(Mutex::new(Vec::<Value>::new()));
+
+    let branches_create = branches.clone();
+    let branches_list = branches.clone();
+    let commit_records_create = commit_records.clone();
+    let commit_records_list = commit_records.clone();
+    let commit_records_delta = commit_records.clone();
+
     let app = Router::new()
         .route(
             "/api/v1/versioning/branches",
-            post(|| async {
-                Json(json!({"id": "11111111-1111-1111-1111-111111111111", "name": "main"}))
+            post(move |Json(body): Json<Value>| {
+                let branches = branches_create.clone();
+                async move {
+                    let name = body["name"].as_str().unwrap_or("main").to_string();
+                    let ontology_id = body["ontology_id"].as_str().unwrap_or("").to_string();
+                    let mut guard = branches.lock().unwrap();
+                    if let Some(existing) = guard.iter().find(|branch| {
+                        branch["name"].as_str() == Some(name.as_str())
+                            && branch["ontology_id"].as_str() == Some(ontology_id.as_str())
+                    }) {
+                        return Json(existing.clone());
+                    }
+                    let id = format!("00000000-0000-0000-0000-{:012}", guard.len() + 1);
+                    let branch = json!({"id": id, "name": name, "ontology_id": ontology_id});
+                    guard.push(branch.clone());
+                    Json(branch)
+                }
+            }),
+        )
+        .route(
+            "/api/v1/projects/:pid/repository/branches",
+            get(move |Path(pid): Path<String>| {
+                let branches = branches_list.clone();
+                async move {
+                    let guard = branches.lock().unwrap();
+                    let items: Vec<Value> = guard
+                        .iter()
+                        .filter(|branch| branch["ontology_id"].as_str() == Some(pid.as_str()))
+                        .cloned()
+                        .collect();
+                    Json(json!({"items": items, "total": items.len()}))
+                }
             }),
         )
         .route(
@@ -110,11 +155,101 @@ async fn start_mock_versioning() -> TestVersioning {
             "/api/v1/versioning/commits",
             post(move |Json(body): Json<Value>| {
                 let commits = commits_clone.clone();
+                let commit_records = commit_records_create.clone();
                 async move {
                     let mut guard = commits.lock().unwrap();
-                    guard.push(body);
+                    guard.push(body.clone());
                     let id = format!("commit-{}", guard.len());
+                    commit_records.lock().unwrap().push(json!({
+                        "id": id,
+                        "branch_id": body["branch_id"],
+                        "message": body["message"],
+                        "delta": body["delta"],
+                    }));
                     Json(json!({"id": id}))
+                }
+            }),
+        )
+        .route(
+            "/api/v1/projects/:pid/repository/commits",
+            get(move |Query(params): Query<HashMap<String, String>>| {
+                let commit_records = commit_records_list.clone();
+                async move {
+                    let guard = commit_records.lock().unwrap();
+                    let filtered: Vec<Value> = guard
+                        .iter()
+                        .filter(|commit| match params.get("branch_id") {
+                            Some(branch_id) => {
+                                commit["branch_id"].as_str() == Some(branch_id.as_str())
+                            }
+                            None => true,
+                        })
+                        .cloned()
+                        .collect();
+                    let total = filtered.len();
+                    let page: usize = params
+                        .get("page")
+                        .and_then(|value| value.parse().ok())
+                        .unwrap_or(0);
+                    let per_page: usize = params
+                        .get("per_page")
+                        .and_then(|value| value.parse().ok())
+                        .unwrap_or(20)
+                        .max(1);
+                    let items: Vec<Value> = filtered
+                        .into_iter()
+                        .skip(page * per_page)
+                        .take(per_page)
+                        .map(|commit| {
+                            json!({
+                                "id": commit["id"],
+                                "branch_id": commit["branch_id"],
+                                "message": commit["message"],
+                            })
+                        })
+                        .collect();
+                    Json(json!({
+                        "items": items,
+                        "total": total,
+                        "page": page,
+                        "per_page": per_page
+                    }))
+                }
+            }),
+        )
+        .route(
+            "/api/v1/versioning/commits/:id/delta",
+            get(move |Path(id): Path<String>| {
+                let commit_records = commit_records_delta.clone();
+                async move {
+                    let guard = commit_records.lock().unwrap();
+                    let Some(commit) = guard
+                        .iter()
+                        .find(|commit| commit["id"].as_str() == Some(id.as_str()))
+                    else {
+                        return Json(json!({"error": "VER-COMMIT-NOT-FOUND"}));
+                    };
+                    let delta = &commit["delta"];
+                    let added = delta["added_triples"]
+                        .as_array()
+                        .cloned()
+                        .unwrap_or_default();
+                    let removed = delta["removed_triples"]
+                        .as_array()
+                        .cloned()
+                        .unwrap_or_default();
+                    let modified = delta["modified_triples"]
+                        .as_array()
+                        .cloned()
+                        .unwrap_or_default();
+                    Json(json!({
+                        "added_total": added.len(),
+                        "added_preview": added,
+                        "removed_total": removed.len(),
+                        "removed_preview": removed,
+                        "modified_total": modified.len(),
+                        "modified_preview": modified,
+                    }))
                 }
             }),
         );

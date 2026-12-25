@@ -35,7 +35,7 @@ var allowedEntityTypes = map[string]bool{
 	"class": true, "property": true, "individual": true, "annotation": true,
 }
 
-var forbiddenProposalOps = []string{"delete", "move", "rename", "constraint", "merge"}
+var forbiddenProposalOps = []string{"delete", "move", "rename", "constraint", "merge", "reasoning"}
 
 var sparqlMutationPattern = regexp.MustCompile(`(?i)\b(INSERT|DELETE|DROP|CLEAR|LOAD|CREATE|ADD|COPY|MOVE|SET|BEGIN|COMMIT|ROLLBACK|SERVICE|USING)\b`)
 var sparqlLimitPattern = regexp.MustCompile(`(?i)\bLIMIT\s+(\d+)`)
@@ -65,7 +65,7 @@ func toolDefinitions() []toolSpec {
 		return objSchema([]string{"project_id"}, props)
 	}
 
-	return []toolSpec{
+	tools := []toolSpec{
 		{Name: "list_groups", Description: "List organization groups", InputSchema: objSchema(nil, map[string]any{"search": map[string]any{"type": "string"}})},
 		{Name: "list_projects", Description: "List projects", InputSchema: objSchema(nil, map[string]any{"search": map[string]any{"type": "string"}})},
 		{Name: "get_project", Description: "Get a project", InputSchema: objSchema([]string{"project_id"}, map[string]any{"project_id": map[string]any{"type": "string"}})},
@@ -91,6 +91,7 @@ func toolDefinitions() []toolSpec {
 		{Name: "validate_rule", Description: "Validate a read-only SPARQL rule", InputSchema: objSchema([]string{"rule"}, map[string]any{"rule": map[string]any{"type": "string"}})},
 		{Name: "run_sparql_readonly", Description: "Execute a read-only SPARQL query with mandatory LIMIT, timeout, and branch/commit binding", InputSchema: projectRequired(map[string]any{"query": map[string]any{"type": "string"}})},
 	}
+	return append(tools, proposalToolDefinitions()...)
 }
 
 func argString(args map[string]any, key string) string {
@@ -158,9 +159,12 @@ func checkProposal(args map[string]any) any {
 		reasons = append(reasons, fmt.Sprintf("entity_type %q is not allowed; only create-only class/property/individual/annotation proposals are permitted", entityType))
 	}
 	payload, _ := args["payload"].(map[string]any)
-	for _, op := range forbiddenProposalOps {
-		if _, exists := payload[op]; exists {
-			reasons = append(reasons, fmt.Sprintf("operation %q is outside agent proposal scope", op))
+	if payload == nil {
+		payload = map[string]any{}
+	}
+	if allowedEntityTypes[entityType] {
+		if _, scopeReasons := normalizeProposalPayload(entityType, payload); len(scopeReasons) > 0 {
+			reasons = append(reasons, scopeReasons...)
 		}
 	}
 	return map[string]any{"allowed": len(reasons) == 0, "reasons": reasons}
@@ -303,10 +307,13 @@ func (s *Server) executeTool(ctx context.Context, name string, args map[string]a
 		}
 		return s.callGateway(ctx, http.MethodGet, ontologiesPath("/individuals/"+url.PathEscape(individualID)), token, traceID, branch, commit, nil)
 	case "get_commit_history":
-		if projectID == "" {
-			return nil, missingArg("project_id")
-		}
-		return s.callGateway(ctx, http.MethodGet, projectsPath("/repository/commits"), token, traceID, branch, commit, nil)
+		return s.getCommitHistory(ctx, args, token, traceID, branch, commit)
+	case "create_sandbox":
+		return s.executeCreateSandbox(ctx, args, token, traceID, branch, commit)
+	case "create_proposal":
+		return s.executeCreateProposal(ctx, args, token, traceID, branch, commit)
+	case "create_merge_request":
+		return s.executeCreateMergeRequest(ctx, args, token, traceID, branch, commit)
 	case "get_semantic_diff":
 		sha, err := requiredArg(args, "sha")
 		if err != nil {
@@ -360,6 +367,9 @@ func (s *Server) callGateway(ctx context.Context, method, path, token, traceID, 
 			status = "denied"
 			codeName = "UPSTREAM_DENIED"
 			code = -32003
+		}
+		if upstreamCode := parseGatewayErrorCode(result.Body); upstreamCode != "" {
+			codeName = upstreamCode
 		}
 		return nil, &toolError{
 			Code: code, CodeName: codeName, AuditStatus: status,

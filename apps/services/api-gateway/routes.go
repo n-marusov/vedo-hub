@@ -230,8 +230,12 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 	// MCP audit API (M6/M16) is implemented below.
 
 	// Agent sandboxes, create-only proposals, deterministic gate, policy and
-	// audit (M16).
-	agentHandler := handlers.NewAgentHandler()
+	// audit (M16). Proposals go through the real branch → commit pipeline.
+	agentPipeline := handlers.NewProposalPipeline(
+		getEnv("VERSIONING_SERVICE_URL", "http://localhost:8083"),
+		getEnv("ONTOLOGY_SERVICE_URL", "http://localhost:8082"),
+	)
+	agentHandler := handlers.NewAgentHandler(agentPipeline)
 	api.GET("/projects/:id/agent/sandboxes", agentHandler.HandleListSandboxes)
 	api.POST("/projects/:id/agent/sandboxes", agentHandler.HandleCreateSandbox)
 	api.GET("/projects/:id/agent/sandboxes/:sandboxId", agentHandler.HandleGetSandbox)
@@ -409,6 +413,7 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 	ontologyDeprecated.PUT("/ontologies/:id/properties/:propertyId", gin.WrapH(ontologyProxy))
 	ontologyDeprecated.DELETE("/ontologies/:id/properties/:propertyId", gin.WrapH(ontologyProxy))
 	ontologyDeprecated.POST("/ontologies/:id/individuals", gin.WrapH(ontologyProxy))
+	ontologyDeprecated.POST("/ontologies/:id/annotations", gin.WrapH(ontologyProxy))
 	ontologyDeprecated.PUT("/ontologies/:id/individuals/:individualId", gin.WrapH(ontologyProxy))
 	ontologyDeprecated.DELETE("/ontologies/:id/individuals/:individualId", gin.WrapH(ontologyProxy))
 	ontologyDeprecated.GET("/ontologies/:id/export", gin.WrapH(ontologyProxy))
@@ -444,7 +449,7 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 	// --- Merge request workflow (M10, versioning-service) ---
 	api.GET("/merge_requests", gin.WrapH(versioningProxy))
 	api.GET("/projects/:id/merge_requests", gin.WrapH(versioningProxy))
-	api.POST("/projects/:id/merge_requests", gin.WrapH(versioningProxy))
+	api.POST("/projects/:id/merge_requests", handlers.NewAgentMergeRequestGuard(versioningProxy))
 	api.GET("/projects/:id/merge_requests/:iid", gin.WrapH(versioningProxy))
 	api.PUT("/projects/:id/merge_requests/:iid", gin.WrapH(versioningProxy))
 	api.PUT("/projects/:id/merge_requests/:iid/merge", gin.WrapH(versioningProxy))
@@ -541,6 +546,38 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 	// staging and production return 404.
 	api.GET("/docs", docHandler)
 	api.GET("/docs/*filepath", swaggerStaticHandler)
+
+	// Antora documentation proxy — public read-only static site served by
+	// docs-antora. The /api/v1/docs namespace is reserved for Swagger UI, so
+	// the Antora site lives at /api/v1/documentation/ (trailing slash keeps
+	// page-relative links inside the proxied prefix).
+	docsProxy := mustNewProxy(
+		getEnv("DOCS_ANTORA_URL", "http://docs-antora:8080"),
+		"docs-antora",
+	)
+	docsHandler := func(c *gin.Context) {
+		if c.Request.URL.Path == "/api/v1/documentation" {
+			target := "/api/v1/documentation/"
+			if q := c.Request.URL.RawQuery; q != "" {
+				target += "?" + q
+			}
+			c.Redirect(http.StatusPermanentRedirect, target)
+			return
+		}
+		req := c.Request.Clone(c.Request.Context())
+		urlCopy := *req.URL
+		urlCopy.Path = strings.TrimPrefix(urlCopy.Path, "/api/v1/documentation")
+		if urlCopy.Path == "" {
+			urlCopy.Path = "/"
+		}
+		if urlCopy.RawPath != "" {
+			urlCopy.RawPath = strings.TrimPrefix(urlCopy.RawPath, "/api/v1/documentation")
+		}
+		req.URL = &urlCopy
+		docsProxy.ServeHTTP(c.Writer, req)
+	}
+	api.GET("/documentation", docsHandler)
+	api.GET("/documentation/*filepath", docsHandler)
 
 	// NoRoute handler — uniform 404 for unknown /api/v1 routes.
 	r.NoRoute(func(c *gin.Context) {

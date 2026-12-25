@@ -109,14 +109,74 @@ func (s *Server) handleToolCall(w http.ResponseWriter, r *http.Request, req rpcR
 		}))
 		return
 	}
-	if !claims.hasReadCapability() {
-		s.recordAudit(claims, params.Name, params.Arguments, "", "denied", traceID, 0)
-		slog.Warn("mcp.capability.denied", "tool", params.Name, "user_id", claims.UserID, "trace_id", traceID)
-		writeRPC(w, rpcErrorResponse(req.ID, -32003, "capability scope 'read' is required", map[string]any{
-			"code": "FORBIDDEN_CAPABILITY_SCOPE",
-		}))
-		return
+	if !claims.isHuman() {
+		effective := claims.effectiveCapabilities()
+		if deniedScope, ok := claims.findDeniedCapability(); ok {
+			s.recordAudit(claims, params.Name, params.Arguments, "", "denied", traceID, 0)
+			slog.Warn("mcp.capability.denied",
+				"tool", params.Name,
+				"user_id", claims.UserID,
+				"client_id", claims.ClientID,
+				"denied_scope", deniedScope,
+				"trace_id", traceID,
+			)
+			writeRPC(w, rpcErrorResponse(req.ID, -32003, "capability scope '"+deniedScope+"' is explicitly denied for machine principals", map[string]any{
+				"code": "FORBIDDEN_CAPABILITY_SCOPE",
+			}))
+			return
+		}
+		allOf, anyOf, known := requiredScopesForTool(params.Name, params.Arguments)
+		if known {
+			required := append(append([]string{}, allOf...), anyOf...)
+			decision := "allow"
+			if !claims.satisfies(allOf, anyOf) {
+				decision = "deny"
+			}
+			slog.Debug("mcp.capability.evaluate",
+				"tool", params.Name,
+				"principal_type", "machine",
+				"required_scopes", required,
+				"granted_scopes", effective,
+				"decision", decision,
+				"trace_id", traceID,
+			)
+			if decision == "deny" {
+				s.recordAudit(claims, params.Name, params.Arguments, "", "denied", traceID, 0)
+				slog.Warn("mcp.capability.denied",
+					"tool", params.Name,
+					"user_id", claims.UserID,
+					"client_id", claims.ClientID,
+					"trace_id", traceID,
+				)
+				writeRPC(w, rpcErrorResponse(req.ID, -32003, "capability scope "+strings.Join(required, " or ")+" is required", map[string]any{
+					"code": "FORBIDDEN_CAPABILITY_SCOPE",
+				}))
+				return
+			}
+		}
+		if nsErr := s.enforceNamespace(claims, params.Name, params.Arguments, traceID); nsErr != nil {
+			s.recordAudit(claims, params.Name, params.Arguments, nsErr.Message, nsErr.AuditStatus, traceID, 0)
+			writeRPC(w, rpcErrorResponse(req.ID, nsErr.Code, nsErr.Message, map[string]any{
+				"code":   nsErr.CodeName,
+				"status": nsErr.AuditStatus,
+			}))
+			return
+		}
 	}
+
+	principalType := "human"
+	if !claims.isHuman() {
+		principalType = "machine"
+	}
+	allOf, anyOf, _ := requiredScopesForTool(params.Name, params.Arguments)
+	requiredScopes := append(append([]string{}, allOf...), anyOf...)
+	slog.Debug("mcp.tool.execute",
+		"tool", params.Name,
+		"project_id", argString(params.Arguments, "project_id"),
+		"principal_type", principalType,
+		"required_scopes", requiredScopes,
+		"trace_id", traceID,
+	)
 
 	start := time.Now()
 	ctx, cancel := context.WithTimeout(r.Context(), s.toolTimeout)

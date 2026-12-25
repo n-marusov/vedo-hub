@@ -1220,16 +1220,22 @@ pub async fn create_property_handler(
         }
         PropertyType::Annotation => (None, Vec::new()),
     };
-    if repo.exists(&ontology_id, &req.id).await? {
+    let branch_name = params.branch_name();
+    let branch_ids =
+        mutations::load_branch_entity_ids(&state.versioning, &ontology_id, &branch_name)
+            .await
+            .map_err(PropertyError::VersioningUnavailable)?;
+    let in_branch = |id: &str| branch_ids.as_ref().is_some_and(|ids| ids.contains(id));
+    if repo.exists(&ontology_id, &req.id).await? || in_branch(&req.id) {
         return Err(PropertyError::AlreadyExists(req.id.clone()));
     }
     for class_id in &req.domains {
-        if !repo.class_exists(&ontology_id, class_id).await? {
+        if !repo.class_exists(&ontology_id, class_id).await? && !in_branch(class_id) {
             return Err(PropertyError::DomainClassNotFound(class_id.clone()));
         }
     }
     for class_id in &ranges {
-        if !repo.class_exists(&ontology_id, class_id).await? {
+        if !repo.class_exists(&ontology_id, class_id).await? && !in_branch(class_id) {
             return Err(PropertyError::RangeClassNotFound(class_id.clone()));
         }
     }

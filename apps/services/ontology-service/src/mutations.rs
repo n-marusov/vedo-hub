@@ -8,6 +8,8 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::collections::HashSet;
+use std::future::Future;
 use tracing::{debug, info, warn};
 
 use crate::versioning_client::VersioningClient;
@@ -28,6 +30,37 @@ impl TripleRef {
             o: o.into(),
         }
     }
+}
+
+/// Annotation attached to a class, property or individual
+/// (`target_id → vedo:annotation:{property_iri} → value`).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct EntityAnnotation {
+    pub property_iri: String,
+    pub value: String,
+}
+
+/// Parses the JSON-encoded `annotations` property stored on Neo4j nodes.
+pub fn parse_annotations_json(raw: Option<&str>) -> Vec<EntityAnnotation> {
+    raw.filter(|value| !value.is_empty())
+        .and_then(|value| serde_json::from_str::<Vec<EntityAnnotation>>(value).ok())
+        .unwrap_or_default()
+}
+
+/// Serializes annotations into the JSON-encoded node property form.
+pub fn encode_annotations(annotations: &[EntityAnnotation]) -> String {
+    serde_json::to_string(annotations).unwrap_or_else(|_| "[]".to_string())
+}
+
+/// Builds the create-only annotation delta for one target entity.
+pub fn annotation_delta(target_id: &str, property_iri: &str, value: &str) -> CommitDelta {
+    let mut delta = CommitDelta::default();
+    delta.add(TripleRef::new(
+        target_id,
+        format!("{VEDO_ANNOTATION_PREFIX}{property_iri}"),
+        value,
+    ));
+    delta
 }
 
 /// A modified triple entry (before → after).
@@ -245,6 +278,51 @@ pub fn individual_triples(
     out
 }
 
+// ── Branch-aware reference checks ───────────────────────────────────────────
+
+/// Loads entity ids created earlier on a non-main branch (`rdf:type` subjects).
+///
+/// Returns `Ok(None)` for the `main` branch so callers keep the main-state
+/// path unchanged. Versioning failures propagate (fail closed) for non-main
+/// branches.
+pub async fn load_branch_entity_ids(
+    versioning: &VersioningClient,
+    ontology_id: &str,
+    branch: &str,
+) -> Result<Option<HashSet<String>>, String> {
+    if branch == "main" {
+        return Ok(None);
+    }
+    let ids = versioning
+        .branch_created_entity_ids(ontology_id, branch)
+        .await?;
+    Ok(Some(ids))
+}
+
+/// Reports whether `target_id` exists on the branch (created by an earlier
+/// commit in the same branch) or in the main materialized state.
+///
+/// The branch lookup runs first and fails closed on versioning errors. For the
+/// `main` branch only `check_main` is evaluated.
+pub async fn target_exists_in_branch<F, Fut>(
+    versioning: &VersioningClient,
+    ontology_id: &str,
+    branch: &str,
+    target_id: &str,
+    check_main: F,
+) -> Result<bool, String>
+where
+    F: FnOnce() -> Fut,
+    Fut: Future<Output = Result<bool, String>>,
+{
+    if let Some(branch_ids) = load_branch_entity_ids(versioning, ontology_id, branch).await? {
+        if branch_ids.contains(target_id) {
+            return Ok(true);
+        }
+    }
+    check_main().await
+}
+
 // ── Commit recording ────────────────────────────────────────────────────────
 
 /// Attaches `x-commit-id` to a mutation response.
@@ -438,5 +516,188 @@ mod tests {
 
         // then: the operation is rejected so the handler returns 503 without touching Neo4j
         assert!(result.is_err());
+    }
+
+    async fn spawn_refs_mock(
+        list_status: axum::http::StatusCode,
+        commit_ids: Vec<&'static str>,
+        entity_ids: Vec<&'static str>,
+    ) -> (
+        VersioningClient,
+        std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    ) {
+        use axum::{
+            extract::{Path, Query},
+            http::StatusCode,
+            routing::get,
+            Json, Router,
+        };
+        use std::collections::HashMap;
+        use std::sync::atomic::AtomicUsize;
+
+        let calls = std::sync::Arc::new(AtomicUsize::new(0));
+        let calls_clone = calls.clone();
+        let app = Router::new()
+            .route(
+                "/api/v1/projects/:pid/repository/branches",
+                get(move || {
+                    let calls = calls_clone.clone();
+                    async move {
+                        calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                        if list_status.is_success() {
+                            Json(serde_json::json!({
+                                "items": [{"id": "br-agent", "name": "branches/agent-x/draft"}],
+                                "total": 1
+                            }))
+                        } else {
+                            Json(serde_json::json!({"error": "boom"}))
+                        }
+                    }
+                }),
+            )
+            .route(
+                "/api/v1/projects/:pid/repository/commits",
+                get(move |Query(_params): Query<HashMap<String, String>>| {
+                    let items: Vec<Value> = commit_ids
+                        .iter()
+                        .map(|id| serde_json::json!({"id": id}))
+                        .collect();
+                    let total = items.len();
+                    async move {
+                        Json(serde_json::json!({
+                            "items": items,
+                            "total": total,
+                            "page": 0,
+                            "per_page": 100
+                        }))
+                    }
+                }),
+            )
+            .route(
+                "/api/v1/versioning/commits/:id/delta",
+                get(move |Path(_id): Path<String>| {
+                    let triples: Vec<Value> = entity_ids
+                        .iter()
+                        .map(|entity| {
+                            serde_json::json!({"s": entity, "p": "rdf:type", "o": "owl:Class"})
+                        })
+                        .collect();
+                    async move { Json(serde_json::json!({"added_preview": triples})) }
+                }),
+            );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        let _ = StatusCode::OK;
+        (
+            VersioningClient::with_base_url(format!("http://{addr}")),
+            calls,
+        )
+    }
+
+    /// Validates: REQ-FR-agent.assist.propose-changes
+    #[tokio::test]
+    async fn should_resolve_target_created_on_branch_when_main_lacks_it() {
+        // given: a branch whose commits created the Person class
+        let (client, _) =
+            spawn_refs_mock(axum::http::StatusCode::OK, vec!["c1"], vec!["Person"]).await;
+
+        // when: target existence is checked for the branch
+        let exists = target_exists_in_branch(
+            &client,
+            "33333333-3333-3333-3333-333333333333",
+            "branches/agent-x/draft",
+            "Person",
+            || async { Ok(false) },
+        )
+        .await
+        .expect("branch target lookup should succeed");
+
+        // then: the branch-created entity satisfies the reference check
+        assert!(
+            exists,
+            "Person created on the branch must count as existing"
+        );
+    }
+
+    /// Validates: ADR-DES.API.write-path-invariant
+    #[tokio::test]
+    async fn should_fall_back_to_main_check_when_branch_does_not_contain_target() {
+        // given: a branch with no matching created entity
+        let (client, _) = spawn_refs_mock(axum::http::StatusCode::OK, vec![], vec![]).await;
+
+        // when: target existence is checked with a main-state hit
+        let exists = target_exists_in_branch(
+            &client,
+            "33333333-3333-3333-3333-333333333333",
+            "branches/agent-x/draft",
+            "Person",
+            || async { Ok(true) },
+        )
+        .await
+        .expect("branch target lookup should succeed");
+
+        // then: the main-state check is honored
+        assert!(exists);
+    }
+
+    /// Validates: ADR-DES.SECURITY.agent-autonomy-boundary
+    #[tokio::test]
+    async fn should_fail_closed_when_branch_lookup_fails_for_target_check() {
+        // given: a versioning service whose branch list fails
+        let (client, _) = spawn_refs_mock(
+            axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+            vec![],
+            vec![],
+        )
+        .await;
+        let main_checked = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let main_checked_clone = main_checked.clone();
+
+        // when: target existence is checked on a non-main branch
+        let result = target_exists_in_branch(
+            &client,
+            "33333333-3333-3333-3333-333333333333",
+            "branches/agent-x/draft",
+            "Person",
+            || {
+                let main_checked = main_checked_clone.clone();
+                async move {
+                    main_checked.store(true, std::sync::atomic::Ordering::SeqCst);
+                    Ok(false)
+                }
+            },
+        )
+        .await;
+
+        // then: the lookup failure fails closed without consulting main
+        assert!(result.is_err());
+        assert!(
+            !main_checked.load(std::sync::atomic::Ordering::SeqCst),
+            "main check must not run when branch lookup fails"
+        );
+    }
+
+    /// Validates: ADR-DES.API.write-path-invariant
+    #[tokio::test]
+    async fn should_use_main_check_only_when_branch_is_main() {
+        // given: a versioning client pointing at an unreachable port
+        let client = VersioningClient::with_base_url("http://127.0.0.1:1");
+
+        // when: target existence is checked on main
+        let exists = target_exists_in_branch(
+            &client,
+            "33333333-3333-3333-3333-333333333333",
+            "main",
+            "Person",
+            || async { Ok(true) },
+        )
+        .await
+        .expect("main check should not touch versioning");
+
+        // then: only the main-state check is used
+        assert!(exists);
     }
 }

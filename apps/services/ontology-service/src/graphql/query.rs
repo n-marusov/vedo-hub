@@ -445,6 +445,7 @@ mod tests {
             comment: Some("A person".to_string()),
             parents: vec!["Thing".to_string()],
             children: vec![],
+            annotations: vec![],
         };
 
         let gql = gql_class_from(cls);
@@ -519,6 +520,7 @@ mod tests {
                 edge_id: None,
             }],
             commit_id: None,
+            annotations: vec![],
         };
 
         let gql = gql_individual_from_full(ind);

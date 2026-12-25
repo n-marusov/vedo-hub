@@ -7,6 +7,7 @@ package handlers
 import (
 	"log/slog"
 	"net/http"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -123,13 +124,28 @@ func newAgentStore() *agentStore {
 
 // AgentHandler serves the agent sandbox/policy/audit API.
 type AgentHandler struct {
-	store *agentStore
-	now   func() time.Time
+	store    *agentStore
+	now      func() time.Time
+	pipeline AgentPipeline
 }
 
-// NewAgentHandler creates an agent handler with an in-memory store.
-func NewAgentHandler() *AgentHandler {
-	return &AgentHandler{store: newAgentStore(), now: time.Now}
+// NewAgentHandler creates an agent handler with an in-memory store and the
+// real branch → commit proposal pipeline. Tests inject a fake pipeline.
+func NewAgentHandler(pipeline AgentPipeline) *AgentHandler {
+	if pipeline == nil {
+		pipeline = NewProposalPipeline(
+			envOrDefault("VERSIONING_SERVICE_URL", "http://localhost:8083"),
+			envOrDefault("ONTOLOGY_SERVICE_URL", "http://localhost:8082"),
+		)
+	}
+	return &AgentHandler{store: newAgentStore(), now: time.Now, pipeline: pipeline}
+}
+
+func envOrDefault(key, fallback string) string {
+	if value := strings.TrimSpace(os.Getenv(key)); value != "" {
+		return value
+	}
+	return fallback
 }
 
 func agentError(c *gin.Context, status int, code, message string) {
@@ -151,6 +167,57 @@ func (h *AgentHandler) actor(c *gin.Context) string {
 
 func (h *AgentHandler) capabilities(c *gin.Context) []string {
 	return c.GetStringSlice(string(auth.CtxKeyCapabilities))
+}
+
+// machineClientID returns the verified token-derived client identity for
+// machine principals. Human principals (no capability claims) return "".
+func (h *AgentHandler) machineClientID(c *gin.Context) string {
+	if len(h.capabilities(c)) == 0 {
+		return ""
+	}
+	clientID := c.GetString(string(auth.CtxKeyClientID))
+	if clientID == "" {
+		clientID = auth.SanitizeClientID(h.actor(c))
+	}
+	if clientID == "" {
+		clientID = "agent"
+	}
+	return clientID
+}
+
+// requireSandboxClient denies machine access to sandboxes owned by another
+// client. Human principals are not client-scoped.
+func (h *AgentHandler) requireSandboxClient(c *gin.Context, sandbox *AgentSandbox) bool {
+	clientID := h.machineClientID(c)
+	if clientID == "" || sandbox.ClientID == clientID {
+		return true
+	}
+	slog.Warn("agent.sandbox.client_denied",
+		"sandbox_id", sandbox.ID,
+		"owner_client_id", sandbox.ClientID,
+		"caller_client_id", clientID,
+		"trace_id", c.GetString(string(auth.CtxKeyTraceID)),
+	)
+	agentError(c, http.StatusForbidden, "AGENT-CLIENT-MISMATCH", "Sandbox belongs to another agent client.")
+	return false
+}
+
+func (h *AgentHandler) logPipelineFailure(c *gin.Context, projectID, sandboxID, entityType string, err error) {
+	status := 0
+	code := ""
+	if pipelineErr, ok := err.(*PipelineError); ok {
+		status = pipelineErr.Status
+		code = pipelineErr.Code
+	}
+	slog.Error("agent.pipeline.unavailable",
+		"project_id", projectID,
+		"sandbox_id", sandboxID,
+		"entity_type", entityType,
+		"status", status,
+		"code", code,
+		"error", err.Error(),
+		"trace_id", c.GetString(string(auth.CtxKeyTraceID)),
+	)
 }
 
 func (h *AgentHandler) audit(projectID, action, decision, actor, policyVersion, baseCommit string, details map[string]any) {
@@ -197,29 +264,65 @@ func (h *AgentHandler) HandleCreateSandbox(c *gin.Context) {
 		agentError(c, http.StatusBadRequest, "AGENT-INVALID-SANDBOX", "Sandbox name is required.")
 		return
 	}
-	clientID := strings.TrimSpace(body.ClientID)
-	if clientID == "" {
-		clientID = c.GetHeader("X-Agent-Client")
+	clientID := ""
+	if machineClient := h.machineClientID(c); machineClient != "" {
+		if bodyClient := strings.TrimSpace(body.ClientID); bodyClient != "" && sanitizeBranchSegment(bodyClient) != machineClient {
+			slog.Warn("agent.sandbox.client_override_ignored",
+				"project_id", projectID,
+				"requested_client_id", bodyClient,
+				"token_client_id", machineClient,
+				"trace_id", c.GetString(string(auth.CtxKeyTraceID)),
+			)
+			agentError(c, http.StatusForbidden, "AGENT-CLIENT-MISMATCH", "client_id does not match the authenticated machine client.")
+			return
+		}
+		if headerClient := strings.TrimSpace(c.GetHeader("X-Agent-Client")); headerClient != "" && sanitizeBranchSegment(headerClient) != machineClient {
+			slog.Warn("agent.sandbox.client_override_ignored",
+				"project_id", projectID,
+				"requested_client_id", headerClient,
+				"token_client_id", machineClient,
+				"trace_id", c.GetString(string(auth.CtxKeyTraceID)),
+			)
+			agentError(c, http.StatusForbidden, "AGENT-CLIENT-MISMATCH", "X-Agent-Client does not match the authenticated machine client.")
+			return
+		}
+		clientID = machineClient
+	} else {
+		clientID = strings.TrimSpace(body.ClientID)
+		if clientID == "" {
+			clientID = c.GetHeader("X-Agent-Client")
+		}
+		if clientID == "" {
+			clientID = h.actor(c)
+		}
+		clientID = sanitizeBranchSegment(clientID)
 	}
-	if clientID == "" {
-		clientID = h.actor(c)
+	branchRef, err := h.pipeline.EnsureBranch(c.Request.Context(), projectID, clientID, body.Name)
+	if err != nil {
+		h.logPipelineFailure(c, projectID, "", "", err)
+		agentError(c, http.StatusBadGateway, "AGENT-VERSIONING-UNAVAILABLE", "Could not ensure sandbox branch in versioning service.")
+		return
 	}
-	clientID = sanitizeBranchSegment(clientID)
+	branchName := "branches/" + clientID + "/" + sanitizeBranchSegment(body.Name)
+	baseCommit := branchRef.HeadCommitID
+	if baseCommit == "" {
+		baseCommit = body.BaseCommit
+	}
+	if baseCommit == "" {
+		baseCommit = c.GetHeader("X-Commit-Id")
+	}
 	now := h.now().UTC().Format(time.RFC3339)
 	sandbox := &AgentSandbox{
 		ID:            randomID("sb"),
 		ProjectID:     projectID,
 		ClientID:      clientID,
 		Name:          strings.TrimSpace(body.Name),
-		BranchName:    "branches/" + clientID + "/" + sanitizeBranchSegment(body.Name),
-		BaseCommitID:  body.BaseCommit,
+		BranchName:    branchName,
+		BaseCommitID:  baseCommit,
 		Status:        "active",
 		PolicyVersion: agentPolicyVersion,
 		CreatedAt:     now,
 		UpdatedAt:     now,
-	}
-	if sandbox.BaseCommitID == "" {
-		sandbox.BaseCommitID = c.GetHeader("X-Commit-Id")
 	}
 	h.store.mu.Lock()
 	h.store.sandboxes[sandbox.ID] = sandbox
@@ -252,6 +355,9 @@ func sanitizeBranchSegment(value string) string {
 func (h *AgentHandler) HandleListSandboxes(c *gin.Context) {
 	projectID := c.Param("id")
 	clientFilter := c.Query("client_id")
+	if callerClient := h.machineClientID(c); callerClient != "" {
+		clientFilter = callerClient
+	}
 	h.store.mu.RLock()
 	out := make([]AgentSandbox, 0)
 	for _, sandbox := range h.store.sandboxes {
@@ -277,6 +383,10 @@ func (h *AgentHandler) HandleGetSandbox(c *gin.Context) {
 	if !ok || sandbox.ProjectID != projectID {
 		h.store.mu.RUnlock()
 		agentError(c, http.StatusNotFound, "AGENT-SANDBOX-NOT-FOUND", "Sandbox not found.")
+		return
+	}
+	if !h.requireSandboxClient(c, sandbox) {
+		h.store.mu.RUnlock()
 		return
 	}
 	copied := *sandbox
@@ -312,29 +422,44 @@ func forbiddenProposalReasons(entityType string, payload map[string]any) []strin
 	return reasons
 }
 
+// hasNonEmptyField reports whether a payload field is a non-empty string or
+// a non-empty array (canonical forms accepted by the deterministic gate).
+func hasNonEmptyField(value any) bool {
+	switch typed := value.(type) {
+	case string:
+		return strings.TrimSpace(typed) != ""
+	case []any:
+		return len(typed) > 0
+	case []string:
+		return len(typed) > 0
+	default:
+		return false
+	}
+}
+
 // structuralProposalReasons is the deterministic gate's structural validation.
 func structuralProposalReasons(entityType string, payload map[string]any) []string {
 	reasons := forbiddenProposalReasons(entityType, payload)
 	switch entityType {
 	case "class", "property":
-		if strings.TrimSpace(asString(payload["id"])) == "" && strings.TrimSpace(asString(payload["label"])) == "" && strings.TrimSpace(asString(payload["name"])) == "" {
+		if !hasNonEmptyField(payload["id"]) && !hasNonEmptyField(payload["label"]) && !hasNonEmptyField(payload["name"]) {
 			reasons = append(reasons, "proposal requires id or label/name")
 		}
-		if entityType == "property" && strings.TrimSpace(asString(payload["domain"])) == "" && strings.TrimSpace(asString(payload["domains"])) == "" {
+		if entityType == "property" && !hasNonEmptyField(payload["domain"]) && !hasNonEmptyField(payload["domains"]) {
 			reasons = append(reasons, "property proposal requires domain")
 		}
 	case "individual":
-		if strings.TrimSpace(asString(payload["label"])) == "" {
+		if !hasNonEmptyField(payload["label"]) {
 			reasons = append(reasons, "individual proposal requires label")
 		}
-		if strings.TrimSpace(asString(payload["class_id"])) == "" && strings.TrimSpace(asString(payload["class"])) == "" {
+		if !hasNonEmptyField(payload["class_id"]) && !hasNonEmptyField(payload["class"]) {
 			reasons = append(reasons, "individual proposal requires class_id")
 		}
 	case "annotation":
-		if strings.TrimSpace(asString(payload["text"])) == "" && strings.TrimSpace(asString(payload["value"])) == "" {
+		if !hasNonEmptyField(payload["text"]) && !hasNonEmptyField(payload["value"]) {
 			reasons = append(reasons, "annotation proposal requires text")
 		}
-		if strings.TrimSpace(asString(payload["target"])) == "" && strings.TrimSpace(asString(payload["target_id"])) == "" {
+		if !hasNonEmptyField(payload["target"]) && !hasNonEmptyField(payload["target_id"]) {
 			reasons = append(reasons, "annotation proposal requires target")
 		}
 	default:
@@ -372,6 +497,7 @@ func (h *AgentHandler) HandleCreateProposal(c *gin.Context) {
 	}
 	reasons := forbiddenProposalReasons(body.EntityType, body.Payload)
 	if len(reasons) > 0 {
+		slog.Warn("agent.proposal.rejected", "project_id", projectID, "entity_type", body.EntityType, "reasons", reasons)
 		h.audit(projectID, "proposal.rejected", "denied", h.actor(c), agentPolicyVersion, "", map[string]any{"reasons": reasons})
 		c.JSON(http.StatusUnprocessableEntity, gin.H{
 			"error":   gin.H{"code": "AGENT-PROPOSAL-SCOPE-VIOLATION", "message": strings.Join(reasons, "; ")},
@@ -379,9 +505,90 @@ func (h *AgentHandler) HandleCreateProposal(c *gin.Context) {
 		})
 		return
 	}
+	normalizedPayload, scopeReasons := normalizeProposalPayload(body.EntityType, body.Payload)
+	if len(scopeReasons) > 0 {
+		slog.Warn("agent.proposal.rejected", "project_id", projectID, "entity_type", body.EntityType, "reasons", scopeReasons)
+		h.audit(projectID, "proposal.rejected", "denied", h.actor(c), agentPolicyVersion, "", map[string]any{"reasons": scopeReasons})
+		c.JSON(http.StatusUnprocessableEntity, gin.H{
+			"error":   gin.H{"code": "AGENT-PROPOSAL-SCOPE-VIOLATION", "message": strings.Join(scopeReasons, "; ")},
+			"reasons": scopeReasons,
+		})
+		return
+	}
+
+	sandboxID := c.Param("sandboxId")
+	h.store.mu.RLock()
+	sandbox, ok := h.store.sandboxes[sandboxID]
+	if !ok || sandbox.ProjectID != projectID {
+		h.store.mu.RUnlock()
+		agentError(c, http.StatusNotFound, "AGENT-SANDBOX-NOT-FOUND", "Sandbox not found.")
+		return
+	}
+	if !h.requireSandboxClient(c, sandbox) {
+		h.store.mu.RUnlock()
+		return
+	}
+	sandboxClientID := sandbox.ClientID
+	sandboxName := sandbox.Name
+	sandboxBranch := sandbox.BranchName
+	sandboxPolicyVersion := sandbox.PolicyVersion
+	sandboxBaseCommit := sandbox.BaseCommitID
+	h.store.mu.RUnlock()
+
+	ctx := c.Request.Context()
+	actor := h.actor(c)
+	if _, err := h.pipeline.EnsureBranch(ctx, projectID, sandboxClientID, sandboxName); err != nil {
+		h.logPipelineFailure(c, projectID, sandboxID, body.EntityType, err)
+		agentError(c, http.StatusBadGateway, "AGENT-VERSIONING-UNAVAILABLE", "Could not ensure sandbox branch in versioning service.")
+		return
+	}
+	slog.Debug("agent.proposal.pipeline.start",
+		"project_id", projectID,
+		"sandbox_id", sandboxID,
+		"entity_type", body.EntityType,
+		"branch", sandboxBranch,
+		"trace_id", c.GetString(string(auth.CtxKeyTraceID)),
+	)
+	commitID, applyErr := h.pipeline.ApplyCreate(ctx, ProposalCreateRequest{
+		ProjectID:  projectID,
+		Branch:     sandboxBranch,
+		AuthorID:   actor,
+		AuthorName: actor,
+		EntityType: body.EntityType,
+		Payload:    normalizedPayload,
+	})
+	if applyErr != nil {
+		status := http.StatusBadGateway
+		code := "AGENT-ONTOLOGY-UNAVAILABLE"
+		message := applyErr.Error()
+		if pipelineErr, ok := applyErr.(*PipelineError); ok {
+			status = pipelineErr.Status
+			code = pipelineErr.Code
+			message = pipelineErr.Message
+		}
+		if status >= 400 && status < 500 {
+			slog.Warn("agent.proposal.upstream_error",
+				"project_id", projectID,
+				"sandbox_id", sandboxID,
+				"entity_type", body.EntityType,
+				"branch", sandboxBranch,
+				"upstream_status", status,
+				"code", code,
+			)
+			h.audit(projectID, "proposal.rejected", "denied", actor, sandboxPolicyVersion, sandboxBaseCommit, map[string]any{"reasons": []string{message}})
+			c.JSON(status, gin.H{
+				"error":   gin.H{"code": code, "message": message},
+				"reasons": []string{message},
+			})
+			return
+		}
+		h.logPipelineFailure(c, projectID, sandboxID, body.EntityType, applyErr)
+		agentError(c, status, code, message)
+		return
+	}
 
 	h.store.mu.Lock()
-	sandbox, ok := h.store.sandboxes[c.Param("sandboxId")]
+	sandbox, ok = h.store.sandboxes[sandboxID]
 	if !ok || sandbox.ProjectID != projectID {
 		h.store.mu.Unlock()
 		agentError(c, http.StatusNotFound, "AGENT-SANDBOX-NOT-FOUND", "Sandbox not found.")
@@ -392,10 +599,10 @@ func (h *AgentHandler) HandleCreateProposal(c *gin.Context) {
 		ID:            randomID("prop"),
 		SandboxID:     sandbox.ID,
 		EntityType:    body.EntityType,
-		Payload:       body.Payload,
+		Payload:       normalizedPayload,
 		Status:        "draft",
 		BranchName:    sandbox.BranchName,
-		CommitID:      randomID("commit"),
+		CommitID:      commitID,
 		PolicyVersion: sandbox.PolicyVersion,
 		BaseCommitID:  sandbox.BaseCommitID,
 		CreatedAt:     now,
@@ -403,8 +610,15 @@ func (h *AgentHandler) HandleCreateProposal(c *gin.Context) {
 	}
 	sandbox.Proposals = append(sandbox.Proposals, proposal)
 	h.store.mu.Unlock()
-	h.audit(projectID, "proposal.created", "allowed", h.actor(c), proposal.PolicyVersion, proposal.BaseCommitID, map[string]any{
-		"proposal_id": proposal.ID, "sandbox_id": sandbox.ID, "entity_type": proposal.EntityType, "branch": proposal.BranchName,
+	slog.Info("agent.proposal.committed",
+		"proposal_id", proposal.ID,
+		"entity_type", proposal.EntityType,
+		"branch", proposal.BranchName,
+		"commit_id", proposal.CommitID,
+		"trace_id", c.GetString(string(auth.CtxKeyTraceID)),
+	)
+	h.audit(projectID, "proposal.created", "allowed", actor, proposal.PolicyVersion, proposal.BaseCommitID, map[string]any{
+		"proposal_id": proposal.ID, "sandbox_id": sandbox.ID, "entity_type": proposal.EntityType, "branch": proposal.BranchName, "commit_id": proposal.CommitID,
 	})
 	c.JSON(http.StatusCreated, proposal)
 }
@@ -417,6 +631,10 @@ func (h *AgentHandler) HandleRunGate(c *gin.Context) {
 	if !ok || sandbox.ProjectID != projectID {
 		h.store.mu.Unlock()
 		agentError(c, http.StatusNotFound, "AGENT-SANDBOX-NOT-FOUND", "Sandbox not found.")
+		return
+	}
+	if !h.requireSandboxClient(c, sandbox) {
+		h.store.mu.Unlock()
 		return
 	}
 	now := h.now().UTC().Format(time.RFC3339)
@@ -436,8 +654,9 @@ func (h *AgentHandler) HandleRunGate(c *gin.Context) {
 			rejected++
 			reasons = append(reasons, proposalReasons...)
 		} else {
-			// Deterministic structural merge inside the sandbox only.
-			proposal.Status = "merged"
+			// Structure is valid; no versioning merge happens here — the
+			// proposal stays on its branch until human acceptance.
+			proposal.Status = "gate_passed"
 			passed++
 		}
 		proposal.GateDecision = &AgentGateDecision{
@@ -488,6 +707,10 @@ func (h *AgentHandler) HandleAcceptProposal(c *gin.Context) {
 	if !ok || sandbox.ProjectID != projectID {
 		h.store.mu.Unlock()
 		agentError(c, http.StatusNotFound, "AGENT-SANDBOX-NOT-FOUND", "Sandbox not found.")
+		return
+	}
+	if !h.requireSandboxClient(c, sandbox) {
+		h.store.mu.Unlock()
 		return
 	}
 	var target *AgentProposal

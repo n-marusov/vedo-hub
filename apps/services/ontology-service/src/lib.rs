@@ -9,6 +9,7 @@
     clippy::doc_markdown
 )]
 
+pub mod annotations;
 pub mod audit;
 pub mod classes;
 pub mod clients;
@@ -224,6 +225,13 @@ pub fn build_app(state: Arc<AppState>) -> Router {
     );
     let app = app.merge(internal_routes.with_state(state.clone()));
 
+    // Create-only annotation route (target → vedo:annotation:{iri} → value).
+    let annotation_routes = Router::new().route(
+        "/api/v1/ontologies/:ontology_id/annotations",
+        post(annotations::create_annotation_handler),
+    );
+    let app = app.merge(annotation_routes.with_state(state.clone()));
+
     // Validation route — SHACL-style ontology validation
     let validation_routes = Router::new().route(
         "/api/v1/ontologies/:ontology_id/validate",
@@ -258,7 +266,7 @@ pub fn build_app(state: Arc<AppState>) -> Router {
 
     tracing::info!(
         routes_registered =
-            "sparql,cypher,graphql,classes,properties,individuals,export,import,validate",
+            "sparql,cypher,graphql,classes,properties,individuals,annotations,export,import,validate",
         "Ontology-service routes registered"
     );
 
