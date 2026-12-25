@@ -51,7 +51,17 @@ defineEmits<{ click: [event: MouseEvent] }>()
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
-.icon-btn--disabled { opacity: 0.5; cursor: not-allowed; }
+.icon-btn--disabled {
+  background-color: var(--disabled-bg);
+  color: var(--disabled-fg);
+  border: 1px solid var(--disabled-border);
+  opacity: 1;
+  cursor: not-allowed;
+}
+.icon-btn {
+  min-width: var(--target-min-size);
+  min-height: var(--target-min-size);
+}
 @media (max-width: 1023px) {
   .icon-btn--sm,
   .icon-btn--md {

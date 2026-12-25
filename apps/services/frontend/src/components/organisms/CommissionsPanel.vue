@@ -6,7 +6,7 @@
 		:aria-label="t('social.commissions_label')"
 	>
 		<header class="commissions-panel__header">
-			<h2 class="commissions-panel__title">{{ t("social.commissions_title") }}</h2>
+			<h2 class="commissions-panel__title">{{ t("social.commissions_panel_title") }}</h2>
 		</header>
 
 		<p v-if="loading" class="commissions-panel__state" role="status">{{ t("social.commissions_loading") }}</p>

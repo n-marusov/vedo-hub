@@ -19,7 +19,7 @@
                 :status="dep.status === 'active' ? t('deployments.status_active') : t('deployments.status_stopped')"
                 :url="dep.url"
                 :classes="t('deployments.ontology', { name: dep.ontologyName })"
-                :individuals="'v' + (dep.version || '—')"
+                :individuals="formatVersion(dep.version)"
                 :created="t('deployments.deployed', { date: formatDate(dep.deployedAt) })"
                 :updated="t('deployments.by', { name: dep.deployedBy || t('deployments.unknown') })"
                 :expiry="dep.status === 'stopped' ? t('deployments.expired') : t('deployments.status_active')"
@@ -49,6 +49,11 @@ interface DeploymentEntry {
 }
 
 const { t } = useI18n()
+
+function formatVersion(version: string | null | undefined): string {
+  if (!version) return '—'
+  return version.startsWith('v') ? version : `v${version}`
+}
 
 const props = defineProps<{
   deployments: DeploymentEntry[]

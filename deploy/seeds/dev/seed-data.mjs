@@ -609,3 +609,163 @@ export const COMMENTS = {
   glossary: [],
   event: []
 }
+
+export const STARS = {
+  default: ['owner', 'alice', 'bob'],
+  demos: ['owner', 'alice', 'bob']
+}
+
+export const ISSUES = {
+  default: [
+    {
+      title: 'Validation history resets on gateway restart',
+      body: 'Validation history lives in memory, so the history tab is empty after restarting api-gateway.',
+      templateId: 'bug',
+      author: 'bob'
+    },
+    {
+      title: 'Add bulk export of saved queries',
+      body: 'Export all project-visible saved queries as a single archive from the query library.',
+      templateId: 'feature',
+      author: 'alice'
+    }
+  ],
+  organization: [
+    {
+      title: 'Should Department have a head position?',
+      body: 'Clarify whether department leadership is modelled as a Position or a dedicated property.',
+      templateId: 'question',
+      author: 'alice'
+    }
+  ],
+  product: [
+    {
+      title: 'Price datatype uses float instead of decimal',
+      body: 'The price property currently maps to xsd:float; consider xsd:decimal for money values.',
+      templateId: 'bug',
+      author: 'bob'
+    }
+  ],
+  process: [
+    {
+      title: 'Model approval gate as a Step',
+      body: 'Add an explicit approval step to the onboarding process example.',
+      templateId: 'feature',
+      author: 'alice'
+    }
+  ],
+  glossary: [
+    {
+      title: 'How to link glossary terms to classes?',
+      body: 'Should glossary terms reuse class IDs or attach through a dedicated annotation property?',
+      templateId: 'question',
+      author: 'bob'
+    }
+  ],
+  event: [
+    {
+      title: 'DateTime literals lack timezone',
+      body: 'Event dates should include an explicit timezone offset in the sample data.',
+      templateId: 'bug',
+      author: 'alice'
+    }
+  ]
+}
+
+export const SAVED_QUERIES = {
+  default: [
+    {
+      name: 'Classes with comments',
+      dialect: 'sparql',
+      queryText:
+        'PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nSELECT ?class ?label ?comment WHERE {\n  ?class a <http://www.w3.org/2002/07/owl#Class> ;\n         rdfs:label ?label .\n  OPTIONAL { ?class rdfs:comment ?comment }\n}\nLIMIT 50',
+      visibility: 'project',
+      tags: ['ontology', 'documentation']
+    },
+    {
+      name: 'Class hierarchy',
+      dialect: 'sparql',
+      queryText:
+        'PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nSELECT ?child ?parent WHERE {\n  ?child rdfs:subClassOf ?parent\n}\nLIMIT 100',
+      visibility: 'project',
+      tags: ['ontology', 'hierarchy']
+    },
+    {
+      name: 'Recent commits by author',
+      dialect: 'cypher',
+      queryText:
+        'MATCH (c:Commit) RETURN c.author_name AS author, count(*) AS commits ORDER BY commits DESC LIMIT 20',
+      visibility: 'project',
+      tags: ['versioning']
+    }
+  ],
+  organization: [
+    {
+      name: 'Organizations with departments',
+      dialect: 'cypher',
+      queryText:
+        'MATCH (o:Organization)-[:hasDepartment]->(d:Department) RETURN o.label AS organization, d.label AS department LIMIT 20',
+      visibility: 'project',
+      tags: ['organization']
+    }
+  ],
+  product: [
+    {
+      name: 'Products with categories',
+      dialect: 'cypher',
+      queryText:
+        'MATCH (p:Product)-[:hasCategory]->(c:Category) RETURN p.label AS product, c.label AS category LIMIT 20',
+      visibility: 'project',
+      tags: ['product']
+    }
+  ],
+  process: [
+    {
+      name: 'Process steps',
+      dialect: 'cypher',
+      queryText:
+        'MATCH (p:Process)-[:hasStep]->(s:Step) RETURN p.label AS process, s.label AS step LIMIT 20',
+      visibility: 'project',
+      tags: ['process']
+    }
+  ],
+  glossary: [
+    {
+      name: 'Terms and definitions',
+      dialect: 'cypher',
+      queryText:
+        'MATCH (t:Term)-[:hasDefinition]->(d:Definition) RETURN t.label AS term, d.label AS definition LIMIT 20',
+      visibility: 'project',
+      tags: ['glossary']
+    }
+  ],
+  event: [
+    {
+      name: 'Events and locations',
+      dialect: 'cypher',
+      queryText:
+        'MATCH (e:Event)-[:takesPlaceAt]->(l:Location) RETURN e.label AS event, l.label AS location LIMIT 20',
+      visibility: 'project',
+      tags: ['event']
+    }
+  ]
+}
+
+export const AGENT_PROPOSALS = [
+  {
+    entityType: 'class',
+    payload: {
+      id: 'ReviewNote',
+      label: 'Review note',
+      comment: 'Draft class proposed by the review assistant.'
+    }
+  },
+  {
+    entityType: 'individual',
+    payload: {
+      label: 'Example review note',
+      class_id: 'Comment',
+      comment: 'Example individual proposed by the review assistant.'
+    }
+  }
+]

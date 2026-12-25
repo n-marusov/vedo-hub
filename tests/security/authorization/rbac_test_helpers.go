@@ -153,6 +153,19 @@ func readBody(t *testing.T, resp *http.Response) string {
 	return string(raw)
 }
 
+// assertStatusStrict fails the test immediately when resp.StatusCode differs
+// from the expected value. New authorization regressions must use this helper
+// instead of the logging-only assertStatus.
+func assertStatusStrict(t *testing.T, resp *http.Response, expected int, description string) {
+	t.Helper()
+	if resp == nil {
+		t.Fatalf("%s — expected HTTP %d, got nil response", description, expected)
+	}
+	if resp.StatusCode != expected {
+		t.Fatalf("%s — expected HTTP %d, got %d", description, expected, resp.StatusCode)
+	}
+}
+
 // assertStatus checks that resp.StatusCode matches expected, logging a message
 // but not failing the test (to allow running against partially-implemented APIs).
 func assertStatus(t *testing.T, resp *http.Response, expected int, description string) {
@@ -163,6 +176,21 @@ func assertStatus(t *testing.T, resp *http.Response, expected int, description s
 	if resp.StatusCode != expected {
 		t.Logf("%s — expected HTTP %d, got %d", description, expected, resp.StatusCode)
 	}
+}
+
+// assertStatusOneOfStrict fails the test when resp.StatusCode is not one of the
+// expected values.
+func assertStatusOneOfStrict(t *testing.T, resp *http.Response, description string, expected ...int) {
+	t.Helper()
+	if resp == nil {
+		t.Fatalf("%s — expected one of %v, got nil response", description, expected)
+	}
+	for _, exp := range expected {
+		if resp.StatusCode == exp {
+			return
+		}
+	}
+	t.Fatalf("%s — expected one of %v, got %d", description, expected, resp.StatusCode)
 }
 
 // assertStatusOneOf checks that resp.StatusCode is one of the expected values.

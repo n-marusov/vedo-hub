@@ -3,6 +3,7 @@
 <template>
   <label :class="['radio', { 'radio--disabled': disabled }]" :for="radioId">
     <input
+      v-bind="$attrs"
       :id="radioId"
       type="radio"
       :name="name"
@@ -18,6 +19,8 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+
+defineOptions({ inheritAttrs: false })
 
 const props = defineProps<{
   modelValue?: string

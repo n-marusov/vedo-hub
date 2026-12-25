@@ -23,17 +23,18 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="publish-visibility">{{ t('publish.visibility_label') }}</label>
-        <select
+        <Select
           id="publish-visibility"
           v-model="visibility"
           class="form-select"
+          :label="t('publish.visibility_label')"
           data-testid="publish-visibility"
           :disabled="publishing"
-        >
-          <option value="public">{{ t('publish.visibility_public') }}</option>
-          <option value="private">{{ t('publish.visibility_private') }}</option>
-        </select>
+          :options="[
+            { value: 'public', label: t('publish.visibility_public') },
+            { value: 'private', label: t('publish.visibility_private') }
+          ]"
+        />
       </div>
 
       <div class="form-group">
@@ -90,6 +91,7 @@ import { type ReleaseInfo, publishRelease } from '@/api/releases'
 import Dialog from '@/components/ui-kit/Dialog.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
+import Select from '@/components/ui-kit/Select.vue'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'

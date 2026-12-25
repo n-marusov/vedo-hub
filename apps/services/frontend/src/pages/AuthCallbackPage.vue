@@ -19,10 +19,11 @@
 
 <script setup lang="ts">
 import { handleCallback } from '@/auth/keycloak'
+import { consumePostLoginRedirect } from '@/auth/session'
 import BrandLogo from '@/components/brand/BrandLogo.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import { useI18n } from '@/composables/useI18n'
-import { logAuthRedirect } from '@/utils/structured-logger'
+import { logAuthRedirect, logUiEvent } from '@/utils/structured-logger'
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -30,14 +31,43 @@ const { t } = useI18n()
 const router = useRouter()
 const error = ref<string | null>(null)
 
+function mapCallbackError(e: unknown): string {
+  const code = e instanceof Error ? e.message : ''
+  switch (code) {
+    case 'AUTH_TOKEN_EXCHANGE_FAILED':
+    case 'AUTH_TOKEN_INVALID':
+      return t('auth_callback.exchange_failed')
+    case 'AUTH_STATE_MISMATCH':
+      return t('auth_callback.state_mismatch')
+    case 'AUTH_MISSING_PARAMS':
+    case 'AUTH_MISSING_VERIFIER':
+      return t('auth_callback.missing_params')
+    case 'AUTH_PROVIDER_ERROR':
+      return t('auth_callback.provider_error')
+    default:
+      return t('auth_callback.error_unknown')
+  }
+}
+
 onMounted(async () => {
+  const startedAt = Date.now()
   try {
     await handleCallback()
-    const redirect = new URLSearchParams(window.location.search).get('redirect') || '/dashboard'
+    const queryRedirect = new URLSearchParams(window.location.search).get('redirect')
+    const fallback = queryRedirect?.startsWith('/') ? queryRedirect : '/dashboard/home'
+    const redirect = consumePostLoginRedirect(fallback)
+    logUiEvent('auth.callback.success', { durationMs: Date.now() - startedAt }, 'debug')
     router.replace(redirect)
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : t('auth_callback.error_unknown')
-    error.value = message
+    error.value = mapCallbackError(e)
+    logUiEvent(
+      'auth.callback.failed',
+      {
+        errorKind: e instanceof Error ? e.message : 'unknown',
+        durationMs: Date.now() - startedAt
+      },
+      'warn'
+    )
     logAuthRedirect({ reason: 'callback_error', target: '/auth/callback' })
   }
 })

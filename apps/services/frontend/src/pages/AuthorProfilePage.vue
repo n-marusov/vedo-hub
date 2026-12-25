@@ -2,12 +2,7 @@
 <template>
   <PageShell class="profile-page" width="narrow" :aria-label="t('social.profile_page_label')">
     <div class="profile-page__crumbs">
-      <Breadcrumbs
-        :items="[
-          { label: t('nav.workspace'), to: '/dashboard/home' },
-          { label: t('social.profile_page_label') }
-        ]"
-      />
+      <span class="profile-page__public-label">{{ t('social.profile_page_label') }}</span>
       <InfoHint :text="t('social.profile_page_hint')" />
     </div>
     <p v-if="loading" class="profile-page__state" role="status">{{ t("common.loading") }}</p>
@@ -71,6 +66,7 @@
 </template>
 
 <script setup lang="ts">
+import { mapApiError } from '@/api/errors'
 import {
   type PublicProfile,
   type PublishedOntology,
@@ -82,9 +78,9 @@ import {
 } from '@/api/social'
 import PageShell from '@/components/layout/PageShell.vue'
 import SponsorshipPanel from '@/components/organisms/SponsorshipPanel.vue'
-import Breadcrumbs from '@/components/ui-kit/Breadcrumbs.vue'
 import InfoHint from '@/components/ui-kit/InfoHint.vue'
 import { useI18n } from '@/composables/useI18n'
+import { describeApiError } from '@/utils/user-facing-error'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -116,7 +112,11 @@ async function loadProfile(): Promise<void> {
     ontologies.value = loadedOntologies
     tiers.value = loadedTiers
   } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err)
+    const mapped = mapApiError(err)
+    error.value =
+      mapped.code === 'not_found'
+        ? t('social.profile_not_found')
+        : describeApiError(err, t, 'author-profile')
   } finally {
     loading.value = false
   }
@@ -132,11 +132,11 @@ async function onSponsor(tierId: string): Promise<void> {
       status: result.status
     })
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err)
-    if (/unavailable|PAYMENT_PROVIDER/i.test(message)) {
+    const mapped = mapApiError(err)
+    if (mapped.code === 'unavailable' || /PAYMENT_PROVIDER/i.test(mapped.message)) {
       sponsorshipUnavailable.value = true
     } else {
-      sponsorError.value = message
+      sponsorError.value = describeApiError(err, t, 'author-profile')
     }
   } finally {
     sponsoring.value = false

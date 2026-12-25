@@ -6,7 +6,7 @@
 		:aria-label="t('agent.policy_label')"
 	>
 		<header class="agent-policy__header">
-			<h2 class="agent-policy__title">{{ t("agent.policy_title") }}</h2>
+			<h2 class="agent-policy__title">{{ t("agent.policy_panel_title") }}</h2>
 			<span
 				v-if="gateStatus"
 				class="agent-policy__gate"

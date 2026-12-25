@@ -3,11 +3,24 @@
 // Non-graph reads (versioning, org, comments, metrics, dashboard,
 // deployments, merge requests) migrated to REST.
 
-import { ApolloClient, InMemoryCache, createHttpLink, from } from '@apollo/client/core'
+import { redirectToLoginWithExpiredNotice } from '@/api/auth-client'
+import { refreshSession } from '@/auth/session'
+import { ApolloClient, InMemoryCache, Observable, createHttpLink, from } from '@apollo/client/core'
 import { setContext } from '@apollo/client/link/context'
 import { onError } from '@apollo/client/link/error'
 import { RetryLink } from '@apollo/client/link/retry'
 import { MockApolloLink, isMockApiEnabled } from './mock-link'
+
+interface StatusBearingError {
+  statusCode?: number
+  response?: { status?: number }
+}
+
+function isUnauthorizedError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const candidate = error as StatusBearingError
+  return candidate.statusCode === 401 || candidate.response?.status === 401
+}
 
 // structured logging for Apollo operations (observability constraint)
 const log = {
@@ -47,6 +60,8 @@ const retryLink = new RetryLink({
   attempts: {
     max: 3,
     retryIf: (error, operation) => {
+      // 401 is handled by the auth refresh link (single retry after refresh)
+      if (isUnauthorizedError(error)) return false
       // Skip retries for mutation operations — they are not idempotent
       if (
         operation.query.definitions.some(
@@ -79,12 +94,40 @@ const errorLink = onError(({ graphQLErrors, networkError, operation }) => {
   }
 })
 
+const authRefreshLink = onError(({ networkError, operation, forward }) => {
+  if (!isUnauthorizedError(networkError)) return
+  const context = operation.getContext() as { _authRetry?: boolean }
+  if (context._authRetry) {
+    redirectToLoginWithExpiredNotice()
+    return
+  }
+  operation.setContext({ _authRetry: true })
+  return new Observable((observer) => {
+    let subscription: { unsubscribe(): void } | null = null
+    void refreshSession()
+      .then((session) => {
+        if (!session) {
+          redirectToLoginWithExpiredNotice()
+          observer.error(networkError)
+          return
+        }
+        subscription = forward(operation).subscribe({
+          next: (value) => observer.next(value),
+          error: (err) => observer.error(err),
+          complete: () => observer.complete()
+        })
+      })
+      .catch((err: unknown) => observer.error(err))
+    return () => subscription?.unsubscribe()
+  })
+})
+
 // When VITE_USE_MOCK_API=true, insert MockApolloLink before retryLink
 const mockLink = isMockApiEnabled() ? new MockApolloLink() : null
 
 const links = mockLink
-  ? [mockLink, retryLink, errorLink, authLink, httpLink]
-  : [retryLink, errorLink, authLink, httpLink]
+  ? [mockLink, retryLink, errorLink, authRefreshLink, authLink, httpLink]
+  : [retryLink, errorLink, authRefreshLink, authLink, httpLink]
 
 export const apolloClient = new ApolloClient({
   link: from(links),

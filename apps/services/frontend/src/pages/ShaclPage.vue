@@ -51,6 +51,7 @@ import SHACLRuleBuilder from '@/components/organisms/SHACLRuleBuilder.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'
 import { useI18n } from '@/composables/useI18n'
+import { useProjectContext } from '@/composables/useProjectContext'
 import { AlertTriangle, FileText, Shield } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -58,7 +59,10 @@ import { useRoute } from 'vue-router'
 const { t } = useI18n()
 const route = useRoute()
 const ontologyId = computed(() => (route.params.id as string) || '')
-const ontologyName = computed(() => (route.query.name as string) || '')
+const { label: projectLabel } = useProjectContext(ontologyId)
+const ontologyName = computed(
+  () => projectLabel.value || (route.query.name as string) || ontologyId.value
+)
 
 const { addError } = useErrorPresentation()
 

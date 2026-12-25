@@ -31,6 +31,7 @@ include:
 services:
   api-gateway:
     environment:
+      VEDO_DEV_SEED: "true"
       JWT_DEV_PUBLIC_KEY_PEM: |
         -----BEGIN PUBLIC KEY-----
         MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmmscOz8ovHi1a7WzwJdZ
@@ -69,6 +70,7 @@ services:
     environment:
       API_GATEWAY_URL: http://api-gateway:8080
       ONTOLOGY_SERVICE_URL: http://ontology-service:8082
+      MCP_SERVER_URL: http://mcp-server:8095
       JWT_PRIVATE_KEY_PATH: /run/secrets/dev-jwt-key.pem
       SEED_WAIT_TIMEOUT_SECONDS: "120"
     command: ["node", "/seeds/dev/seed.mjs"]
@@ -82,6 +84,8 @@ services:
       commenting-service:
         condition: service_healthy
       publisher-service:
+        condition: service_healthy
+      mcp-server:
         condition: service_healthy
     networks:
       - vedo-network

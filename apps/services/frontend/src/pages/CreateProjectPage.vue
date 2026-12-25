@@ -15,25 +15,40 @@
     <div class="cpp-form">
       <!-- Form Card -->
       <div class="cpp-card">
+      <!-- Validation summary: linked to invalid fields, first invalid field receives focus -->
+      <div
+        v-if="validationErrors.length > 0"
+        class="cpp-error-summary"
+        role="alert"
+        tabindex="-1"
+        data-testid="create-project-error-summary"
+      >
+        <p class="cpp-error-summary__title">{{ t('projects.validation_summary') }}</p>
+        <ul class="cpp-error-summary__list">
+          <li v-for="err in validationErrors" :key="err.field">
+            <a
+              :href="`#${err.field}`"
+              class="cpp-error-summary__link"
+              @click.prevent="focusField(err.field)"
+            >
+              {{ err.message }}
+            </a>
+          </li>
+        </ul>
+      </div>
+
       <!-- Group Selector -->
       <div class="cpp-field">
-        <label class="cpp-label" for="cpp-group-select">{{ t('projects.group') }}</label>
-        <div class="cpp-select-wrap">
-          <select
-            id="cpp-group-select"
-            v-model="selectedGroupId"
-            class="cpp-select"
-            :disabled="loadingGroups || creating"
-            :aria-label="t('projects.group_placeholder')"
-            @change="onGroupChange"
-          >
-            <option value="" disabled>{{ loadingGroups ? t('common.loading') : t('projects.group_placeholder') }}</option>
-            <option v-for="g in groups" :key="g.id" :value="g.id">
-              {{ g.name }}
-            </option>
-          </select>
-        </div>
-        <p v-if="groupError" class="cpp-error-text">{{ groupError }}</p>
+        <Select
+          id="cpp-group-select"
+          v-model="selectedGroupId"
+          :label="t('projects.group')"
+          :placeholder="loadingGroups ? t('common.loading') : t('projects.group_placeholder')"
+          :disabled="loadingGroups || creating"
+          :error="groupError || undefined"
+          :options="groups.map((g) => ({ value: g.id, label: g.name }))"
+          @update:model-value="onGroupChange"
+        />
         <p v-if="loadingGroups" class="cpp-help-text">{{ t('common.loading') }}</p>
       </div>
 
@@ -47,10 +62,12 @@
           class="cpp-input"
           :placeholder="t('projects.name_placeholder')"
           :aria-label="t('projects.name')"
+          :aria-invalid="!!nameError"
+          :aria-describedby="nameError ? 'cpp-name-error' : undefined"
           :disabled="creating"
           @input="onNameInput"
         />
-        <p v-if="nameError" class="cpp-error-text">{{ nameError }}</p>
+        <p v-if="nameError" id="cpp-name-error" class="cpp-error-text" role="alert">{{ nameError }}</p>
         <p class="cpp-help-text">{{ t('projects.name_hint') }}</p>
       </div>
 
@@ -122,6 +139,7 @@
           class="cpp-btn-create"
           type="button"
           :disabled="creating"
+          :aria-busy="creating"
           @click="handleCreate"
         >
           <Spinner v-if="creating" :size="14" />
@@ -139,13 +157,16 @@ import type { GroupInfo } from '@/api/org'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import InputGroup from '@/components/ui-kit/InputGroup.vue'
+import Select from '@/components/ui-kit/Select.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useToast } from '@/composables/useToast'
 import { getPublicDomain } from '@/config'
 import { slugify } from '@/utils/slug'
+import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
 import { FolderPlus, Globe, Lock, Shield, Loader as Spinner } from '@lucide/vue'
 import type { Component } from 'vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 const { t } = useI18n()
@@ -161,6 +182,7 @@ const projectDescription = ref('')
 const nameError = ref('')
 const groupError = ref('')
 const creating = ref(false)
+const validationErrors = ref<Array<{ field: string; message: string }>>([])
 const loadingGroups = ref(true)
 const selectedVisibility = ref('Private')
 
@@ -209,6 +231,7 @@ const urlPrefix = computed(() => {
 
 function onNameInput() {
   nameError.value = ''
+  validationErrors.value = validationErrors.value.filter((err) => err.field !== 'cpp-project-name')
   // Auto-fill the slug from the name until the user edits it manually.
   // Transliteration (Cyrillic → Latin) is applied so non-Latin names
   // still produce a valid URL path segment.
@@ -236,6 +259,13 @@ function onSlugInput(value: string) {
 
 function onGroupChange() {
   groupError.value = ''
+  validationErrors.value = validationErrors.value.filter((err) => err.field !== 'cpp-group-select')
+}
+
+function focusField(fieldId: string): void {
+  const element = document.getElementById(fieldId)
+  element?.focus({ preventScroll: true })
+  element?.scrollIntoView?.({ block: 'center' })
 }
 
 async function fetchGroups() {
@@ -265,17 +295,34 @@ async function fetchGroups() {
 }
 
 async function handleCreate() {
+  if (creating.value) return
   const trimmed = projectName.value.trim()
   nameError.value = ''
   groupError.value = ''
+  const errors: Array<{ field: string; message: string }> = []
 
   if (!selectedGroupId.value) {
     groupError.value = t('projects.group_required')
-    return
+    errors.push({ field: 'cpp-group-select', message: groupError.value })
   }
 
   if (!trimmed) {
     nameError.value = t('projects.name_required')
+    errors.push({ field: 'cpp-project-name', message: nameError.value })
+  }
+
+  validationErrors.value = errors
+  if (errors.length > 0) {
+    logUiEvent(
+      'form.validation.failed',
+      {
+        form: 'create-project',
+        fields: errors.map((err) => err.field)
+      },
+      'debug'
+    )
+    await nextTick()
+    focusField(errors[0].field)
     return
   }
 
@@ -314,15 +361,15 @@ async function handleCreate() {
     showToast(t('projects.create_success'), 'success')
     router.push(`/project/${result.id}/workspace`)
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'Unknown error'
+    const message = describeApiError(err, t, 'create-project')
     console.error(
       JSON.stringify({
         event: 'CreateProjectPage.error',
-        error: msg,
+        errorKind: errorCodeOf(err),
         ts: new Date().toISOString()
       })
     )
-    showToast(t('projects.create_error', { error: msg }), 'error')
+    showToast(message, 'error')
   } finally {
     creating.value = false
   }
@@ -461,6 +508,38 @@ onMounted(() => {
   font-size: var(--font-size-xs);
   line-height: var(--line-height-normal);
   color: var(--text-muted);
+}
+
+.cpp-error-summary {
+  border: 1px solid var(--border-error);
+  border-radius: var(--radius-md);
+  background: var(--status-error-bg);
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.cpp-error-summary__title {
+  margin: 0;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--destructive-text);
+}
+
+.cpp-error-summary__list {
+  margin: 0;
+  padding-left: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.cpp-error-summary__link {
+  color: var(--destructive-text);
+  font-size: var(--font-size-sm);
+  text-decoration: underline;
 }
 
 .cpp-error-text {

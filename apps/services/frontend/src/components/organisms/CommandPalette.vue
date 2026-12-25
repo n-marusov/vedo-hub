@@ -150,6 +150,7 @@ const scopes = COMMAND_SCOPES
 useModalFocus(() => isOpen.value, {
   container: paletteRef,
   inert: false,
+  restoreFocus: false,
   onClose: closePalette
 })
 
@@ -189,7 +190,7 @@ function resultIcon(type: CommandItem['type']) {
   position: fixed;
   inset: 0;
   z-index: var(--z-modal);
-  background: color-mix(in srgb, var(--foreground) 55%, transparent);
+  background: var(--overlay-scrim);
   display: flex;
   align-items: flex-start;
   justify-content: center;

@@ -117,6 +117,7 @@ Press `Ctrl+K` (or `/`) to open the command palette.
 
 * Scopes filter results across all content, projects, the current ontology, commits, merge requests, and comments.
 * Qualifiers (for example `type:`, `project:`, `author:`) refine the search query.
+* Header search, `/` and Ctrl/Cmd+K open the same command palette; `/search?q=...` stays in sync with the palette query and falls back to an inline results list when the palette is unavailable.
 * The result list is a keyboard combobox/listbox: arrow keys move the active option, `Enter` runs it, and `Esc` closes the palette and returns focus to the trigger.
 * The palette runs commands such as opening pages, navigating to entities, and creating/reviewing merge requests.
 
@@ -170,6 +171,10 @@ Export an ontology:
 == Unavailable Backend Endpoints
 
 When a backend does not expose an endpoint used by a UI flow, the frontend renders an explicit unavailable/error state with a retry or explanation instead of mock data. This applies to validation history, merge request checks/approvals/events, notifications, releases, entity history/blame, and project metrics.
+
+=== Session expiry and public pages
+
+When an access token expires the application refreshes it once silently. If the refresh token is missing or rejected, the current route is preserved and the login page shows a localized session-expired notice; signing in returns to the original destination. Public author profiles (`/authors/:handle`) and published ontology snapshots (`/public/:id`) render without the authenticated workspace shell, and `/public/:id` shows the "Published snapshot" banner only after the snapshot loads.
 
 == See Also
 

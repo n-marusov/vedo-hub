@@ -8,7 +8,26 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Component } from 'vue'
 import { nextTick } from 'vue'
 
-vi.mock('axios')
+vi.mock('axios', () => {
+  const get = vi.fn()
+  const post = vi.fn()
+  const instance = {
+    get,
+    post,
+    interceptors: {
+      request: { use: vi.fn() },
+      response: { use: vi.fn() }
+    }
+  }
+  return {
+    default: {
+      get,
+      post,
+      create: vi.fn(() => instance),
+      isAxiosError: vi.fn(() => false)
+    }
+  }
+})
 
 const MOCK_DEMO_PROJECTS = [
   {

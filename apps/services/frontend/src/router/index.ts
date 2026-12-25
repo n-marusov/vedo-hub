@@ -1,5 +1,13 @@
-import { isAuthenticated, isTokenValid } from '@/auth/session'
-import { logAuthRedirect, logNavigation } from '@/utils/structured-logger'
+import {
+  getSession,
+  isAuthenticated,
+  isTokenValid,
+  refreshSession,
+  savePostLoginRedirect
+} from '@/auth/session'
+import { isReadOnlyRole } from '@/composables/usePermissions'
+import { failRouteNavigation, finishRouteNavigation, startRouteNavigation } from '@/router/progress'
+import { logAuthRedirect, logNavigation, logUiEvent } from '@/utils/structured-logger'
 // @ctx: vue-router configuration for all application screens per GUI-OW-001
 // @hlv:artifact router-index implements GUI-OW-001
 import { createRouter, createWebHistory } from 'vue-router'
@@ -97,7 +105,7 @@ const routes: RouteRecordRaw[] = [
     path: '/dashboard/groups/new',
     name: 'group-create',
     component: () => import('@/pages/CreateGroupPage.vue'),
-    meta: { requiresAuth: true, title: 'New Group' }
+    meta: { requiresAuth: true, requiresCreator: true, title: 'New Group' }
   },
   {
     path: '/dashboard/groups/:id',
@@ -115,7 +123,7 @@ const routes: RouteRecordRaw[] = [
     path: '/dashboard/projects/new',
     name: 'project-create',
     component: () => import('@/pages/CreateProjectPage.vue'),
-    meta: { requiresAuth: true, title: 'New Project' }
+    meta: { requiresAuth: true, requiresCreator: true, title: 'New Project' }
   },
   {
     path: '/dashboard/merge_requests',
@@ -256,7 +264,13 @@ const router = createRouter({
 // @ctx: auth guard per GUI-OW-001 Invariant 1 — all protected routes must have auth guard
 // @hlv GUI_AUTH_REQUIRED
 router.beforeEach(
-  (to: RouteLocationNormalized, _from: RouteLocationNormalized, next: NavigationGuardNext) => {
+  async (
+    to: RouteLocationNormalized,
+    _from: RouteLocationNormalized,
+    next: NavigationGuardNext
+  ) => {
+    startRouteNavigation()
+    logUiEvent('router.navigation.start', { routeName: String(to.name ?? 'unknown') }, 'debug')
     logNavigation({ route: to.name as string, path: to.path })
 
     // Skip auth in test mode — avoids Keycloak redirection in Playwright E2E
@@ -267,12 +281,24 @@ router.beforeEach(
 
     if (to.meta.requiresAuth) {
       if (!isAuthenticated()) {
-        logAuthRedirect({ reason: 'unauthenticated', target: to.path })
+        const session = getSession()
+        if (session?.refreshToken) {
+          const refreshed = await refreshSession()
+          if (refreshed) {
+            logAuthRedirect({ reason: 'token_refreshed', target: to.path })
+            next()
+            return
+          }
+        }
+        const reason = session ? 'token_expired' : 'unauthenticated'
+        savePostLoginRedirect(to.fullPath)
+        logAuthRedirect({ reason, target: to.path })
         // @hlv GUI_AUTH_REQUIRED
         next({ name: 'login', query: { redirect: to.fullPath } })
         return
       }
       if (!isTokenValid()) {
+        savePostLoginRedirect(to.fullPath)
         logAuthRedirect({ reason: 'token_expired', target: to.path })
         // @hlv GUI_AUTH_REQUIRED
         next({ name: 'login', query: { redirect: to.fullPath } })
@@ -280,14 +306,56 @@ router.beforeEach(
       }
     }
 
+    if (to.meta.requiresCreator && isReadOnlyRole(getSession()?.roles?.[0])) {
+      logUiEvent(
+        'ui.action.blocked',
+        {
+          action: 'route.create',
+          reason: 'role_forbidden',
+          routeName: String(to.name ?? 'unknown')
+        },
+        'debug'
+      )
+      next({ name: to.name === 'group-create' ? 'groups' : 'projects' })
+      return
+    }
+
     // @ctx: redirect authenticated users away from login
     if (to.name === 'login' && isAuthenticated()) {
-      next({ name: 'dashboard' })
+      next('/dashboard/home')
       return
     }
 
     next()
   }
 )
+
+router.afterEach((to, _from, failure) => {
+  const durationMs = finishRouteNavigation()
+  if (failure) {
+    logUiEvent(
+      'router.navigation.failed',
+      {
+        routeName: String(to.name ?? 'unknown'),
+        durationMs,
+        errorCode: 'navigation_failure'
+      },
+      'warn'
+    )
+    return
+  }
+  logUiEvent(
+    'router.navigation.done',
+    { routeName: String(to.name ?? 'unknown'), durationMs },
+    'debug'
+  )
+})
+
+router.onError((error, to) => {
+  const errorCode = error instanceof Error ? error.name || 'route_error' : 'route_error'
+  const routeName = String(to?.name ?? 'unknown')
+  const durationMs = failRouteNavigation(routeName, errorCode)
+  logUiEvent('router.navigation.failed', { routeName, durationMs, errorCode }, 'warn')
+})
 
 export default router

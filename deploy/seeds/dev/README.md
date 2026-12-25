@@ -8,10 +8,15 @@ APIs:
   (`specs/domain/ontology.ttl`) plus sample individuals
 - five public demo projects (`Organization`, `Product`, `Process`, `Glossary`,
   `Event`) built from `deploy/seeds/vedo-demos/*.json` with sample ABox
-- three commits per ontology (`main`), plus a `feature/review-notes` branch on
-  the default project
+- three commits per ontology (`main`), plus feature branches and merge
+  requests (open, merged and closed states) with notes and approvals
 - threaded comments on classes, properties and individuals
 - a `v1.0.0` release on each project
+- stars, issues and saved SPARQL/Cypher queries for every project
+- an attribute policy (`uri_prefix` read rule) per project
+- validation history runs, agent sandboxes with proposals/gate/audit entries,
+  and MCP audit records
+- dev inbox items, owner profile, commission and sponsorship (startup seed)
 
 ## Usage
 
@@ -30,13 +35,31 @@ endpoint for the paired ontology id) so data follows the real write path:
 3. `POST /api/v1/versioning/commits/:id/checkout` → materializes Neo4j
 4. `POST /api/v1/ontologies/:id/comments`
 5. `POST /api/v1/projects/:id/releases`
+6. `POST /api/v1/projects/:id/star`, `/issues`, `/saved_queries`, `/policies`
+7. `POST /api/v1/projects/:id/repository/validate`
+8. `POST /api/v1/projects/:id/agent/sandboxes` (+ proposals, gate, accept)
+9. `POST /api/v1/mcp` `tools/call` on the MCP server (audit records)
+
+## In-memory and startup seed
+
+Several services keep state in memory and reset on restart:
+
+- API Gateway: inbox (`VEDO_DEV_SEED=true` seeds five dev items at startup),
+  validation history, query library, agent sandboxes and audit
+- social-service: stars, issues, profiles and commissions (includes the
+  `user-123` profile, one available commission and a seeded sponsorship)
+- mcp-server: audit records
+- publisher-service: releases and deployments
+
+Run `make seed-dev` again after restarting these services to restore the
+HTTP-seeded data.
 
 ## Files
 
 | File | Purpose |
 |------|---------|
 | `seed.mjs` | Idempotent API seeding + verification |
-| `seed-data.mjs` | Default ontology, demo projects, members, comments, feature branch |
+| `seed-data.mjs` | Default ontology, demo projects, members, comments, merge requests, issues, saved queries, agent proposals |
 | `ensure-dbs.sh` | Creates missing per-service PostgreSQL databases on existing dev volumes |
 
 ## Notes

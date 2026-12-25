@@ -3,22 +3,12 @@
 // After GraphQL tightening: metrics migrated from GraphQL
 // (ONTOLOGY_METRICS_QUERY) to REST via API Gateway proxy.
 
-import axios from 'axios'
+import { createAuthenticatedClient } from '@/api/auth-client'
+import { mapApiError } from '@/api/errors'
 
 const BASE = '/api/v1'
 
-const api = axios.create({
-  baseURL: BASE,
-  headers: { 'X-Requested-With': 'XMLHttpRequest' }
-})
-
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('vedo-jwt-token')
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
-  }
-  return config
-})
+const api = createAuthenticatedClient({ baseURL: BASE })
 
 // ── Types ──────────────────────────────────────────────────────────────────────────
 
@@ -39,6 +29,8 @@ export interface MetricsTrendPoint {
 }
 
 export interface OntologyMetrics {
+  ontologyId?: string
+  name?: string
   counters: MetricsCounters
   trends: MetricsTrendPoint[]
 }
@@ -49,7 +41,11 @@ function normalizeMetrics(raw: Record<string, unknown>): OntologyMetrics {
       ? (raw.counters as Record<string, unknown>)
       : raw
   const trends = Array.isArray(raw.trends) ? (raw.trends as MetricsTrendPoint[]) : []
+  const rawId = raw.ontologyId ?? raw.ontology_id ?? raw.id
+  const rawName = raw.name ?? raw.ontologyName ?? raw.ontology_name
   return {
+    ontologyId: typeof rawId === 'string' && rawId.length > 0 ? rawId : undefined,
+    name: typeof rawName === 'string' && rawName.length > 0 ? rawName : undefined,
     counters: {
       classCount: Number(countersRaw.classCount ?? countersRaw.class_count ?? 0),
       propertyCount: Number(countersRaw.propertyCount ?? countersRaw.property_count ?? 0),
@@ -102,7 +98,7 @@ export async function getOntologyMetrics(ontologyId: string): Promise<OntologyMe
         ts: new Date().toISOString()
       })
     )
-    throw new Error(msg)
+    throw mapApiError(err)
   }
 }
 
@@ -144,6 +140,6 @@ export async function listAllMetrics(): Promise<OntologyMetrics[]> {
         ts: new Date().toISOString()
       })
     )
-    throw new Error(msg)
+    throw mapApiError(err)
   }
 }

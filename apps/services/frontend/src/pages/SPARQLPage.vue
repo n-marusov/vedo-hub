@@ -7,7 +7,8 @@
       :hint="t('sparql.page_hint')"
       :breadcrumbs="[
         { label: t('nav.workspace'), to: '/dashboard/home' },
-        { label: String(projectId), to: { name: 'ontology-workspace', params: { id: projectId } } },
+        { label: t('nav.projects'), to: '/dashboard/projects' },
+        { label: projectLabel, to: { name: 'ontology-workspace', params: { id: projectId } } },
         { label: t('sparql.title') }
       ]"
     >
@@ -19,7 +20,7 @@
     <section class="spq-context" :aria-label="t('sparql.ontology_context')">
       <Folder :size="14" class="muted" />
       <span class="context-label">{{ t('sparql.querying_ontology') }}</span>
-      <span class="context-badge context-badge--primary" data-testid="spq-project-id">{{ projectId }}</span>
+      <span class="context-badge context-badge--primary" data-testid="spq-project-id">{{ projectLabel }}</span>
       <GitBranch :size="14" class="muted" />
       <span class="context-badge" data-testid="spq-branch">{{ branch }}</span>
       <span v-if="commit" class="context-badge" data-testid="spq-commit">{{ commit }}</span>
@@ -104,8 +105,10 @@ import SavedQueryLibrary from '@/components/organisms/SavedQueryLibrary.vue'
 import SparqlBuilder from '@/components/organisms/SparqlBuilder.vue'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'
 import { useI18n } from '@/composables/useI18n'
+import { useProjectContext } from '@/composables/useProjectContext'
 import { type SparqlExportFormat, downloadSparqlResults } from '@/utils/sparql-export'
 import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
 import { Folder, GitBranch, Search } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -113,6 +116,7 @@ import { useRoute } from 'vue-router'
 const { t } = useI18n()
 const route = useRoute()
 const projectId = computed(() => String(route.params.id ?? ''))
+const { label: projectLabel } = useProjectContext(projectId)
 const branch = computed(() => String(route.query.branch ?? route.query.ref ?? 'main'))
 const commit = computed(() => (route.query.commit ? String(route.query.commit) : ''))
 
@@ -169,8 +173,12 @@ async function loadSchema(): Promise<void> {
     classes.value = fragment.classes
     properties.value = fragment.properties
   } catch (err) {
-    schemaError.value = err instanceof Error ? err.message : String(err)
-    logUiEvent('sparql.schema.failed', { projectId: projectId.value })
+    schemaError.value = describeApiError(err, t, 'sparql')
+    logUiEvent(
+      'sparql.schema.failed',
+      { projectId: projectId.value, errorCode: errorCodeOf(err) },
+      'warn'
+    )
   } finally {
     schemaLoading.value = false
   }
@@ -183,7 +191,7 @@ async function loadSavedQueries(): Promise<void> {
   try {
     savedQueries.value = await listSavedQueries(projectId.value)
   } catch (err) {
-    savedError.value = err instanceof Error ? err.message : String(err)
+    savedError.value = describeApiError(err, t, 'sparql')
   } finally {
     savedLoading.value = false
   }
@@ -227,7 +235,7 @@ async function onSaveQuery(name: string): Promise<void> {
     savedQueries.value = [...savedQueries.value, created]
     logUiEvent('sparql.saved_query.created', { id: created.id })
   } catch (err) {
-    savedError.value = err instanceof Error ? err.message : String(err)
+    savedError.value = describeApiError(err, t, 'sparql')
   } finally {
     savedSaving.value = false
   }
@@ -239,7 +247,7 @@ async function onRemoveSavedQuery(id: string): Promise<void> {
     await deleteSavedQuery(projectId.value, id)
     savedQueries.value = savedQueries.value.filter((q) => q.id !== id)
   } catch (err) {
-    savedError.value = err instanceof Error ? err.message : String(err)
+    savedError.value = describeApiError(err, t, 'sparql')
   }
 }
 
@@ -277,7 +285,7 @@ async function onRunQuery(q?: string): Promise<void> {
       executionTimeMs: data.executionTimeMs || 0
     }
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err)
+    const message = describeApiError(err, t, 'sparql')
     error.value = message
     addError('SPARQL_EXECUTION_ERROR', message)
     console.error(
@@ -285,7 +293,7 @@ async function onRunQuery(q?: string): Promise<void> {
         level: 'error',
         msg: 'sparql.query.failed',
         ontologyId: projectId.value,
-        error: message,
+        errorCode: errorCodeOf(err),
         ts: new Date().toISOString()
       })
     )
@@ -397,6 +405,7 @@ function onFormatQuery(q: string): void {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  min-width: 0;
 }
 
 .spq-schema-error {
@@ -411,6 +420,7 @@ function onFormatQuery(q: string): void {
   background: var(--card);
   overflow: hidden;
   box-shadow: var(--shadow-sm);
+  min-width: 0;
 }
 
 .spq-error {
@@ -450,8 +460,8 @@ function onFormatQuery(q: string): void {
   padding: var(--space-3);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   .spq-context { flex-wrap: wrap; }
-  .spq-workspace { grid-template-columns: 1fr; }
+  .spq-workspace { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

@@ -10,6 +10,7 @@
             :hint="t('deployments.page_hint')"
             :breadcrumbs="[
                 { label: t('nav.workspace'), to: '/dashboard/home' },
+                { label: t('nav.projects'), to: '/dashboard/projects' },
                 { label: t('nav.deployments') }
             ]"
         >

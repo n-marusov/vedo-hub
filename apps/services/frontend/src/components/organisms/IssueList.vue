@@ -2,16 +2,7 @@
 <template>
 	<section class="issue-list" data-testid="issue-list" :aria-label="t('social.issues_label')">
 		<header class="issue-list__header">
-			<h2 class="issue-list__title">{{ t("social.issues_title") }}</h2>
-			<button
-				type="button"
-				class="issue-list__create"
-				data-testid="issue-create-button"
-				:disabled="disabled"
-				@click="$emit('create')"
-			>
-				{{ t("social.issue_create") }}
-			</button>
+			<h2 class="issue-list__title">{{ t("social.issue_list_title") }}</h2>
 		</header>
 
 		<p v-if="loading" class="issue-list__state" role="status">{{ t("social.issues_loading") }}</p>

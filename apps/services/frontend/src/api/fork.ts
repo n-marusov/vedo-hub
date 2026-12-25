@@ -1,7 +1,9 @@
 // @m8 — Fork API: REST client for project fork operations
 // Validates: REQ-NFR.SECURITY.organization-access-model
 // Uses REST (not GraphQL) per ADR-DES.API.rest-graphql-mutation-boundary
-import axios from 'axios'
+import { createAuthenticatedClient } from '@/api/auth-client'
+
+const api = createAuthenticatedClient({ baseURL: '' })
 
 /** ID of the VEDO Demos group in the URL path. */
 export const VEDO_DEMOS_GROUP_SLUG = 'vedo-demos'
@@ -26,7 +28,7 @@ export interface DemoProject {
  * POST /api/v1/projects/{id}/fork with Idempotency-Key header.
  */
 export async function forkProject(sourceProjectId: string): Promise<ForkResponse> {
-  const res = await axios.post(
+  const res = await api.post(
     `/api/v1/projects/${sourceProjectId}/fork`,
     {},
     {
@@ -41,6 +43,6 @@ export async function forkProject(sourceProjectId: string): Promise<ForkResponse
  * GET /api/v1/groups/{vedo-demos-slug}/projects
  */
 export async function fetchDemoProjects(): Promise<DemoProject[]> {
-  const res = await axios.get(`/api/v1/groups/${VEDO_DEMOS_GROUP_SLUG}/projects`)
+  const res = await api.get(`/api/v1/groups/${VEDO_DEMOS_GROUP_SLUG}/projects`)
   return res.data.projects
 }

@@ -195,6 +195,10 @@ The `config/.env.example` file contains placeholder values for reference. For de
 
 Override `KC_HOSTNAME` only if your Keycloak setup uses a different domain. Any override must be resolvable from the Docker network.
 
+=== Keycloak token lifespan and refresh
+
+The `vedo-core` realm issues access tokens with a 15-minute lifespan (`accessTokenLifespan: 900`) and refresh tokens with an 8-hour lifespan (`refreshTokenLifespan: 28800`, `revokeRefreshToken: true`). The frontend refreshes an expired access token once on `401` using the stored refresh token, retries the original request with the same `Idempotency-Key`, and redirects to `/login?redirect=<current>` with a localized "session expired" notice when refresh fails. The intended destination is kept in `sessionStorage` across the Keycloak callback.
+
 == Essential Overrides
 
 |===

@@ -6,30 +6,49 @@
       <button class="graph-viz__tool" :aria-label="t('graph.zoom_in')" @click="() => zoomIn()">+</button>
         <button class="graph-viz__tool" :aria-label="t('graph.zoom_out')" @click="() => zoomOut()">−</button>
         <button class="graph-viz__tool" :aria-label="t('graph.fit_view')" @click="() => fitView()">⊡</button>
-      <label class="graph-viz__depth-label">
-        {{ t('graph.depth') }}
-        <select v-model.number="depth" class="graph-viz__depth" :aria-label="t('graph.depth_label')">
-          <option :value="1">1</option>
-          <option :value="2">2</option>
-          <option :value="3">3</option>
-          <option :value="5">5</option>
-          <option :value="10">10</option>
-        </select>
-      </label>
-      <label class="graph-viz__filter-label">
-        {{ t('graph.type') }}
-        <select v-model="nodeTypeFilter" class="graph-viz__filter" :aria-label="t('graph.type_label')">
-          <option value="all">{{ t('graph.all') }}</option>
-          <option value="class">{{ t('graph.classes') }}</option>
-          <option value="property">{{ t('graph.properties') }}</option>
-          <option value="individual">{{ t('graph.individuals') }}</option>
-        </select>
-      </label>
-      <select v-model="layout" class="graph-viz__layout" :aria-label="t('graph.layout_label')">
-        <option value="dagre">Dagre</option>
-        <option value="grid">{{ t('graph.layout_grid') }}</option>
-        <option value="circular">{{ t('graph.layout_circular') }}</option>
-      </select>
+      <div class="graph-viz__depth-label">
+        <span aria-hidden="true">{{ t('graph.depth') }}</span>
+        <Select
+          :model-value="String(depth)"
+          class="graph-viz__depth"
+          hide-label
+          :label="t('graph.depth_label')"
+          :options="[
+            { value: '1', label: '1' },
+            { value: '2', label: '2' },
+            { value: '3', label: '3' },
+            { value: '5', label: '5' },
+            { value: '10', label: '10' }
+          ]"
+          @update:model-value="depth = Number($event)"
+        />
+      </div>
+      <div class="graph-viz__filter-label">
+        <span aria-hidden="true">{{ t('graph.type') }}</span>
+        <Select
+          v-model="nodeTypeFilter"
+          class="graph-viz__filter"
+          hide-label
+          :label="t('graph.type_label')"
+          :options="[
+            { value: 'all', label: t('graph.all') },
+            { value: 'class', label: t('graph.classes') },
+            { value: 'property', label: t('graph.properties') },
+            { value: 'individual', label: t('graph.individuals') }
+          ]"
+        />
+      </div>
+      <Select
+        v-model="layout"
+        class="graph-viz__layout"
+        hide-label
+        :label="t('graph.layout_label')"
+        :options="[
+          { value: 'dagre', label: 'Dagre' },
+          { value: 'grid', label: t('graph.layout_grid') },
+          { value: 'circular', label: t('graph.layout_circular') }
+        ]"
+      />
       <button
         type="button"
         class="graph-viz__tool graph-viz__tool--table"
@@ -118,6 +137,7 @@
 </template>
 
 <script setup lang="ts">
+import Select from '@/components/ui-kit/Select.vue'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
 import { Background } from '@vue-flow/background'

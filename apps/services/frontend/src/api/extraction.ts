@@ -4,7 +4,8 @@
 // multipart file upload with progress tracking. The API Gateway proxies
 // these requests to the document-extractor service.
 
-import axios, { type AxiosProgressEvent } from 'axios'
+import { createAuthenticatedClient } from '@/api/auth-client'
+import type { AxiosProgressEvent } from 'axios'
 import type {
   ApplyResult,
   ExtractionError,
@@ -14,19 +15,7 @@ import type {
 
 const EXTRACTION_BASE = '/api/v1/documents'
 
-const api = axios.create({
-  baseURL: EXTRACTION_BASE,
-  headers: { 'X-Requested-With': 'XMLHttpRequest' }
-})
-
-// Inject JWT token from localStorage
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('vedo-jwt-token')
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
-  }
-  return config
-})
+const api = createAuthenticatedClient({ baseURL: EXTRACTION_BASE })
 
 export interface UploadOptions {
   ontologyId: string

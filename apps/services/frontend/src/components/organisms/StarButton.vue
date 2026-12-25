@@ -5,13 +5,14 @@
 		class="star-button"
 		:class="{ 'star-button--active': starred }"
 		:aria-pressed="starred"
-		:aria-label="starred ? t('social.star_remove') : t('social.star_add')"
+		:aria-label="`${starred ? t('social.star_remove') : t('social.star_add')} (${count})`"
+		:aria-disabled="disabled || loading"
 		:disabled="disabled || loading"
 		data-testid="star-button"
 		@click="$emit('toggle', !starred)"
 	>
 		<span class="star-button__icon" aria-hidden="true">{{ starred ? "★" : "☆" }}</span>
-		<span class="star-button__count" data-testid="star-count">{{ count }}</span>
+		<span class="star-button__count" data-testid="star-count" aria-hidden="true">{{ count }}</span>
 	</button>
 </template>
 
@@ -40,6 +41,7 @@ const { t } = useI18n()
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-1);
+	min-height: var(--target-min-size);
 	padding: var(--space-1) var(--space-2);
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-full);
@@ -62,7 +64,10 @@ const { t } = useI18n()
 }
 
 .star-button:disabled {
-	opacity: 0.5;
+	background-color: var(--disabled-bg);
+	color: var(--disabled-fg);
+	border-color: var(--disabled-border);
+	opacity: 1;
 	cursor: not-allowed;
 }
 

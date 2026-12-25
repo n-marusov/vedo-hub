@@ -124,6 +124,10 @@ func (s *Store) seed() {
 		Handle: "bob", DisplayName: "Bob Analyst", Bio: "Business analyst",
 		Rating: "4.40", ForkCount: 3, Contribution: 11,
 	}
+	s.profiles["user-123"] = &PublicProfile{
+		Handle: "user-123", DisplayName: "VEDO Owner", Bio: "Platform maintainer",
+		Rating: "5.00", ForkCount: 0, Contribution: 64,
+	}
 	s.ontologies["alice"] = []PublishedOntology{
 		{ID: "demo-product", Name: "Product Ontology", Description: "Products and categories", Visibility: "public", ReleaseCount: 2},
 	}
@@ -140,6 +144,16 @@ func (s *Store) seed() {
 		ID: "com-alice-1", OwnerID: "alice", ProjectID: "demo-product",
 		Title: "Ontology consulting", Amount: "$120", AmountMinor: 12000,
 		Status: "available", Date: "2026-12-01",
+	}
+	s.commissions["com-user-123-1"] = &Commission{
+		ID: "com-user-123-1", OwnerID: "user-123", ProjectID: "vedo-hub-domain",
+		Title: "Domain model review", Amount: "$240", AmountMinor: 24000,
+		Status: "available", Date: "2026-12-10",
+	}
+	s.sponsorships["sponsor-seeded-1"] = &Sponsorship{
+		ID: "sponsor-seeded-1", Handle: "alice", SponsorID: "user-123",
+		TierID: "supporter", Amount: "$25", Status: "pending",
+		CreatedAt: "2026-12-01T10:00:00Z",
 	}
 }
 

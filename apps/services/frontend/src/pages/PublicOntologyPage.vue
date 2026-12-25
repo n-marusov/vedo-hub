@@ -6,7 +6,7 @@
         <BrandLogo :size="32" class="public-brand-logo" />
         <h1 class="public-brand-text">{{ t('public_ontology.title') }}</h1>
       </div>
-      <span class="public-center">{{ metadata?.name ?? t('public_ontology.title') }}</span>
+      <span v-if="metadata" class="public-center">{{ metadata.name }}</span>
       <span class="public-readonly" role="status">{{ t('public_ontology.readonly') }}</span>
     </header>
 
@@ -16,7 +16,7 @@
     <div v-else-if="error" class="public-error" role="alert">
       <ErrorState
         :title="t('public_ontology.load_failed')"
-        :message="error === 'PUBLISHED_ONTOLOGY_NOT_FOUND' ? t('public_ontology.not_found') : error"
+        :message="error === 'PUBLISHED_ONTOLOGY_NOT_FOUND' ? t('public_ontology.not_found') : t('errors.unknown')"
         :retry-label="t('common.retry')"
         @retry="reload"
       />
@@ -62,7 +62,7 @@
       </aside>
     </div>
 
-    <footer class="public-banner" role="note">
+    <footer v-if="!loading && !error && metadata" class="public-banner" role="note">
       <Globe :size="14" class="muted" aria-hidden="true" />
       <span>{{ t('public_ontology.snapshot_banner') }}</span>
     </footer>

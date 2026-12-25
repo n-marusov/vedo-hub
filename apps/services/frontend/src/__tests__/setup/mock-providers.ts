@@ -131,15 +131,19 @@ export function mountWithProviders(
   component: Component,
   options: Record<string, unknown> = {}
 ): VueWrapper {
+  const { route: routeOption, ...restOptions } = options
   const router = createMockRouter()
+  if (typeof routeOption === 'string') {
+    void router.replace(routeOption)
+  }
   const apolloClient = createMockApolloClient()
-  const userGlobal = (options.global as Record<string, unknown>) || {}
+  const userGlobal = (restOptions.global as Record<string, unknown>) || {}
   const userStubs = (userGlobal.stubs as Record<string, unknown>) || {}
   const userPlugins = (userGlobal.plugins as unknown[]) || []
   const userProvide = (userGlobal.provide as Record<string, unknown>) || {}
 
   return mount(component, {
-    ...options,
+    ...restOptions,
     global: {
       ...userGlobal,
       plugins: [router, ...userPlugins] as Plugin[],

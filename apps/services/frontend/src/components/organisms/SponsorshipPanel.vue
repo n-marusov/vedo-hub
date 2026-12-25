@@ -19,18 +19,17 @@
 		</p>
 		<template v-else>
 			<div class="sponsorship-panel__tiers" role="radiogroup" :aria-label="t('social.sponsorship_tiers')">
-				<label v-for="tier in tiers" :key="tier.id" class="sponsorship-panel__tier">
-					<input
-						v-model="selectedTier"
-						type="radio"
-						name="sponsorship-tier"
-						:value="tier.id"
-						:data-testid="`sponsorship-tier-${tier.id}`"
-						:disabled="disabled || processing"
-					/>
-					<span class="sponsorship-panel__tier-label">{{ tier.label }}</span>
-					<span class="sponsorship-panel__amount">{{ tier.amount }}</span>
-				</label>
+				<Radio
+					v-for="tier in tiers"
+					:key="tier.id"
+					v-model="selectedTier"
+					class="sponsorship-panel__tier"
+					name="sponsorship-tier"
+					:value="tier.id"
+					:label="`${tier.label} — ${tier.amount}`"
+					:data-testid="`sponsorship-tier-${tier.id}`"
+					:disabled="disabled || processing"
+				/>
 			</div>
 			<button
 				type="button"
@@ -46,12 +45,13 @@
 </template>
 
 <script setup lang="ts">
+import Radio from '@/components/ui-kit/Radio.vue'
 import { useI18n } from '@/composables/useI18n'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 
 const { t } = useI18n()
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     authorName?: string
     tiers?: Array<{ id: string; label: string; amount: string }>
@@ -75,6 +75,16 @@ const emit = defineEmits<{
 }>()
 
 const selectedTier = ref('')
+
+watch(
+  () => props.tiers,
+  (tiers) => {
+    if (!selectedTier.value && tiers.length > 0) {
+      selectedTier.value = tiers[0].id
+    }
+  },
+  { immediate: true }
+)
 
 function submit(): void {
   if (!selectedTier.value) return
@@ -161,7 +171,16 @@ function submit(): void {
 }
 
 .sponsorship-panel__submit:disabled {
-  opacity: 0.5;
+  background-color: var(--disabled-bg);
+  color: var(--disabled-fg);
+  border-color: var(--disabled-border);
+  opacity: 1;
+  cursor: not-allowed;
+}
+.sponsorship-panel__tier:has(input:disabled) {
+  background-color: var(--disabled-bg);
+  border-color: var(--disabled-border);
+  color: var(--disabled-fg);
   cursor: not-allowed;
 }
 </style>

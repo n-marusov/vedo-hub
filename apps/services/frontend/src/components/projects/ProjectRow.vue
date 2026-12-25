@@ -19,9 +19,21 @@
       </span>
       <span class="pp-row-meta">
         <span class="pp-row-counters">
-          <span class="pp-counter"><Star :size="14" aria-hidden="true" /><span>{{ project.stars }}</span></span>
-          <span class="pp-counter"><GitFork :size="14" aria-hidden="true" /><span>{{ project.forks }}</span></span>
-          <span class="pp-counter"><GitMerge :size="14" aria-hidden="true" /><span>{{ project.mergeRequests }}</span></span>
+          <span class="pp-counter">
+            <Star :size="14" aria-hidden="true" />
+            <span aria-hidden="true">{{ project.stars }}</span>
+            <span class="sr-only">{{ t('projects.counter_stars', { count: String(project.stars) }) }}</span>
+          </span>
+          <span class="pp-counter">
+            <GitFork :size="14" aria-hidden="true" />
+            <span aria-hidden="true">{{ project.forks }}</span>
+            <span class="sr-only">{{ t('projects.counter_forks', { count: String(project.forks) }) }}</span>
+          </span>
+          <span class="pp-counter">
+            <GitMerge :size="14" aria-hidden="true" />
+            <span aria-hidden="true">{{ project.mergeRequests }}</span>
+            <span class="sr-only">{{ t('projects.counter_merge_requests', { count: String(project.mergeRequests) }) }}</span>
+          </span>
         </span>
         <span v-if="project.created" class="pp-row-created">{{ project.created }}</span>
       </span>

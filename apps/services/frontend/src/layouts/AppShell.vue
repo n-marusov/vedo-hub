@@ -1,9 +1,12 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
 <!-- @ctx: AppShell — Lattice application shell with topbar, sidebar, mobile drawer, skip link, theme and command palette -->
 <template>
-  <router-view v-if="!showShell" />
+  <RouteProgress />
+  <RouteErrorBoundary v-if="!showShell">
+    <router-view />
+  </RouteErrorBoundary>
 
-  <div v-else class="shell">
+  <div v-else ref="shellRef" class="shell">
     <SkipLink />
     <AppTopbar
       :search-query="searchQuery"
@@ -26,14 +29,16 @@
 
     <div class="shell-main">
       <WorkspaceSidebar
-        :items="mainItems"
+        :items="sidebarItems"
         :collapsed="collapsed"
         @help="handleHelp"
         @toggle="toggleSidebar"
       />
 
       <main id="main-content" class="shell-content" tabindex="-1">
-        <router-view />
+        <RouteErrorBoundary>
+          <router-view />
+        </RouteErrorBoundary>
       </main>
     </div>
   </div>
@@ -41,7 +46,7 @@
   <MobileNavDrawer
     v-if="showShell"
     :open="drawerOpen"
-    :items="mainItems"
+    :items="sidebarItems"
     @close="closeDrawer"
     @navigate="navigate"
   />
@@ -59,6 +64,8 @@ import { listGroups, listProjects } from '@/api/org'
 import { getCommitCount } from '@/api/versioning'
 import AppTopbar from '@/components/layout/AppTopbar.vue'
 import MobileNavDrawer from '@/components/layout/MobileNavDrawer.vue'
+import RouteErrorBoundary from '@/components/layout/RouteErrorBoundary.vue'
+import RouteProgress from '@/components/layout/RouteProgress.vue'
 import SkipLink from '@/components/layout/SkipLink.vue'
 import WorkspaceSidebar, { type SidebarNavItem } from '@/components/layout/WorkspaceSidebar.vue'
 import CommandPalette from '@/components/organisms/CommandPalette.vue'
@@ -67,10 +74,13 @@ import { useCommandPalette } from '@/composables/useCommandPalette'
 import { useCurrentUser } from '@/composables/useCurrentUser'
 import { useI18n } from '@/composables/useI18n'
 import { useNavigationState } from '@/composables/useNavigationState'
+import { usePermissions } from '@/composables/usePermissions'
 import { applyThemeMode, resolveInitialTheme } from '@/theme/manager'
 import type { ThemeMode } from '@/theme/types'
 import { logUiEvent } from '@/utils/structured-logger'
 import {
+  Bot,
+  CircleAlert,
   Cloud,
   Folder,
   GitMerge,
@@ -80,22 +90,42 @@ import {
   LayoutDashboard,
   MessageSquare,
   Moon,
-  Sun
+  Rocket,
+  Shield,
+  Sun,
+  Terminal,
+  Users
 } from '@lucide/vue'
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 const route = useRoute()
 const router = useRouter()
 const { displayName, displayInitials } = useCurrentUser()
 const { t, toggleLocale } = useI18n()
-const { openPalette } = useCommandPalette()
+const { openPalette, isOpen: paletteOpen } = useCommandPalette()
+const { canCreateProjects, canCreateGroups } = usePermissions()
 
 const searchQuery = ref('')
 const drawerOpen = ref(false)
+const shellRef = ref<HTMLElement | null>(null)
+
+function syncShellInert(): void {
+  const shell = shellRef.value
+  if (!shell) return
+  if (paletteOpen.value || drawerOpen.value) {
+    shell.setAttribute('inert', '')
+  } else {
+    shell.removeAttribute('inert')
+  }
+}
+
+watch([paletteOpen, drawerOpen], syncShellInert, { flush: 'post' })
 
 const showShell = computed(() => {
-  return !['login', 'not-found', 'public-ontology', 'auth-callback'].includes(String(route.name))
+  return !['login', 'not-found', 'public-ontology', 'auth-callback', 'author-profile'].includes(
+    String(route.name)
+  )
 })
 
 const navCounts = reactive({
@@ -241,6 +271,89 @@ const mainItems = computed<SidebarNavItem[]>(() => [
   }
 ])
 
+const projectNavItems = computed<SidebarNavItem[]>(() => {
+  const id = String(route.params.id ?? '')
+  if (!id) return []
+  const base = `/project/${id}`
+  return [
+    {
+      key: 'project.overview',
+      label: t('nav.overview'),
+      icon: LayoutDashboard,
+      to: `${base}/overview`,
+      matches: [`${base}/overview`]
+    },
+    {
+      key: 'project.workspace',
+      label: t('nav.workspace'),
+      icon: Layers,
+      to: `${base}/workspace`,
+      matches: [`${base}/workspace`]
+    },
+    {
+      key: 'project.releases',
+      label: t('nav.releases'),
+      icon: Rocket,
+      to: `${base}/releases`,
+      matches: [`${base}/releases`]
+    },
+    {
+      key: 'project.query',
+      label: t('nav.query'),
+      icon: Terminal,
+      to: `${base}/query`,
+      matches: [`${base}/query`]
+    },
+    {
+      key: 'project.members',
+      label: t('nav.members'),
+      icon: Users,
+      to: `${base}/members`,
+      matches: [`${base}/members`]
+    },
+    {
+      key: 'project.validation',
+      label: t('nav.validation'),
+      icon: Shield,
+      to: `${base}/validation`,
+      matches: [`${base}/validation`]
+    },
+    {
+      key: 'project.issues',
+      label: t('nav.issues'),
+      icon: CircleAlert,
+      to: `${base}/issues`,
+      matches: [`${base}/issues`]
+    },
+    {
+      key: 'project.agent',
+      label: t('nav.agent'),
+      icon: Bot,
+      to: `${base}/agent`,
+      matches: [`${base}/agent`]
+    },
+    {
+      key: 'project.versioning',
+      label: t('nav.versioning'),
+      icon: History,
+      to: `${base}/versioning/commits`,
+      matches: [`${base}/versioning`]
+    },
+    {
+      key: 'project.merge_requests',
+      label: t('nav.merge_requests'),
+      icon: GitMerge,
+      to: `${base}/merge_requests`,
+      matches: [`${base}/merge_requests`]
+    }
+  ]
+})
+
+const sidebarItems = computed<SidebarNavItem[]>(() => [
+  ...mainItems.value,
+  ...projectNavItems.value
+])
+
 function navigate(to: string): void {
   const resolved = router.resolve(to)
   logUiEvent('shell.route.navigate', { routeName: resolved.name ?? to }, 'debug')
@@ -258,7 +371,26 @@ const themeLabel = computed(() =>
 
 onMounted(() => {
   document.addEventListener('keydown', handleShellKeydown)
+  scheduleHeavyRoutePrefetch()
 })
+
+function scheduleHeavyRoutePrefetch(): void {
+  if (!import.meta.env.PROD) return
+  const prefetch = () => {
+    void import('@/pages/OntologyWorkspace.vue')
+    void import('@/pages/DashboardPage.vue')
+  }
+  const idleCallback = (
+    window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+    }
+  ).requestIdleCallback
+  if (typeof idleCallback === 'function') {
+    idleCallback(prefetch, { timeout: 3000 })
+  } else {
+    globalThis.setTimeout(prefetch, 1500)
+  }
+}
 
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', handleShellKeydown)
@@ -293,6 +425,15 @@ function closeDrawer(reason: string): void {
 }
 
 function handleCreate(target = 'new-project'): void {
+  const allowed = target === 'new-group' ? canCreateGroups.value : canCreateProjects.value
+  if (!allowed) {
+    logUiEvent(
+      'ui.action.blocked',
+      { action: 'shell.create', reason: 'role_forbidden', target },
+      'debug'
+    )
+    return
+  }
   const route = target === 'new-group' ? '/dashboard/groups/new' : '/dashboard/projects/new'
   logUiEvent('shell.header.action', { action: 'create', target }, 'debug')
   router.push(route)
@@ -306,8 +447,9 @@ function handleHelp(): void {
 function handleSearch(): void {
   if (!searchQuery.value.trim()) return
   const queryText = searchQuery.value.trim()
-  searchQuery.value = ''
+  // The palette owns the query before the header input is cleared.
   openPalette(queryText)
+  searchQuery.value = ''
 }
 
 function handleShellKeydown(event: KeyboardEvent): void {

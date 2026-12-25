@@ -90,6 +90,7 @@ import PageShell from '@/components/layout/PageShell.vue'
 import { useCurrentUser } from '@/composables/useCurrentUser'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError } from '@/utils/user-facing-error'
 import {
   AlertCircle,
   Folder,
@@ -119,7 +120,7 @@ async function fetchDashboard() {
   try {
     dashData.value = await getDashboard()
   } catch (e: unknown) {
-    error.value = e instanceof Error ? e.message : String(e)
+    error.value = describeApiError(e, t, 'dashboard')
     logUiEvent('dashboard.load.failed', { errorKind: 'dashboard' }, 'error')
   } finally {
     loading.value = false
@@ -369,6 +370,13 @@ function formatTimeAgo(timestamp: string): string {
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   gap: var(--space-4);
   align-items: start;
+  width: 100%;
+  min-width: 0;
+}
+
+.dash-columns > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .dash-left {
@@ -378,9 +386,9 @@ function formatTimeAgo(timestamp: string): string {
   min-width: 0;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   .dash-columns {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

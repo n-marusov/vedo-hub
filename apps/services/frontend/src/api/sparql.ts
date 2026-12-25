@@ -7,23 +7,12 @@
 // limiting, query complexity checks). SPARQL via GraphQL (`sparqlQuery`
 // resolver) is forbidden because it bypasses the gateway-side DoS defenses.
 
-import axios from 'axios'
+import { createAuthenticatedClient } from '@/api/auth-client'
+import { mapApiError } from '@/api/errors'
 
 const SPARQL_BASE = '/api/v1'
 
-const api = axios.create({
-  baseURL: SPARQL_BASE,
-  headers: { 'X-Requested-With': 'XMLHttpRequest' }
-})
-
-// Inject JWT token from localStorage
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('vedo-jwt-token')
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
-  }
-  return config
-})
+const api = createAuthenticatedClient({ baseURL: SPARQL_BASE })
 
 export interface SparqlRequest {
   ontologyId: string
@@ -114,6 +103,6 @@ export async function executeSparql(req: SparqlRequest): Promise<SparqlResult> {
       })
     )
 
-    throw new Error(message)
+    throw mapApiError(err)
   }
 }

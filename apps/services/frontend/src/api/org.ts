@@ -3,22 +3,14 @@
 // After GraphQL tightening: org reads migrated from GraphQL
 // (groups, projects, members) to REST endpoints in routes.go.
 
+import { createAuthenticatedClient } from '@/api/auth-client'
+import { mapApiError } from '@/api/errors'
+import { logUiEvent } from '@/utils/structured-logger'
 import axios from 'axios'
 
 const BASE = '/api/v1'
 
-const api = axios.create({
-  baseURL: BASE,
-  headers: { 'X-Requested-With': 'XMLHttpRequest' }
-})
-
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('vedo-jwt-token')
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
-  }
-  return config
-})
+const api = createAuthenticatedClient({ baseURL: BASE })
 
 // ── Error helper ──────────────────────────────────────────────────────────────────
 
@@ -127,7 +119,7 @@ export async function listGroups(q?: string): Promise<GroupInfo[]> {
         ts: new Date().toISOString()
       })
     )
-    throw new Error(msg)
+    throw mapApiError(err)
   }
 }
 
@@ -181,7 +173,7 @@ export async function createGroup(params: {
         ts: new Date().toISOString()
       })
     )
-    throw new Error(msg)
+    throw mapApiError(err)
   }
 }
 
@@ -210,7 +202,7 @@ export async function getGroup(id: string): Promise<GroupInfo> {
         ts: new Date().toISOString()
       })
     )
-    throw new Error(msg)
+    throw mapApiError(err)
   }
 }
 
@@ -275,7 +267,7 @@ export async function listProjects(params?: {
         ts: new Date().toISOString()
       })
     )
-    throw new Error(msg)
+    throw mapApiError(err)
   }
 }
 
@@ -335,7 +327,7 @@ export async function createProject(params: {
         ts: new Date().toISOString()
       })
     )
-    throw new Error(msg)
+    throw mapApiError(err)
   }
 }
 
@@ -351,7 +343,28 @@ export async function getProject(id: string): Promise<ProjectInfo> {
 
   try {
     const { data } = await api.get(`/projects/${id}`)
-    return data.data ?? data
+    const source =
+      data?.data?.project && typeof data.data.project === 'object'
+        ? (data.data.project as Record<string, unknown>)
+        : data?.data && typeof data.data === 'object'
+          ? (data.data as Record<string, unknown>)
+          : ((data ?? {}) as Record<string, unknown>)
+    return {
+      id: String(source.id ?? id),
+      slug: String(source.slug ?? ''),
+      name: String(source.name ?? ''),
+      description: (source.description as string | null) ?? null,
+      visibility: String(source.visibility ?? 'Private').toLowerCase(),
+      ontologyId: String(source.ontologyId ?? source.ontology_id ?? ''),
+      memberCount: Number(source.memberCount ?? source.member_count ?? 0),
+      stars: Number(source.stars ?? source.star_count ?? 0),
+      forks: Number(source.forks ?? source.fork_count ?? 0),
+      mergeRequests: Number(source.mergeRequests ?? source.merge_requests ?? 0),
+      upstreamProjectId: (source.upstreamProjectId ?? source.upstream_project_id ?? null) as
+        | string
+        | null,
+      updatedAt: (source.updatedAt ?? source.updated_at ?? null) as string | null
+    }
   } catch (err: unknown) {
     const msg = extractErrorMessage(err, 'Failed to get project')
     console.error(
@@ -363,11 +376,60 @@ export async function getProject(id: string): Promise<ProjectInfo> {
         ts: new Date().toISOString()
       })
     )
-    throw new Error(msg)
+    throw mapApiError(err)
   }
 }
 
 // ── Members ────────────────────────────────────────────────────────────────────────
+
+function normalizeMember(m: Record<string, unknown>): MemberInfo {
+  return {
+    userId: String(m.userId ?? m.user_id ?? ''),
+    username: (m.username as string | null) ?? null,
+    avatarUrl: (m.avatarUrl ?? m.avatar_url ?? null) as string | null,
+    role: String(m.role ?? 'Viewer'),
+    addedAt: (m.addedAt ?? m.added_at ?? null) as string | null
+  }
+}
+
+export async function updateMemberRole(
+  projectId: string,
+  userId: string,
+  role: string
+): Promise<MemberInfo> {
+  logUiEvent('org.members.update.request', { projectId, role }, 'debug')
+  try {
+    const { data } = await api.put(
+      `/projects/${encodeURIComponent(projectId)}/members/${encodeURIComponent(userId)}`,
+      { role }
+    )
+    const source = data?.data && typeof data.data === 'object' ? data.data : {}
+    return normalizeMember(source as Record<string, unknown>)
+  } catch (err: unknown) {
+    logUiEvent(
+      'org.members.update.failed',
+      { projectId, errorCode: err instanceof Error ? err.name : 'unknown' },
+      'warn'
+    )
+    throw mapApiError(err)
+  }
+}
+
+export async function removeMember(projectId: string, userId: string): Promise<void> {
+  logUiEvent('org.members.remove.request', { projectId }, 'debug')
+  try {
+    await api.delete(
+      `/projects/${encodeURIComponent(projectId)}/members/${encodeURIComponent(userId)}`
+    )
+  } catch (err: unknown) {
+    logUiEvent(
+      'org.members.remove.failed',
+      { projectId, errorCode: err instanceof Error ? err.name : 'unknown' },
+      'warn'
+    )
+    throw mapApiError(err)
+  }
+}
 
 export async function listMembers(projectId: string): Promise<MemberInfo[]> {
   console.info(
@@ -410,6 +472,6 @@ export async function listMembers(projectId: string): Promise<MemberInfo[]> {
         ts: new Date().toISOString()
       })
     )
-    throw new Error(msg)
+    throw mapApiError(err)
   }
 }

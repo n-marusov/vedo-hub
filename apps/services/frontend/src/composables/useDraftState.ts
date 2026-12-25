@@ -2,21 +2,10 @@
 // After GraphQL tightening: draft persistence migrated from UPDATE_DRAFT_MUTATION
 // (GraphQL) to PUT /api/v1/ontologies/{id}/draft (REST).
 
-import axios from 'axios'
+import { createAuthenticatedClient } from '@/api/auth-client'
 import { computed, ref } from 'vue'
 
-const api = axios.create({
-  baseURL: '/api/v1',
-  headers: { 'X-Requested-With': 'XMLHttpRequest' }
-})
-
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('vedo-jwt-token')
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
-  }
-  return config
-})
+const api = createAuthenticatedClient({ baseURL: '/api/v1' })
 
 interface DraftChange {
   field: string

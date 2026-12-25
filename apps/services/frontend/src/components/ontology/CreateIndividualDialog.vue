@@ -17,13 +17,18 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label">{{ t('create_individual.class') }}</label>
-        <select v-model="selectedClass" class="form-select" :disabled="submitting">
-          <option value="">{{ t('create_individual.select_class') }}</option>
-          <option value="owl:Thing">owl:Thing</option>
-          <option value="Person">{{ t('create_individual.person') }}</option>
-          <option value="Organization">{{ t('create_individual.organization') }}</option>
-        </select>
+        <Select
+          v-model="selectedClass"
+          class="form-select"
+          :label="t('create_individual.class')"
+          :disabled="submitting"
+          :options="[
+            { value: '', label: t('create_individual.select_class') },
+            { value: 'owl:Thing', label: 'owl:Thing' },
+            { value: 'Person', label: t('create_individual.person') },
+            { value: 'Organization', label: t('create_individual.organization') }
+          ]"
+        />
       </div>
 
       <div class="form-group">
@@ -51,6 +56,7 @@ import { createIndividual } from '@/api/ontology'
 import Dialog from '@/components/ui-kit/Dialog.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
+import Select from '@/components/ui-kit/Select.vue'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'
 import { useI18n } from '@/composables/useI18n'
 import { reactive, ref } from 'vue'

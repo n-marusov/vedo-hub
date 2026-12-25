@@ -46,7 +46,7 @@
 			</template>
 			<template v-if="publishedAt">
 				<dt>{{ t("social.doi_published") }}</dt>
-				<dd>{{ publishedAt }}</dd>
+				<dd>{{ formattedPublishedAt }}</dd>
 			</template>
 		</dl>
 
@@ -98,8 +98,18 @@ const emit = defineEmits<{
   copy: [text: string]
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const copied = ref(false)
+
+const formattedPublishedAt = computed(() => {
+  if (!props.publishedAt) return ''
+  const date = new Date(props.publishedAt)
+  if (Number.isNaN(date.getTime())) return '—'
+  return new Intl.DateTimeFormat(locale.value, {
+    dateStyle: 'medium',
+    timeStyle: 'short'
+  }).format(date)
+})
 
 const citation = computed(() => {
   const parts = [

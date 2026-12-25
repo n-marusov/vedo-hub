@@ -40,6 +40,23 @@
 | EntityHistoryPanel | organism | loading, empty, commits, blame, diff, error | tab semantics, copy feedback |
 | OnboardingChecklist | organism | incomplete, complete, dismissed, unavailable | checkbox/links, skip action |
 | ReleaseList | organism | loading, empty, published, publishing, error, unavailable | immutable public link, changelog, diff link |
+| PageHeader | layout | default, with-actions, loading, error | один `h1` на страницу, действия с доступными именами |
+| Breadcrumbs | layout | default, loading, invalid-context | `nav aria-label`, текущий пункт `aria-current="page"`, без UUID при доступном имени |
+| EmptyState | ui-kit | default, with-cta | заголовок + пояснение + действие, `role="status"` при появлении |
+| ErrorState | ui-kit | error, retry, offline | текст ошибки из `mapApiError`, кнопка Retry с доступным именем |
+| RouteErrorBoundary | layout | idle, error, retrying | перехват ошибки рендера страницы, Retry/reload, без дублирования toast |
+| RouteProgress | layout | idle, busy | `role="status"`/`aria-busy`, текст для скринридера, отключается при `prefers-reduced-motion` |
+| StarButton | organism | idle, starred, pending, disabled, error | одно доступное имя + счётчик, `aria-pressed` |
+| SponsorshipPanel | organism | available, disabled, submitting, error | disabled-токены, пояснение недоступности |
+
+## Overlay, scrim и focus contract
+
+- Scrim модала, `CommandPalette` и `MobileNavDrawer` покрывает весь viewport, включая topbar (`z-overlay` выше `z-topbar`), использует `var(--overlay-scrim)`.
+- Одновременно активен только один modal/palette/drawer слой; фон получает `inert`/`aria-hidden` и не достигается клавиатурой.
+- Фокус возвращается на триггер при закрытии по Esc, кнопке закрытия или клику по scrim; после закрытия палитры на триггере поиска не остаётся видимого focus-ring, если фокус не вернулся.
+- Disabled-контролы используют пару `--disabled-bg`/`--disabled-fg`/`--disabled-border`; `:disabled` и `aria-disabled` согласованы, cursor не подразумевает кликабельность.
+- Select: placeholder отображается `--text-muted` и не является выбранным значением; `aria-expanded`/`aria-controls` присутствуют.
+- Минимальная цель `--target-min-size` (24px) для визуальных контролов и `--touch-target` (44px) для touch-областей.
 
 ## Lattice core primitives (dark / light / high-contrast)
 
@@ -65,3 +82,5 @@
 - `prefers-reduced-motion` отключает необязательные переходы.
 - Состояния loading/empty/error должны иметь текстовое сообщение и действие восстановления.
 - Planned components above enter `design/manifest.json` only after their `.vue` file exists and `pnpm manifest:generate` runs; add them to `organisms` in `design/gui-tree.yaml` in the same task.
+- Workspace desktop grid: горизонтальная панель вкладок над панелями, затем `--workspace-tree-width` / `minmax(0, 1fr)` / `--workspace-inspector-width`; ниже `--drawer-breakpoint` дерево и инспектор открываются как drawers; пустой group rail не резервирует ширину.
+- Author profile и public ontology используют standalone-режим (`shell: false`), без навигации авторизованного workspace.

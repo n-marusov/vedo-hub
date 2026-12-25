@@ -7,8 +7,9 @@
       :hint="t('versioning.page_hint')"
       :breadcrumbs="[
         { label: t('nav.workspace'), to: '/dashboard/home' },
-        { label: String(ontologyId), to: { name: 'ontology-workspace', params: { id: ontologyId } } },
-        { label: t('versioning.title') }
+        { label: t('nav.projects'), to: '/dashboard/projects' },
+        { label: projectLabel, to: { name: 'ontology-workspace', params: { id: ontologyId } } },
+        { label: titles[view] || t('versioning.title_commits') }
       ]"
     >
       <template v-if="view === 'commits'" #actions>
@@ -53,30 +54,30 @@
       <section v-if="view === 'commits'" class="filter-row">
         <div class="filter-box">
           <GitBranch :size="14" class="muted" aria-hidden="true" />
-          <select
+          <Select
             v-model="commitBranchFilter"
             class="filter-select"
-            :aria-label="t('versioning.branch_filter_label')"
-          >
-            <option value="">{{ t('versioning.all_branches') }}</option>
-            <option v-for="branch in branchesData" :key="branch.id" :value="branch.id">
-              {{ branch.name }}
-            </option>
-          </select>
+            hide-label
+            :label="t('versioning.branch_filter_label')"
+            :options="[
+              { value: '', label: t('versioning.all_branches') },
+              ...branchesData.map((branch) => ({ value: branch.id, label: branch.name }))
+            ]"
+          />
         </div>
         <span class="fill"></span>
         <div class="filter-box">
           <User :size="14" class="muted" aria-hidden="true" />
-          <select
+          <Select
             v-model="commitAuthorFilter"
             class="filter-select"
-            :aria-label="t('versioning.author_filter_label')"
-          >
-            <option value="">{{ t('versioning.all_authors') }}</option>
-            <option v-for="author in commitAuthors" :key="author" :value="author">
-              {{ author }}
-            </option>
-          </select>
+            hide-label
+            :label="t('versioning.author_filter_label')"
+            :options="[
+              { value: '', label: t('versioning.all_authors') },
+              ...commitAuthors.map((author) => ({ value: author, label: author }))
+            ]"
+          />
         </div>
         <div class="filter-box filter-box--wide">
           <Search :size="14" class="muted" aria-hidden="true" />
@@ -136,9 +137,12 @@ import MergeRequests from '@/components/organisms/MergeRequests.vue'
 import RepositoryGraph from '@/components/organisms/RepositoryGraph.vue'
 import SemanticDiffView from '@/components/organisms/SemanticDiffView.vue'
 import TagList from '@/components/organisms/TagList.vue'
+import Select from '@/components/ui-kit/Select.vue'
 import { useI18n } from '@/composables/useI18n'
+import { useProjectContext } from '@/composables/useProjectContext'
 import type { SemanticChange } from '@/types/diff'
 import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError } from '@/utils/user-facing-error'
 import { GitBranch, Search, User } from '@lucide/vue'
 import { useQuery } from '@vue/apollo-composable'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -150,6 +154,7 @@ const router = useRouter()
 
 const view = computed(() => String(route.params.view || 'commits'))
 const ontologyId = computed(() => String(route.params.id))
+const { label: projectLabel } = useProjectContext(ontologyId)
 
 const tabs = [
   { id: 'commits', label: t('versioning.tab_commits') },
@@ -232,7 +237,7 @@ async function fetchCompare() {
     const result = await compareRevisions(ontologyId.value, compareBase.value, compareTarget.value)
     compareData.value = { changes: result.changes }
   } catch (e: unknown) {
-    compareError.value = mapApiError(e).message
+    compareError.value = describeApiError(e, t, 'versioning')
     logUiEvent(
       'review.action_failed',
       { action: 'compare', errorKind: mapApiError(e).code },
@@ -250,7 +255,7 @@ async function fetchCommits() {
     const result = await listCommits(ontologyId.value, undefined, 0, 50)
     commitsData.value = result.items
   } catch (e: unknown) {
-    commitsError.value = mapApiError(e).message
+    commitsError.value = describeApiError(e, t, 'versioning')
     logUiEvent(
       'review.action_failed',
       { action: 'load_commits', errorKind: mapApiError(e).code },
@@ -268,7 +273,7 @@ async function fetchBranches() {
     const result = await listBranches(ontologyId.value)
     branchesData.value = result.items
   } catch (e: unknown) {
-    branchesError.value = mapApiError(e).message
+    branchesError.value = describeApiError(e, t, 'versioning')
     logUiEvent(
       'review.action_failed',
       { action: 'load_branches', errorKind: mapApiError(e).code },
@@ -285,7 +290,7 @@ async function fetchTags() {
   try {
     tagsData.value = await listTags(ontologyId.value)
   } catch (e: unknown) {
-    tagsError.value = mapApiError(e).message
+    tagsError.value = describeApiError(e, t, 'versioning')
     logUiEvent(
       'review.action_failed',
       { action: 'load_tags', errorKind: mapApiError(e).code },
@@ -304,7 +309,9 @@ async function fetchMergeRequests() {
   } catch (e: unknown) {
     const mapped = mapApiError(e)
     mrError.value =
-      mapped.code === 'unavailable' ? t('merge_requests.planned_notice') : mapped.message
+      mapped.code === 'unavailable'
+        ? t('merge_requests.planned_notice')
+        : describeApiError(e, t, 'versioning')
     logUiEvent(
       'review.action_failed',
       { action: 'load_merge_requests', errorKind: mapped.code },
@@ -375,9 +382,17 @@ const commits = computed(() => {
       message: c.message,
       sha: c.id,
       date: c.createdAt,
-      branch: c.branchId
+      branch: branchLabel(c.branchId)
     }))
 })
+
+function branchLabel(branchId: string | undefined): string {
+  if (!branchId) return '—'
+  const byId = branchesData.value.find((branch) => branch.id === branchId)
+  if (byId) return byId.name
+  const byName = branchesData.value.find((branch) => branch.name === branchId)
+  return byName ? byName.name : '—'
+}
 
 const branches = computed(() =>
   branchesData.value.map((b) => ({
@@ -465,7 +480,9 @@ const error = computed(() => {
   if (view.value === 'branches') return branchesError.value
   if (view.value === 'tags') return tagsError.value
   if (view.value === 'compare') return compareError.value
-  if (view.value === 'graph') return graphError.value
+  if (view.value === 'graph') {
+    return graphError.value ? describeApiError(graphError.value, t, 'versioning') : null
+  }
   if (view.value === 'merge_requests') return mrError.value
   return null
 })
@@ -626,8 +643,9 @@ watch(error, (err) => {
 .filter-row {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: 20px;
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 .fill { flex: 1; }
@@ -640,7 +658,8 @@ watch(error, (err) => {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-width: 200px;
+  flex: 0 1 240px;
+  min-width: 0;
   background: var(--surface-sunken);
   transition: border-color var(--transition-fast);
 }
@@ -650,7 +669,12 @@ watch(error, (err) => {
   box-shadow: 0 0 0 3px var(--primary-muted);
 }
 
-.filter-box--wide { width: 520px; }
+.filter-box--wide {
+  flex: 1 1 260px;
+  width: auto;
+  max-width: 520px;
+  min-width: 0;
+}
 
 .filter-text {
   font-family: var(--font-family-sans);

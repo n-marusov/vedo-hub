@@ -17,20 +17,19 @@
 		</header>
 
 		<div class="sparql-builder__grid">
-			<label class="sparql-builder__field">
-				<span class="sparql-builder__label">{{ t("sparql.builder_subject_class") }}</span>
-				<select
+			<div class="sparql-builder__field">
+				<Select
 					v-model="subjectClass"
 					class="sparql-builder__select"
 					data-testid="sparql-builder-subject-class"
+					:label="t('sparql.builder_subject_class')"
 					:disabled="disabled"
-				>
-					<option value="">{{ t("sparql.builder_select_class") }}</option>
-					<option v-for="cls in classes" :key="cls.id" :value="cls.id">
-						{{ cls.label }}
-					</option>
-				</select>
-			</label>
+					:options="[
+						{ value: '', label: t('sparql.builder_select_class') },
+						...classes.map((cls) => ({ value: cls.id, label: cls.label }))
+					]"
+				/>
+			</div>
 
 			<div
 				class="sparql-builder__field"
@@ -72,20 +71,19 @@
 				</p>
 			</div>
 
-			<label class="sparql-builder__field">
-				<span class="sparql-builder__label">{{ t("sparql.builder_object_class") }}</span>
-				<select
+			<div class="sparql-builder__field">
+				<Select
 					v-model="objectClass"
 					class="sparql-builder__select"
 					data-testid="sparql-builder-object-class"
+					:label="t('sparql.builder_object_class')"
 					:disabled="disabled"
-				>
-					<option value="">{{ t("sparql.builder_select_class") }}</option>
-					<option v-for="cls in classes" :key="cls.id" :value="cls.id">
-						{{ cls.label }}
-					</option>
-				</select>
-			</label>
+					:options="[
+						{ value: '', label: t('sparql.builder_select_class') },
+						...classes.map((cls) => ({ value: cls.id, label: cls.label }))
+					]"
+				/>
+			</div>
 
 			<div class="sparql-builder__field">
 				<span class="sparql-builder__label">{{ t("sparql.builder_filter") }}</span>
@@ -118,6 +116,7 @@
 import { useI18n } from '@/composables/useI18n'
 import { computed, ref, watch } from 'vue'
 import GhostButton from '../ui-kit/GhostButton.vue'
+import Select from '../ui-kit/Select.vue'
 
 const { t } = useI18n()
 
@@ -232,6 +231,22 @@ function reset(): void {
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
   background-color: var(--surface-secondary);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sparql-builder__filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.sparql-builder__filter-row .sparql-builder__input {
+  flex: 1 1 140px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .sparql-builder__header {
@@ -251,14 +266,16 @@ function reset(): void {
 
 .sparql-builder__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
   gap: var(--space-3);
+  min-width: 0;
 }
 
 .sparql-builder__field {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  min-width: 0;
 }
 
 .sparql-builder__label {
@@ -270,6 +287,9 @@ function reset(): void {
 .sparql-builder__select,
 .sparql-builder__input {
   min-height: var(--control-height-md);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 0 var(--space-3);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);

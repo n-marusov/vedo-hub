@@ -1,7 +1,9 @@
 import { mapApiError } from '@/api/errors'
 import { type SearchResultItem, type SearchScope, searchGlobal } from '@/api/search'
 import { useI18n } from '@/composables/useI18n'
+import { usePermissions } from '@/composables/usePermissions'
 import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError } from '@/utils/user-facing-error'
 import { computed, getCurrentInstance, nextTick, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { RouteLocationNormalizedLoaded, Router } from 'vue-router'
@@ -52,38 +54,44 @@ function parseQualifiers(raw: string): {
 
 export function useCommandPalette() {
   const { t } = useI18n()
+  const { canCreateProjects } = usePermissions()
   const instance = getCurrentInstance()
   const router = instance ? useRouter() : null
   const route = instance ? useRoute() : null
   if (router) routerRef = router
   if (route) routeRef = route
 
-  const commands = computed<CommandItem[]>(() => [
-    {
-      id: 'command-new-class',
-      type: 'command',
-      label: t('palette.command_new_class'),
-      subtitle: t('palette.command_new_class_subtitle')
-    },
-    {
-      id: 'command-run-validation',
-      type: 'command',
-      label: t('palette.command_run_validation'),
-      subtitle: t('palette.command_run_validation_subtitle')
-    },
-    {
-      id: 'command-open-mr',
-      type: 'command',
-      label: t('palette.command_open_mr'),
-      subtitle: t('palette.command_open_mr_subtitle')
-    },
-    {
-      id: 'command-switch-branch',
-      type: 'command',
-      label: t('palette.command_switch_branch'),
-      subtitle: t('palette.command_switch_branch_subtitle')
-    }
-  ])
+  const commands = computed<CommandItem[]>(() => {
+    const all: CommandItem[] = [
+      {
+        id: 'command-new-class',
+        type: 'command',
+        label: t('palette.command_new_class'),
+        subtitle: t('palette.command_new_class_subtitle')
+      },
+      {
+        id: 'command-run-validation',
+        type: 'command',
+        label: t('palette.command_run_validation'),
+        subtitle: t('palette.command_run_validation_subtitle')
+      },
+      {
+        id: 'command-open-mr',
+        type: 'command',
+        label: t('palette.command_open_mr'),
+        subtitle: t('palette.command_open_mr_subtitle')
+      },
+      {
+        id: 'command-switch-branch',
+        type: 'command',
+        label: t('palette.command_switch_branch'),
+        subtitle: t('palette.command_switch_branch_subtitle')
+      }
+    ]
+    return canCreateProjects.value
+      ? all
+      : all.filter((command) => command.id !== 'command-new-class')
+  })
 
   const items = computed<CommandItem[]>(() => {
     const term = parseQualifiers(query.value).text.toLowerCase()
@@ -135,7 +143,22 @@ export function useCommandPalette() {
     }, 120)
   }
 
+  function syncSearchRoute(): void {
+    if (!routerRef || !routeRef) return
+    if (routeRef.name !== 'search' && routeRef.path !== '/search') return
+    const currentQ = typeof routeRef.query?.q === 'string' ? routeRef.query.q : ''
+    if (currentQ === query.value) return
+    const nextQuery = { ...(routeRef.query ?? {}) }
+    if (query.value) {
+      nextQuery.q = query.value
+    } else {
+      nextQuery.q = null
+    }
+    void routerRef.replace({ path: routeRef.path, query: nextQuery })
+  }
+
   async function runSearch(): Promise<void> {
+    syncSearchRoute()
     const parsed = parseQualifiers(query.value)
     const projectId = currentProjectId() ?? undefined
     if (!parsed.text && !parsed.isOpen && !parsed.author && !parsed.branch) {
@@ -188,7 +211,10 @@ export function useCommandPalette() {
       )
     } catch (err: unknown) {
       const mapped = mapApiError(err)
-      error.value = mapped.code === 'unavailable' ? t('palette.unavailable') : mapped.message
+      error.value =
+        mapped.code === 'unavailable'
+          ? t('palette.unavailable')
+          : describeApiError(err, t, 'command-palette')
       results.value = []
       logUiEvent('ui.command-palette', { action: 'search_error', errorCode: mapped.code }, 'error')
     } finally {
@@ -218,7 +244,15 @@ export function useCommandPalette() {
     logUiEvent('ui.command-palette', { action: 'close' }, 'debug')
     const target = previousFocus
     previousFocus = null
-    void nextTick(() => target?.focus?.())
+    void nextTick(() => {
+      if (!target) return
+      // Header search controls must not keep a stray focus ring after the palette closes.
+      if (target.matches('.header-search-input, .header-search-trigger')) {
+        target.blur()
+        return
+      }
+      target.focus?.()
+    })
   }
 
   function setQuery(value: string): void {

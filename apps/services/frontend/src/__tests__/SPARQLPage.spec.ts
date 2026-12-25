@@ -79,8 +79,10 @@ describePage('SPARQLPage', () => {
     await waitForQuery()
     await nextTick()
 
-    // The component should display the error message from the REST failure
-    expect(wrapper.text()).toContain('SPARQL syntax error at line 1')
+    // The component shows a localized user-facing message, never the raw server text
+    const pageText = wrapper.text()
+    expect(pageText).toContain('The operation could not be completed')
+    expect(pageText).not.toContain('SPARQL syntax error at line 1')
   })
 
   it('should not crash when SPARQL query fails', async () => {

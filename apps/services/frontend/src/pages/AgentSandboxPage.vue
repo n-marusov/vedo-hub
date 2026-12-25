@@ -8,7 +8,8 @@
       :hint="t('agent.sandbox_page_hint')"
       :breadcrumbs="[
         { label: t('nav.workspace'), to: '/dashboard/home' },
-        { label: t('agent.sandbox_label'), to: projectId ? `/project/${projectId}/overview` : '/dashboard/home' },
+        { label: t('nav.projects'), to: '/dashboard/projects' },
+        { label: projectLabel, to: projectId ? `/project/${projectId}/overview` : '/dashboard/home' },
         { label: t('agent.sandbox_title') }
       ]"
     >
@@ -115,6 +116,7 @@ import AgentSandboxPanel, {
 import Badge from '@/components/ui-kit/Badge.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import { useI18n } from '@/composables/useI18n'
+import { useProjectContext } from '@/composables/useProjectContext'
 import { Bot } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -122,6 +124,7 @@ import { useRoute } from 'vue-router'
 const route = useRoute()
 const { t } = useI18n()
 const projectId = computed(() => String(route.params.id ?? ''))
+const { label: projectLabel } = useProjectContext(projectId)
 
 const sandboxes = ref<AgentSandbox[]>([])
 const loading = ref(false)
@@ -240,6 +243,9 @@ onMounted(loadSandboxes)
 
 <style scoped>
 .agent-page__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min-size);
   font-size: var(--font-size-sm);
   color: var(--primary);
 }

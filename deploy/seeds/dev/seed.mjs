@@ -19,20 +19,25 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import {
+  AGENT_PROPOSALS,
   COMMENTS,
   DEFAULT_PROJECT,
   DEMO_INDIVIDUALS,
   DEMO_PROJECTS,
   FEATURE_BRANCHES,
   GROUPS,
+  ISSUES,
   MEMBERS,
-  MERGE_REQUESTS
+  MERGE_REQUESTS,
+  SAVED_QUERIES,
+  STARS
 } from './seed-data.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 const BASE_URL = (process.env.API_GATEWAY_URL || process.env.VEDO_BASE_URL || 'http://localhost:8080').replace(/\/+$/, '')
 const ONTOLOGY_URL = (process.env.ONTOLOGY_SERVICE_URL || '').replace(/\/+$/, '')
+const MCP_URL = (process.env.MCP_SERVER_URL || '').replace(/\/+$/, '')
 const KEY_PATH = process.env.JWT_PRIVATE_KEY_PATH || path.resolve(__dirname, '../../../tests/e2e/scripts/test-jwt-key.pem')
 const WAIT_TIMEOUT_SECONDS = Number(process.env.SEED_WAIT_TIMEOUT_SECONDS || 120)
 
@@ -632,6 +637,241 @@ async function seedMergeRequests(project, mainBranch, definitions) {
   return result
 }
 
+// ── Social / query / validation / agent / MCP seeding ───────────────────
+
+async function seedStars(project, authorKeys) {
+  for (const authorKey of authorKeys ?? []) {
+    await api(`/api/v1/projects/${encodeURIComponent(project.id)}/star`, {
+      method: 'POST',
+      token: TOKENS[authorKey] ?? TOKENS.owner
+    })
+  }
+  const state = await api(`/api/v1/projects/${encodeURIComponent(project.id)}/star`, {
+    token: TOKENS.owner
+  })
+  return Number(state.data?.count ?? 0)
+}
+
+async function seedIssues(project, definitions) {
+  if (!definitions?.length) return 0
+  const endpoint = `/api/v1/projects/${encodeURIComponent(project.id)}/issues`
+  const list = await api(endpoint, { token: TOKENS.owner })
+  const existing = list.data?.issues ?? []
+  for (const def of definitions) {
+    if (existing.some((issue) => issue.title === def.title)) continue
+    await api(endpoint, {
+      method: 'POST',
+      token: TOKENS[def.author] ?? TOKENS.owner,
+      body: {
+        title: def.title,
+        body: def.body,
+        template_id: def.templateId ?? 'question'
+      }
+    })
+  }
+  const final = await api(endpoint, { token: TOKENS.owner })
+  return (final.data?.issues ?? []).length
+}
+
+async function seedSavedQueries(project, definitions) {
+  if (!definitions?.length) return 0
+  const endpoint = `/api/v1/projects/${encodeURIComponent(project.id)}/saved_queries`
+  const list = await api(endpoint, { token: TOKENS.owner })
+  const existing = list.data?.queries ?? []
+  for (const def of definitions) {
+    if (existing.some((query) => query.name === def.name)) continue
+    await api(endpoint, {
+      method: 'POST',
+      token: TOKENS.owner,
+      body: {
+        name: def.name,
+        dialect: def.dialect ?? 'sparql',
+        query_text: def.queryText,
+        visibility: def.visibility ?? 'project',
+        tags: def.tags ?? []
+      }
+    })
+  }
+  const final = await api(endpoint, { token: TOKENS.owner })
+  return (final.data?.queries ?? []).length
+}
+
+async function seedPolicy(project) {
+  const endpoint = `/api/v1/projects/${encodeURIComponent(project.id)}/policies`
+  const current = await api(endpoint, { token: TOKENS.owner })
+  const existing = current.data?.data ?? []
+  if (existing.length > 0) return existing.length
+
+  await api(endpoint, {
+    method: 'POST',
+    token: TOKENS.owner,
+    body: {
+      pattern: { type: 'uri_prefix', value: 'ex:confidential/' },
+      right: 'read'
+    },
+    allow: [409]
+  })
+  const after = await api(endpoint, { token: TOKENS.owner })
+  return (after.data?.data ?? []).length
+}
+
+async function seedValidationHistory(project, main) {
+  const historyPath = `/api/v1/projects/${encodeURIComponent(project.id)}/repository/validation/history`
+  const current = await api(historyPath, { token: TOKENS.owner })
+  const existing = current.data?.data?.items ?? []
+  if (existing.length > 0) return existing.length
+
+  const headers = {}
+  if (main?.head_commit_id) headers['X-Commit-Id'] = main.head_commit_id
+  const run = await api(
+    `/api/v1/projects/${encodeURIComponent(project.id)}/repository/validate`,
+    {
+      method: 'POST',
+      token: TOKENS.owner,
+      headers,
+      body: {},
+      allow: [404, 503]
+    }
+  )
+  if (run.status !== 200) {
+    console.warn(`WARN: validation for ${project.name} skipped (HTTP ${run.status})`)
+    return 0
+  }
+  const after = await api(historyPath, { token: TOKENS.owner })
+  return (after.data?.data?.items ?? []).length
+}
+
+async function seedAgentSandbox(project, main, proposals) {
+  const base = `/api/v1/projects/${encodeURIComponent(project.id)}/agent`
+  const list = await api(`${base}/sandboxes`, { token: TOKENS.owner })
+  let sandbox = (list.data?.sandboxes ?? []).find((item) => item.name === 'review-assistant')
+  if (!sandbox) {
+    const created = await api(`${base}/sandboxes`, {
+      method: 'POST',
+      token: TOKENS.owner,
+      body: {
+        name: 'review-assistant',
+        client_id: 'ontology-bot',
+        base_commit_id: main?.head_commit_id ?? ''
+      }
+    })
+    sandbox = created.data
+  }
+
+  let detail = (
+    await api(`${base}/sandboxes/${encodeURIComponent(sandbox.id)}`, {
+      token: TOKENS.owner
+    })
+  ).data
+  let existing = detail?.proposals ?? []
+  for (const def of proposals ?? []) {
+    const marker = def.payload?.id ?? def.payload?.label
+    const present = existing.some((proposal) => {
+      const proposalMarker = proposal.payload?.id ?? proposal.payload?.label
+      return proposal.entity_type === def.entityType && proposalMarker === marker
+    })
+    if (present) continue
+    await api(`${base}/sandboxes/${encodeURIComponent(sandbox.id)}/proposals`, {
+      method: 'POST',
+      token: TOKENS.owner,
+      body: { entity_type: def.entityType, payload: def.payload }
+    })
+  }
+
+  detail = (
+    await api(`${base}/sandboxes/${encodeURIComponent(sandbox.id)}`, {
+      token: TOKENS.owner
+    })
+  ).data
+  const drafts = (detail?.proposals ?? []).filter((proposal) => proposal.status === 'draft')
+  if (drafts.length > 0) {
+    await api(`${base}/sandboxes/${encodeURIComponent(sandbox.id)}/gate`, {
+      method: 'POST',
+      token: TOKENS.owner,
+      allow: [422]
+    })
+    detail = (
+      await api(`${base}/sandboxes/${encodeURIComponent(sandbox.id)}`, {
+        token: TOKENS.owner
+      })
+    ).data
+  }
+
+  const allProposals = detail?.proposals ?? []
+  if (!allProposals.some((proposal) => proposal.status === 'accepted')) {
+    const ready = allProposals.find(
+      (proposal) => proposal.status === 'merged' || proposal.status === 'gate_passed'
+    )
+    if (ready) {
+      await api(
+        `${base}/sandboxes/${encodeURIComponent(sandbox.id)}/proposals/${encodeURIComponent(ready.id)}/accept`,
+        { method: 'POST', token: TOKENS.owner }
+      )
+      detail = (
+        await api(`${base}/sandboxes/${encodeURIComponent(sandbox.id)}`, {
+          token: TOKENS.owner
+        })
+      ).data
+    }
+  }
+
+  const audit = await api(`${base}/audit`, { token: TOKENS.owner })
+  return {
+    sandboxId: sandbox.id,
+    proposals: (detail?.proposals ?? []).length,
+    auditEntries: (audit.data?.entries ?? []).length
+  }
+}
+
+async function seedMcpAudit(project) {
+  if (!MCP_URL) {
+    console.warn('WARN: MCP_SERVER_URL is not set; skipped MCP audit seed')
+    return 0
+  }
+  const current = await rawRequest('GET', `${MCP_URL}/audit/logs?limit=1`, { retry: false })
+  if (Number(current.data?.total ?? 0) > 0) return Number(current.data.total)
+
+  const calls = [
+    { name: 'list_groups', arguments: {} },
+    { name: 'list_projects', arguments: {} },
+    {
+      name: 'list_classes',
+      arguments: { project_id: project.id, branch: 'main' }
+    },
+    {
+      name: 'check_proposal',
+      arguments: {
+        project_id: project.id,
+        entity_type: 'class',
+        payload: { id: 'AgentDraft', label: 'Agent draft' }
+      }
+    },
+    {
+      name: 'run_sparql_readonly',
+      arguments: {
+        project_id: project.id,
+        query: 'DELETE WHERE { ?s ?p ?o }'
+      }
+    }
+  ]
+  for (const [index, call] of calls.entries()) {
+    await rawRequest('POST', `${MCP_URL}/mcp`, {
+      token: TOKENS.owner,
+      headers: { 'X-Trace-Id': `seed-mcp-${index}` },
+      body: {
+        jsonrpc: '2.0',
+        id: `seed-${index}`,
+        method: 'tools/call',
+        params: call
+      },
+      retry: false,
+      allow: [200]
+    })
+  }
+  const final = await rawRequest('GET', `${MCP_URL}/audit/logs`, { retry: false })
+  return Number(final.data?.total ?? 0)
+}
+
 async function materializeOntology(ontologyId, ontology) {
   if (!ONTOLOGY_URL) {
     console.warn(
@@ -885,6 +1125,13 @@ async function main() {
       MERGE_REQUESTS[def.key] ?? []
     )
 
+    const stars = await seedStars(project, STARS[def.key] ?? STARS.demos)
+    const issues = await seedIssues(project, ISSUES[def.key] ?? [])
+    const savedQueries = await seedSavedQueries(project, SAVED_QUERIES[def.key] ?? [])
+    const policies = await seedPolicy(project)
+    const validationRuns = await seedValidationHistory(project, main)
+    const agent = await seedAgentSandbox(project, main, AGENT_PROPOSALS)
+
     const verified = await verifyProject(project, ontology)
     const commentDefinitions = COMMENTS[def.key] ?? []
     const commentCount = commentDefinitions.length > 0
@@ -897,7 +1144,14 @@ async function main() {
       classes: verified.classCount,
       roots: verified.rootCount,
       comments: commentCount,
-      mergeRequests: mergeRequests.length
+      mergeRequests: mergeRequests.length,
+      stars,
+      issues,
+      savedQueries,
+      policies,
+      validationRuns,
+      agentProposals: agent.proposals,
+      agentAudit: agent.auditEntries
     })
   }
 
@@ -908,16 +1162,29 @@ async function main() {
     await seedProject(demo, ontology, MEMBERS.demo ?? MEMBERS.demos)
   }
 
+  let mcpAudit = 0
+  if (summary.length > 0) {
+    try {
+      mcpAudit = await seedMcpAudit({ id: summary[0].projectId })
+    } catch (error) {
+      console.warn(`WARN: MCP audit seed skipped (${error?.message ?? error})`)
+    }
+  }
+
   console.log('\n[seed] done:')
   for (const item of summary) {
     console.log(
       `  - ${item.name}: project=${item.projectId} ontology=${item.ontologyId} ` +
         `classes=${item.classes} roots=${item.roots} comments=${item.comments} ` +
-        `merge_requests=${item.mergeRequests}`
+        `merge_requests=${item.mergeRequests} stars=${item.stars} issues=${item.issues} ` +
+        `saved_queries=${item.savedQueries} policies=${item.policies} validation=${item.validationRuns} ` +
+        `agent_proposals=${item.agentProposals} agent_audit=${item.agentAudit}`
     )
   }
+  console.log(`[seed] MCP audit records: ${mcpAudit}`)
   console.log(
-    '\n[seed] seeded default ontology, demo projects, commits, comments, releases and merge requests.'
+    '\n[seed] seeded default ontology, demo projects, commits, comments, releases, merge requests, ' +
+      'stars, issues, saved queries, policies, validation history, agent sandboxes and MCP audit.'
   )
 }
 

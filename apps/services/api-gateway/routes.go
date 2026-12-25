@@ -101,6 +101,9 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 
 	// Dashboard, inbox, and authenticated search aggregation.
 	inboxStore := handlers.NewInboxStore()
+	if strings.EqualFold(getEnv("VEDO_DEV_SEED", ""), "true") {
+		handlers.SeedDevInbox(inboxStore)
+	}
 	scopeSource := handlers.NewOrgScopeSource(orgClient)
 	inboxHandler := handlers.NewInboxHandler(inboxStore)
 	dashboardHandler := handlers.NewDashboardHandler(

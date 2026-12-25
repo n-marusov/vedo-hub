@@ -6,6 +6,7 @@ package org
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"log"
 	"os"
@@ -354,10 +355,14 @@ func (p *PostgresOrgStore) GetEffectiveMemberships(userID, scope string) ([]OrgM
 // ============================================================================
 
 func (p *PostgresOrgStore) UpsertPolicy(pol AttributePolicy) error {
-	_, err := p.db.Exec(`
+	pattern, err := json.Marshal(pol.Pattern)
+	if err != nil {
+		return err
+	}
+	_, err = p.db.Exec(`
 		INSERT INTO attribute_policies (scope, pattern, "right", created_at)
 		VALUES ($1, $2, $3, now())
-	`, pol.Scope, pol.Pattern, pol.Right)
+	`, pol.Scope, pattern, pol.Right)
 	if err != nil {
 		if strings.Contains(err.Error(), "duplicate") {
 			log.Printf(`{"event":"store.warn","operation":"UpsertPolicy","scope":"%s","reason":"duplicate_pattern"}`, pol.Scope)
@@ -391,7 +396,11 @@ func (p *PostgresOrgStore) GetPolicies(scope string) ([]AttributePolicy, error) 
 	var pols []AttributePolicy
 	for rows.Next() {
 		var pol AttributePolicy
-		if err := rows.Scan(&pol.Scope, &pol.Pattern, &pol.Right); err != nil {
+		var patternRaw []byte
+		if err := rows.Scan(&pol.Scope, &patternRaw, &pol.Right); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(patternRaw, &pol.Pattern); err != nil {
 			return nil, err
 		}
 		pols = append(pols, pol)
@@ -409,7 +418,11 @@ func (p *PostgresOrgStore) GetAllPolicies() ([]AttributePolicy, error) {
 	var pols []AttributePolicy
 	for rows.Next() {
 		var pol AttributePolicy
-		if err := rows.Scan(&pol.Scope, &pol.Pattern, &pol.Right); err != nil {
+		var patternRaw []byte
+		if err := rows.Scan(&pol.Scope, &patternRaw, &pol.Right); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(patternRaw, &pol.Pattern); err != nil {
 			return nil, err
 		}
 		pols = append(pols, pol)

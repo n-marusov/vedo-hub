@@ -38,6 +38,9 @@ type OrgMembership struct {
 	Scope     string `json:"scope"`
 	Role      string `json:"role"`
 	Inherited bool   `json:"inherited"`
+	Username  string `json:"username,omitempty"`
+	AvatarURL string `json:"avatar_url,omitempty"`
+	AddedAt   string `json:"added_at,omitempty"`
 }
 
 // Visibility represents the visibility level of an ontology.

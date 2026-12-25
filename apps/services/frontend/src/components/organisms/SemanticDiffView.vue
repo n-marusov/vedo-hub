@@ -38,17 +38,23 @@
           />
         </label>
 
-        <label class="semantic-diff__filter">
-          <span>{{ t('diff.filter_label') }}</span>
-          <select v-model="filter" data-testid="diff-filter">
-            <option value="all">{{ t('diff.filter_all') }}</option>
-            <option value="added">{{ t('diff.filter_added') }}</option>
-            <option value="removed">{{ t('diff.filter_removed') }}</option>
-            <option value="modified">{{ t('diff.filter_modified') }}</option>
-            <option value="conflicts">{{ t('diff.filter_conflicts') }}</option>
-            <option value="errors">{{ t('diff.filter_errors') }}</option>
-          </select>
-        </label>
+        <div class="semantic-diff__filter">
+          <Select
+            :model-value="filter"
+            data-testid="diff-filter"
+            hide-label
+            :label="t('diff.filter_label')"
+            :options="[
+              { value: 'all', label: t('diff.filter_all') },
+              { value: 'added', label: t('diff.filter_added') },
+              { value: 'removed', label: t('diff.filter_removed') },
+              { value: 'modified', label: t('diff.filter_modified') },
+              { value: 'conflicts', label: t('diff.filter_conflicts') },
+              { value: 'errors', label: t('diff.filter_errors') }
+            ]"
+            @update:model-value="onFilterChange"
+          />
+        </div>
 
         <div class="semantic-diff__mode" role="group" :aria-label="t('diff.mode_label')">
           <button
@@ -78,7 +84,10 @@
           class="semantic-diff__btn semantic-diff__btn--primary"
           type="button"
           data-testid="diff-create-mr"
-          @click="$emit('create-mr')"
+          :disabled="createMrDisabled"
+          :aria-disabled="createMrDisabled"
+          :title="createMrBlockedReason || undefined"
+          @click="onCreateMr"
         >
           {{ t('diff.create_mr') }}
         </button>
@@ -153,6 +162,7 @@ import { mapApiError } from '@/api/errors'
 import DiffCommentThread from '@/components/organisms/diff/DiffCommentThread.vue'
 import DiffEntityDetail from '@/components/organisms/diff/DiffEntityDetail.vue'
 import DiffEntityTree from '@/components/organisms/diff/DiffEntityTree.vue'
+import Select from '@/components/ui-kit/Select.vue'
 import { useI18n } from '@/composables/useI18n'
 import type { DiffFilter, DiffGroup, DiffMode, SemanticChange } from '@/types/diff'
 import { logUiEvent } from '@/utils/structured-logger'
@@ -196,9 +206,32 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
+const createMrBlockedReason = computed(() => {
+  if (!props.baseRef || !props.targetRef) return t('diff.create_mr_requires_refs')
+  if (props.changes.length === 0) return t('diff.create_mr_no_changes')
+  return ''
+})
+const createMrDisabled = computed(() => Boolean(createMrBlockedReason.value))
+
+function onCreateMr(): void {
+  if (createMrDisabled.value) {
+    logUiEvent(
+      'versioning.compare.create_mr.blocked',
+      { reason: !props.baseRef || !props.targetRef ? 'base_target_missing' : 'no_changes' },
+      'debug'
+    )
+    return
+  }
+  emit('create-mr')
+}
+
 const modeState = ref<DiffMode>('semantic')
 const query = ref('')
 const filter = ref<DiffFilter>('all')
+
+function onFilterChange(value: string): void {
+  filter.value = value as DiffFilter
+}
 const selectedKey = ref<string | null>(null)
 const baseLabel = ref(props.baseRef)
 const targetLabel = ref(props.targetRef)

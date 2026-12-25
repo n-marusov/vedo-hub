@@ -132,9 +132,10 @@ watch(
 .drawer-overlay {
   position: fixed;
   inset: 0;
-  z-index: var(--z-overlay);
-  background: color-mix(in srgb, var(--background) 72%, transparent);
+  z-index: var(--z-modal);
+  background: var(--overlay-scrim);
   display: flex;
+  align-items: stretch;
 }
 .drawer {
   width: min(var(--sidebar-width), 82vw);
@@ -162,6 +163,9 @@ watch(
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted-foreground);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .drawer__close {
   display: inline-flex;

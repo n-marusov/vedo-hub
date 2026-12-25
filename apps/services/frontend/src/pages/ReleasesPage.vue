@@ -8,7 +8,8 @@
       :hint="t('releases.page_hint')"
       :breadcrumbs="[
         { label: t('nav.workspace'), to: '/dashboard/home' },
-        { label: projectId || '—', to: `/project/${projectId}/overview` },
+        { label: t('nav.projects'), to: '/dashboard/projects' },
+        { label: projectLabel, to: `/project/${projectId}/overview` },
         { label: t('releases.title') }
       ]"
     >
@@ -25,12 +26,10 @@
           type="button"
           data-testid="release-publish-button"
           :disabled="!canPublish"
+          :title="!canPublish ? t('releases.role_denied') : undefined"
           @click="showPublishDialog = true"
         >
           {{ t('releases.publish_button') }}
-        </button>
-        <button class="releases-page__btn" type="button" @click="fetchReleases">
-          {{ t('common.retry') }}
         </button>
       </template>
     </PageHeader>
@@ -68,7 +67,7 @@
     <PublishSnapshotDialog
       :open="showPublishDialog"
       :ontology-id="projectId"
-      :ontology-name="projectName"
+      :ontology-name="projectLabel"
       @close="showPublishDialog = false"
       @published="handlePublished"
     />
@@ -93,8 +92,10 @@ import DoiCitationCard from '@/components/organisms/DoiCitationCard.vue'
 import ReleaseList from '@/components/organisms/ReleaseList.vue'
 import StarButton from '@/components/organisms/StarButton.vue'
 import { useI18n } from '@/composables/useI18n'
+import { useProjectContext } from '@/composables/useProjectContext'
 import { useToast } from '@/composables/useToast'
 import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError } from '@/utils/user-facing-error'
 import { Tag } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -103,7 +104,7 @@ const route = useRoute()
 const { t } = useI18n()
 const { showToast } = useToast()
 const projectId = computed(() => String(route.params.id ?? ''))
-const projectName = ref('')
+const { label: projectLabel } = useProjectContext(projectId)
 
 const loading = ref(false)
 const unavailable = ref(false)
@@ -186,7 +187,13 @@ async function fetchReleases(): Promise<void> {
   error.value = null
   unavailable.value = false
   try {
-    releases.value = await listReleases(projectId.value)
+    const loaded = await listReleases(projectId.value)
+    const seen = new Set<string>()
+    releases.value = loaded.filter((release) => {
+      if (seen.has(release.id)) return false
+      seen.add(release.id)
+      return true
+    })
     logReleases('load', { count: releases.value.length })
   } catch (err: unknown) {
     const mapped = mapApiError(err)
@@ -194,7 +201,7 @@ async function fetchReleases(): Promise<void> {
       unavailable.value = true
       releases.value = []
     } else {
-      error.value = mapped.message
+      error.value = describeApiError(err, t, 'releases')
     }
     logReleases('load_failed', { errorCode: mapped.code }, 'error')
   } finally {

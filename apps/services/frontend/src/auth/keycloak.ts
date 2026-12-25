@@ -86,23 +86,22 @@ export async function handleCallback(): Promise<UserSession> {
   const error = params.get('error')
 
   if (error) {
-    const errorDesc = params.get('error_description') || error
-    throw new Error(`OIDC error: ${errorDesc}`)
+    throw new Error('AUTH_PROVIDER_ERROR')
   }
 
   if (!code || !state) {
-    throw new Error('Missing authorization code or state')
+    throw new Error('AUTH_MISSING_PARAMS')
   }
 
   const savedState = sessionStorage.getItem('kc_state')
   if (state !== savedState) {
-    throw new Error('State mismatch — possible CSRF attack')
+    throw new Error('AUTH_STATE_MISMATCH')
   }
 
   const config = getConfig()
   const codeVerifier = sessionStorage.getItem('kc_code_verifier')
   if (!codeVerifier) {
-    throw new Error('Missing code verifier')
+    throw new Error('AUTH_MISSING_VERIFIER')
   }
 
   const tokenResponse = await fetch(
@@ -121,12 +120,15 @@ export async function handleCallback(): Promise<UserSession> {
   )
 
   if (!tokenResponse.ok) {
-    const body = await tokenResponse.text()
-    throw new Error(`Token exchange failed: ${body}`)
+    // Never surface raw token-endpoint bodies in the UI.
+    throw new Error('AUTH_TOKEN_EXCHANGE_FAILED')
   }
 
   const tokens = await tokenResponse.json()
-  const session = parseToken(tokens.access_token, tokens.refresh_token)
+  if (!tokens.access_token) {
+    throw new Error('AUTH_TOKEN_INVALID')
+  }
+  const session = parseToken(tokens.access_token, tokens.refresh_token || '')
 
   sessionStorage.removeItem('kc_state')
   sessionStorage.removeItem('kc_nonce')

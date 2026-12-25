@@ -14,18 +14,16 @@
 // Properties are not served by public-browse-api yet; the page renders the
 // empty state until a public properties endpoint exists.
 
+import { createAuthenticatedClient } from '@/api/auth-client'
 import { mapApiError } from '@/api/errors'
-import axios from 'axios'
 import { ref } from 'vue'
 
 const PUBLIC_BASE = '/api/v1'
 
 // Dedicated anonymous client: never attaches the session token, so the
-// public view works without authentication.
-const api = axios.create({
-  baseURL: PUBLIC_BASE,
-  headers: { 'X-Requested-With': 'XMLHttpRequest' }
-})
+// public view works without authentication. A 401 still attempts one refresh
+// so a stale session on a protected environment recovers instead of looping.
+const api = createAuthenticatedClient({ baseURL: PUBLIC_BASE, attachToken: false })
 
 // ── Types (public-browse-api REST contract) ────────────────────────────────
 

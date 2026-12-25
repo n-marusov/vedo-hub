@@ -105,16 +105,20 @@
         <div class="gp-row-actions">
           <div class="gp-row-counters">
             <div v-if="row.type === 'group'" class="gp-counter">
-              <FolderTree :size="14" /><span>{{ row.subgroups }}</span>
+              <FolderTree :size="14" aria-hidden="true" /><span aria-hidden="true">{{ row.subgroups }}</span>
+              <span class="sr-only">{{ t('groups.counter_subgroups', { count: String(row.subgroups ?? 0) }) }}</span>
             </div>
             <div v-if="row.type === 'group'" class="gp-counter">
-              <Folder :size="14" /><span>{{ row.projects }}</span>
+              <Folder :size="14" aria-hidden="true" /><span aria-hidden="true">{{ row.projects }}</span>
+              <span class="sr-only">{{ t('groups.counter_projects', { count: String(row.projects ?? 0) }) }}</span>
             </div>
             <div v-if="row.type === 'group'" class="gp-counter">
-              <Users :size="14" /><span>{{ row.members }}</span>
+              <Users :size="14" aria-hidden="true" /><span aria-hidden="true">{{ row.members }}</span>
+              <span class="sr-only">{{ t('groups.counter_members', { count: String(row.members ?? 0) }) }}</span>
             </div>
             <div v-if="row.type === 'project'" class="gp-counter">
-              <Star :size="14" /><span>{{ row.stars }}</span>
+              <Star :size="14" aria-hidden="true" /><span aria-hidden="true">{{ row.stars }}</span>
+              <span class="sr-only">{{ t('groups.counter_stars', { count: String(row.stars ?? 0) }) }}</span>
             </div>
           </div>
           <span class="gp-row-created">{{ row.created }}</span>
@@ -522,7 +526,7 @@ function deriveSlug(name: string): string {
   min-width: 44px;
   color: var(--text-secondary);
   font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;

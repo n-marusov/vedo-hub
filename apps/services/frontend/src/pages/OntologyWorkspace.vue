@@ -5,18 +5,15 @@
       <span>{{ t('ontology_workspace.loading') }}</span>
     </div>
 
-    <div v-else-if="error" class="workspace-error">
-      <span>{{ t('ontology_workspace.load_error', { error }) }}</span>
+    <div v-else-if="error" class="workspace-error" role="alert">
+      <span>{{ t('ontology_workspace.load_error', { error: loadErrorText }) }}</span>
+      <button type="button" class="workspace-retry" @click="retryWorkspaceLoad">
+        {{ t('common.retry') }}
+      </button>
     </div>
 
     <template v-else>
    <div class="workspace-main">
-    <aside class="group-sidebar card-side panel-left">
-          <div class="group-header">{{ t('ontology_workspace.project_group') }}</div>
-        </aside>
-
-        <div class="splitter"><GripVertical :size="8" /></div>
-
         <section class="workspace-content panel-center">
             <div class="workspace-breadcrumbs">
               <Breadcrumbs
@@ -226,7 +223,7 @@
             </div>
 
             <!-- Regular workspace view (hidden when AI panel is open) -->
-            <div v-if="!showAiPanel" class="workspace-row">
+            <div v-if="!showAiPanel" class="workspace-view">
               <!-- Navigation view switcher: Class Hierarchy / TBox Graph / ABox Graph -->
               <div class="nav-switcher" role="tablist" :aria-label="t('ontology_workspace.views_label')">
                 <button
@@ -260,16 +257,53 @@
                   {{ t('ontology_workspace.view_abox') }}
                 </button>
                 <span class="nav-switcher__spacer"></span>
-                <button class="nav-switcher__drawer-btn" type="button" @click="togglePanel('tree')">
+                <button
+                  ref="treeToggleRef"
+                  class="nav-switcher__drawer-btn"
+                  type="button"
+                  aria-controls="workspace-class-drawer"
+                  :aria-expanded="leftDrawerOpen"
+                  :aria-label="t('ontology_workspace.view_hierarchy')"
+                  @click="togglePanel('tree')"
+                >
                   {{ t('ontology_workspace.view_hierarchy') }}
                 </button>
-                <button class="nav-switcher__drawer-btn" type="button" @click="togglePanel('inspector')">
+                <button
+                  ref="inspectorToggleRef"
+                  class="nav-switcher__drawer-btn"
+                  type="button"
+                  aria-controls="workspace-inspector-drawer"
+                  :aria-expanded="rightDrawerOpen"
+                  :aria-label="t('ontology_workspace.individuals')"
+                  @click="togglePanel('inspector')"
+                >
                   {{ t('ontology_workspace.individuals') }}
                 </button>
               </div>
 
+              <div class="workspace-row">
+              <div
+                v-if="leftDrawerOpen || rightDrawerOpen"
+                class="workspace-drawer-scrim"
+                data-testid="workspace-drawer-scrim"
+                aria-hidden="true"
+                @click="closeDrawers()"
+              />
+
               <!-- Class Hierarchy view: ClassTree organism (drag-n-drop + filter) -->
-              <aside v-if="navView === 'hierarchy'" :class="['class-panel', 'card-side', { 'class-panel--drawer-open': leftDrawerOpen }]">
+              <aside
+                v-if="navView === 'hierarchy'"
+                id="workspace-class-drawer"
+                :class="['class-panel', 'card-side', { 'class-panel--drawer-open': leftDrawerOpen }]"
+              >
+                <button
+                  type="button"
+                  class="drawer-close-btn"
+                  :aria-label="t('common.close')"
+                  @click="closeDrawers('tree')"
+                >
+                  {{ t('common.close') }}
+                </button>
                 <ClassTree
                   :nodes="classTreeNodes"
                   :selected-id="selectedClassId || undefined"
@@ -322,7 +356,18 @@
 
               <div class="splitter"><GripVertical :size="8" /></div>
 
-              <aside :class="['property-panel', 'card-side', 'panel-right', { 'property-panel--drawer-open': rightDrawerOpen }]">
+              <aside
+                id="workspace-inspector-drawer"
+                :class="['property-panel', 'card-side', 'panel-right', { 'property-panel--drawer-open': rightDrawerOpen }]"
+              >
+                <button
+                  type="button"
+                  class="drawer-close-btn"
+                  :aria-label="t('common.close')"
+                  @click="closeDrawers('inspector')"
+                >
+                  {{ t('common.close') }}
+                </button>
                 <PropertyPanel
                   v-if="selectedClassEntity"
                   :entity="selectedClassEntity"
@@ -442,6 +487,7 @@
                   @suggestion-accepted="onAiSuggestionAccepted"
                 />
               </aside>
+              </div>
             </div>
         </section>
       </div>
@@ -574,9 +620,10 @@ import { useI18n } from '@/composables/useI18n'
 import { useNavigationState } from '@/composables/useNavigationState'
 import { useVersionContext } from '@/composables/useVersionContext'
 import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError } from '@/utils/user-facing-error'
 import { FileText, GripVertical, MessageSquare, Search } from '@lucide/vue'
 import { useQuery } from '@vue/apollo-composable'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { generateFromText, refineSequence } from '../api/ai'
 import type { AiGenerationResult } from '../api/ai'
@@ -632,6 +679,13 @@ const {
 } = useVersionContext()
 
 const ontologyName = computed(() => projectName.value || ontologyId.value)
+const loadErrorText = computed(() =>
+  error.value ? describeApiError(new Error(error.value), t, 'workspace') : ''
+)
+
+function retryWorkspaceLoad(): void {
+  void loadFromRest(ontologyId.value)
+}
 const draftChanges = computed(() => {
   // Read changeCount so Map mutations trigger recomputation.
   void draftState.changeCount.value
@@ -1167,9 +1221,33 @@ async function fetchOntologyMeta() {
   await loadRefs(ontologyId.value)
 }
 
+const treeToggleRef = ref<HTMLButtonElement | null>(null)
+const inspectorToggleRef = ref<HTMLButtonElement | null>(null)
+
+function closeDrawers(origin: 'tree' | 'inspector' | 'escape' = 'escape'): void {
+  if (!leftDrawerOpen.value && !rightDrawerOpen.value) return
+  const wasTree = leftDrawerOpen.value
+  leftDrawerOpen.value = false
+  rightDrawerOpen.value = false
+  logUiEvent('workspace.panel.close', { reason: origin }, 'debug')
+  const target = wasTree ? treeToggleRef.value : inspectorToggleRef.value
+  void nextTick(() => target?.focus())
+}
+
+function onWorkspaceKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape') {
+    closeDrawers('escape')
+  }
+}
+
 onMounted(() => {
   draftState.setOntologyContext(ontologyId.value)
   void fetchOntologyMeta()
+  document.addEventListener('keydown', onWorkspaceKeydown)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('keydown', onWorkspaceKeydown)
 })
 
 watch(isReadOnly, (readOnly) => {
@@ -1700,20 +1778,42 @@ watch(selectedClassId, () => {
   color: var(--primary-foreground);
 }
 
+.workspace-view {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .workspace-row {
   flex: 1;
   display: flex;
   min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.drawer-close-btn {
+  display: none;
+}
+
+.workspace-drawer-scrim {
+  display: none;
 }
 
 /* ── Navigation view switcher (Class Hierarchy / TBox / ABox) ────────── */
 .nav-switcher {
   display: flex;
   flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 2px;
   padding: 6px 12px;
   border-bottom: 1px solid var(--border-default);
   background: var(--card);
+  width: 100%;
+  min-width: 0;
 }
 
 .nav-switcher__btn {
@@ -1748,7 +1848,9 @@ watch(selectedClassId, () => {
 }
 
 .class-panel {
-  width: 320px;
+  flex: 0 0 var(--workspace-tree-width);
+  width: var(--workspace-tree-width);
+  min-width: 0;
   border-right: 1px solid var(--border-subtle);
   padding: 8px;
   display: flex;
@@ -1821,12 +1923,13 @@ watch(selectedClassId, () => {
 }
 
 .graph-panel {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 auto;
+  min-width: var(--workspace-graph-min-width);
   border-right: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   position: relative;
+  overflow: hidden;
 }
 
 .detail-panel {
@@ -1939,12 +2042,16 @@ watch(selectedClassId, () => {
 .col-val { flex: 1; }
 
 .property-panel {
-  width: 372px;
+  flex: 0 0 var(--workspace-inspector-width);
+  width: var(--workspace-inspector-width);
+  min-width: 0;
   border-left: 1px solid var(--border-subtle);
   padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .panel-title {
@@ -2535,10 +2642,9 @@ watch(selectedClassId, () => {
 }
 
 @media (max-width: 1280px) {
-  .group-sidebar,
   .property-panel { display: none; }
-  .splitter { display: none; }
-  .class-panel { width: 280px; }
+  .workspace-row > .splitter { display: none; }
+  .class-panel { width: var(--workspace-tree-width); }
 }
 
 @media (max-width: 900px) {
@@ -2580,8 +2686,28 @@ watch(selectedClassId, () => {
 .workspace-row { min-width: 0; }
 
 @media (max-width: 1023px) {
-  .group-sidebar,
   .workspace-row > .splitter { display: none; }
+  .workspace-drawer-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-overlay);
+    background: var(--overlay-scrim);
+  }
+  .drawer-close-btn {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-end;
+    min-height: var(--target-min-size);
+    padding: 0 var(--space-2);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm);
+    background: var(--card);
+    color: var(--text-primary);
+    font-family: var(--font-family-sans);
+    font-size: var(--font-size-xs);
+    cursor: pointer;
+  }
   .nav-switcher__drawer-btn {
     display: inline-flex;
     align-items: center;
@@ -2600,15 +2726,16 @@ watch(selectedClassId, () => {
     position: fixed;
     top: var(--header-height);
     bottom: 0;
-    z-index: var(--z-overlay);
-    width: min(var(--workspace-tree-width), 88vw);
+    z-index: var(--z-modal);
+    width: min(var(--workspace-drawer-width), 88vw);
     box-shadow: var(--shadow-xl);
     background: var(--card);
+    padding: var(--space-3);
   }
   .class-panel { left: 0; border-right: 1px solid var(--border); }
   .property-panel {
     right: 0;
-    width: min(var(--workspace-inspector-width), 88vw);
+    width: min(var(--workspace-drawer-width), 88vw);
     border-left: 1px solid var(--border-subtle);
   }
   .class-panel--drawer-open,

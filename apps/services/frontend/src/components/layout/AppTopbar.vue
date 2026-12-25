@@ -56,6 +56,9 @@
             type="button"
             data-testid="header-create-trigger"
             :aria-label="t('header.create')"
+            :disabled="!canCreate"
+            :aria-disabled="!canCreate"
+            :title="!canCreate ? t('permissions.read_only_hint') : undefined"
             v-bind="attrs"
           >
             <Plus :size="15" aria-hidden="true" />
@@ -71,6 +74,7 @@
       >
         <GitMerge :size="16" aria-hidden="true" />
         <span
+          v-if="Number(navCounts.mr) > 0"
           :class="['header-pill-badge', { 'header-pill-badge--active': Number(navCounts.mr) > 0 }]"
           aria-hidden="true"
         >{{ navCounts.mr }}</span>
@@ -83,6 +87,7 @@
       >
         <MessageSquare :size="16" aria-hidden="true" />
         <span
+          v-if="Number(navCounts.comments) > 0"
           :class="['header-pill-badge', { 'header-pill-badge--active': Number(navCounts.comments) > 0 }]"
           aria-hidden="true"
         >{{ navCounts.comments }}</span>
@@ -145,6 +150,7 @@ import DropdownMenu, {
   type DropdownMenuItem
 } from '@/components/ui-kit/DropdownMenu.vue'
 import { useI18n } from '@/composables/useI18n'
+import { usePermissions } from '@/composables/usePermissions'
 import { logUiEvent } from '@/utils/structured-logger'
 import {
   ChevronDown,
@@ -184,11 +190,24 @@ const emit = defineEmits<{
 }>()
 
 const { t, locale } = useI18n()
+const { canCreateProjects, canCreateGroups } = usePermissions()
 const router = useRouter()
 
+const canCreate = computed(() => canCreateProjects.value || canCreateGroups.value)
+
 const createMenuItems = computed<DropdownMenuEntry[]>(() => [
-  { id: 'new-project', label: t('header.create_project'), icon: Plus },
-  { id: 'new-group', label: t('header.create_group'), icon: Plus }
+  {
+    id: 'new-project',
+    label: t('header.create_project'),
+    icon: Plus,
+    disabled: !canCreateProjects.value
+  },
+  {
+    id: 'new-group',
+    label: t('header.create_group'),
+    icon: Plus,
+    disabled: !canCreateGroups.value
+  }
 ])
 
 const userMenuItems = computed<DropdownMenuEntry[]>(() => [

@@ -26,6 +26,10 @@ gui:
     - page: PublicOntologyPage
       route: /public/:id
       shell: false
+      states:
+        - loading: skeleton без баннера
+        - error: ErrorState с Retry, без баннера "Published snapshot"
+        - data: один заголовок + баннер "Published snapshot — edits disabled"
       children:
         - header:
             - 'BrandLogo 32x32 (theme-aware vector) + "Public Project View"'
@@ -193,20 +197,45 @@ gui:
         - nav:
             - label: Project name
               icon: project logo
-              route: /:group_name/:project_name
+              route: /project/:id/overview
+            - divider
+            - label: Workspace
+              icon: PencilRuler
+              route: /project/:id/workspace
+            - label: Overview
+              icon: LayoutDashboard
+              route: /project/:id/overview
+            - label: Releases
+              icon: Rocket
+              route: /project/:id/releases
+            - label: Query
+              icon: Terminal
+              route: /project/:id/query
+            - label: Members
+              icon: Users
+              route: /project/:id/members
+            - label: Validation
+              icon: ShieldWarning
+              route: /project/:id/validation
+            - label: Issues
+              icon: CircleAlert
+              route: /project/:id/issues
+            - label: Agent
+              icon: Bot
+              route: /project/:id/agent
+            - label: Versioning
+              icon: History
+              route: /project/:id/versioning/commits
             - divider
             - label: Merge requests
               icon: GitMerge
-              route: /:group_name/:project_name/merge_requests
-              badge: 0
+              route: /project/:id/merge_requests
             - label: Commits
               icon: History
-              route: /:group_name/:project_name/commits
-              badge: 0
+              route: /project/:id/commits
             - label: Comments
               icon: MessageSquare
-              route: /:group_name/:project_name/comments
-              badge: 0
+              route: /project/:id/comments
         - Settings: icon=Cog
         - spacer
         - Help: icon=Info
@@ -301,21 +330,27 @@ gui:
         route: /project/:id/workspace
         alias: /ontology/:id/workspace
         header: breadcrumbs
+        layout:
+          desktop:
+            - view_switcher: горизонтальная панель вкладок над панелями (tree/table/graph)
+            - content_row:
+                - ClassTree (var(--workspace-tree-width) 280px)
+                - GraphVisualization (minmax(0, 1fr), min-width var(--workspace-graph-min-width))
+                - PropertyPanel (var(--workspace-inspector-width) 340px)
+            - no_empty_group_rail: пустой GroupSidebar не резервирует ширину
+          mobile:
+            - tree_drawer: слева, width var(--workspace-drawer-width), focus trap, Esc close, focus return
+            - inspector_drawer: справа, width var(--workspace-drawer-width), focus trap, Esc close, focus return
+            - canvas: остаётся в пределах viewport
         panes:
-          - GroupSidebar (var(--sidebar-width) 240px / var(--sidebar-compact-width) 64px):
-              - Members list (avatars + roles)
-          - splitter (8px grip)
           - center:
-              - OntologyToolbar: breadcrumbs + Publish/Save/Undo/Redo/Validate
+              - OntologyToolbar: project name + Publish/Save/Undo/Redo/Validate
               - content_row:
                   - ClassTree (var(--workspace-tree-width) 280px):
                       - filter/search
-                      - view switcher (tree/table/graph)
                       - tree: owl:Thing > Person, Organization, Product...
-                  - splitter
                   - GraphVisualization:
                       - table: Individual | Property | Value
-                  - splitter
                   - PropertyPanel (var(--workspace-inspector-width) 340px):
                       - tabs: Properties | Restrictions | Usage | Annotations | Metadata
                       - individuals: Name | Type | Actions
@@ -382,6 +417,10 @@ gui:
         shell: false
         contract: design/manifest.json
         # Specs: US-social.profiles.view-author-profile
+        states:
+          - loading
+          - error: not-found с Retry
+          - data: публичный профиль без workspace shell
         children:
           - public author header (rating, contribution graph, fork count)
           - list of published ontologies
@@ -416,6 +455,11 @@ gui:
 
       - page: MetricsPage
         route: /metrics
+        project_context: optional (без проекта — landing/list всех онтологий; ссылки на проект только при валидном id)
+        states:
+          - landing: список онтологий и метрик без project id
+          - invalid_context: явное сообщение о некорректном project id
+          - loading / empty / error+retry
         children:
           - title + ChartColumn icon
           - context_bar

@@ -35,7 +35,7 @@
     "OnboardingChecklist",
     "ReleaseList"
   ],
-  "componentCount": 162,
+  "componentCount": 164,
   "components": [
     {
       "name": "App",
@@ -612,6 +612,34 @@
       ],
       "states": [],
       "testids": []
+    },
+    {
+      "name": "RouteErrorBoundary",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/layout/RouteErrorBoundary.vue",
+      "core": false,
+      "props": [],
+      "slots": [
+        "default"
+      ],
+      "events": [],
+      "states": [],
+      "testids": [
+        "layout-route-error-boundary"
+      ]
+    },
+    {
+      "name": "RouteProgress",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/layout/RouteProgress.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": [
+        "layout-route-progress"
+      ]
     },
     {
       "name": "SegmentedControl",
@@ -1568,7 +1596,6 @@
       ],
       "testids": [
         "`issue-item-${issue.id}`",
-        "issue-create-button",
         "issue-list",
         "issues-empty"
       ]
@@ -2326,7 +2353,9 @@
       "slots": [],
       "events": [],
       "states": [],
-      "testids": []
+      "testids": [
+        "create-project-error-summary"
+      ]
     },
     {
       "name": "DashboardPage",
@@ -2363,7 +2392,14 @@
       "slots": [],
       "events": [],
       "states": [],
-      "testids": []
+      "testids": [
+        "gdp-create-project-cta",
+        "gdp-invite-member-cta",
+        "gdp-members-empty",
+        "gdp-members-section",
+        "gdp-projects-empty",
+        "gdp-projects-section"
+      ]
     },
     {
       "name": "GroupsPage",
@@ -2414,6 +2450,7 @@
       "states": [],
       "testids": [
         "issue-detail",
+        "issue-form-card",
         "issues-new-button"
       ]
     },
@@ -2439,7 +2476,9 @@
       "slots": [],
       "events": [],
       "states": [],
-      "testids": []
+      "testids": [
+        "members-project-name"
+      ]
     },
     {
       "name": "MergeRequestDetailPage",
@@ -2483,7 +2522,10 @@
       "slots": [],
       "events": [],
       "states": [],
-      "testids": []
+      "testids": [
+        "metrics-invalid-context",
+        "metrics-landing"
+      ]
     },
     {
       "name": "NotFoundPage",
@@ -2550,7 +2592,8 @@
         "nl-to-owl-generate",
         "nl-to-owl-input",
         "refinement-input",
-        "refinement-submit"
+        "refinement-submit",
+        "workspace-drawer-scrim"
       ]
     },
     {
@@ -2611,6 +2654,14 @@
       "events": [],
       "states": [],
       "testids": [
+        "command-palette",
+        "search-inline",
+        "search-inline-empty",
+        "search-inline-error",
+        "search-inline-input",
+        "search-inline-loading",
+        "search-inline-results",
+        "search-inline-retry",
         "search-page"
       ]
     },
@@ -2651,7 +2702,9 @@
       "states": [],
       "testids": [
         "validation-branch",
-        "validation-error"
+        "validation-empty",
+        "validation-error",
+        "validation-loading"
       ]
     },
     {
@@ -3126,10 +3179,13 @@
         "modelValue",
         "label",
         "options",
+        "placeholder",
         "disabled",
         "error",
         "size",
-        "id"
+        "id",
+        "hideLabel",
+        "ariaLabel"
       ],
       "slots": [],
       "events": [],

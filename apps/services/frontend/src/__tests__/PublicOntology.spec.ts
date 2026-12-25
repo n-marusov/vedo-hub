@@ -7,7 +7,13 @@ const getMock = vi.fn()
 
 vi.mock('axios', () => ({
   default: {
-    create: () => ({ get: getMock }),
+    create: () => ({
+      get: getMock,
+      interceptors: {
+        request: { use: vi.fn() },
+        response: { use: vi.fn() }
+      }
+    }),
     isAxiosError: (error: unknown) =>
       Boolean((error as { isAxiosError?: boolean } | null)?.isAxiosError)
   }

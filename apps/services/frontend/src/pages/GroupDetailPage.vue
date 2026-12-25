@@ -32,31 +32,142 @@
         </template>
       </PageHeader>
 
-      <!-- Stats -->
+      <!-- Summary metrics: labeled non-interactive values (not tabs) -->
       <div class="gdp-stats">
-        <div class="gdp-stat">
-          <FolderTree :size="14" />
+        <div
+          class="gdp-stat"
+          :aria-label="t('groups.counter_subgroups', { count: String(group.childCount ?? group.childGroups?.length ?? 0) })"
+        >
+          <FolderTree :size="14" aria-hidden="true" />
           <span>{{ group.childCount ?? group.childGroups?.length ?? 0 }} {{ t('groups.subgroups') }}</span>
         </div>
-        <div class="gdp-stat">
-          <Folder :size="14" />
-          <span>{{ group.projectCount }} {{ t('groups.projects') }}</span>
+        <div
+          class="gdp-stat"
+          :aria-label="t('groups.counter_projects', { count: String(group.projectCount ?? 0) })"
+        >
+          <Folder :size="14" aria-hidden="true" />
+          <span>{{ group.projectCount ?? 0 }} {{ t('groups.projects') }}</span>
         </div>
-        <div class="gdp-stat">
-          <Users :size="14" />
-          <span>{{ group.memberCount }} {{ t('groups.members') }}</span>
+        <div
+          class="gdp-stat"
+          :aria-label="t('groups.counter_members', { count: String(group.memberCount ?? 0) })"
+        >
+          <Users :size="14" aria-hidden="true" />
+          <span>{{ group.memberCount ?? 0 }} {{ t('groups.members') }}</span>
         </div>
       </div>
 
+      <section class="gdp-section" aria-labelledby="gdp-projects-heading" data-testid="gdp-projects-section">
+        <h2 id="gdp-projects-heading" class="gdp-section__title">{{ t('groups.projects') }}</h2>
+        <EmptyState
+          v-if="(group.projectCount ?? 0) === 0"
+          :title="t('groups.no_projects')"
+          data-testid="gdp-projects-empty"
+        >
+          <template #actions>
+            <RouterLink
+              class="gdp-cta"
+              data-testid="gdp-create-project-cta"
+              :to="{ name: 'project-create', query: { group: group.id } }"
+            >
+              {{ t('projects.new_project') }}
+            </RouterLink>
+          </template>
+        </EmptyState>
+        <p v-else class="gdp-section__count">
+          {{ t('groups.counter_projects', { count: String(group.projectCount) }) }}
+        </p>
+      </section>
+
+      <section class="gdp-section" aria-labelledby="gdp-members-heading" data-testid="gdp-members-section">
+        <h2 id="gdp-members-heading" class="gdp-section__title">{{ t('groups.members') }}</h2>
+        <EmptyState
+          v-if="(group.memberCount ?? 0) === 0"
+          :title="t('groups.no_members')"
+          data-testid="gdp-members-empty"
+        >
+          <template #actions>
+            <button
+              type="button"
+              class="gdp-cta"
+              data-testid="gdp-invite-member-cta"
+              @click="inviteMember"
+            >
+              {{ t('groups.invite_member') }}
+            </button>
+          </template>
+        </EmptyState>
+        <p v-else class="gdp-section__count">
+          {{ t('groups.counter_members', { count: String(group.memberCount) }) }}
+        </p>
+      </section>
+      <p v-if="inviteMessage" class="gdp-notice" role="status">{{ inviteMessage }}</p>
     </template>
   </PageShell>
 </template>
+
+<style scoped>
+.gdp-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.gdp-section__title {
+  margin: 0;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+.gdp-section__count {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.gdp-cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--primary-border);
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.gdp-cta:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.gdp-notice {
+  margin: var(--space-3) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+}
+</style>
 
 <script setup lang="ts">
 import { type GroupInfo, getGroup } from '@/api/org'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import { useI18n } from '@/composables/useI18n'
+import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError } from '@/utils/user-facing-error'
 import { Folder, FolderTree, Globe, Loader, Lock, Shield, Users } from '@lucide/vue'
 import type { Component } from 'vue'
 import { computed, onMounted, ref } from 'vue'
@@ -68,6 +179,12 @@ const route = useRoute()
 const loading = ref(false)
 const error = ref<string | null>(null)
 const group = ref<GroupInfo | null>(null)
+const inviteMessage = ref<string | null>(null)
+
+function inviteMember(): void {
+  inviteMessage.value = t('groups.invite_pending')
+  logUiEvent('group.detail.empty', { tab: 'members' }, 'debug')
+}
 
 const visIconMap: Record<string, Component> = {
   private: Lock,
@@ -110,7 +227,7 @@ async function fetchGroup() {
     )
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err)
-    error.value = msg || t('groups.load_error')
+    error.value = describeApiError(err, t, 'group-detail')
     console.error(
       JSON.stringify({
         event: 'GroupDetailPage.error',

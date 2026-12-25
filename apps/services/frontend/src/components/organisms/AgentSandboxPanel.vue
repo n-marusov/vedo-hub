@@ -6,7 +6,7 @@
 		:aria-label="t('agent.sandbox_label')"
 	>
 		<header class="agent-sandbox-panel__header">
-			<h2 class="agent-sandbox-panel__title">{{ t("agent.sandbox_title") }}</h2>
+			<h2 class="agent-sandbox-panel__title">{{ t("agent.sandbox_panel_title") }}</h2>
 			<button
 				type="button"
 				class="agent-sandbox-panel__create"

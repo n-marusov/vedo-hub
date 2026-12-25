@@ -3,24 +3,14 @@
 // Covers NL→OWL generation, iterative refinement, and AI suggestions.
 // The API Gateway proxies these to the ai-orchestration-service.
 
+import { createAuthenticatedClient } from '@/api/auth-client'
+import { mapApiError } from '@/api/errors'
 import axios from 'axios'
 import type { AiSuggestion, SequenceStep } from '../types/extraction'
 
 const AI_BASE = '/api/v1'
 
-const api = axios.create({
-  baseURL: AI_BASE,
-  headers: { 'X-Requested-With': 'XMLHttpRequest' }
-})
-
-// Inject JWT token from localStorage
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('vedo-jwt-token')
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
-  }
-  return config
-})
+const api = createAuthenticatedClient({ baseURL: AI_BASE })
 
 export interface AiGenerationRequest {
   ontologyId: string
@@ -107,7 +97,7 @@ export async function generateFromText(request: AiGenerationRequest): Promise<Ai
     console.error('[ai] generate-from-text failed', {
       error: message
     })
-    throw new Error(message)
+    throw mapApiError(error)
   }
 }
 

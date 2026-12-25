@@ -86,8 +86,13 @@ defineEmits<{
   outline-offset: 2px;
 }
 
-.btn--disabled {
-  opacity: 0.5;
+.btn--disabled,
+.btn--primary:disabled {
+  background: var(--disabled-bg);
+  color: var(--disabled-fg);
+  border-color: var(--disabled-border);
+  box-shadow: none;
+  opacity: 1;
   cursor: not-allowed;
 }
 

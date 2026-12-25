@@ -8,6 +8,8 @@ export interface ModalFocusOptions {
   modal?: boolean
   /** Set false when the dialog lives inside #app and must stay interactive. */
   inert?: boolean
+  /** Set false when the owner restores or suppresses focus itself. */
+  restoreFocus?: boolean
 }
 
 const FOCUSABLE_SELECTOR = [
@@ -130,7 +132,7 @@ export function useModalFocus(isOpen: () => boolean, options: ModalFocusOptions)
     }
     const target = previousFocus
     previousFocus = null
-    if (target?.isConnected) target.focus()
+    if (options.restoreFocus !== false && target?.isConnected) target.focus()
   }
 
   watch(

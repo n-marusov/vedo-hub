@@ -33,12 +33,17 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label">{{ t('create_property.type') }}</label>
-          <select v-model="propertyType" class="form-select" :disabled="submitting">
-            <option value="object">{{ t('create_property.object') }}</option>
-            <option value="datatype">{{ t('create_property.datatype') }}</option>
-            <option value="annotation">{{ t('create_property.annotation') }}</option>
-          </select>
+          <Select
+            v-model="propertyType"
+            class="form-select"
+            :label="t('create_property.type')"
+            :disabled="submitting"
+            :options="[
+              { value: 'object', label: t('create_property.object') },
+              { value: 'datatype', label: t('create_property.datatype') },
+              { value: 'annotation', label: t('create_property.annotation') }
+            ]"
+          />
         </div>
 
         <div class="form-group">
@@ -85,6 +90,7 @@ import { createProperty } from '@/api/ontology'
 import Dialog from '@/components/ui-kit/Dialog.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
+import Select from '@/components/ui-kit/Select.vue'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'
 import { useI18n } from '@/composables/useI18n'
 import { ref } from 'vue'

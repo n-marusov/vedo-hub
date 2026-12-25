@@ -7,7 +7,7 @@
       :hint="t('members.page_hint')"
       :breadcrumbs="[
         { label: t('nav.workspace'), to: '/dashboard/home' },
-        { label: projectId || '—', to: { name: 'ontology-workspace', params: { id: projectId } } },
+        { label: projectLabel, to: { name: 'ontology-workspace', params: { id: projectId } } },
         { label: t('members.title') }
       ]"
     >
@@ -37,7 +37,7 @@
       <section class="members-context">
         <Folder :size="14" class="muted" />
         <span class="context-label">{{ t('members.managing_access_for') }}</span>
-        <span class="context-badge context-badge--primary">ProductOntology</span>
+        <span class="context-badge context-badge--primary" data-testid="members-project-name">{{ projectLabel }}</span>
         <Shield :size="14" class="muted" />
         <span class="context-note">{{ t('members.only_owners_note') }}</span>
       </section>
@@ -46,29 +46,35 @@
         <div class="table-head">
           <span class="member-col">{{ t('members.col_member') }}</span>
           <span class="role-col">{{ t('members.col_role') }}</span>
-          <span class="mail-col">{{ t('members.col_email') }}</span>
           <span class="actions-col">{{ t('members.col_actions') }}</span>
         </div>
         <div class="sep"></div>
-        <div v-for="member in members" :key="member.name + member.mail" class="table-row">
-          <span class="member-col member-name">{{ member.name }}</span>
+        <div v-for="member in members" :key="member.userId || member.name" class="table-row">
+          <span class="member-col member-name">
+            <span class="member-avatar" aria-hidden="true">{{ member.name.slice(0, 1).toUpperCase() }}</span>
+            <span class="member-identity">
+              <span class="member-display-name">{{ member.name }}</span>
+              <span v-if="member.username && member.userId && member.username !== member.userId" class="member-user-id">{{ member.userId }}</span>
+            </span>
+          </span>
           <span class="role-col">
             <!-- @m4 Inline role edit: select when editing, pill when not -->
-            <select
-              v-if="editingMemberName === member.name"
-              :value="member.role"
+            <Select
+              v-if="editingMemberName === member.userId"
+              :model-value="member.role"
               class="role-select"
-              :aria-label="t('members.select_role')"
-              @change="onRoleChange(member, ($event.target as HTMLSelectElement).value)"
+              hide-label
+              :label="t('members.select_role')"
+              :options="[
+                { value: 'Owner', label: t('members.role_owner') },
+                { value: 'Editor', label: t('members.role_editor') },
+                { value: 'Viewer', label: t('members.role_viewer') }
+              ]"
+              @update:model-value="onRoleChange(member, $event)"
               @blur="onRoleBlur(member)"
-            >
-              <option value="Owner">{{ t('members.role_owner') }}</option>
-              <option value="Editor">{{ t('members.role_editor') }}</option>
-              <option value="Viewer">{{ t('members.role_viewer') }}</option>
-            </select>
+            />
             <span v-else class="role-pill">{{ roleLabel(member.role) }}</span>
           </span>
-          <span class="mail-col muted">{{ member.mail }}</span>
           <span class="actions-col row-actions">
             <button
               class="icon-btn"
@@ -80,8 +86,8 @@
               class="icon-btn danger"
               type="button"
               :aria-label="t('members.remove_member')"
-              :disabled="isLastOwner(member.name)"
-              :title="isLastOwner(member.name) ? t('members.cannot_remove_last_owner') : ''"
+              :disabled="isLastOwner(member.userId)"
+              :title="isLastOwner(member.userId) ? t('members.cannot_remove_last_owner') : ''"
               @click="confirmRemove(member)"
             ><Trash2 :size="14" /></button>
           </span>
@@ -109,11 +115,13 @@
 </template>
 
 <script setup lang="ts">
-import { type MemberInfo, listMembers } from '@/api/org'
+import { type MemberInfo, listMembers, removeMember, updateMemberRole } from '@/api/org'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import Dialog from '@/components/ui-kit/Dialog.vue'
+import Select from '@/components/ui-kit/Select.vue'
 import { useI18n } from '@/composables/useI18n'
+import { useProjectContext } from '@/composables/useProjectContext'
 import { Folder, Pencil, Shield, Trash2, Users } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -121,11 +129,15 @@ import { useRoute } from 'vue-router'
 const { t } = useI18n()
 const route = useRoute()
 const projectId = computed(() => String(route.params.id || ''))
+const { label: projectLabel } = useProjectContext(projectId)
 
 interface MemberRow {
+  userId: string
   name: string
+  username: string | null
+  avatarUrl: string | null
   role: string
-  mail: string
+  addedAt: string | null
 }
 
 const loading = ref(false)
@@ -139,10 +151,14 @@ function roleLabel(role: string): string {
 }
 
 function mapMember(m: MemberInfo): MemberRow {
+  const username = m.username?.trim() || null
   return {
-    name: String(m.username || m.userId || ''),
+    userId: String(m.userId || ''),
+    name: username || String(m.userId || '—'),
+    username,
+    avatarUrl: m.avatarUrl,
     role: String(m.role || 'Viewer'),
-    mail: `${String(m.username || '').toLowerCase()}@vedo.local`
+    addedAt: m.addedAt
   }
 }
 
@@ -175,26 +191,30 @@ const editingMemberName = ref<string | null>(null)
 const notifyMessage = ref<string | null>(null)
 
 function startEdit(member: MemberRow): void {
-  editingMemberName.value = member.name
+  editingMemberName.value = member.userId
   notifyMessage.value = null
 }
 
-function onRoleChange(member: MemberRow, newRole: string): void {
-  member.role = newRole
-  editingMemberName.value = null
-  notifyMessage.value = t('members.role_updated')
+function showNotice(message: string): void {
+  notifyMessage.value = message
   setTimeout(() => {
-    notifyMessage.value = null
+    if (notifyMessage.value === message) notifyMessage.value = null
   }, 3000)
-  console.debug(
-    JSON.stringify({
-      level: 'debug',
-      msg: 'Members.edit',
-      member: member.name,
-      newRole,
-      ts: new Date().toISOString()
-    })
-  )
+}
+
+async function onRoleChange(member: MemberRow, newRole: string): Promise<void> {
+  const previousRole = member.role
+  const raw = rawMembers.value.find((m) => m.userId === member.userId)
+  const previousRawRole = raw?.role ?? previousRole
+  editingMemberName.value = null
+  if (raw) raw.role = newRole
+  try {
+    await updateMemberRole(projectId.value, member.userId, newRole)
+    showNotice(t('members.role_updated'))
+  } catch {
+    if (raw) raw.role = previousRawRole
+    showNotice(t('members.role_update_failed'))
+  }
 }
 
 function onRoleBlur(_member: MemberRow): void {
@@ -206,32 +226,35 @@ function onRoleBlur(_member: MemberRow): void {
 const removeDialogOpen = ref(false)
 const removingMemberName = ref('')
 
-function isLastOwner(name: string): boolean {
+function isLastOwner(userId: string): boolean {
   const owners = members.value.filter((m) => m.role.toLowerCase() === 'owner')
-  return owners.length <= 1 && owners.some((m) => m.name === name)
+  return owners.length <= 1 && owners.some((m) => m.userId === userId)
 }
 
 function confirmRemove(member: MemberRow): void {
-  if (isLastOwner(member.name)) {
-    notifyMessage.value = t('members.cannot_remove_last_owner')
-    setTimeout(() => {
-      notifyMessage.value = null
-    }, 3000)
+  if (isLastOwner(member.userId)) {
+    showNotice(t('members.cannot_remove_last_owner'))
     return
   }
-  removingMemberName.value = member.name
+  removingMemberName.value = member.userId
   removeDialogOpen.value = true
 }
 
-function doRemoveMember(): void {
-  const name = removingMemberName.value
-  const idx = rawMembers.value.findIndex((m: MemberInfo) => mapMember(m).name === name)
-  if (idx !== -1) {
-    rawMembers.value.splice(idx, 1)
+async function doRemoveMember(): Promise<void> {
+  const userId = removingMemberName.value
+  try {
+    await removeMember(projectId.value, userId)
+    const idx = rawMembers.value.findIndex((m: MemberInfo) => m.userId === userId)
+    if (idx !== -1) {
+      rawMembers.value.splice(idx, 1)
+    }
+    removeDialogOpen.value = false
+    removingMemberName.value = ''
+    notifyMessage.value = null
+  } catch {
+    removeDialogOpen.value = false
+    showNotice(t('members.remove_failed'))
   }
-  removeDialogOpen.value = false
-  removingMemberName.value = ''
-  notifyMessage.value = null
 }
 
 // ── Logging ─────────────────────────────────────────────────────────────────
@@ -414,9 +437,22 @@ watch(error, (err) => {
   outline-offset: 2px;
 }
 
+.icon-btn {
+  min-width: var(--target-min-size);
+  min-height: var(--target-min-size);
+}
 .icon-btn:disabled {
-  opacity: 0.4;
+  background-color: var(--disabled-bg);
+  color: var(--disabled-fg);
+  border-color: var(--disabled-border);
+  opacity: 1;
   cursor: not-allowed;
+}
+@media (max-width: 1023px) {
+  .icon-btn {
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+  }
 }
 
 .sep {
@@ -525,6 +561,45 @@ watch(error, (err) => {
 .dialog-confirm-btn:focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
+}
+
+.member-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.member-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  background: var(--primary-muted);
+  color: var(--primary-text);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  flex-shrink: 0;
+}
+
+.member-identity {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.member-display-name {
+  color: var(--text-primary);
+  font-weight: var(--font-weight-medium);
+}
+
+.member-user-id {
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .role-select {

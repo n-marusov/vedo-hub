@@ -13,10 +13,19 @@
       ]"
     >
       <template #actions>
-        <GhostButton @click="showForkDialog = true">
+        <GhostButton
+          :disabled="!canForkProjects"
+          :title="!canForkProjects ? t('permissions.read_only_hint') : undefined"
+          @click="openForkDialog"
+        >
           <GitFork :size="14" aria-hidden="true" />{{ t('projects.fork_demo') }}
         </GhostButton>
-        <PrimaryButton class="pp-new-btn" @click="navigateToCreateProject">
+        <PrimaryButton
+          class="pp-new-btn"
+          :disabled="!canCreateProjects"
+          :title="!canCreateProjects ? t('permissions.read_only_hint') : undefined"
+          @click="navigateToCreateProject"
+        >
           <Plus :size="14" aria-hidden="true" />{{ t('projects.new_project') }}
         </PrimaryButton>
       </template>
@@ -74,6 +83,7 @@ import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
+import { usePermissions } from '@/composables/usePermissions'
 import { logUiEvent } from '@/utils/structured-logger'
 import { Folder, GitFork, Plus } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -81,6 +91,7 @@ import { useRouter } from 'vue-router'
 
 const { t } = useI18n()
 const router = useRouter()
+const { canCreateProjects, canForkProjects } = usePermissions()
 
 const showForkDialog = ref(false)
 const searchQuery = ref('')
@@ -102,7 +113,23 @@ function toggleSortDir(): void {
   logUiEvent('projects.sort.change', { field: sortField.value, direction: sortDir.value }, 'debug')
 }
 
+function openForkDialog(): void {
+  if (!canForkProjects.value) {
+    logUiEvent('ui.action.blocked', { action: 'projects.fork', reason: 'role_forbidden' }, 'debug')
+    return
+  }
+  showForkDialog.value = true
+}
+
 function navigateToCreateProject(): void {
+  if (!canCreateProjects.value) {
+    logUiEvent(
+      'ui.action.blocked',
+      { action: 'projects.create', reason: 'role_forbidden' },
+      'debug'
+    )
+    return
+  }
   router.push({ name: 'project-create' })
 }
 

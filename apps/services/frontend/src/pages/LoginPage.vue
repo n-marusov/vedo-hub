@@ -130,14 +130,24 @@
 
 <script setup lang="ts">
 import { initiateLogin } from '@/auth/keycloak'
+import { consumeAuthNotice, savePostLoginRedirect } from '@/auth/session'
 import BrandLogo from '@/components/brand/BrandLogo.vue'
 import OAuthButton from '@/components/ui-kit/OAuthButton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
 import { AlertCircle, CheckCircle2, Info } from '@lucide/vue'
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 
 const { t } = useI18n()
+const route = useRoute()
+
+onMounted(() => {
+  const notice = consumeAuthNotice()
+  if (notice === 'session_expired') {
+    error.value = t('auth.session_expired')
+  }
+})
 
 const unavailableReason = computed(() => t('login.providers_unavailable'))
 const hasDisabledProviders = computed(() => providers.some((provider) => provider.disabled))
@@ -191,6 +201,8 @@ async function handleLogin(providerId: string): Promise<void> {
 
   if (providerId === 'corporate_sso') {
     try {
+      const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : ''
+      savePostLoginRedirect(redirect?.startsWith('/') ? redirect : '/dashboard/home')
       await initiateLogin()
     } catch (e: unknown) {
       await showError(e instanceof Error ? e.message : t('login.error_init_failed'))

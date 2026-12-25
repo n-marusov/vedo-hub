@@ -687,9 +687,13 @@ func membershipToProto(m *org.OrgMembership) *authv1.Member {
 		return nil
 	}
 	return &authv1.Member{
-		UserId: m.UserID,
-		Scope:  m.Scope,
-		Role:   m.Role,
+		UserId:    m.UserID,
+		Scope:     m.Scope,
+		Role:      m.Role,
+		Inherited: m.Inherited,
+		Username:  m.Username,
+		AvatarUrl: m.AvatarURL,
+		AddedAt:   m.AddedAt,
 	}
 }
 

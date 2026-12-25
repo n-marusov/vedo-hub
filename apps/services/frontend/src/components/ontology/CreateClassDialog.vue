@@ -52,16 +52,15 @@
 
           <!-- Subclass of -->
           <div class="form-field">
-            <label class="ff-label">{{ t('create_class.subclass_of') }}</label>
-            <div class="ff-select-wrapper">
-              <select v-model="parentClass" class="ff-select" :disabled="submitting">
-                <option value="">{{ t('create_class.no_parent') }}</option>
-                <option value="owl:Thing">owl:Thing</option>
-              </select>
-              <svg class="ff-select-chevron" width="14" height="14" viewBox="0 0 14 14" fill="none">
-                <path d="M4 6l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </div>
+            <Select
+              v-model="parentClass"
+              :label="t('create_class.subclass_of')"
+              :disabled="submitting"
+              :options="[
+                { value: '', label: t('create_class.no_parent') },
+                { value: 'owl:Thing', label: 'owl:Thing' }
+              ]"
+            />
           </div>
 
           <!-- Flags -->
@@ -104,6 +103,7 @@
 // @aif — Migrated from Apollo GraphQL `CREATE_CLASS_MUTATION` to REST
 // `POST /api/v1/ontologies/:id/classes` per ADR-DES.API.rest-graphql-mutation-boundary.md.
 import { createClass } from '@/api/ontology'
+import Select from '@/components/ui-kit/Select.vue'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'
 import { useI18n } from '@/composables/useI18n'
 import { useModalFocus } from '@/composables/useModalFocus'

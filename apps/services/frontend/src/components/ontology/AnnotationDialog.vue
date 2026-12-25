@@ -4,15 +4,20 @@
   <Dialog :open="open" :title="t('annotation.title')" size="sm" :modal="true" @close="$emit('close')">
     <div class="annotation-form">
       <div class="form-group">
-        <label class="form-label">{{ t('annotation.property') }}</label>
-        <select v-model="annotationProperty" class="form-select" :disabled="submitting">
-          <option value="">{{ t('annotation.select') }}</option>
-          <option value="rdfs:label">rdfs:label</option>
-          <option value="rdfs:comment">rdfs:comment</option>
-          <option value="rdfs:seeAlso">rdfs:seeAlso</option>
-          <option value="skos:definition">skos:definition</option>
-          <option value="skos:note">skos:note</option>
-        </select>
+        <Select
+          v-model="annotationProperty"
+          class="form-select"
+          :label="t('annotation.property')"
+          :disabled="submitting"
+          :options="[
+            { value: '', label: t('annotation.select') },
+            { value: 'rdfs:label', label: 'rdfs:label' },
+            { value: 'rdfs:comment', label: 'rdfs:comment' },
+            { value: 'rdfs:seeAlso', label: 'rdfs:seeAlso' },
+            { value: 'skos:definition', label: 'skos:definition' },
+            { value: 'skos:note', label: 'skos:note' }
+          ]"
+        />
       </div>
 
       <div class="form-group">
@@ -50,6 +55,7 @@
 import Dialog from '@/components/ui-kit/Dialog.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
+import Select from '@/components/ui-kit/Select.vue'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'
 import { useI18n } from '@/composables/useI18n'
 import { ref } from 'vue'

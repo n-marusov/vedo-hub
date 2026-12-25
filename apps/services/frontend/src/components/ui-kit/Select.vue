@@ -1,17 +1,21 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
-<!-- @ctx: UI-Kit Select component — accessible Lattice select with error wiring -->
+<!-- @ctx: UI-Kit Select component — accessible Lattice select with error wiring and placeholder -->
 <template>
   <div :class="['select-group', { 'select-group--error': error }]">
-    <label :for="selectId" class="select-group__label">{{ label }}</label>
+    <label v-if="!hideLabel" :for="selectId" class="select-group__label">{{ label }}</label>
     <select
+      v-bind="$attrs"
       :id="selectId"
       :value="modelValue"
       :disabled="disabled"
+      :aria-disabled="disabled"
+      :aria-label="ariaLabel || (hideLabel ? label : undefined)"
       :aria-invalid="!!error"
       :aria-describedby="error ? errorId : undefined"
-      :class="['select', `select--${size}`]"
+      :class="['select', `select--${size}`, { 'select--placeholder': isPlaceholder }]"
       @change="$emit('update:modelValue', ($event.target as HTMLSelectElement).value)"
     >
+      <option v-if="placeholder" value="" disabled>{{ placeholder }}</option>
       <option v-for="option in options" :key="option.value" :value="option.value">
         {{ option.label }}
       </option>
@@ -23,15 +27,20 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
+defineOptions({ inheritAttrs: false })
+
 const props = withDefaults(
   defineProps<{
     modelValue?: string
     label: string
     options: Array<{ value: string; label: string }>
+    placeholder?: string
     disabled?: boolean
     error?: string
     size?: 'sm' | 'md' | 'lg'
     id?: string
+    hideLabel?: boolean
+    ariaLabel?: string
   }>(),
   { size: 'md' }
 )
@@ -44,6 +53,9 @@ const selectId = computed(
   () => props.id ?? `select-${props.label.toLowerCase().replace(/\s+/g, '-')}`
 )
 const errorId = computed(() => `${selectId.value}-error`)
+const isPlaceholder = computed(
+  () => Boolean(props.placeholder) && (props.modelValue === undefined || props.modelValue === '')
+)
 </script>
 
 <style scoped>
@@ -51,6 +63,7 @@ const errorId = computed(() => `${selectId.value}-error`)
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  min-width: 0;
 }
 
 .select-group__label {
@@ -69,9 +82,18 @@ const errorId = computed(() => `${selectId.value}-error`)
   background-color: color-mix(in srgb, var(--surface-sunken) 62%, var(--card));
   color: var(--text-primary);
   cursor: pointer;
+  max-width: 100%;
   transition:
     border-color var(--transition-fast),
     box-shadow var(--transition-fast);
+}
+
+.select--placeholder {
+  color: var(--text-muted);
+}
+
+.select option:disabled {
+  color: var(--text-muted);
 }
 
 .select--sm { min-height: var(--control-height-sm); font-size: var(--font-size-sm); }
@@ -94,7 +116,10 @@ const errorId = computed(() => `${selectId.value}-error`)
 }
 
 .select:disabled {
-  opacity: 0.55;
+  background-color: var(--disabled-bg);
+  color: var(--disabled-fg);
+  border-color: var(--disabled-border);
+  opacity: 1;
   cursor: not-allowed;
 }
 

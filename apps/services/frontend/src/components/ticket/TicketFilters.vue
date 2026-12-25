@@ -7,30 +7,32 @@
     <div class="ticket-filters__row">
       <!-- Status filter -->
       <div class="ticket-filters__group">
-        <label for="filter-status" class="ticket-filters__label">{{ t('tickets.filters_status') }}</label>
-        <select
+        <Select
           id="filter-status"
-          :value="modelValue.status"
-          @change="onStatusChange"
           class="ticket-filters__select"
-        >
-          <option value="">{{ t('tickets.filters_all') }}</option>
-          <option v-for="s in statuses" :key="s" :value="s">{{ statusLabels[s] }}</option>
-        </select>
+          :model-value="modelValue.status"
+          :label="t('tickets.filters_status')"
+          :options="[
+            { value: '', label: t('tickets.filters_all') },
+            ...statuses.map((s) => ({ value: s, label: statusLabels[s] }))
+          ]"
+          @update:model-value="onStatusChange"
+        />
       </div>
 
       <!-- Category filter -->
       <div class="ticket-filters__group">
-        <label for="filter-category" class="ticket-filters__label">{{ t('tickets.filters_category') }}</label>
-        <select
+        <Select
           id="filter-category"
-          :value="modelValue.category"
-          @change="onCategoryChange"
           class="ticket-filters__select"
-        >
-          <option value="">{{ t('tickets.filters_all') }}</option>
-          <option v-for="c in categories" :key="c" :value="c">{{ catLabels[c] }}</option>
-        </select>
+          :model-value="modelValue.category"
+          :label="t('tickets.filters_category')"
+          :options="[
+            { value: '', label: t('tickets.filters_all') },
+            ...categories.map((c) => ({ value: c, label: catLabels[c] }))
+          ]"
+          @update:model-value="onCategoryChange"
+        />
       </div>
 
       <!-- Date range filter -->
@@ -65,6 +67,7 @@
 </template>
 
 <script setup lang="ts">
+import Select from '@/components/ui-kit/Select.vue'
 import { useI18n } from '@/composables/useI18n'
 import { computed } from 'vue'
 
@@ -104,14 +107,12 @@ const catLabels = computed<Record<string, string>>(() => ({
   access: t('tickets.cat_access')
 }))
 
-function onStatusChange(event: Event) {
-  const target = event.target as HTMLSelectElement
-  emit('update:modelValue', { ...props.modelValue, status: target.value })
+function onStatusChange(value: string) {
+  emit('update:modelValue', { ...props.modelValue, status: value })
 }
 
-function onCategoryChange(event: Event) {
-  const target = event.target as HTMLSelectElement
-  emit('update:modelValue', { ...props.modelValue, category: target.value })
+function onCategoryChange(value: string) {
+  emit('update:modelValue', { ...props.modelValue, category: value })
 }
 
 function onDateFromChange(event: Event) {

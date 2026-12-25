@@ -14,18 +14,18 @@
             ]"
         >
             <template #actions>
-                <select
+                <Select
                     v-model="selectedProjectId"
                     class="mr-project-select"
                     data-testid="mr-project-select"
-                    :aria-label="t('merge_requests.select_project')"
-                    @change="handleProjectChange"
-                >
-                    <option value="">{{ t('merge_requests.all_projects') }}</option>
-                    <option v-for="project in projects" :key="project.id" :value="project.id">
-                        {{ project.name }}
-                    </option>
-                </select>
+                    :label="t('merge_requests.select_project')"
+                    hide-label
+                    :options="[
+                        { value: '', label: t('merge_requests.all_projects') },
+                        ...projects.map((project) => ({ value: project.id, label: project.name }))
+                    ]"
+                    @update:model-value="handleProjectChange"
+                />
             </template>
         </PageHeader>
 
@@ -73,6 +73,7 @@ import { type ProjectInfo, listProjects } from '@/api/org'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import MergeRequests from '@/components/organisms/MergeRequests.vue'
+import Select from '@/components/ui-kit/Select.vue'
 import Tab from '@/components/ui-kit/Tab.vue'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'

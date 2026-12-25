@@ -7,39 +7,30 @@
     <h3 id="category-wizard-title" class="category-wizard__title">{{ t('tickets.category') }}</h3>
 
     <div class="category-wizard__selector">
-      <label for="category-select" class="sr-only">{{ t('tickets.select_category_label') }}</label>
-      <select
+      <Select
         id="category-select"
-        :value="modelValue.category"
-        @change="onCategoryChange"
         class="category-wizard__select"
-        :aria-invalid="showCategoryError"
-        aria-describedby="category-error"
-      >
-        <option value="" disabled>{{ t('tickets.select_category') }}</option>
-        <option v-for="cat in categories" :key="cat" :value="cat">{{ catLabels[cat] }}</option>
-      </select>
-      <span v-if="showCategoryError" id="category-error" class="category-wizard__error" role="alert">
-        {{ t('tickets.category_required') }}
-      </span>
+        :model-value="modelValue.category"
+        :label="t('tickets.select_category_label')"
+        hide-label
+        :placeholder="t('tickets.select_category')"
+        :error="showCategoryError ? t('tickets.category_required') : undefined"
+        :options="categories.map((cat) => ({ value: cat, label: catLabels[cat] }))"
+        @update:model-value="onCategoryChange"
+      />
     </div>
 
     <div class="category-wizard__severity">
-      <label for="severity-select" class="category-wizard__label">{{ t('tickets.severity') }}</label>
-      <select
+      <Select
         id="severity-select"
-        :value="modelValue.user_severity"
-        @change="onSeverityChange"
         class="category-wizard__select"
-        :aria-invalid="showSeverityError"
-        aria-describedby="severity-error"
-      >
-        <option value="" disabled>{{ t('tickets.select_severity') }}</option>
-        <option v-for="sev in severities" :key="sev" :value="sev">{{ sevLabels[sev] }}</option>
-      </select>
-      <span v-if="showSeverityError" id="severity-error" class="category-wizard__error" role="alert">
-        {{ t('tickets.severity_required') }}
-      </span>
+        :model-value="modelValue.user_severity"
+        :label="t('tickets.severity')"
+        :placeholder="t('tickets.select_severity')"
+        :error="showSeverityError ? t('tickets.severity_required') : undefined"
+        :options="severities.map((sev) => ({ value: sev, label: sevLabels[sev] }))"
+        @update:model-value="onSeverityChange"
+      />
     </div>
 
     <!-- @ctx: conditional fields — bug requires steps_to_reproduce -->
@@ -109,6 +100,7 @@
 </template>
 
 <script setup lang="ts">
+import Select from '@/components/ui-kit/Select.vue'
 import { useI18n } from '@/composables/useI18n'
 import { computed } from 'vue'
 
@@ -159,14 +151,12 @@ const showSeverityError = computed(() => !!props.errors.severity)
 const showStepsError = computed(() => !!props.errors.steps)
 const showExpectedError = computed(() => !!props.errors.expected)
 
-function onCategoryChange(event: Event) {
-  const target = event.target as HTMLSelectElement
-  emit('update:modelValue', { category: target.value })
+function onCategoryChange(value: string) {
+  emit('update:modelValue', { category: value })
 }
 
-function onSeverityChange(event: Event) {
-  const target = event.target as HTMLSelectElement
-  emit('update:modelValue', { user_severity: target.value })
+function onSeverityChange(value: string) {
+  emit('update:modelValue', { user_severity: value })
 }
 
 function onStepsInput(event: Event) {

@@ -7,7 +7,14 @@
       </PrimaryButton>
       <GhostButton :disabled="!query" @click="query && $emit('format', query)">{{ t('sparql.format') }}</GhostButton>
       <GhostButton :disabled="!results || loading" @click="onExport">{{ t('sparql.export') }}</GhostButton>
-      <Select v-model="format" :options="formatOptions" :label="t('sparql.result_format')" />
+      <span class="sparql-editor__format-label">{{ t('sparql.result_format') }}</span>
+      <Select
+        v-model="format"
+        class="sparql-editor__format-select"
+        :options="formatOptions"
+        :label="t('sparql.result_format')"
+        hide-label
+      />
     </div>
     <textarea
       :value="query"
@@ -86,7 +93,23 @@ function onExport(): void {
 
 <style scoped>
 .sparql-editor { display: flex; flex-direction: column; height: 100%; }
-.sparql-editor__toolbar { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3); border-bottom: 1px solid var(--border-default); }
+.sparql-editor__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--border-default);
+}
+.sparql-editor__format-label {
+  color: var(--text-secondary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+.sparql-editor__format-select {
+  min-width: 120px;
+}
 .sparql-editor__textarea { flex: 1; padding: var(--space-4); font-family: var(--font-family-mono); font-size: var(--font-size-sm); background: var(--surface-secondary); color: var(--text-primary); border: none; resize: none; min-height: 200px; }
 .sparql-editor__error { margin: 0; padding: var(--space-2) var(--space-4); color: var(--status-error); font-size: var(--font-size-sm); }
 .sparql-editor__results { flex: 1; overflow: auto; padding: var(--space-4); }

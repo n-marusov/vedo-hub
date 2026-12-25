@@ -2,23 +2,12 @@
 // Injects the JWT, logs structured API events, and maps every failure through
 // the shared ApiError surface so pages can render honest unavailable/error states.
 
+import { createAuthenticatedClient } from '@/api/auth-client'
 import { mapApiError } from '@/api/errors'
 import { logApiEvent } from '@/utils/structured-logger'
-import axios from 'axios'
 import type { AxiosRequestConfig } from 'axios'
 
-export const api = axios.create({
-  baseURL: '/api/v1',
-  headers: { 'X-Requested-With': 'XMLHttpRequest' }
-})
-
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('vedo-jwt-token')
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
-  }
-  return config
-})
+export const api = createAuthenticatedClient({ baseURL: '/api/v1' })
 
 export function newIdempotencyKey(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {

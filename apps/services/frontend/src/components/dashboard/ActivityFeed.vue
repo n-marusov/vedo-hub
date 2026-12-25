@@ -137,11 +137,16 @@ defineEmits<{ 'update:filter': [value: string] }>()
   min-width: 0;
   font-size: var(--font-size-sm);
   color: var(--text-primary);
+  overflow-wrap: anywhere;
 }
 .activity-user,
 .activity-time {
   font-size: var(--font-size-xs);
   color: var(--text-muted);
   white-space: nowrap;
+  flex-shrink: 0;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 </style>

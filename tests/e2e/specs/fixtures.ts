@@ -1,8 +1,8 @@
 import { test as base } from '@playwright/test';
 import { registerDashboardMock } from './dashboard-mock';
 
-// Pre-signed RS256 JWT with Owner role — matches api-gateway-test's public key
-import { OWNER_JWT } from './jwt-tokens';
+// Pre-signed RS256 JWTs — match api-gateway-test's public key
+import { OWNER_JWT, VIEWER_JWT } from './jwt-tokens';
 
 type SeededUser = {
   username: string;
@@ -41,6 +41,27 @@ export const test = base.extend<{ seededUsers: SeededUser[] }>({
     }, { session, ownerJwt });
     await registerDashboardMock(page);
 
+    await use(page);
+  },
+});
+
+// Viewer fixture: read-only session used to verify hidden/disabled create actions
+// and blocked create routes. Roles are normalized case-insensitively by usePermissions.
+export const testViewer = base.extend<Record<string, never>>({
+  page: async ({ page }, use) => {
+    const session = {
+      accessToken: VIEWER_JWT,
+      refreshToken: VIEWER_JWT,
+      userId: 'viewer-user',
+      tenantId: 'org-001',
+      roles: ['Viewer'],
+      expiresAt: Date.now() + 86400000,
+    };
+    await page.addInitScript(({ session, viewerJwt }) => {
+      sessionStorage.setItem('vedo_session', JSON.stringify(session));
+      localStorage.setItem('vedo-jwt-token', viewerJwt);
+    }, { session, viewerJwt: VIEWER_JWT });
+    await registerDashboardMock(page);
     await use(page);
   },
 });

@@ -8,7 +8,8 @@
       :hint="t('validation.page_hint')"
       :breadcrumbs="[
         { label: t('nav.workspace'), to: '/dashboard/home' },
-        { label: ontologyId || '—', to: { name: 'ontology-workspace', params: { id: ontologyId } } },
+        { label: t('nav.projects'), to: '/dashboard/projects' },
+        { label: projectLabel, to: { name: 'ontology-workspace', params: { id: ontologyId } } },
         { label: t('validation.title') }
       ]"
     >
@@ -24,7 +25,7 @@
     <section class="validation-context">
       <Folder :size="14" class="muted" />
       <span class="context-label">{{ t('validation.validating_ontology') }}</span>
-      <span class="context-badge context-badge--primary">{{ ontologyId || '—' }}</span>
+      <span class="context-badge context-badge--primary">{{ projectLabel }}</span>
       <GitBranch :size="14" class="muted" aria-hidden="true" />
       <span class="context-badge" data-testid="validation-branch">{{ branchLabel }}</span>
       <Calendar :size="14" class="muted" />
@@ -39,7 +40,26 @@
     </div>
 
     <section class="validation-card">
-      <ValidationReport v-if="validationResult" :summary="summary" :results="(validationResult.violations as unknown as Array<{ rule_id: string; rule_name: string; severity: string; focus_node: string; message: string }>)" />
+      <p v-if="loading" class="validation-loading" role="status" data-testid="validation-loading">
+        {{ t('validation.running') }}
+      </p>
+      <ValidationReport
+        v-else-if="validationResult"
+        :summary="summary"
+        :results="(validationResult.violations as unknown as Array<{ rule_id: string; rule_name: string; severity: string; focus_node: string; message: string }>)"
+      />
+      <EmptyState
+        v-else
+        :title="t('validation.empty_title')"
+        :description="t('validation.empty_hint')"
+        data-testid="validation-empty"
+      >
+        <template #actions>
+          <button class="run-btn" type="button" :disabled="loading" @click="runValidation">
+            {{ t('validation.run') }}
+          </button>
+        </template>
+      </EmptyState>
     </section>
   </PageShell>
 </template>
@@ -51,11 +71,13 @@ import type { ValidationReport as ValidationReportPayload } from '@/api/validati
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import ValidationReport from '@/components/organisms/ValidationReport.vue'
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import { useI18n } from '@/composables/useI18n'
+import { useProjectContext } from '@/composables/useProjectContext'
 import { useVersionContext } from '@/composables/useVersionContext'
 import { logUiEvent } from '@/utils/structured-logger'
 import { Calendar, Folder, GitBranch, Loader, Play, Shield } from '@lucide/vue'
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
 const { t, locale } = useI18n()
@@ -68,6 +90,7 @@ const ontologyId = computed(
     (route.query.ontologyId as string) ||
     ''
 )
+const { label: projectLabel } = useProjectContext(ontologyId)
 const branchLabel = computed(() => currentRef.value || workingBranch.value || 'main')
 
 // @m4 — Validation migrated from GraphQL to REST
@@ -75,6 +98,12 @@ const loading = ref(false)
 const error = ref<string | null>(null)
 
 const validationResult = ref<ValidationReportPayload | null>(null)
+
+onMounted(() => {
+  if (!validationResult.value) {
+    logUiEvent('validation.empty', { projectId: ontologyId.value }, 'debug')
+  }
+})
 
 const summary = computed(() => {
   if (!validationResult.value) return { total_rules: 0, passed: 0, failed: 0, warnings: 0 }

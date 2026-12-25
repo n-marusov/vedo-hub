@@ -6,20 +6,19 @@
 		:aria-label="t('social.issue_form_label')"
 		@submit.prevent="submit"
 	>
-		<label class="issue-form__field">
-			<span class="issue-form__label">{{ t("social.issue_template") }}</span>
-			<select
+		<div class="issue-form__field">
+			<Select
 				v-model="templateId"
 				class="issue-form__control"
 				data-testid="issue-template-select"
+				:label="t('social.issue_template')"
 				:disabled="submitting"
-			>
-				<option value="">{{ t("social.issue_template_none") }}</option>
-				<option v-for="tpl in templates" :key="tpl.id" :value="tpl.id">
-					{{ tpl.name }}
-				</option>
-			</select>
-		</label>
+				:options="[
+					{ value: '', label: t('social.issue_template_none') },
+					...templates.map((tpl) => ({ value: tpl.id, label: tpl.name }))
+				]"
+			/>
+		</div>
 
 		<label class="issue-form__field">
 			<span class="issue-form__label">{{ t("social.issue_title") }}</span>
@@ -69,6 +68,7 @@
 </template>
 
 <script setup lang="ts">
+import Select from '@/components/ui-kit/Select.vue'
 import { useI18n } from '@/composables/useI18n'
 import { ref } from 'vue'
 

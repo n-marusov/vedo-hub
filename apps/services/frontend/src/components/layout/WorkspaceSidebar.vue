@@ -21,7 +21,11 @@
         <span class="sidebar-item-indicator" aria-hidden="true"></span>
         <component :is="item.icon" :size="17" class="sidebar-item-icon" aria-hidden="true" />
         <span class="sidebar-item-label">{{ item.label }}</span>
-        <span v-if="item.badge !== undefined" class="sidebar-badge" :aria-label="`${item.label}: ${item.badge}`">{{ item.badge }}</span>
+        <span
+          v-if="item.badge !== undefined && item.badge !== '0' && item.badge !== ''"
+          class="sidebar-badge"
+          :aria-label="`${item.label}: ${item.badge}`"
+        >{{ item.badge }}</span>
       </RouterLink>
     </nav>
 
@@ -40,11 +44,12 @@
       class="sidebar-item"
       type="button"
       :aria-label="collapsed ? t('nav.expand_sidebar') : t('nav.collapse_sidebar')"
+      :title="collapsed ? t('nav.expand_sidebar') : t('nav.collapse_sidebar')"
       :aria-expanded="!collapsed"
       @click="$emit('toggle')"
     >
       <component :is="collapsed ? PanelLeftOpen : PanelLeftClose" :size="17" class="sidebar-item-icon" aria-hidden="true" />
-      <span class="sidebar-item-label">{{ collapsed ? t('nav.expand_sidebar') : t('nav.collapse_sidebar') }}</span>
+      <span class="sidebar-item-label">{{ collapsed ? t('nav.expand') : t('nav.collapse') }}</span>
     </button>
   </aside>
 </template>
@@ -97,7 +102,6 @@ function isActive(matches: string[]): boolean {
   gap: var(--space-2);
   transition: width var(--transition-fast), padding var(--transition-fast);
   overflow-y: auto;
-  white-space: nowrap;
   flex-shrink: 0;
 }
 
@@ -136,6 +140,7 @@ function isActive(matches: string[]): boolean {
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.12em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .sidebar-nav {
@@ -156,7 +161,9 @@ function isActive(matches: string[]): boolean {
   font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-tight);
   text-align: left;
+  white-space: normal;
   position: relative;
   background: transparent;
   border: 1px solid transparent;
@@ -209,8 +216,10 @@ function isActive(matches: string[]): boolean {
 
 .sidebar-item-label {
   flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: var(--line-height-tight);
 }
 
 .sidebar-badge {
