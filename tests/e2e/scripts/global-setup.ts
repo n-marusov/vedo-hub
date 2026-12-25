@@ -55,21 +55,36 @@ function areTokensStillValid(): boolean {
     const content = readFileSync(OUTPUT_PATH, 'utf8');
     const match = content.match(/OWNER_JWT\s*=\s*'([^']+)'/);
     const aliceMatch = content.match(/ALICE_JWT\s*=\s*'([^']+)'/);
-    if (!match || !aliceMatch) return false;
+    const agentMatch = content.match(/AGENT_JWT\s*=\s*'([^']+)'/);
+    const agentReadonlyMatch = content.match(/AGENT_READONLY_JWT\s*=\s*'([^']+)'/);
+    if (!match || !aliceMatch || !agentMatch || !agentReadonlyMatch) return false;
     const payload = decodePayload(match[1]);
     const alicePayload = decodePayload(aliceMatch[1]);
+    const agentPayload = decodePayload(agentMatch[1]);
+    const agentReadonlyPayload = decodePayload(agentReadonlyMatch[1]);
     if (
       !payload ||
       typeof payload.exp !== 'number' ||
       !alicePayload ||
-      typeof alicePayload.exp !== 'number'
+      typeof alicePayload.exp !== 'number' ||
+      !agentPayload ||
+      typeof agentPayload.exp !== 'number' ||
+      !agentReadonlyPayload ||
+      typeof agentReadonlyPayload.exp !== 'number'
     ) {
       return false;
     }
     const remainingMs = payload.exp * 1000 - Date.now();
     const aliceRemainingMs = alicePayload.exp * 1000 - Date.now();
+    const agentRemainingMs = agentPayload.exp * 1000 - Date.now();
+    const agentReadonlyRemainingMs = agentReadonlyPayload.exp * 1000 - Date.now();
     // Consider valid if more than 1 hour until expiry
-    return remainingMs > 3600_000 && aliceRemainingMs > 3600_000;
+    return (
+      remainingMs > 3600_000 &&
+      aliceRemainingMs > 3600_000 &&
+      agentRemainingMs > 3600_000 &&
+      agentReadonlyRemainingMs > 3600_000
+    );
   } catch {
     return false;
   }
@@ -219,6 +234,22 @@ async function setup(): Promise<void> {
       roles: ['Editor'],
     });
 
+    const agentToken = signToken({
+      sub: 'e2e-agent',
+      user_id: 'e2e-agent',
+      vedo_client_id: 'e2e-agent',
+      tenant_id: 'org-001',
+      vedo_capabilities: ['read', 'propose:abox', 'propose:tbox', 'mr:create'],
+    });
+
+    const agentReadonlyToken = signToken({
+      sub: 'e2e-readonly-agent',
+      user_id: 'e2e-readonly-agent',
+      vedo_client_id: 'e2e-readonly-agent',
+      tenant_id: 'org-001',
+      vedo_capabilities: ['read'],
+    });
+
     const generatedAt = new Date().toISOString();
 
     const content = [
@@ -235,6 +266,10 @@ async function setup(): Promise<void> {
       `export const EDITOR_JWT = '${editorToken}';`,
       '',
       `export const ALICE_JWT = '${aliceToken}';`,
+      '',
+      `export const AGENT_JWT = '${agentToken}';`,
+      '',
+      `export const AGENT_READONLY_JWT = '${agentReadonlyToken}';`,
       '',
     ].join('\n');
 

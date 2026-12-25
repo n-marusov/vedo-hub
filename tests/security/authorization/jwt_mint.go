@@ -27,6 +27,7 @@ import (
 // RBAC scenario (role ladder + tenant boundary).
 type testUserSpec struct {
 	userID       string
+	clientID     string
 	roles        []string
 	tenantID     string
 	capabilities []string
@@ -103,6 +104,9 @@ func mintJWT(spec testUserSpec, ttl time.Duration) (string, error) {
 	}
 	if len(spec.capabilities) > 0 {
 		claims["vedo_capabilities"] = spec.capabilities
+	}
+	if spec.clientID != "" {
+		claims["vedo_client_id"] = spec.clientID
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
 	return token.SignedString(key)

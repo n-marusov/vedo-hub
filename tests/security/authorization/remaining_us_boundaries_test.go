@@ -114,9 +114,15 @@ func TestAgentBoundary_DirectWriteMergePublish_Denied(t *testing.T) {
 // TestAgentBoundary_CrossTenantSandbox_Denied verifies a sandbox created in one
 // project cannot be read through another project path.
 func TestAgentBoundary_CrossTenantSandbox_Denied(t *testing.T) {
-	// given: an agent creates a sandbox in project A
+	// given: an agent creates a sandbox in project A (real project so the
+	// versioning branch pipeline can ensure branches/{client}/* exists)
+	ownerJWT, ok := setupTest(t, userOwnerA)
+	if !ok {
+		return
+	}
+	projectID := createSecurityProject(t, ownerJWT, "agent-cross-tenant")
 	token := agentToken(t, "agent_boundary_2", []string{"read", "propose:abox", "propose:tbox"})
-	createResp := doRequest(t, http.MethodPost, apiBase+"/projects/"+projPublicA+"/agent/sandboxes",
+	createResp := doRequest(t, http.MethodPost, apiBase+"/projects/"+projectID+"/agent/sandboxes",
 		[]byte(`{"name":"cross-tenant","client_id":"agent_boundary_2"}`), token, idemKey("agent-sandbox-create"))
 	if createResp == nil {
 		return

@@ -291,11 +291,38 @@ pub async fn create_merge_request_handler(
         ));
     }
     let repo = repo_from_state(&state)?;
+    tracing::debug!(
+        project_id = %project_id,
+        source_branch = %req.source_branch,
+        target_branch = %req.target_branch,
+        "merge_request.create.validating"
+    );
+    for branch_name in [&req.source_branch, &req.target_branch] {
+        if repo
+            .branch_id_by_name(project_id, branch_name)
+            .await?
+            .is_none()
+        {
+            tracing::warn!(
+                project_id = %project_id,
+                branch = %branch_name,
+                "merge_request.create.branch_not_found"
+            );
+            return Err(VersionError::BranchNotFound(branch_name.clone()));
+        }
+    }
     let (author_id, author_name) =
         resolve_author(&headers, req.author_id.clone(), req.author_name.clone());
     let mr = repo
         .create(project_id, &req, &author_id, &author_name)
         .await?;
+    tracing::info!(
+        project_id = %project_id,
+        iid = mr.iid,
+        source_branch = %mr.source_branch,
+        target_branch = %mr.target_branch,
+        "merge_request.created"
+    );
     Ok((StatusCode::CREATED, Json(mr)))
 }
 

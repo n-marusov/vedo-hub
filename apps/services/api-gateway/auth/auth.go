@@ -139,6 +139,60 @@ type AuthClaims struct {
 	// Scope is the standard OAuth2 space-delimited scope claim. Capability
 	// scopes may also arrive here depending on the token profile.
 	Scope string `json:"scope"`
+	// Client identity claims for machine principals. Priority order:
+	// vedo_client_id → client_id → azp → user_id → sub.
+	VedoClientID string `json:"vedo_client_id"`
+	ClientID     string `json:"client_id"`
+	AZP          string `json:"azp"`
+}
+
+// ResolveClientID resolves the client identity from verified JWT claims.
+// Priority: vedo_client_id → client_id → azp → user_id → sub.
+// Returns the raw (trimmed) value and the claim name it came from.
+func ResolveClientID(claims *AuthClaims) (string, string) {
+	if claims == nil {
+		return "", ""
+	}
+	candidates := []struct {
+		claim string
+		value string
+	}{
+		{"vedo_client_id", claims.VedoClientID},
+		{"client_id", claims.ClientID},
+		{"azp", claims.AZP},
+		{"user_id", claims.UserID},
+		{"sub", claims.Subject},
+	}
+	for _, candidate := range candidates {
+		if value := strings.TrimSpace(candidate.value); value != "" {
+			return value, candidate.claim
+		}
+	}
+	return "", ""
+}
+
+// SanitizeClientID normalizes a client identity into a safe branch segment
+// (lowercase a-z, 0-9, '-', '_'). Returns an empty string when nothing usable
+// remains, so callers can fall back to the authenticated user id.
+func SanitizeClientID(value string) string {
+	value = strings.ToLower(strings.TrimSpace(value))
+	var b strings.Builder
+	for _, r := range value {
+		switch {
+		case r >= 'a' && r <= 'z', r >= '0' && r <= '9', r == '-', r == '_':
+			b.WriteRune(r)
+		case r == ' ' || r == '/' || r == '.':
+			b.WriteRune('-')
+		}
+	}
+	return strings.Trim(b.String(), "-")
+}
+
+// ResolveMachineClientID returns the sanitized client identity for a machine
+// principal together with the source claim it came from.
+func ResolveMachineClientID(claims *AuthClaims) (string, string) {
+	raw, source := ResolveClientID(claims)
+	return SanitizeClientID(raw), source
 }
 
 // ExtractCapabilities merges vedo_capabilities and the space-delimited scope
@@ -262,6 +316,7 @@ const (
 	CtxKeyAuthorized   contextKey = "auth_authorized"
 	CtxKeyTraceID      contextKey = "auth_trace_id"
 	CtxKeyJWTToken     contextKey = "auth_jwt_token"
+	CtxKeyClientID     contextKey = "auth_client_id"
 )
 
 // @hlv:structured_logging_only
@@ -372,6 +427,20 @@ func NewMiddleware(cfg *Config) gin.HandlerFunc {
 		// scopes are excluded from the effective list and flagged in logs.
 		rawCapabilities := ExtractCapabilities(claims)
 		capabilities := EffectiveCapabilities(rawCapabilities)
+		// Client identity is derived from verified token claims for machine
+		// principals only. Human tokens keep role-based authorization and do
+		// not expose a machine client identity to handlers.
+		clientID := ""
+		if len(rawCapabilities) > 0 {
+			resolvedClient, sourceClaim := ResolveMachineClientID(claims)
+			clientID = resolvedClient
+			slog.DebugContext(c.Request.Context(), "auth.client.resolved",
+				"user_id", userID,
+				"client_id", clientID,
+				"source_claim", sourceClaim,
+				"trace_id", traceID,
+			)
+		}
 		if denied, ok := FindDeniedCapability(rawCapabilities); ok {
 			slog.WarnContext(c.Request.Context(), "auth.capability.denied_scope_present",
 				"user_id", userID,
@@ -479,6 +548,9 @@ func NewMiddleware(cfg *Config) gin.HandlerFunc {
 		c.Set(string(CtxKeyCapabilities), capabilities)
 		c.Set(string(CtxKeyAuthorized), true)
 		c.Set(string(CtxKeyTraceID), traceID)
+		if clientID != "" {
+			c.Set(string(CtxKeyClientID), clientID)
+		}
 
 		// @hlv:sec [AUTH_BOUNDARY] — inject identity headers for downstream
 		// proxy forwarding. The proxy's propagateHeaders reads from r.Header,

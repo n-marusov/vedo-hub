@@ -67,15 +67,18 @@ func TestMCP_ToolsList_ContainsReadOnlyTools(t *testing.T) {
 	}
 	result, _ := resp["result"].(map[string]any)
 	tools, _ := result["tools"].([]any)
-	if len(tools) < 20 {
-		t.Fatalf("tools count = %d, want >= 20", len(tools))
+	if len(tools) != 23 {
+		t.Fatalf("tools count = %d, want 23 (20 read/query + 3 create-only proposal tools)", len(tools))
 	}
 	names := map[string]bool{}
 	for _, item := range tools {
 		tool, _ := item.(map[string]any)
 		names[tool["name"].(string)] = true
 	}
-	for _, want := range []string{"list_classes", "get_fragment", "introspect_ontology", "run_sparql_readonly", "check_proposal"} {
+	for _, want := range []string{
+		"list_classes", "get_fragment", "introspect_ontology", "run_sparql_readonly", "check_proposal",
+		"create_sandbox", "create_proposal", "create_merge_request",
+	} {
 		if !names[want] {
 			t.Errorf("missing tool %q", want)
 		}

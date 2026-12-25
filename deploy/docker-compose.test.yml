@@ -54,6 +54,8 @@ services:
       VEDO_FEATURE_SOCIAL: "true"
 
   mcp-server:
+    ports:
+      - "${MCP_SERVER_HOST_PORT:-18095}:${MCP_SERVER_CONTAINER_PORT:-8095}"
     environment:
       VEDO_FEATURE_MCP: "true"
 

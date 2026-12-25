@@ -5,8 +5,14 @@ package auth
 // Validates: REQ-NFR-security.security.llm-write-human-approval
 
 import (
+	"context"
+	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"testing"
+
+	"github.com/gin-gonic/gin"
+	"github.com/golang-jwt/jwt/v5"
 )
 
 func TestMachineCapability_ReadScope_AllowsGetAndQuery(t *testing.T) {
@@ -172,6 +178,149 @@ func TestHumanToken_NoCapabilities_RemainsAllowed(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Errorf("human publish status = %d, want 200", w.Code)
 	}
+}
+
+func TestMachineCapability_RepositoryWritesAndMRMerge_AreDenied(t *testing.T) {
+	// given: a machine token carrying every grantable capability
+	token := signTestToken(&AuthClaims{
+		UserID:       "agent-1",
+		VedoClientID: "agent-1",
+		Capabilities: []string{CapabilityRead, CapabilityProposeABox, CapabilityProposeTBox, CapabilityMRCreate},
+	})
+
+	// when: the agent tries branch creation, commit creation and MR merge
+	cases := map[string]struct {
+		method string
+		path   string
+	}{
+		"branch_create": {http.MethodPost, "/api/v1/projects/1/repository/branches"},
+		"commit_create": {http.MethodPost, "/api/v1/projects/1/repository/commits"},
+		"mr_merge":      {http.MethodPut, "/api/v1/projects/1/merge_requests/1/merge"},
+	}
+
+	// then: each machine write beyond the proposal surface is denied
+	for name, tc := range cases {
+		w := execMiddleware(defaultConfig(), tc.method, tc.path, token)
+		if w.Code != http.StatusForbidden {
+			t.Errorf("%s status = %d, want 403 (body=%s)", name, w.Code, w.Body.String())
+		}
+		if !containsString(w.Body.String(), ErrCapabilityScope) {
+			t.Errorf("%s body = %s, want %s", name, w.Body.String(), ErrCapabilityScope)
+		}
+	}
+}
+
+func TestResolveClientID_ClaimsPriority_ResolvesInOrder(t *testing.T) {
+	// given: tokens with overlapping client identity claims
+	cases := []struct {
+		name   string
+		claims AuthClaims
+		want   string
+		source string
+	}{
+		{
+			name:   "vedo_client_id_highest",
+			claims: AuthClaims{UserID: "user-1", RegisteredClaims: jwt.RegisteredClaims{Subject: "sub-1"}, VedoClientID: "client-a", ClientID: "client-b", AZP: "client-c"},
+			want:   "client-a",
+			source: "vedo_client_id",
+		},
+		{
+			name:   "client_id_next",
+			claims: AuthClaims{UserID: "user-1", RegisteredClaims: jwt.RegisteredClaims{Subject: "sub-1"}, ClientID: "client-b", AZP: "client-c"},
+			want:   "client-b",
+			source: "client_id",
+		},
+		{
+			name:   "azp_next",
+			claims: AuthClaims{UserID: "user-1", RegisteredClaims: jwt.RegisteredClaims{Subject: "sub-1"}, AZP: "client-c"},
+			want:   "client-c",
+			source: "azp",
+		},
+		{
+			name:   "user_id_fallback",
+			claims: AuthClaims{UserID: "user-1", RegisteredClaims: jwt.RegisteredClaims{Subject: "sub-1"}},
+			want:   "user-1",
+			source: "user_id",
+		},
+		{
+			name:   "sub_fallback",
+			claims: AuthClaims{RegisteredClaims: jwt.RegisteredClaims{Subject: "sub-1"}},
+			want:   "sub-1",
+			source: "sub",
+		},
+		{
+			name:   "empty_claims",
+			claims: AuthClaims{},
+			want:   "",
+			source: "",
+		},
+	}
+
+	// when: ResolveClientID is evaluated
+	// then: the documented claim priority wins
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, source := ResolveClientID(&tc.claims)
+			if got != tc.want || source != tc.source {
+				t.Errorf("ResolveClientID = (%q, %q), want (%q, %q)", got, source, tc.want, tc.source)
+			}
+		})
+	}
+}
+
+func TestMiddleware_MachineToken_SetsClientIDContext(t *testing.T) {
+	// given: a machine token carrying vedo_client_id
+	token := signTestToken(&AuthClaims{
+		UserID:       "user-agent-1",
+		VedoClientID: "e2e-agent",
+		Capabilities: []string{CapabilityRead},
+	})
+
+	// when: the request traverses the auth middleware
+	clientID, status := execMiddlewareClientID(defaultConfig(), http.MethodGet, "/api/v1/projects/1/introspection", token)
+
+	// then: the resolved client identity is exposed to downstream handlers
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want 200", status)
+	}
+	if clientID != "e2e-agent" {
+		t.Errorf("CtxKeyClientID = %q, want e2e-agent", clientID)
+	}
+}
+
+func TestMiddleware_HumanToken_LeavesClientIDEmpty(t *testing.T) {
+	// given: a human token without client identity claims
+	token := signTestToken(&AuthClaims{UserID: "human-1", Roles: []string{"Owner"}})
+
+	// when: the request traverses the auth middleware
+	clientID, status := execMiddlewareClientID(defaultConfig(), http.MethodGet, "/api/v1/dashboard", token)
+
+	// then: no machine client identity is set
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want 200", status)
+	}
+	if clientID != "" {
+		t.Errorf("CtxKeyClientID = %q, want empty for human token", clientID)
+	}
+}
+
+func execMiddlewareClientID(cfg *Config, method, path, token string) (string, int) {
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	engine.Use(NewMiddleware(cfg))
+	engine.Any("/*path", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"client_id": c.GetString(string(CtxKeyClientID))})
+	})
+	req, _ := http.NewRequestWithContext(context.Background(), method, path, nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("X-Trace-Id", "test-client-trace")
+	w := httptest.NewRecorder()
+	engine.ServeHTTP(w, req)
+	var body struct {
+		ClientID string `json:"client_id"`
+	}
+	_ = json.Unmarshal(w.Body.Bytes(), &body)
+	return body.ClientID, w.Code
 }
 
 func containsString(haystack, needle string) bool {

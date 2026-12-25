@@ -37,6 +37,26 @@ const editorToken = signJWT({
   roles: ['Editor'],
 });
 
+// Machine principal with create-only proposal capabilities (ADR-DES.SECURITY.agent-autonomy-boundary)
+const agentToken = signJWT({
+  sub: 'e2e-agent',
+  user_id: 'e2e-agent',
+  vedo_client_id: 'e2e-agent',
+  tenant_id: 'org-001',
+  vedo_capabilities: ['read', 'propose:abox', 'propose:tbox', 'mr:create'],
+});
+
+// Machine principal with read-only capability — must be denied proposal tools
+const agentReadonlyToken = signJWT({
+  sub: 'e2e-readonly-agent',
+  user_id: 'e2e-readonly-agent',
+  vedo_client_id: 'e2e-readonly-agent',
+  tenant_id: 'org-001',
+  vedo_capabilities: ['read'],
+});
+
 console.log(`OWNER_JWT=${ownerToken}`);
 console.log(`VIEWER_JWT=${viewerToken}`);
 console.log(`EDITOR_JWT=${editorToken}`);
+console.log(`AGENT_JWT=${agentToken}`);
+console.log(`AGENT_READONLY_JWT=${agentReadonlyToken}`);

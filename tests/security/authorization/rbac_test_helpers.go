@@ -14,8 +14,10 @@ package authorization
 
 import (
 	"bytes"
+	"encoding/json"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -26,6 +28,82 @@ import (
 // ============================================================================
 
 const apiBase = "http://localhost:18080/api/v1"
+
+// mcpBase is the MCP server JSON-RPC endpoint base URL. The test compose
+// exposes the MCP server on the host (MCP_SERVER_HOST_PORT default 18095).
+func mcpBase() string {
+	if value := os.Getenv("MCP_BASE_URL"); value != "" {
+		return strings.TrimRight(value, "/")
+	}
+	return "http://localhost:18095"
+}
+
+// mcpToolOutcome is the decoded result of one MCP tools/call request.
+type mcpToolOutcome struct {
+	HTTPStatus   int
+	ResultText   string
+	ErrorCode    string
+	ErrorMessage string
+	Raw          string
+}
+
+// callMCPTool sends a JSON-RPC 2.0 tools/call request to the MCP server and
+// decodes either the tool result text or the structured JSON-RPC error code.
+func callMCPTool(t *testing.T, tool string, args map[string]any, jwt string) mcpToolOutcome {
+	t.Helper()
+	payload, err := json.Marshal(map[string]any{
+		"jsonrpc": "2.0",
+		"id":      "rbac-" + tool,
+		"method":  "tools/call",
+		"params":  map[string]any{"name": tool, "arguments": args},
+	})
+	if err != nil {
+		t.Fatalf("marshal MCP request: %v", err)
+	}
+	req, err := http.NewRequest(http.MethodPost, mcpBase()+"/mcp", bytes.NewReader(payload))
+	if err != nil {
+		t.Fatalf("create MCP request: %v", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Trace-Id", "rbac-mcp-"+tool)
+	if jwt != "" {
+		req.Header.Set("Authorization", "Bearer "+jwt)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("MCP server not available at %s: %v", mcpBase(), err)
+	}
+	defer resp.Body.Close()
+	raw, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("read MCP response: %v", err)
+	}
+	outcome := mcpToolOutcome{HTTPStatus: resp.StatusCode, Raw: string(raw)}
+	var decoded struct {
+		Result *struct {
+			Content []struct {
+				Text string `json:"text"`
+			} `json:"content"`
+		} `json:"result"`
+		Error *struct {
+			Code    int    `json:"code"`
+			Message string `json:"message"`
+			Data    struct {
+				Code string `json:"code"`
+			} `json:"data"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(raw, &decoded); err == nil {
+		if decoded.Error != nil {
+			outcome.ErrorCode = decoded.Error.Data.Code
+			outcome.ErrorMessage = decoded.Error.Message
+		}
+		if decoded.Result != nil && len(decoded.Result.Content) > 0 {
+			outcome.ResultText = decoded.Result.Content[0].Text
+		}
+	}
+	return outcome
+}
 
 // ============================================================================
 // Test Data Aliases
