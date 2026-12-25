@@ -6,8 +6,8 @@ import (
 	"context"
 	"testing"
 
-	authv1 "vedo-core/src/services/shared/proto/auth/v1"
 	"vedo-core/src/services/auth-service/org"
+	authv1 "vedo-core/src/services/shared/proto/auth/v1"
 )
 
 const testScopeID = "11111111-1111-4111-8111-111111111111"
