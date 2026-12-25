@@ -285,7 +285,7 @@ impl VersioningClient {
         let mut page: u64 = 0;
         loop {
             let url = format!(
-                "{}/api/v1/projects/{}/repository/commits?branch_id={}&page={}&per_page={}",
+                "{}/api/v1/projects/{}/repository/commits?branch_id={}&page={}&per_page={}&include_delta=true",
                 self.base_url, ontology_id, branch_id, page, COMMIT_PAGE_SIZE
             );
             let resp = self
@@ -680,6 +680,66 @@ mod tests {
             *queries,
             vec!["0:br-agent".to_string(), "1:br-agent".to_string()]
         );
+    }
+
+    /// Validates: REQ-FR-agent.assist.propose-changes
+    #[tokio::test]
+    async fn should_use_inline_commit_delta_without_extra_delta_requests() {
+        // given: a branch commit list that includes full deltas
+        let delta_calls = Arc::new(AtomicUsize::new(0));
+        let delta_calls_clone = delta_calls.clone();
+        let app = Router::new()
+            .route(
+                "/api/v1/projects/:pid/repository/branches",
+                get(|| async {
+                    Json(json!({
+                        "items": [{"id": "br-agent", "name": "branches/agent-x/draft"}],
+                        "total": 1
+                    }))
+                }),
+            )
+            .route(
+                "/api/v1/projects/:pid/repository/commits",
+                get(|| async {
+                    Json(json!({
+                        "items": [{
+                            "id": "c1",
+                            "delta": {
+                                "added_triples": [
+                                    {"s": "Person", "p": "rdf:type", "o": "owl:Class"}
+                                ]
+                            }
+                        }],
+                        "total": 1,
+                        "page": 0,
+                        "per_page": 100
+                    }))
+                }),
+            )
+            .route(
+                "/api/v1/versioning/commits/:id/delta",
+                get(move || {
+                    let delta_calls = delta_calls_clone.clone();
+                    async move {
+                        delta_calls.fetch_add(1, Ordering::SeqCst);
+                        Json(json!({"added_preview": []}))
+                    }
+                }),
+            );
+        let client = spawn_mock(app).await;
+
+        // when: branch entity ids are loaded
+        let ids = client
+            .branch_created_entity_ids(
+                "33333333-3333-3333-3333-333333333333",
+                "branches/agent-x/draft",
+            )
+            .await
+            .expect("branch ids should load");
+
+        // then: the inline delta is used and no per-commit delta request is made
+        assert!(ids.contains("Person"), "Person must be collected: {ids:?}");
+        assert_eq!(delta_calls.load(Ordering::SeqCst), 0);
     }
 
     /// Validates: ADR-DES.SECURITY.agent-autonomy-boundary

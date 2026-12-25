@@ -120,6 +120,9 @@ pub struct CommitSummary {
     pub author_name: String,
     pub total_changes: usize,
     pub created_at: DateTime<Utc>,
+    /// Full commit delta; populated only when `include_delta=true`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub delta: Option<CommitDelta>,
 }
 
 impl From<Commit> for CommitSummary {
@@ -134,6 +137,7 @@ impl From<Commit> for CommitSummary {
             author_name: c.author_name,
             total_changes,
             created_at: c.created_at,
+            delta: None,
         }
     }
 }
@@ -162,6 +166,9 @@ pub struct ListCommitsParams {
     /// Items per page (default: 20, max: 100).
     #[serde(default = "default_per_page")]
     pub per_page: u64,
+    /// Include the full commit delta in each summary (default: false).
+    #[serde(default)]
+    pub include_delta: Option<bool>,
 }
 
 fn default_page() -> u64 {

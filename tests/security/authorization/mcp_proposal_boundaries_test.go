@@ -69,7 +69,14 @@ func createSecurityProject(t *testing.T, ownerJWT, prefix string) string {
 	if err := json.Unmarshal([]byte(projectBody), &project); err != nil || project.Data.ID == "" {
 		t.Fatalf("parse project id from %s: %v", projectBody, err)
 	}
-	return project.Data.ID
+	projectID := project.Data.ID
+	t.Cleanup(func() {
+		projectDel := doRequest(t, http.MethodDelete, apiBase+"/projects/"+projectID, nil, ownerJWT, idemKey("cleanup-project-"+projectID))
+		projectDel.Body.Close()
+		groupDel := doRequest(t, http.MethodDelete, apiBase+"/groups/"+group.Data.ID, nil, ownerJWT, idemKey("cleanup-group-"+group.Data.ID))
+		groupDel.Body.Close()
+	})
+	return projectID
 }
 
 // TestAgentBoundary_DirectWriteMRMerge_NoSideEffects verifies an agent with

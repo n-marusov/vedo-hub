@@ -56,6 +56,9 @@ pub enum AnnotationError {
 
     #[error("Versioning service unavailable; mutation was not applied: {0}")]
     VersioningUnavailable(String),
+
+    #[error("Database error: {0}")]
+    Database(String),
 }
 
 impl IntoResponse for AnnotationError {
@@ -74,6 +77,10 @@ impl IntoResponse for AnnotationError {
             AnnotationError::VersioningUnavailable(_) => (
                 StatusCode::SERVICE_UNAVAILABLE,
                 "ONT-VERSIONING-UNAVAILABLE",
+            ),
+            AnnotationError::Database(_) => (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "ONT-ANNOTATION-DATABASE-ERROR",
             ),
         };
         let body = serde_json::json!({
@@ -165,25 +172,37 @@ pub async fn create_annotation_handler(
     let property_iri = req.property_iri.trim().to_string();
     let value = req.value.trim().to_string();
 
-    let exists = mutations::target_exists_in_branch(
-        &state.versioning,
-        &ontology_id,
-        &branch,
-        &target_id,
-        || main_target_exists(pool, &ontology_id, &target_id),
-    )
-    .await
-    .map_err(|error| {
-        error!(
-            ontology_id,
-            target_id = %target_id,
-            branch = %branch,
-            error = %error,
-            trace_id,
-            "annotations.create.versioning_failed"
-        );
-        AnnotationError::VersioningUnavailable(error)
-    })?;
+    let branch_ids = mutations::load_branch_entity_ids(&state.versioning, &ontology_id, &branch)
+        .await
+        .map_err(|error| {
+            error!(
+                ontology_id,
+                target_id = %target_id,
+                branch = %branch,
+                error = %error,
+                trace_id,
+                "annotations.create.versioning_failed"
+            );
+            AnnotationError::VersioningUnavailable(error)
+        })?;
+    let mut exists = branch_ids
+        .as_ref()
+        .is_some_and(|ids| ids.contains(&target_id));
+    if !exists {
+        exists = main_target_exists(pool, &ontology_id, &target_id)
+            .await
+            .map_err(|error| {
+                error!(
+                    ontology_id,
+                    target_id = %target_id,
+                    branch = %branch,
+                    error = %error,
+                    trace_id,
+                    "annotations.create.database_failed"
+                );
+                AnnotationError::Database(error)
+            })?;
+    }
     if !exists {
         warn!(
             ontology_id,

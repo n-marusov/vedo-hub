@@ -7,6 +7,7 @@ package handlers
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -128,6 +129,72 @@ func TestProposalPipeline_EnsureBranch_CreatesMissingBranchFromMain(t *testing.T
 	body := createdBodies[0]
 	if body["name"] != "branches/agent-1/draft-one" || body["ontology_id"] != "proj-1" || body["source_branch_id"] != "main-1" {
 		t.Errorf("create body = %+v", body)
+	}
+}
+
+func TestProposalPipeline_EnsureBranch_ReusesBranchCreatedByConcurrentRequest(t *testing.T) {
+	// given: create loses a race and a re-list reveals the concurrent branch
+	listCalls := 0
+	versioning, recorded := captureRequests(func(w http.ResponseWriter, _ *http.Request, req recordedHTTPRequest) {
+		if req.Method == http.MethodPost {
+			writeJSON(w, http.StatusConflict, map[string]any{
+				"error": map[string]any{"code": "VERSION-BRANCH-ALREADY-EXISTS"},
+			})
+			return
+		}
+		listCalls++
+		if listCalls == 1 {
+			writeJSON(w, http.StatusOK, map[string]any{
+				"items": []map[string]any{{"id": "main-1", "name": "main"}},
+				"total": 1,
+			})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"items": []map[string]any{
+				{"id": "main-1", "name": "main"},
+				{"id": "br-racer", "name": "branches/agent-1/draft-one", "head_commit_id": "main-head"},
+			},
+			"total": 2,
+		})
+	})
+	defer versioning.Close()
+	pipeline := NewProposalPipeline(versioning.URL, "http://127.0.0.1:1")
+
+	// when: EnsureBranch is called
+	ref, err := pipeline.EnsureBranch(context.Background(), "proj-1", "agent-1", "Draft One")
+
+	// then: the concurrently created branch is reused, not reported as an error
+	if err != nil {
+		t.Fatalf("EnsureBranch error: %v", err)
+	}
+	if ref.ID != "br-racer" || ref.Name != "branches/agent-1/draft-one" || ref.HeadCommitID != "main-head" || ref.Created {
+		t.Errorf("branch ref = %+v, want reused br-racer", ref)
+	}
+	if len(*recorded) != 3 {
+		t.Errorf("recorded requests = %d, want 3 (list, failed create, re-list)", len(*recorded))
+	}
+}
+
+func TestProposalPipeline_ApplyCreate_RejectsMissingIdWithoutOntologyCall(t *testing.T) {
+	// given: a pipeline whose ontology URL is unreachable
+	pipeline := NewProposalPipeline("http://127.0.0.1:1", "http://127.0.0.1:1")
+
+	// when: a class proposal without id is applied
+	_, err := pipeline.ApplyCreate(context.Background(), ProposalCreateRequest{
+		ProjectID:  "proj-1",
+		Branch:     "branches/agent-1/draft-one",
+		EntityType: "class",
+		Payload:    map[string]any{"label": "No Id"},
+	})
+
+	// then: it fails structurally with 422 before any ontology request
+	var pipelineErr *PipelineError
+	if !errors.As(err, &pipelineErr) {
+		t.Fatalf("error = %v, want PipelineError", err)
+	}
+	if pipelineErr.Status != http.StatusUnprocessableEntity || pipelineErr.Code != "AGENT-PROPOSAL-SCOPE-VIOLATION" {
+		t.Errorf("pipeline error = %+v", pipelineErr)
 	}
 }
 

@@ -60,6 +60,11 @@ func (f *fakeAgentPipeline) lastApplyRequest() ProposalCreateRequest {
 // Validates: US-agent.autonomy.define-boundaries
 
 func newAgentTestRouter(t *testing.T) *gin.Engine {
+	r, _ := newAgentTestRouterWithHandler(t)
+	return r
+}
+
+func newAgentTestRouterWithHandler(t *testing.T) (*gin.Engine, *AgentHandler) {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	h := NewAgentHandler(&fakeAgentPipeline{})
@@ -83,7 +88,7 @@ func newAgentTestRouter(t *testing.T) *gin.Engine {
 	r.GET("/api/v1/projects/:id/agent/policy", h.HandleGetPolicy)
 	r.PUT("/api/v1/projects/:id/agent/policy", h.HandleUpdatePolicy)
 	r.GET("/api/v1/projects/:id/agent/audit", h.HandleAudit)
-	return r
+	return r, h
 }
 
 func agentRequest(r *gin.Engine, method, path, user, caps, body string) *httptest.ResponseRecorder {
@@ -230,13 +235,24 @@ func TestAgentGate_PassesValidAndAuditsIdentityPolicyBaseCommit(t *testing.T) {
 
 // TestAgentGate_RejectsInvalidProposal verifies invalid drafts are rejected.
 func TestAgentGate_RejectsInvalidProposal(t *testing.T) {
-	// given: a sandbox with a draft that has no label/id
-	r := newAgentTestRouter(t)
+	// given: a sandbox with a stored draft that has no id/label (bypassing creation validation)
+	r, h := newAgentTestRouterWithHandler(t)
 	sandboxID := createTestSandbox(t, r, "proj-1")
-	propW := agentRequest(r, http.MethodPost, "/api/v1/projects/proj-1/agent/sandboxes/"+sandboxID+"/proposals", "agent-1", "read,propose:tbox", `{"entity_type":"class","payload":{"comment":"no id"}}`)
-	if propW.Code != http.StatusCreated {
-		t.Fatalf("proposal status=%d", propW.Code)
-	}
+	h.store.mu.Lock()
+	sandbox := h.store.sandboxes[sandboxID]
+	sandbox.Proposals = append(sandbox.Proposals, AgentProposal{
+		ID:            "prop-invalid",
+		SandboxID:     sandboxID,
+		EntityType:    "class",
+		Payload:       map[string]any{"comment": "no id"},
+		Status:        "draft",
+		BranchName:    sandbox.BranchName,
+		PolicyVersion: sandbox.PolicyVersion,
+		BaseCommitID:  sandbox.BaseCommitID,
+		CreatedAt:     sandbox.CreatedAt,
+		UpdatedAt:     sandbox.UpdatedAt,
+	})
+	h.store.mu.Unlock()
 
 	// when: the deterministic gate runs
 	gateW := agentRequest(r, http.MethodPost, "/api/v1/projects/proj-1/agent/sandboxes/"+sandboxID+"/gate", "agent-1", "read,propose:tbox", "")
@@ -244,6 +260,43 @@ func TestAgentGate_RejectsInvalidProposal(t *testing.T) {
 	// then: the gate rejects the draft with reasons
 	if gateW.Code != http.StatusUnprocessableEntity || !strings.Contains(gateW.Body.String(), `"decision":"rejected"`) {
 		t.Errorf("gate status=%d body=%s", gateW.Code, gateW.Body.String())
+	}
+}
+
+func TestAgentProposal_MissingIdOrLabelRejectedBeforeCommit(t *testing.T) {
+	// given: a sandbox and an accept endpoint wired to a recording pipeline
+	r, h := newAgentTestRouterWithHandler(t)
+	sandboxID := createTestSandbox(t, r, "proj-1")
+
+	cases := []struct {
+		name       string
+		entityType string
+		payload    string
+	}{
+		{name: "class missing id", entityType: "class", payload: `{"label":"No Id"}`},
+		{name: "class missing label", entityType: "class", payload: `{"id":"C1"}`},
+		{name: "property missing id", entityType: "property", payload: `{"label":"No Id","domains":["C1"]}`},
+		{name: "property missing domain", entityType: "property", payload: `{"id":"P1","label":"No Domain"}`},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			body := `{"entity_type":"` + tc.entityType + `","payload":` + tc.payload + `}`
+			w := agentRequest(r, http.MethodPost, "/api/v1/projects/proj-1/agent/sandboxes/"+sandboxID+"/proposals", "agent-1", "read,propose:tbox", body)
+			if w.Code != http.StatusUnprocessableEntity {
+				t.Fatalf("status=%d body=%s", w.Code, w.Body.String())
+			}
+			if !strings.Contains(w.Body.String(), "AGENT-PROPOSAL-SCOPE-VIOLATION") {
+				t.Fatalf("expected scope violation: %s", w.Body.String())
+			}
+			fake := h.pipeline.(*fakeAgentPipeline)
+			fake.mu.Lock()
+			applyCount := len(fake.applyRequests)
+			fake.mu.Unlock()
+			if applyCount != 0 {
+				t.Fatalf("pipeline ApplyCreate called %d times", applyCount)
+			}
+		})
 	}
 }
 

@@ -22,6 +22,7 @@ const classId = `E2EAgentClass_${stamp}`;
 const propertyId = `E2EAgentProperty_${stamp}`;
 const individualId = `E2EAgentIndividual_${stamp}`;
 
+let groupId = '';
 let projectId = '';
 let sandboxId = '';
 let branchName = '';
@@ -49,10 +50,10 @@ test.describe('MCP proposal flow — create-only agent write path', () => {
       headers: AUTH,
     });
     const groupBody: unknown = await groupRes.json();
-    const groupId =
+    groupId =
       asString(asRecord(asRecord(groupBody)?.data)?.id) ??
       asString(asRecord(groupBody)?.id) ??
-      `grp-${stamp}`;
+      '';
 
     const projectRes = await request.post(`${API}/projects`, {
       data: { name: `MCP Proposal Project ${stamp}`, group_id: groupId, visibility: 'internal' },
@@ -64,6 +65,19 @@ test.describe('MCP proposal flow — create-only agent write path', () => {
       asString(asRecord(projectBody)?.id) ??
       '';
     expect(projectId, `project creation failed: ${JSON.stringify(projectBody)}`).not.toBe('');
+  });
+
+  test.afterAll(async ({ request }) => {
+    if (projectId) {
+      await request.delete(`${API}/projects/${projectId}`, {
+        headers: { ...AUTH, 'Idempotency-Key': `cleanup-project-${projectId}-${Date.now()}` },
+      });
+    }
+    if (groupId) {
+      await request.delete(`${API}/groups/${groupId}`, {
+        headers: { ...AUTH, 'Idempotency-Key': `cleanup-group-${groupId}-${Date.now()}` },
+      });
+    }
   });
 
   test('should advertise create-only proposal tools and hide mutating tools when listing tools', async () => {

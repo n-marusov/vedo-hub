@@ -396,6 +396,7 @@ mod tests {
             branch_id: None,
             page: 0,
             per_page: 20,
+            include_delta: None,
         };
         let result = list_commits_handler(State(state), Query(params)).await;
         assert!(result.is_err());

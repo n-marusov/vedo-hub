@@ -46,7 +46,7 @@ The canonical project-scoped surface follows `ADR-DES.API.rest-gitlab-alignment`
 
 |`GET` / `POST` |`/projects/{id}/repository/branches` |List / create branches (slash names matched by list)
 |`GET` / `DELETE` |`/projects/{id}/repository/branches/{name}` |Get / delete branch by name
-|`GET` / `POST` |`/projects/{id}/repository/commits` |List commits (`?branch_id=`) / create commit (`delta`)
+|`GET` / `POST` |`/projects/{id}/repository/commits` |List commits (`?branch_id=`, optional `&include_delta=true`) / create commit (`delta`)
 |`GET` |`/projects/{id}/repository/commits/{sha}` |Get commit detail
 |`GET` |`/projects/{id}/repository/commits/{sha}/diff` |Semantic diff for a commit
 |===

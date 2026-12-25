@@ -511,6 +511,51 @@ func TestMCP_CreateProposal_ForbiddenPayloadOpsRejectedBeforeGateway(t *testing.
 	}
 }
 
+func TestMCP_CreateProposal_StructuralViolationsRejectedBeforeGateway(t *testing.T) {
+	cases := []struct {
+		name       string
+		entityType string
+		payload    map[string]any
+	}{
+		{name: "class missing id", entityType: "class", payload: map[string]any{"label": "No Id"}},
+		{name: "class missing label", entityType: "class", payload: map[string]any{"id": "C1"}},
+		{name: "property missing id", entityType: "property", payload: map[string]any{"label": "No Id", "domains": []any{"C1"}}},
+		{name: "property missing domain", entityType: "property", payload: map[string]any{"id": "P1", "label": "No Domain"}},
+		{name: "individual missing class_id", entityType: "individual", payload: map[string]any{"id": "I1", "label": "No Class"}},
+		{name: "annotation missing value", entityType: "annotation", payload: map[string]any{"target_id": "C1", "property_iri": "rdfs:comment"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			// given: an agent with propose:tbox
+			s, handler, captured := newCapturingMCP(t, nil)
+			token := machineToken("agent-1", "agent-1", "propose:abox", "propose:tbox")
+
+			// when: an incomplete proposal is sent
+			resp := callToolWithTrace(t, handler, token, "create_proposal", map[string]any{
+				"project_id":  "proj-1",
+				"sandbox_id":  "sb-1",
+				"entity_type": tc.entityType,
+				"payload":     tc.payload,
+			}, "trace-structural")
+
+			// then: it is rejected with 422 semantics before the gateway
+			if code := rpcErrorCode(resp); code != "AGENT-PROPOSAL-SCOPE-VIOLATION" {
+				t.Fatalf("error code = %q, want AGENT-PROPOSAL-SCOPE-VIOLATION", code)
+			}
+			if !strings.Contains(rpcErrorMessage(resp), "422") {
+				t.Errorf("message = %q, want HTTP 422 semantics", rpcErrorMessage(resp))
+			}
+			if len(*captured) != 0 {
+				t.Fatalf("gateway must not be called for invalid payload, got %d calls", len(*captured))
+			}
+			records := s.audit.List(AuditFilter{})
+			if len(records) != 1 || records[0].Status != "denied" {
+				t.Errorf("audit records = %+v, want one denied record", records)
+			}
+		})
+	}
+}
+
 func TestMCP_UpstreamErrors_MapToStructuredMCPErrorCodes(t *testing.T) {
 	// given: a gateway that answers with a domain error payload
 	_, handler, _ := newCapturingMCP(t, func(w http.ResponseWriter, _ *http.Request) {

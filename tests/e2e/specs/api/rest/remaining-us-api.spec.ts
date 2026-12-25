@@ -18,6 +18,7 @@ const API = '/api/v1';
 const AUTH = { Authorization: `Bearer ${OWNER_JWT}` };
 const VIEWER_AUTH = { Authorization: `Bearer ${VIEWER_JWT}` };
 
+let groupId = '';
 let projectId = '';
 let releaseId = '';
 let sandboxId = '';
@@ -30,7 +31,7 @@ test.describe('Remaining user stories — REST API', () => {
       headers: AUTH,
     });
     const groupBody = await groupRes.json();
-    const groupId = groupBody?.data?.id ?? `grp-${Date.now()}`;
+    groupId = groupBody?.data?.id ?? '';
 
     const projectRes = await request.post(`${API}/projects`, {
       data: { name: 'Remaining US Project', group_id: groupId, visibility: 'internal' },
@@ -38,6 +39,19 @@ test.describe('Remaining user stories — REST API', () => {
     });
     const projectBody = await projectRes.json();
     projectId = projectBody?.data?.id ?? projectBody?.id ?? `proj-${Date.now()}`;
+  });
+
+  test.afterAll(async ({ request }) => {
+    if (projectId) {
+      await request.delete(`${API}/projects/${projectId}`, {
+        headers: { ...AUTH, 'Idempotency-Key': `cleanup-project-${projectId}-${Date.now()}` },
+      });
+    }
+    if (groupId) {
+      await request.delete(`${API}/groups/${groupId}`, {
+        headers: { ...AUTH, 'Idempotency-Key': `cleanup-group-${groupId}-${Date.now()}` },
+      });
+    }
   });
 
   test('introspection exposes model summary', async ({ page }) => {

@@ -338,7 +338,7 @@ impl ClassRepository {
     ) -> Result<OwlClass, ClassError> {
         debug!(ontology_id, %class_id, "Updating class");
 
-        let _ = self.get(ontology_id, class_id).await?;
+        let existing = self.get(ontology_id, class_id).await?;
 
         for parent_id in &req.parents {
             if parent_id == class_id {
@@ -390,7 +390,7 @@ impl ClassRepository {
             comment: req.comment.clone(),
             parents: req.parents.clone(),
             children: Vec::new(),
-            annotations: Vec::new(),
+            annotations: existing.annotations,
         })
     }
 
@@ -1317,7 +1317,7 @@ pub async fn update_class_handler(
         comment: req.comment.clone(),
         parents: req.parents.clone(),
         children: Vec::new(),
-        annotations: Vec::new(),
+        annotations: existing.annotations.clone(),
     };
     let mut delta = CommitDelta::default();
     remove_class_triples(&mut delta, &existing);

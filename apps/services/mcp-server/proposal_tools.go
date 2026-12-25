@@ -151,7 +151,60 @@ func normalizeProposalPayload(entityType string, payload map[string]any) (map[st
 			normalized["label"] = name
 		}
 	}
+	reasons = append(reasons, proposalStructureReasons(entityType, normalized)...)
 	return normalized, reasons
+}
+
+func nonEmptyString(value any) bool {
+	s, ok := value.(string)
+	return ok && strings.TrimSpace(s) != ""
+}
+
+func nonEmptyArray(value any) bool {
+	switch typed := value.(type) {
+	case []any:
+		return len(typed) > 0
+	case []string:
+		return len(typed) > 0
+	default:
+		return false
+	}
+}
+
+// proposalStructureReasons validates the create-only structural contract on the
+// normalized payload so invalid entities are rejected before any gateway call.
+func proposalStructureReasons(entityType string, normalized map[string]any) []string {
+	reasons := make([]string, 0)
+	switch entityType {
+	case "class", "property":
+		if !nonEmptyString(normalized["id"]) {
+			reasons = append(reasons, "proposal requires id")
+		}
+		if !nonEmptyString(normalized["label"]) {
+			reasons = append(reasons, "proposal requires label/name")
+		}
+		if entityType == "property" && !nonEmptyArray(normalized["domains"]) {
+			reasons = append(reasons, "property proposal requires domain")
+		}
+	case "individual":
+		if !nonEmptyString(normalized["label"]) {
+			reasons = append(reasons, "individual proposal requires label")
+		}
+		if !nonEmptyString(normalized["class_id"]) {
+			reasons = append(reasons, "individual proposal requires class_id")
+		}
+	case "annotation":
+		if !nonEmptyString(normalized["target_id"]) {
+			reasons = append(reasons, "annotation proposal requires target_id")
+		}
+		if !nonEmptyString(normalized["property_iri"]) {
+			reasons = append(reasons, "annotation proposal requires property_iri")
+		}
+		if !nonEmptyString(normalized["value"]) {
+			reasons = append(reasons, "annotation proposal requires value")
+		}
+	}
+	return reasons
 }
 
 func toAnySlice(value any) []any {

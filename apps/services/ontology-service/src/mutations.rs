@@ -47,11 +47,6 @@ pub fn parse_annotations_json(raw: Option<&str>) -> Vec<EntityAnnotation> {
         .unwrap_or_default()
 }
 
-/// Serializes annotations into the JSON-encoded node property form.
-pub fn encode_annotations(annotations: &[EntityAnnotation]) -> String {
-    serde_json::to_string(annotations).unwrap_or_else(|_| "[]".to_string())
-}
-
 /// Builds the create-only annotation delta for one target entity.
 pub fn annotation_delta(target_id: &str, property_iri: &str, value: &str) -> CommitDelta {
     let mut delta = CommitDelta::default();

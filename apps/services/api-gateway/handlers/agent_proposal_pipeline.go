@@ -153,6 +153,25 @@ func (p *ProposalPipeline) createBranch(ctx context.Context, projectID, name, so
 	return created, nil
 }
 
+func findBranchByName(branches []versioningBranch, name string) (versioningBranch, bool) {
+	for _, branch := range branches {
+		if branch.Name == name {
+			return branch, true
+		}
+	}
+	return versioningBranch{}, false
+}
+
+// lookupBranch re-lists branches to recover from a concurrent create race
+// (the unique index on (ontology_id, name) makes the loser fail).
+func (p *ProposalPipeline) lookupBranch(ctx context.Context, projectID, name string) (versioningBranch, bool) {
+	branches, err := p.listBranches(ctx, projectID)
+	if err != nil {
+		return versioningBranch{}, false
+	}
+	return findBranchByName(branches, name)
+}
+
 // EnsureBranch resolves `branches/{client}/{sandbox}` or creates it from `main`.
 func (p *ProposalPipeline) EnsureBranch(ctx context.Context, projectID, clientID, sandboxName string) (BranchRef, error) {
 	branchName := "branches/" + sanitizeBranchSegment(clientID) + "/" + sanitizeBranchSegment(sandboxName)
@@ -160,41 +179,49 @@ func (p *ProposalPipeline) EnsureBranch(ctx context.Context, projectID, clientID
 	if err != nil {
 		return BranchRef{}, err
 	}
-	for _, branch := range branches {
-		if branch.Name == branchName {
-			slog.Info("agent.branch.ensured",
-				"project_id", projectID,
-				"branch", branchName,
-				"branch_id", branch.ID,
-				"status", "reused",
-			)
-			return BranchRef{ID: branch.ID, Name: branch.Name, HeadCommitID: branch.head(), Created: false}, nil
-		}
+	if branch, ok := findBranchByName(branches, branchName); ok {
+		slog.Info("agent.branch.ensured",
+			"project_id", projectID,
+			"branch", branchName,
+			"branch_id", branch.ID,
+			"status", "reused",
+		)
+		return BranchRef{ID: branch.ID, Name: branch.Name, HeadCommitID: branch.head(), Created: false}, nil
 	}
 
 	mainID := ""
-	for _, branch := range branches {
-		if branch.Name == defaultMainBranchName {
-			mainID = branch.ID
-			break
-		}
-	}
-	if mainID == "" {
+	if mainBranch, ok := findBranchByName(branches, defaultMainBranchName); ok {
+		mainID = mainBranch.ID
+	} else {
 		mainBranch, err := p.createBranch(ctx, projectID, defaultMainBranchName, "")
 		if err != nil {
-			return BranchRef{}, err
+			existingMain, ok := p.lookupBranch(ctx, projectID, defaultMainBranchName)
+			if !ok {
+				return BranchRef{}, err
+			}
+			mainID = existingMain.ID
+		} else {
+			mainID = mainBranch.ID
+			slog.Info("agent.branch.ensured",
+				"project_id", projectID,
+				"branch", defaultMainBranchName,
+				"branch_id", mainID,
+				"status", "created",
+			)
 		}
-		mainID = mainBranch.ID
-		slog.Info("agent.branch.ensured",
-			"project_id", projectID,
-			"branch", defaultMainBranchName,
-			"branch_id", mainID,
-			"status", "created",
-		)
 	}
 
 	created, err := p.createBranch(ctx, projectID, branchName, mainID)
 	if err != nil {
+		if existing, ok := p.lookupBranch(ctx, projectID, branchName); ok {
+			slog.Info("agent.branch.ensured",
+				"project_id", projectID,
+				"branch", branchName,
+				"branch_id", existing.ID,
+				"status", "reused",
+			)
+			return BranchRef{ID: existing.ID, Name: existing.Name, HeadCommitID: existing.head(), Created: false}, nil
+		}
 		return BranchRef{}, err
 	}
 	slog.Info("agent.branch.ensured",
@@ -454,6 +481,9 @@ func buildOntologyCreateRequest(entityType string, payload map[string]any) (stri
 	switch entityType {
 	case "class":
 		id := strings.TrimSpace(asString(payload["id"]))
+		if id == "" {
+			return "", nil, fmt.Errorf("class proposal requires id")
+		}
 		label := valueOr(strings.TrimSpace(asString(payload["label"])), id)
 		body := map[string]any{
 			"id":      id,
@@ -465,9 +495,13 @@ func buildOntologyCreateRequest(entityType string, payload map[string]any) (stri
 		}
 		return "/classes", body, nil
 	case "property":
+		id := strings.TrimSpace(asString(payload["id"]))
+		if id == "" {
+			return "", nil, fmt.Errorf("property proposal requires id")
+		}
 		body := map[string]any{
-			"id":            strings.TrimSpace(asString(payload["id"])),
-			"label":         strings.TrimSpace(asString(payload["label"])),
+			"id":            id,
+			"label":         valueOr(strings.TrimSpace(asString(payload["label"])), id),
 			"property_type": valueOr(strings.TrimSpace(asString(payload["property_type"])), "object"),
 			"domains":       stringSliceFromAny(payload["domains"]),
 			"ranges":        stringSliceFromAny(payload["ranges"]),

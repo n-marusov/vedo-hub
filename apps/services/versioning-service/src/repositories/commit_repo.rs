@@ -231,10 +231,18 @@ impl CommitRepositoryTrait for CommitRepository {
                 .await?
         };
 
+        let include_delta = params.include_delta.unwrap_or(false);
         let mut items = Vec::with_capacity(rows.len());
         for row in &rows {
             let commit = row_to_commit(row)?;
-            items.push(CommitSummary::from(commit));
+            let delta = if include_delta {
+                Some(commit.delta.clone())
+            } else {
+                None
+            };
+            let mut summary = CommitSummary::from(commit);
+            summary.delta = delta;
+            items.push(summary);
         }
 
         tracing::info!(
@@ -420,6 +428,7 @@ mod tests {
             branch_id: None,
             page: 0,
             per_page: 20,
+            include_delta: None,
         };
         assert_eq!(params.page, 0);
         assert_eq!(params.per_page, 20);
@@ -432,6 +441,13 @@ mod tests {
         assert_eq!(params.page, 2);
         assert_eq!(params.per_page, 50);
         assert!(params.branch_id.is_none());
+    }
+
+    #[test]
+    fn test_list_params_include_delta() {
+        let json = r#"{"page": 0, "include_delta": true}"#;
+        let params: ListCommitsParams = serde_json::from_str(json).unwrap();
+        assert_eq!(params.include_delta, Some(true));
     }
 
     #[test]
@@ -448,6 +464,7 @@ mod tests {
             branch_id: None,
             page: 0,
             per_page: 200,
+            include_delta: None,
         };
         assert_eq!(params.per_page.min(100), 100);
     }

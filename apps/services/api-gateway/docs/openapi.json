@@ -8220,6 +8220,15 @@
             "description": "Filter commits by branch UUID"
           },
           {
+            "name": "include_delta",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Include the full commit delta in each summary"
+          },
+          {
             "$ref": "#/components/parameters/Page"
           },
           {
@@ -11791,6 +11800,10 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "delta": {
+            "$ref": "#/components/schemas/CommitDelta",
+            "description": "Full commit delta (present when include_delta=true)"
           }
         }
       },

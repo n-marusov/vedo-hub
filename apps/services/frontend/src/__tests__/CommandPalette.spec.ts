@@ -22,14 +22,14 @@ vi.mock('@/api/search', () => ({
   searchGlobal: vi.fn()
 }))
 
-function delay(ms: number): Promise<void> {
-  return new Promise<void>((resolve) => {
-    setTimeout(resolve, ms)
-  })
+async function advanceSearchDebounce(): Promise<void> {
+  await vi.advanceTimersByTimeAsync(160)
+  await flushPromises()
 }
 
 describe('CommandPalette', () => {
   beforeEach(() => {
+    vi.useFakeTimers()
     vi.clearAllMocks()
     useCommandPalette().resetCommandPalette()
   })
@@ -37,6 +37,7 @@ describe('CommandPalette', () => {
   afterEach(() => {
     useCommandPalette().resetCommandPalette()
     document.body.innerHTML = ''
+    vi.useRealTimers()
   })
 
   it('should open with focus in input and show local actions', async () => {
@@ -89,8 +90,7 @@ describe('CommandPalette', () => {
     palette.openPalette()
     palette.setScope('entities')
     palette.setQuery('Product is:open author:alice branch:main')
-    await delay(160)
-    await flushPromises()
+    await advanceSearchDebounce()
 
     // then: API receives parsed text + qualifiers and result is rendered
     expect(searchGlobal).toHaveBeenCalledWith(
@@ -126,8 +126,7 @@ describe('CommandPalette', () => {
     const palette = useCommandPalette()
     palette.openPalette()
     palette.setQuery('Product')
-    await delay(160)
-    await flushPromises()
+    await advanceSearchDebounce()
 
     // when: Enter is pressed on active result
     const input = wrapper.get('[data-testid="command-palette-input"]')
@@ -147,8 +146,7 @@ describe('CommandPalette', () => {
     palette.openPalette()
     palette.setScope('commands')
     palette.setQuery('validation')
-    await delay(160)
-    await flushPromises()
+    await advanceSearchDebounce()
 
     // when: matching command is activated
     await wrapper.get('[data-testid="command-palette-input"]').trigger('keydown', { key: 'Enter' })
@@ -193,8 +191,7 @@ describe('CommandPalette', () => {
     const palette = useCommandPalette()
     palette.openPalette()
     palette.setQuery('zzzz-no-match')
-    await delay(160)
-    await flushPromises()
+    await advanceSearchDebounce()
 
     // then: empty state is rendered
     expect(wrapper.find('[data-testid="command-palette-empty"]').exists()).toBe(true)

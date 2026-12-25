@@ -442,8 +442,11 @@ func structuralProposalReasons(entityType string, payload map[string]any) []stri
 	reasons := forbiddenProposalReasons(entityType, payload)
 	switch entityType {
 	case "class", "property":
-		if !hasNonEmptyField(payload["id"]) && !hasNonEmptyField(payload["label"]) && !hasNonEmptyField(payload["name"]) {
-			reasons = append(reasons, "proposal requires id or label/name")
+		if !hasNonEmptyField(payload["id"]) {
+			reasons = append(reasons, "proposal requires id")
+		}
+		if !hasNonEmptyField(payload["label"]) && !hasNonEmptyField(payload["name"]) {
+			reasons = append(reasons, "proposal requires label/name")
 		}
 		if entityType == "property" && !hasNonEmptyField(payload["domain"]) && !hasNonEmptyField(payload["domains"]) {
 			reasons = append(reasons, "property proposal requires domain")
@@ -512,6 +515,16 @@ func (h *AgentHandler) HandleCreateProposal(c *gin.Context) {
 		c.JSON(http.StatusUnprocessableEntity, gin.H{
 			"error":   gin.H{"code": "AGENT-PROPOSAL-SCOPE-VIOLATION", "message": strings.Join(scopeReasons, "; ")},
 			"reasons": scopeReasons,
+		})
+		return
+	}
+	structuralReasons := structuralProposalReasons(body.EntityType, normalizedPayload)
+	if len(structuralReasons) > 0 {
+		slog.Warn("agent.proposal.rejected", "project_id", projectID, "entity_type", body.EntityType, "reasons", structuralReasons)
+		h.audit(projectID, "proposal.rejected", "denied", h.actor(c), agentPolicyVersion, "", map[string]any{"reasons": structuralReasons})
+		c.JSON(http.StatusUnprocessableEntity, gin.H{
+			"error":   gin.H{"code": "AGENT-PROPOSAL-SCOPE-VIOLATION", "message": strings.Join(structuralReasons, "; ")},
+			"reasons": structuralReasons,
 		})
 		return
 	}
