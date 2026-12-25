@@ -30,6 +30,9 @@ __pycache__/
 apps/services/frontend/dist/
 apps/services/publish-browse-ui/dist/
 
+# ── Documentation (Antora compiled site) ──────────────────────────────────────
+docs/antora/build/
+
 # ── Test & Coverage ────────────────────────────────────────────────────────────
 coverage/
 .nyc_output/

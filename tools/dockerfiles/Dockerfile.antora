@@ -1,0 +1,51 @@
+# @ctx: Antora documentation builder + nginx runtime.
+#
+# Build (from project root):
+#   docker build -f tools/dockerfiles/Dockerfile.antora -t vedo-core/docs-antora:latest .
+#
+# The site is built from docs/antora with the Lattice-styled UI bundle in
+# docs/antora/ui and served internally on port 8080. External access goes
+# through api-gateway at /api/v1/documentation/.
+
+ARG NODE_IMAGE=node:22-alpine
+ARG NGINX_IMAGE=nginx:1.25-alpine
+ARG ANTORA_VERSION=3.1.15
+
+# ── Builder Stage ──────────────────────────────────────────────────────────────
+FROM ${NODE_IMAGE} AS builder
+
+ARG ANTORA_VERSION
+
+RUN apk add --no-cache git && \
+    npm install --global \
+      @antora/cli@${ANTORA_VERSION} \
+      @antora/site-generator@${ANTORA_VERSION}
+
+WORKDIR /src
+
+# Antora requires every local content source to be a git repository. The build
+# context excludes .git directories, so initialize a clean throwaway repo from
+# the current docs sources instead of copying repository history.
+COPY docs/antora ./docs/antora
+RUN rm -rf docs/antora/build docs/antora/.git && \
+    git init -q docs/antora && \
+    git -C docs/antora add -A && \
+    git -C docs/antora \
+      -c user.name="docs-builder" \
+      -c user.email="docs@vedo.local" \
+      commit -qm "docs build snapshot"
+
+WORKDIR /src/docs/antora
+RUN antora antora-playbook.yml --to-dir /site
+
+
+# ── Runtime Stage ──────────────────────────────────────────────────────────────
+FROM ${NGINX_IMAGE} AS runtime
+
+COPY --from=builder /site /usr/share/nginx/html
+COPY deploy/antora-nginx.conf /etc/nginx/conf.d/default.conf
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=10s --timeout=5s --retries=3 \
+  CMD wget -q -O /dev/null http://127.0.0.1:8080/health || exit 1

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{{site.title}}}{{#with page.title}} :: {{this}}{{/with}}</title>
+{{#if page.description}}
+<meta name="description" content="{{page.description}}">
+{{/if}}
+<meta name="color-scheme" content="dark light">
+<script>
+  (function () {
+    try {
+      var stored = localStorage.getItem('vedo-theme');
+      var mode = stored === 'light' || stored === 'dark'
+        ? stored
+        : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      if (mode === 'light') document.documentElement.setAttribute('data-theme', 'light');
+    } catch (error) {
+      // localStorage/matchMedia may be unavailable; dark is the default.
+    }
+  })();
+</script>
+<link rel="stylesheet" href="{{{uiRootPath}}}/css/site.css">
+</head>
+<body class="docs-shell" data-component="{{page.component.name}}" data-page-url="{{page.url}}">
+<a class="docs-skip-link" href="#docs-main">Skip to content</a>
+
+<header class="docs-topbar">
+  <button class="docs-icon-btn docs-menu-btn" type="button" aria-label="Open navigation" aria-controls="docs-sidebar" aria-expanded="false" data-docs-menu>
+    <svg class="docs-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <path d="M4 7h16M4 12h16M4 17h16"/>
+    </svg>
+  </button>
+
+  <a class="docs-brand" href="{{#if site.homeUrl}}{{{relativize site.homeUrl}}}{{else}}{{{uiRootPath}}}/../index.html{{/if}}">
+    <svg class="docs-brand__mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <path class="docs-brand__frame" d="M16 4 26.5 10v12L16 28 5.5 22V10L16 4Z" stroke-width="2.4" stroke-linejoin="round"/>
+      <path class="docs-brand__accent" d="M10.5 12 16 19.5 21.5 12" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span class="docs-brand__name">VEDO Core</span>
+    <span class="docs-brand__divider" aria-hidden="true">/</span>
+    <span class="docs-brand__product">Documentation</span>
+  </a>
+
+  <div class="docs-topbar__actions">
+    <button class="docs-icon-btn" type="button" aria-label="Toggle light or dark theme" data-theme-toggle>
+      <svg class="docs-icon docs-theme-icon docs-theme-icon--sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/>
+      </svg>
+      <svg class="docs-icon docs-theme-icon docs-theme-icon--moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<div class="docs-overlay" data-docs-overlay hidden></div>
+
+<div class="docs-layout">
+  <aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation navigation">
+    <nav class="docs-sidebar__section" aria-label="Documentation guides">
+      <p class="docs-sidebar__label">Guides</p>
+      <ul class="docs-guide-list">
+      {{#each site.components}}
+        <li>
+          <a class="docs-guide-link" data-guide="{{name}}" href="{{{relativize url}}}">
+            <span class="docs-guide-link__dot" aria-hidden="true"></span>
+            <span class="docs-guide-link__title">{{title}}</span>
+          </a>
+        </li>
+      {{/each}}
+      </ul>
+    </nav>
+
+    <nav class="docs-sidebar__section" aria-label="{{page.component.title}} pages">
+      <p class="docs-sidebar__label">{{page.component.title}}</p>
+      {{#if page.navigation}}
+        {{> nav-items page.navigation}}
+      {{/if}}
+    </nav>
+  </aside>
+
+  <main class="docs-main" id="docs-main">
+    <article class="docs-article">
+      <header class="docs-article__header">
+        <p class="docs-eyebrow">{{page.component.title}}</p>
+        <h1 class="docs-title">{{{page.title}}}</h1>
+      </header>
+
+      <div class="docs-content doc">
+        {{{page.contents}}}
+      </div>
+
+      <nav class="docs-pager" aria-label="Page navigation">
+        {{#with page.previous}}
+        <a class="docs-pager__link docs-pager__link--prev" href="{{{relativize url}}}">
+          <span class="docs-pager__label">Previous</span>
+          <span class="docs-pager__title">{{{content}}}</span>
+        </a>
+        {{/with}}
+        {{#with page.next}}
+        <a class="docs-pager__link docs-pager__link--next" href="{{{relativize url}}}">
+          <span class="docs-pager__label">Next</span>
+          <span class="docs-pager__title">{{{content}}}</span>
+        </a>
+        {{/with}}
+      </nav>
+    </article>
+
+    <footer class="docs-footer">
+      <span>{{{site.title}}}</span>
+      <span>Built with Antora</span>
+    </footer>
+  </main>
+</div>
+
+<script src="{{{uiRootPath}}}/js/site.js" defer></script>
+</body>
+</html>

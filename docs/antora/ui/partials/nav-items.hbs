@@ -1,0 +1,15 @@
+<ul class="docs-nav-list">
+{{#each this}}
+  <li class="docs-nav-item">
+    {{#if url}}
+      <a class="docs-nav-link" href="{{{relativize url}}}">{{{content}}}</a>
+    {{/if}}
+    {{#if items}}
+      {{#if content}}
+        <span class="docs-nav-group">{{{content}}}</span>
+      {{/if}}
+      {{> nav-items items}}
+    {{/if}}
+  </li>
+{{/each}}
+</ul>

@@ -80,9 +80,15 @@ import { computed } from 'vue'
 
 const { t } = useI18n()
 
-// Antora documentation services from deploy/docker-compose.docs.yaml.
-const userGuideUrl = computed(() => 'http://localhost:5000')
-const developerGuideUrl = computed(() => 'http://localhost:5001')
+// Antora documentation is proxied through API Gateway at /api/v1/documentation/
+// (same-origin via the frontend nginx /api/v1/ proxy). VEDO_DOCS_URL can point
+// the help links at an external docs host without rebuilding the SPA.
+const docsBaseUrl = computed(() => {
+  const configured = window.__VEDO_CONFIG__?.DOCS_URL?.trim()
+  return (configured || '/api/v1/documentation').replace(/\/+$/, '')
+})
+const userGuideUrl = computed(() => `${docsBaseUrl.value}/user-guide/`)
+const developerGuideUrl = computed(() => `${docsBaseUrl.value}/developer-guide/`)
 </script>
 
 <style scoped>

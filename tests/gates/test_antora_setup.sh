@@ -3,7 +3,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
-DOCS_ROOT="$ROOT_DIR/src/docs/antora"
+DOCS_ROOT="$ROOT_DIR/docs/antora"
 DOCS_COMPOSE="$ROOT_DIR/deploy/docker-compose.docs.yaml"
 
 test_antora_playbook_exists() {
@@ -31,16 +31,12 @@ test_offline_content_scaffold_exists() {
   echo "SKIP: offline content scaffold — build artifacts not found (run antora build first)"
 }
 
-test_docs_ports_declared_in_compose() {
-  grep -q '^  docs-user:' "$DOCS_COMPOSE"
-  grep -q '^  docs-dev:' "$DOCS_COMPOSE"
-  grep -q '^  docs-admin:' "$DOCS_COMPOSE"
-  grep -q '^  docs-integrator:' "$DOCS_COMPOSE"
-  grep -F -q 'profiles: ["documentation"]' "$DOCS_COMPOSE"
-  grep -F -q '"5000:5000"' "$DOCS_COMPOSE"
-  grep -F -q '"5001:5001"' "$DOCS_COMPOSE"
-  grep -F -q '"5002:5002"' "$DOCS_COMPOSE"
-  grep -F -q '"5003:5003"' "$DOCS_COMPOSE"
+test_docs_service_declared_in_compose() {
+  grep -q '^  docs-antora:' "$DOCS_COMPOSE"
+  grep -q '^    expose:' "$DOCS_COMPOSE"
+  grep -F -q '"8080"' "$DOCS_COMPOSE"
+  # Documentation is internal-only and proxied by API Gateway.
+  ! grep -q '^    ports:' "$DOCS_COMPOSE"
 }
 
 test_update_guide_exists() {

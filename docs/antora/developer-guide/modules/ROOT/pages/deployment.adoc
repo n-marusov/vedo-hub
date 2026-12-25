@@ -111,16 +111,15 @@ make docker-config        # Validate compose configuration
 
 == Documentation (Antora)
 
-The project includes full Antora documentation covering multiple guides:
+The project includes full Antora documentation covering multiple guides (User, Developer, Admin, Integrator, Ontology Editor). The `docs-antora` container builds the site with the Lattice-styled UI bundle and serves it internally on port `8080`; API Gateway exposes it publicly at `/api/v1/documentation/`.
 
 |===
 |Guide |Local Address
 
-|User Guide |http://localhost:5000
-|Developer Guide |http://localhost:5001
-
-|Admin Guide |http://localhost:5002
-|Integrator Guide |http://localhost:5003
+|User Guide |http://localhost:8080/api/v1/documentation/user-guide/
+|Developer Guide |http://localhost:8080/api/v1/documentation/developer-guide/
+|Admin Guide |http://localhost:8080/api/v1/documentation/admin-guide/
+|Integrator Guide |http://localhost:8080/api/v1/documentation/integrator-guide/
 |===
 
 Build locally:
@@ -131,11 +130,12 @@ cd docs/antora && npx antora antora-playbook.yml
 # Output: docs/antora/build/site/index.html
 ----
 
-Or via Docker:
+Or via Docker (included in the default compose stack):
 
 [source,bash]
 ----
-docker compose -f deploy/docker-compose.docs.yaml --profile documentation up -d
+docker compose -f deploy/docker-compose.yml up -d docs-antora
+# Open http://localhost:8080/api/v1/documentation/
 ----
 
 == See Also

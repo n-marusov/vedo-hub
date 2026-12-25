@@ -62,6 +62,7 @@ window.__VEDO_CONFIG__ = {
   APP_VERSION: "${VEDO_APP_VERSION:-dev}",
   APP_ENV: "${VEDO_APP_ENV:-dev}",
   PUBLIC_DOMAIN: "${VEDO_PUBLIC_DOMAIN:-vedo-core.local}",
+  DOCS_URL: "${VEDO_DOCS_URL:-/api/v1/documentation}",
   DEV_JWT_TOKEN: "${DEV_JWT_TOKEN}"
 };
 SAFE_EOF

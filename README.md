@@ -144,7 +144,6 @@ Additional services behind `COMPOSE_PROFILE`:
 
 | Profile | Adds |
 |---------|------|
-| `documentation` | 4 doc servers (ports 5000–5003) |
 | `llm` | Ollama for local AI dev (port 11434) |
 | `local` / `ci` | `vedo-cli-build` (compile-only check) |
 
@@ -258,11 +257,20 @@ make install-hooks           # Install Git hooks via Lefthook
 
 ## Documentation
 
-Full documentation is available as an [Antora](https://antora.org/) site. Build locally:
+Full documentation is available as an [Antora](https://antora.org/) site styled with the Lattice theme. The `docs-antora` container builds the site and is proxied through API Gateway at `http://localhost:8080/api/v1/documentation/` (the Help page uses the same-origin `/api/v1/documentation/` path through the frontend nginx proxy).
+
+Build locally:
 
 ```bash
 cd docs/antora && npx antora antora-playbook.yml
 # Output: docs/antora/build/site/index.html
+```
+
+Build and serve via Docker (included in the default stack):
+
+```bash
+docker compose -f deploy/docker-compose.yml up -d docs-antora
+# Docs: http://localhost:8080/api/v1/documentation/
 ```
 
 | Guide | Description |

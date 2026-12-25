@@ -143,6 +143,8 @@ include:
   - path: ./docker-compose.docs.yaml
 ----
 
+The included `docker-compose.docs.yaml` defines the default-profile `docs-antora` service. It builds the Antora site and serves it internally on port `8080`; API Gateway proxies it at `/api/v1/documentation/` (override the upstream with `DOCS_ANTORA_URL`). The documentation site is available at `http://localhost:8080/api/v1/documentation/`.
+
 Compose profiles:
 
 |===

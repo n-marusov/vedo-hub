@@ -45,6 +45,7 @@ services:
       - VEDO_APP_VERSION=${SERVICE_VERSION:-dev}
       - VEDO_APP_ENV=${APP_ENV:-dev}
       - VEDO_PUBLIC_DOMAIN=${PUBLIC_DOMAIN:-vedo-core.local}
+      - VEDO_DOCS_URL=${VEDO_DOCS_URL:-/api/v1/documentation}
     depends_on:
       api-gateway:
         condition: service_healthy
@@ -90,6 +91,7 @@ services:
       - MCP_SERVER_URL=${MCP_SERVER_URL:-http://mcp-server:${MCP_SERVER_CONTAINER_PORT:-8095}}
       - PUBLISHER_SERVICE_URL=${PUBLISHER_SERVICE_URL:-http://publisher-service:${PUBLISHER_SERVICE_REST_PORT:-8086}}
       - PUBLIC_BROWSE_API_URL=${PUBLIC_BROWSE_API_URL:-http://public-browse-api:${PUBLIC_BROWSE_REST_PORT:-8087}}
+      - DOCS_ANTORA_URL=${DOCS_ANTORA_URL:-http://docs-antora:8080}
       - VEDO_FEATURE_SOCIAL=${VEDO_FEATURE_SOCIAL:-false}
       - VEDO_FEATURE_AGENT=${VEDO_FEATURE_AGENT:-false}
       - VEDO_FEATURE_MCP=${VEDO_FEATURE_MCP:-false}

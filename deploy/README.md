@@ -5,7 +5,7 @@ This directory contains Docker Compose setup split into multiple layers:
 - `docker-compose.yml` — core application services
 - `docker-compose.observability.yml` — monitoring stack (`obs` profile)
 - `docker-compose.llm.yaml` — local LLM (Ollama, `llm` profile)
-- `docker-compose.docs.yaml` — documentation servers (`documentation` profile)
+- `docker-compose.docs.yaml` — Antora documentation container (included in the default stack, proxied via API Gateway at `/api/v1/documentation/`)
 - `docker-compose.dev.yml` — dev overrides: self-signed JWT for API Gateway
   (`JWT_DEV_PUBLIC_KEY_PEM`) + dev frontend build (SKIP_AUTH, dev token)
 - `docker-compose.test.yml` — E2E test overrides (dev JWT public key)
@@ -138,9 +138,9 @@ docker compose \
 | OTEL Collector | 8888 / 8889 | 8888 / 8889 |
 
 | Extras | Host Port | Container Port |
-|--------|----------|---------------|
+|--------|----------|----------------|
 | Ollama (LLM) | 11434 | 11434 |
-| Docs (user/dev/admin/integrator) | 5000–5003 | 5000–5003 |
+| Antora docs (via API Gateway) | — (gateway 8080) | 8080 (internal) |
 
 ### Порты test и staging окружений
 
@@ -159,6 +159,7 @@ docker compose \
 
 - Frontend: `http://localhost:3000`
 - API gateway health: `http://localhost:8080/health`
+- Documentation (Antora, via API Gateway): `http://localhost:8080/api/v1/documentation/`
 - Grafana: `http://localhost:3001`
 - Prometheus: `http://localhost:9090`
 - Loki: `http://localhost:3100/ready`
