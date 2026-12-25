@@ -5,11 +5,15 @@ import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 
+const routeState = vi.hoisted(() => ({
+  query: {} as Record<string, string>
+}))
+
 vi.mock('vue-router', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('vue-router')>()
+  const actual = await importOriginal<Record<string, unknown>>()
   return {
     ...actual,
-    useRoute: () => ({ params: { id: 'ont-1' }, query: {} })
+    useRoute: () => ({ params: { id: 'ont-1' }, query: routeState.query })
   }
 })
 
@@ -53,6 +57,7 @@ describe('ReleasesPage', () => {
   beforeEach(async () => {
     vi.clearAllMocks()
     localStorage.clear()
+    routeState.query = {}
     const api = await import('@/api/releases')
     vi.mocked(api.listReleases).mockResolvedValue(releases)
     vi.mocked(api.publishRelease).mockResolvedValue({
@@ -102,6 +107,17 @@ describe('ReleasesPage', () => {
     expect(
       wrapper.find('[data-testid="release-item-rel-1"] [data-testid="release-diff-link"]').exists()
     ).toBe(true)
+  })
+
+  it('should open the publish dialog when navigated from Workspace with publish=1', async () => {
+    // given: Workspace navigates to /project/:id/releases?publish=1
+    routeState.query = { publish: '1' }
+
+    // when: the releases page mounts
+    const wrapper = await renderPage()
+
+    // then: the publish dialog is open without an extra click
+    expect(wrapper.find('[data-testid="publish-dialog"]').exists()).toBe(true)
   })
 
   it('should publish a release from the dialog and prepend it to the list', async () => {

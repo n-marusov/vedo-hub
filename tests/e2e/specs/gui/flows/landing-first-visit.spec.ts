@@ -38,6 +38,32 @@ test.describe('Public landing first-visit', () => {
     await expect(page).toHaveURL(/protocol\/openid-connect\/registrations/);
   });
 
+  test('should not overflow horizontally and keep the header inside the viewport at 1440px and 320px', async ({ page }) => {
+    for (const width of [1440, 320]) {
+      // given: the landing page rendered at the target viewport width
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`${PUBLISH_URL}/`);
+      await page.waitForLoadState('networkidle');
+
+      // then: the document does not overflow horizontally, the base reset applies,
+      // and the landing header stays within the viewport
+      const layout = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+        boxSizing: getComputedStyle(document.documentElement).boxSizing,
+        bodyBackground: getComputedStyle(document.body).backgroundColor
+      }));
+      expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth);
+      expect(layout.boxSizing).toBe('border-box');
+      expect(layout.bodyBackground).not.toBe('rgba(0, 0, 0, 0)');
+
+      const header = await page.locator('.landing-header').boundingBox();
+      expect(header).not.toBeNull();
+      expect(header!.x).toBeGreaterThanOrEqual(0);
+      expect(header!.x + header!.width).toBeLessThanOrEqual(width + 1);
+    }
+  });
+
   test('should open a public demo ontology without auth and show unavailable fallback', async ({ page }) => {
     // given: the public landing
     await page.goto(`${PUBLISH_URL}/`);

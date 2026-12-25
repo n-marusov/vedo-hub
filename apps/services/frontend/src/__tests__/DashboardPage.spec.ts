@@ -208,6 +208,41 @@ describePage('DashboardPage', () => {
     expect(wrapper.find('[data-testid="dashboard-partial"]').exists()).toBe(true)
   })
 
+  it('should not render the removed no-op Set status control', async () => {
+    // given: the dashboard loads successfully
+    const { getDashboard } = await import('@/api/dashboard')
+    vi.mocked(getDashboard).mockResolvedValue(mockDashboardData)
+    const DashboardPage = (await import('@/pages/DashboardPage.vue')).default
+
+    // when: the page is mounted
+    const wrapper = mountWithProviders(DashboardPage)
+    await waitForQuery()
+    await nextTick()
+
+    // then: the dead "Set status" action is absent from the dashboard
+    expect(wrapper.text()).not.toContain('Set status')
+    expect(wrapper.find('.status-btn').exists()).toBe(false)
+  })
+
+  it('should toggle the attention filter label when its control is activated', async () => {
+    // given: the dashboard loads with attention items
+    const { getDashboard } = await import('@/api/dashboard')
+    vi.mocked(getDashboard).mockResolvedValue(mockDashboardData)
+    const DashboardPage = (await import('@/pages/DashboardPage.vue')).default
+    const wrapper = mountWithProviders(DashboardPage)
+    await waitForQuery()
+    await nextTick()
+
+    // when: the attention filter button is clicked
+    const filterButton = wrapper.get('.attention-card .filter-btn')
+    expect(filterButton.text()).toContain('Everything')
+    await filterButton.trigger('click')
+    await nextTick()
+
+    // then: the control produces a visible state change
+    expect(filterButton.text()).toContain('Unread')
+  })
+
   it('should re-trigger the dashboard request when Retry is activated', async () => {
     // given: the first load fails and the retry succeeds
     const { getDashboard } = await import('@/api/dashboard')
