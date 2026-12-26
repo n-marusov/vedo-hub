@@ -104,8 +104,7 @@ fn entry_label(triples: &[TripleRef], entity_id: &str) -> String {
     triples
         .iter()
         .find(|triple| triple.p == "rdfs:label")
-        .map(|triple| triple.o.clone())
-        .unwrap_or_else(|| entity_id.to_string())
+        .map_or_else(|| entity_id.to_string(), |triple| triple.o.clone())
 }
 
 fn expand_changes(

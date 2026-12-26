@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import os
+from typing import Any
 
 from parsers.base import BaseParser, ParseError
 from parsers.models import ParsedDocument, Section, Table, TableCell, TableRow
@@ -62,10 +63,16 @@ class XlsxParser(BaseParser):
         for sheet_name in sheet_names:
             ws = wb[sheet_name]
             sheet_rows: list[list[str]] = []
+            iter_rows: Any = getattr(ws, "iter_rows", None)
 
-            for row in ws.iter_row():
-                row_data = [str(cell.value or "") for cell in row]
-                if any(c.strip() for c in row_data):
+            if not callable(iter_rows):
+                logger.info("Skipping non-worksheet sheet '%s' in %s", sheet_name, file_path)
+                continue
+
+            rows: Any = iter_rows(values_only=True)
+            for row in rows:
+                row_data = [str(value) if value is not None else "" for value in row]
+                if any(value.strip() for value in row_data):
                     sheet_rows.append(row_data)
 
             if not sheet_rows:

@@ -443,10 +443,13 @@ pub(crate) fn validate_merge_preconditions(
             mr.checks_status
         )));
     }
-    let approved = approvals
-        .iter()
-        .filter(|approval| approval.state == "approved")
-        .count() as i32;
+    let approved = i32::try_from(
+        approvals
+            .iter()
+            .filter(|approval| approval.state == "approved")
+            .count(),
+    )
+    .unwrap_or(i32::MAX);
     let required = mr.required_approvals.max(0);
     if approved < required {
         return Err(VersionError::MergePreconditionFailed(format!(

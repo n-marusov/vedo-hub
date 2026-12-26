@@ -13,7 +13,7 @@ use crate::models::{CreateReleaseRequest, Deployment, Release, Snapshot, Snapsho
 /// `SnapshotStore` manages snapshot, release and deployment metadata.
 ///
 /// When `PUBLISHER_DATABASE_URL` is configured, metadata is persisted in the
-/// `vedo_publisher` PostgreSQL database and loaded into memory on startup.
+/// `vedo_publisher` `PostgreSQL` database and loaded into memory on startup.
 /// Without a database URL the store stays in-memory so unit tests run without
 /// external dependencies. Snapshot payload object storage remains M11/KI-001.
 #[derive(Clone)]
@@ -26,7 +26,7 @@ pub struct SnapshotStore {
     pub(crate) deployments: Arc<RwLock<HashMap<String, Deployment>>>,
     /// Total bytes stored across all snapshots.
     pub(crate) total_bytes: Arc<AtomicI64>,
-    /// PostgreSQL pool; `None` means in-memory only.
+    /// `PostgreSQL` pool; `None` means in-memory only.
     pub(crate) pool: Option<PgPool>,
 }
 

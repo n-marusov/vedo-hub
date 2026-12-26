@@ -46,6 +46,12 @@ class LlmClient:
         self._http_client = httpx.AsyncClient(timeout=self._timeout)
         return self
 
+    def _get_http_client(self) -> httpx.AsyncClient:
+        """Return the shared async HTTP client, creating it lazily."""
+        if self._http_client is None:
+            self._http_client = httpx.AsyncClient(timeout=self._timeout)
+        return self._http_client
+
     async def __aexit__(self, *args: Any) -> None:
         if self._http_client:
             await self._http_client.aclose()
@@ -80,8 +86,7 @@ class LlmClient:
         if not self._api_key and self._provider != "ollama":
             raise RuntimeError(f"LLM_API_KEY not configured for provider '{self._provider}'")
 
-        if self._http_client is None:
-            self._http_client = httpx.AsyncClient(timeout=self._timeout)
+        self._get_http_client()
 
         if self._provider == "anthropic":
             return await self._call_anthropic(messages, temperature, max_tokens)
@@ -290,7 +295,7 @@ class LlmClient:
             len(messages),
         )
 
-        response = await self._http_client.post(url, json=payload, headers=headers)
+        response = await self._get_http_client().post(url, json=payload, headers=headers)
         response.raise_for_status()
         data = response.json()
 
@@ -338,7 +343,7 @@ class LlmClient:
             len(clean_messages),
         )
 
-        response = await self._http_client.post(url, json=payload, headers=headers)
+        response = await self._get_http_client().post(url, json=payload, headers=headers)
         response.raise_for_status()
         data = response.json()
 

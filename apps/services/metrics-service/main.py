@@ -27,7 +27,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, REGISTRY, Counter, Gauge, gen
 from config import settings
 
 if TYPE_CHECKING:
-    from aio_pika.abc import AbstractIncomingMessage
+    from aio_pika.abc import AbstractChannel, AbstractIncomingMessage, AbstractRobustConnection
 
 SERVICE_NAME = settings.SERVICE_NAME
 SERVICE_VERSION = settings.SERVICE_VERSION
@@ -85,8 +85,8 @@ ACTIVE_CONNECTIONS = _metric(
 request_count: int = 0
 start_time: float = time.time()
 redis_client: aioredis.Redis | None = None
-rabbit_connection: aio_pika.Connection | None = None
-rabbit_channel: aio_pika.Channel | None = None
+rabbit_connection: AbstractRobustConnection | None = None
+rabbit_channel: AbstractChannel | None = None
 
 
 # ─── RabbitMQ Consumer ─────────────────────────────────────────────────────────
@@ -105,9 +105,9 @@ async def process_event(message: AbstractIncomingMessage) -> None:
                 key = f"event:{source}:{event_type}:{int(time.time())}"
                 await redis_client.setex(key, 3600, message.body)
 
-                # Increper aggregated counters in Redis
-                await redis_client.hincrby(f"stats:{source}", event_type, 1)
-                await redis_client.hincrby("stats:total", event_type, 1)
+                # Increment aggregated counters in Redis via the async boundary.
+                await redis_client.execute_command("HINCRBY", f"stats:{source}", event_type, 1)
+                await redis_client.execute_command("HINCRBY", "stats:total", event_type, 1)
 
             EVENTS_CONSUMED.labels(source=source).inc()
             logger.info("event_processed", extra={"source": source, "type": event_type})
@@ -213,7 +213,7 @@ async def health() -> dict[str, str]:
 
 
 @app.get("/ready")
-async def ready() -> dict[str, str]:
+async def ready() -> dict[str, Any]:
     checks: list[str] = []
     if redis_client:
         try:
@@ -236,7 +236,8 @@ async def stats_summary() -> dict[str, Any]:
     if not redis_client:
         return {"status": "redis_not_available", "stats": {}}
     try:
-        total = await redis_client.hgetall("stats:total")
+        raw_total = await redis_client.execute_command("HGETALL", "stats:total")
+        total: dict[str, str] = raw_total if isinstance(raw_total, dict) else {}
         return {"status": "ok", "stats": {k: int(v) for k, v in total.items()}}
     except Exception as exc:
         logger.error("stats_read_failed", extra={"error": str(exc)})

@@ -1,4 +1,4 @@
-//! PostgreSQL persistence for publisher-service metadata.
+//! `PostgreSQL` persistence for publisher-service metadata.
 //!
 //! Keeps snapshot, release and deployment metadata in the `vedo_publisher`
 //! database and loads it into `SnapshotStore`'s in-memory maps on startup.
@@ -20,7 +20,7 @@ use crate::storage::SnapshotStore;
 const PUBLISHER_MIGRATION: &str = include_str!("../migrations/001_publisher_store.sql");
 
 impl SnapshotStore {
-    /// Connects to PostgreSQL, applies the publisher schema migration and
+    /// Connects to `PostgreSQL`, applies the publisher schema migration and
     /// loads persisted snapshots, releases and deployments into memory.
     pub async fn connect(database_url: &str) -> Result<Self, sqlx::Error> {
         let target = database_target(database_url);
@@ -60,7 +60,7 @@ impl SnapshotStore {
         Ok(store)
     }
 
-    /// Builds an empty store backed by the given PostgreSQL pool.
+    /// Builds an empty store backed by the given `PostgreSQL` pool.
     fn with_pool(pool: PgPool) -> Self {
         SnapshotStore {
             snapshots: Arc::new(RwLock::new(HashMap::new())),

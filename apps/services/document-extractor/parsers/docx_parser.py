@@ -72,7 +72,7 @@ class DocxParser(BaseParser):
         current_tables: list[Table] = []
 
         for para in doc.paragraphs:
-            style_name = para.style.name if para.style else ""
+            style_name = para.style.name if para.style and para.style.name else ""
             text = para.text.strip()
 
             if not text:
