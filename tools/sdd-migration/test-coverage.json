@@ -28,6 +28,8 @@
     "REQ-NFR-security.functional-suitability.bola-bfla-negative-tests": [
       "apps/services/api-gateway/auth/auth_test.go",
       "apps/services/api-gateway/auth_integration_test.go",
+      "apps/services/api-gateway/handlers/org_handler_test.go",
+      "apps/services/api-gateway/handlers/query_handler_test.go",
       "apps/services/api-gateway/main_test.go",
       "apps/services/api-gateway/proxy/proxy_test.go",
       "apps/services/api-gateway/proxy_integration_test.go",
@@ -62,7 +64,9 @@
     ],
     "REQ-FR-ui.experience.gui-implementation": [
       "apps/services/api-gateway/docs_routes_test.go",
+      "apps/services/api-gateway/handlers/dashboard_handler_test.go",
       "apps/services/api-gateway/handlers/dashboard_inbox_search_test.go",
+      "apps/services/api-gateway/openapi_contract_test.go",
       "apps/services/frontend/src/__tests__/AnnotationDialog.spec.ts",
       "apps/services/frontend/src/__tests__/api-clients.spec.ts",
       "apps/services/frontend/src/__tests__/CommentsPage.spec.ts",
@@ -163,12 +167,14 @@
     ],
     "REQ-NFR-ui.usability.error-feedback": [
       "apps/services/api-gateway/handlers/dashboard_inbox_search_test.go",
+      "apps/services/api-gateway/handlers/draft_handler_test.go",
       "apps/services/api-gateway/handlers/validation_handler_test.go",
       "apps/services/api-gateway/review_routes_test.go",
       "apps/services/frontend/src/__tests__/auth-refresh.spec.ts",
       "apps/services/frontend/src/__tests__/AuthCallback.spec.ts",
       "apps/services/frontend/src/__tests__/CommentsPage.spec.ts",
       "apps/services/frontend/src/__tests__/EmptyStates.spec.ts",
+      "apps/services/frontend/src/__tests__/ErrorCenter.spec.ts",
       "apps/services/frontend/src/__tests__/FormsHeadings.spec.ts",
       "apps/services/frontend/src/__tests__/LocalizationAndErrors.spec.ts",
       "apps/services/frontend/src/__tests__/LoginPage.spec.ts",
@@ -177,6 +183,7 @@
       "apps/services/frontend/src/__tests__/RouteResilience.spec.ts",
       "apps/services/frontend/src/__tests__/SearchFlow.spec.ts",
       "apps/services/frontend/src/__tests__/ShellMenus.spec.ts",
+      "apps/services/frontend/src/__tests__/useDraftState.spec.ts",
       "tests/e2e/specs/design/remediation.spec.ts",
       "tests/e2e/specs/gui/flows/ui-known-issues.spec.ts"
     ],
@@ -222,6 +229,17 @@
       "apps/services/frontend/src/__tests__/ProjectContext.spec.ts",
       "tests/security/authorization/create_rbac_test.go"
     ],
+    "REQ-FR-org.organization.group-crud": [
+      "apps/services/api-gateway/handlers/org_handler_test.go",
+      "apps/services/frontend/src/__tests__/CreateGroupPage.spec.ts",
+      "apps/services/frontend/src/__tests__/EmptyStates.spec.ts",
+      "apps/services/frontend/src/__tests__/GroupDetailPage.spec.ts",
+      "apps/services/frontend/src/__tests__/GroupsPage.spec.ts",
+      "apps/services/frontend/src/__tests__/slug.spec.ts",
+      "tests/e2e/specs/gui/smoke/groups-page-wired.spec.ts",
+      "tests/e2e/specs/gui/smoke/groups-page.spec.ts",
+      "tests/security/authorization/create_rbac_test.go"
+    ],
     "REQ-FR-api.contract.query-export-api": [
       "apps/services/api-gateway/handlers/persistence_integration_test.go",
       "apps/services/api-gateway/handlers/persistence_test.go",
@@ -258,6 +276,16 @@
     ],
     "REQ-NFR-security.security.llm-tool-least-privilege": [
       "apps/services/api-gateway/middleware/llm_policy_router_test.go"
+    ],
+    "REQ-FR-api.contract.graphql-sparql": [
+      "apps/services/api-gateway/openapi_contract_test.go",
+      "apps/services/api-gateway/rest_entity_crud_integration_test.go",
+      "apps/services/api-gateway/services/query_service_test.go",
+      "apps/services/ontology-service/tests/query_integration_test.rs",
+      "tests/e2e/specs/api/graphql/schema-boundary.spec.ts"
+    ],
+    "REQ-FR-api.contract.cypher-query-language": [
+      "apps/services/api-gateway/openapi_contract_test.go"
     ],
     "REQ-NFR-security.functional-suitability.organization-access-model": [
       "apps/services/api-gateway/org_endpoints_integration_test.go",
@@ -297,12 +325,6 @@
       "apps/services/frontend/src/__tests__/PublicAuthorProfile.spec.ts",
       "apps/services/frontend/src/__tests__/PublicOntology.spec.ts",
       "tests/e2e/specs/design/remediation.spec.ts"
-    ],
-    "REQ-FR-api.contract.graphql-sparql": [
-      "apps/services/api-gateway/rest_entity_crud_integration_test.go",
-      "apps/services/api-gateway/services/query_service_test.go",
-      "apps/services/ontology-service/tests/query_integration_test.rs",
-      "tests/e2e/specs/api/graphql/schema-boundary.spec.ts"
     ],
     "REQ-FR-ui.experience.semantic-diff-review": [
       "apps/services/api-gateway/review_routes_test.go",
@@ -365,7 +387,6 @@
     ],
     "REQ-NFR-ui.usability.design-system-consistency": [
       "apps/services/frontend/src/__tests__/ControlsAccessibility.spec.ts",
-      "apps/services/frontend/src/__tests__/PropertyPanel.spec.ts",
       "tests/e2e/specs/gui/smoke/mvp-states.spec.ts"
     ],
     "REQ-FR-ui.experience.sparql-gui-search": [
@@ -373,23 +394,12 @@
       "apps/services/frontend/src/__tests__/p0_ui_graph_search.spec.ts",
       "apps/services/frontend/src/__tests__/SparqlLayout.spec.ts"
     ],
-    "REQ-FR-org.organization.group-crud": [
-      "apps/services/frontend/src/__tests__/CreateGroupPage.spec.ts",
-      "apps/services/frontend/src/__tests__/EmptyStates.spec.ts",
-      "apps/services/frontend/src/__tests__/GroupDetailPage.spec.ts",
-      "apps/services/frontend/src/__tests__/GroupsPage.spec.ts",
-      "apps/services/frontend/src/__tests__/slug.spec.ts",
-      "tests/e2e/specs/gui/smoke/groups-page-wired.spec.ts",
-      "tests/e2e/specs/gui/smoke/groups-page.spec.ts",
-      "tests/security/authorization/create_rbac_test.go"
-    ],
     "REQ-FR-ui.experience.validation-feedback": [
       "apps/services/frontend/src/__tests__/EmptyStates.spec.ts",
       "apps/services/frontend/src/__tests__/p0_ui_system.spec.ts"
     ],
     "REQ-FR-ui.experience.entity-history": [
       "apps/services/frontend/src/__tests__/EntityHistoryPanel.spec.ts",
-      "apps/services/frontend/src/__tests__/PropertyPanel.spec.ts",
       "tests/e2e/specs/gui/flows/review-workflow.spec.ts"
     ],
     "REQ-FR-ui.experience.graph-navigation": [
@@ -398,7 +408,8 @@
       "apps/services/frontend/src/__tests__/WorkspaceResponsive.spec.ts"
     ],
     "REQ-NFR-doc.usability.localization-language-policy": [
-      "apps/services/frontend/src/__tests__/LocalizationAndErrors.spec.ts"
+      "apps/services/frontend/src/__tests__/LocalizationAndErrors.spec.ts",
+      "apps/services/frontend/src/__tests__/LocalizationPlural.spec.ts"
     ],
     "REQ-FR-ui.experience.review-decisions": [
       "apps/services/frontend/src/__tests__/MergeRequestDetailPage.spec.ts",

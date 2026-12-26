@@ -501,7 +501,7 @@ Open questions:
 
 ### Phase 5: Registry Sync, Traceability & M7 Closure
 
-- [ ] **Task 41: Reconcile KI-088/KI-093 registry status and close all remaining M7 KIs**
+- [x] **Task 41: Reconcile KI-088/KI-093 registry status and close all remaining M7 KIs**
   - Deliverable: add/confirm regression tests for the existing `7cf10286` code fixes (`ConfirmDialog` on MR merge/deployment delete — deployment delete is confirmation-only, no DELETE endpoint; Overview checklist counts classes); update `specs/known-issues.md` statuses for KI-069…KI-089, KI-093…KI-095, KI-088, KI-093 with evidence references; annotate KI-098 with annotation-part evidence while keeping the single entry `open` for the support/admin/account parts mapped to M13/M14; regenerate `specs/manifest.json` and `specs/index/`.
   - Files: `specs/known-issues.md`, `specs/manifest.json`, `specs/index/`, `tests/e2e/specs/gui/flows/ui-known-issues.spec.ts`, `apps/services/frontend/src/__tests__/MergeRequestDetailPage.spec.ts`, `DeploymentsPage.spec.ts` (new/existing), `OntologyOverviewPage.spec.ts`.
   - Spec anchors: `specs/known-issues.md` `KI-069`…`KI-098`; `specs/adr/ADR-DES.UI.dangerous-actions-recovery-strategy.md`; `specs/fun-req/REQ-FR-ui.experience.dangerous-actions-recovery.yaml`; `specs/fun-req/REQ-FR-ui.experience.ontology-overview.yaml`; `specs/fun-req/REQ-FR-ui.experience.merge-request-detail.yaml`.
@@ -511,7 +511,7 @@ Open questions:
   - DoD: every fully M7-scoped KI is `fixed` in `specs/known-issues.md`; KI-098 has annotation-part evidence while remaining `open` for M13/M14 parts; regression tests for KI-088/KI-093 pass; manifest/index regenerated; no stale open M7 entries.
   - Depends on: 30-40.
 
-- [ ] **Task 42: Final verification, traceability regeneration, docs checkpoint and M7 roadmap close**
+- [x] **Task 42: Final verification, traceability regeneration, docs checkpoint and M7 roadmap close**
   - Deliverable: `specs/traceability.yaml` regenerated via `tools/sdd-migration/build_traceability.py` with new/changed test suites; `specs` validators pass; final test gate results recorded; docs checkpoint covers any user-visible behavior changes (runbook/help/UI docs as needed); `.ai-factory/ROADMAP.md` checks off all M7 subitems (including `KI-098` annotation part while `KI-098` registry entry remains open for M13/M14), marks M7 `[x]`, adds M7 to `Completed` with date `2026-12-26`, updates `Status (2026-12-26)` and the roadmap check note, and no longer lists any M7 blockers.
   - Files: `specs/traceability.yaml` (generated), `specs/known-issues.md` (if final evidence links needed), `.ai-factory/ROADMAP.md`, docs under `docs/antora/` only where behavior changed, test files for `// Validates:` annotations.
   - Spec anchors: `specs/traceability.yaml`; `specs/known-issues.md`; `.ai-factory/RULES.md` Traceability §1; `specs/AGENTS.md`; `specs/fun-req/REQ-FR-process.workflow.e2e-testing.yaml`.
@@ -523,15 +523,15 @@ Open questions:
 **Phase 5 DoD:** all remaining M7 KIs are `fixed` with regression evidence, specs validators and traceability pass, all relevant tests pass, and `.ai-factory/ROADMAP.md` marks M7 complete with `2026-12-26` in `Completed`. Verifies `specs/known-issues.md` M7 KIs, `specs/traceability.yaml`, `specs/adr/ADR-DES.UI.dangerous-actions-recovery-strategy.md`, `specs/fun-req/REQ-FR-ui.experience.dangerous-actions-recovery.yaml`, `specs/fun-req/REQ-FR-ui.experience.ontology-overview.yaml`, `specs/fun-req/REQ-FR-ui.experience.merge-request-detail.yaml`, and `specs/fun-req/REQ-FR-process.workflow.e2e-testing.yaml`. After these criteria pass, commit the phase changes with message `chore(m7): close remaining known issues, sync specs and mark M7 complete`.
 
 ## Acceptance Criteria (Remaining M7 Closure)
-- [ ] `KI-069`, `KI-070`, `KI-071`, `KI-072`, `KI-073`, `KI-075`, `KI-077`, `KI-082`, `KI-083`, `KI-089`, `KI-094`, `KI-095`, `KI-088`, `KI-093` are `fixed` in `specs/known-issues.md` with evidence; `KI-098` has annotation-part evidence and remains `open` only for M13/M14 parts.
-- [ ] Draft save endpoint persists and survives restart; unauthorized/missing-idempotency paths are enforced with 400/403 tests.
-- [ ] SPARQL and CYPHER require `ontologyId`; cross-ontology reads are impossible; negative/audit tests pass.
-- [ ] Dashboard demo projects and group projects endpoints return seeded data; fork and group navigation flows pass in Playwright.
-- [ ] Workspace create payloads match ontology-service; class/property/individual edit/delete, individual property values, annotations, and persisted hierarchy moves work through the GUI.
-- [ ] Members add flow and role labels/selector match Maintainer/Developer/Reporter/Owner; localization and Inbox pluralization pass ru/en tests.
-- [ ] `useErrorPresentation` errors are visible globally; Deployments has one filter and readable metadata.
-- [ ] All relevant unit/integration/E2E tests pass: `go test ./...` (api-gateway, auth-service, commenting-service, mcp-server, vedo-cli), `cargo test` (ontology-service, versioning-service, publisher-service), `pytest` (metrics-service, document-extractor), `pnpm test` (frontend), Playwright GUI/M7 configs.
-- [ ] Test Quality Score (TQS) ≥ bronze (6.0); no B1–B7 anti-patterns (see `.ai-factory/rules/test-quality.md`); BDD naming used per language.
-- [ ] Traceability annotations present (`// Validates: REQ-...`); `specs/traceability.yaml` regenerated via `tools/sdd-migration/build_traceability.py`; `specs` validators PASS.
-- [ ] `pnpm --dir apps/services/frontend design:validate` passes.
-- [ ] `.ai-factory/ROADMAP.md` M7 is `[x]`, `Completed` has `M7: MVP Acceptance, Security & Demo Readiness | 2026-12-26`, and no M7 blocker remains; docs checkpoint completed.
+- [x] `KI-069`, `KI-070`, `KI-071`, `KI-072`, `KI-073`, `KI-075`, `KI-077`, `KI-082`, `KI-083`, `KI-089`, `KI-094`, `KI-095`, `KI-088`, `KI-093` are `fixed` in `specs/known-issues.md` with evidence; `KI-098` has annotation-part evidence and remains `open` only for M13/M14 parts.
+- [x] Draft save endpoint persists and survives restart; unauthorized/missing-idempotency paths are enforced with 400/403 tests.
+- [x] SPARQL and CYPHER require `ontologyId`; cross-ontology reads are impossible; negative/audit tests pass.
+- [x] Dashboard demo projects and group projects endpoints return seeded data; fork and group navigation flows pass in Playwright.
+- [x] Workspace create payloads match ontology-service; class/property/individual edit/delete, individual property values, annotations, and persisted hierarchy moves work through the GUI.
+- [x] Members add flow and role labels/selector match Maintainer/Developer/Reporter/Owner; localization and Inbox pluralization pass ru/en tests.
+- [x] `useErrorPresentation` errors are visible globally; Deployments has one filter and readable metadata.
+- [x] All relevant unit/integration/E2E tests pass: `go test ./...` (api-gateway, auth-service, commenting-service, mcp-server, vedo-cli), `cargo test` (ontology-service, versioning-service, publisher-service), `pytest` (metrics-service, document-extractor), `pnpm test` (frontend), Playwright GUI/M7 configs.
+- [x] Test Quality Score (TQS) ≥ bronze (6.0); no B1–B7 anti-patterns (see `.ai-factory/rules/test-quality.md`); BDD naming used per language.
+- [x] Traceability annotations present (`// Validates: REQ-...`); `specs/traceability.yaml` regenerated via `tools/sdd-migration/build_traceability.py`; `specs` validators PASS.
+- [x] `pnpm --dir apps/services/frontend design:validate` passes.
+- [x] `.ai-factory/ROADMAP.md` M7 is `[x]`, `Completed` has `M7: MVP Acceptance, Security & Demo Readiness | 2026-12-26`, and no M7 blocker remains; docs checkpoint completed.

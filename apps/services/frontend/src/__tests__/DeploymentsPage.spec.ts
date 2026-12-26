@@ -3,6 +3,7 @@
 // After GREEN (Task 4.5): page should render deployment cards from API with show stopped toggle
 
 import { describePage, mountWithProviders, waitForQuery } from '@/__tests__/setup/mock-providers'
+import { flushPromises } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 
@@ -114,6 +115,25 @@ describePage('DeploymentsPage', () => {
     await nextTick()
     expect(listDeployments).toHaveBeenLastCalledWith(true)
     expect(wrapper.findAll('.deployment-card')).toHaveLength(2)
+  })
+
+  it('should require confirmation before deleting a deployment', async () => {
+    const { listDeployments } = await import('@/api/deployments')
+    vi.mocked(listDeployments).mockResolvedValue(mockDeployments)
+    const DeploymentsPage = (await import('@/pages/DeploymentsPage.vue')).default
+    const wrapper = mountWithProviders(DeploymentsPage)
+    await waitForQuery()
+    await nextTick()
+    await wrapper.get('.dc-delete-btn').trigger('click')
+    await nextTick()
+    const confirmButton = document.body.querySelector(
+      '[data-testid="deployment-delete-confirm-confirm"]'
+    ) as HTMLButtonElement | null
+    expect(confirmButton).not.toBeNull()
+    expect(listDeployments).toHaveBeenCalledTimes(1)
+    confirmButton?.click()
+    await flushPromises()
+    expect(listDeployments).toHaveBeenCalledTimes(2)
   })
 
   it('should show breadcrumbs navigation', async () => {
