@@ -271,9 +271,34 @@ const mainItems = computed<SidebarNavItem[]>(() => [
   }
 ])
 
+const groupNavItems = computed<SidebarNavItem[]>(() => {
+  const id = String(route.params.id ?? '')
+  if (route.name !== 'group-detail' || !id) return []
+  const base = `/dashboard/groups/${id}`
+  const section = t('nav.group_section')
+  return [
+    {
+      key: 'group.overview',
+      label: t('nav.group_overview'),
+      icon: Layers,
+      to: base,
+      matches: [base],
+      section
+    },
+    {
+      key: 'group.all_groups',
+      label: t('nav.all_groups'),
+      icon: Folder,
+      to: '/dashboard/groups',
+      matches: ['/dashboard/groups']
+    }
+  ]
+})
+
 const projectNavItems = computed<SidebarNavItem[]>(() => {
   const id = String(route.params.id ?? '')
-  if (!id) return []
+  const isProjectPath = /^\/(?:project|ontology)\/[^/]+/.test(route.path)
+  if (!id || !isProjectPath) return []
   const base = `/project/${id}`
   const projectSection = t('nav.project_section')
   return [
@@ -352,6 +377,7 @@ const projectNavItems = computed<SidebarNavItem[]>(() => {
 
 const sidebarItems = computed<SidebarNavItem[]>(() => [
   ...mainItems.value,
+  ...groupNavItems.value,
   ...projectNavItems.value
 ])
 

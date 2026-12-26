@@ -17,6 +17,58 @@
       </template>
     </PageHeader>
 
+    <section class="members-add">
+      <button
+        type="button"
+        class="retry-btn"
+        data-testid="page-members-add"
+        :aria-expanded="showAddForm"
+        @click="toggleAddForm"
+      >
+        <Plus :size="14" aria-hidden="true" />
+        {{ t('members.add_member') }}
+      </button>
+      <form
+        v-if="showAddForm"
+        class="members-add-form"
+        data-testid="page-members-add-form"
+        @submit.prevent="submitAddMember"
+      >
+        <label class="members-add-field">
+          <span class="members-add-label">{{ t('members.add_user_id') }}</span>
+          <input
+            v-model="newMemberUserId"
+            class="members-add-input"
+            type="text"
+            autocomplete="off"
+            data-testid="page-members-add-user"
+            :placeholder="t('members.add_user_placeholder')"
+          />
+        </label>
+        <Select
+          v-model="newMemberRole"
+          class="members-add-role"
+          data-testid="page-members-add-role"
+          :label="t('members.select_role')"
+          :options="roleOptions"
+        />
+        <p v-if="addMemberError" class="members-add-error" role="alert">{{ addMemberError }}</p>
+        <div class="members-add-actions">
+          <button
+            type="submit"
+            class="dialog-confirm-btn"
+            data-testid="page-members-add-submit"
+            :disabled="addMemberBusy || !newMemberUserId.trim()"
+          >
+            {{ addMemberBusy ? t('members.adding') : t('members.add_submit') }}
+          </button>
+          <button type="button" class="dialog-cancel-btn" @click="cancelAddMember">
+            {{ t('common.cancel') }}
+          </button>
+        </div>
+      </form>
+    </section>
+
     <!-- Loading state -->
     <div v-if="loading" class="members-loading" role="status" aria-busy="true" data-testid="members-loading">
       <span class="sr-only">{{ t('common.loading') }}</span>
@@ -74,19 +126,15 @@
             <!-- @m4 Inline role edit: select when editing, pill when not -->
             <Select
               v-if="editingMemberName === member.userId"
-              :model-value="member.role"
+              :model-value="roleForSelect(member.role)"
               class="role-select"
               hide-label
               :label="t('members.select_role')"
-              :options="[
-                { value: 'Owner', label: t('members.role_owner') },
-                { value: 'Editor', label: t('members.role_editor') },
-                { value: 'Viewer', label: t('members.role_viewer') }
-              ]"
+              :options="roleOptions"
               @update:model-value="onRoleChange(member, $event)"
               @blur="onRoleBlur(member)"
             />
-            <span v-else class="role-pill">{{ roleLabel(member.role) }}</span>
+            <span v-else class="role-pill">{{ roleLabel(member.role, t) }}</span>
           </span>
           <span class="actions-col row-actions">
             <button
@@ -128,7 +176,7 @@
 </template>
 
 <script setup lang="ts">
-import { type MemberInfo, listMembers, removeMember, updateMemberRole } from '@/api/org'
+import { type MemberInfo, addMember, listMembers, removeMember, updateMemberRole } from '@/api/org'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import Dialog from '@/components/ui-kit/Dialog.vue'
@@ -138,9 +186,10 @@ import Select from '@/components/ui-kit/Select.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useProjectContext } from '@/composables/useProjectContext'
+import { roleLabel } from '@/utils/presentation'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
-import { Folder, Pencil, Shield, Trash2, Users } from '@lucide/vue'
+import { Folder, Pencil, Plus, Shield, Trash2, Users } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -162,10 +211,69 @@ const loading = ref(false)
 const error = ref<string | null>(null)
 const rawMembers = ref<MemberInfo[]>([])
 
-function roleLabel(role: string): string {
-  if (role === 'Owner') return t('members.role_owner')
-  if (role === 'Editor') return t('members.role_editor')
-  return t('members.role_viewer')
+const showAddForm = ref(false)
+const newMemberUserId = ref('')
+const newMemberRole = ref('Developer')
+const addMemberBusy = ref(false)
+const addMemberError = ref<string | null>(null)
+
+function toggleAddForm(): void {
+  showAddForm.value = !showAddForm.value
+  addMemberError.value = null
+  if (!showAddForm.value) {
+    newMemberUserId.value = ''
+    newMemberRole.value = 'Developer'
+  }
+}
+
+function cancelAddMember(): void {
+  showAddForm.value = false
+  newMemberUserId.value = ''
+  newMemberRole.value = 'Developer'
+  addMemberError.value = null
+}
+
+async function submitAddMember(): Promise<void> {
+  const userId = newMemberUserId.value.trim()
+  if (!userId) {
+    addMemberError.value = t('members.add_user_required')
+    return
+  }
+  addMemberBusy.value = true
+  addMemberError.value = null
+  try {
+    const member = await addMember(projectId.value, userId, newMemberRole.value)
+    rawMembers.value = [...rawMembers.value, member]
+    cancelAddMember()
+    showNotice(t('members.add_success'))
+    logUiEvent('members.add.success', { projectId: projectId.value, userId }, 'info')
+  } catch (e: unknown) {
+    addMemberError.value = describeApiError(e, t, 'members')
+    logUiEvent('members.add.failed', { errorCode: errorCodeOf(e) }, 'debug')
+  } finally {
+    addMemberBusy.value = false
+  }
+}
+
+const roleOptions = computed(() => [
+  { value: 'Owner', label: t('members.role_owner') },
+  { value: 'Maintainer', label: t('members.role_maintainer') },
+  { value: 'Developer', label: t('members.role_developer') },
+  { value: 'Reporter', label: t('members.role_reporter') },
+  { value: 'Guest', label: t('members.role_guest') }
+])
+
+function roleForSelect(role: string): string {
+  const normalized = (role || '').toLowerCase()
+  if (normalized === 'editor') return 'Developer'
+  if (normalized === 'viewer') return 'Guest'
+  if (normalized === 'admin') return 'Maintainer'
+  if (normalized === 'owner') return 'Owner'
+  if (normalized === 'maintainer') return 'Maintainer'
+  if (normalized === 'developer') return 'Developer'
+  if (normalized === 'reporter') return 'Reporter'
+  if (normalized === 'guest') return 'Guest'
+  return role || 'Guest'
 }
 
 function mapMember(m: MemberInfo): MemberRow {
@@ -512,6 +620,58 @@ watch(error, (err) => {
   flex-direction: column;
   align-items: center;
   gap: var(--space-3);
+}
+
+.members-add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.members-add-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-secondary);
+}
+
+.members-add-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1;
+  min-width: 200px;
+}
+
+.members-add-label {
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+.members-add-input {
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.members-add-error {
+  width: 100%;
+  margin: 0;
+  color: var(--destructive-text);
+  font-size: var(--font-size-sm);
+}
+
+.members-add-actions {
+  display: flex;
+  gap: var(--space-2);
 }
 
 .retry-btn {

@@ -42,10 +42,10 @@ export function entityTypeLabel(type: string | null | undefined, t: TranslateFn)
 export function roleLabel(role: string | null | undefined, t: TranslateFn): string {
   const normalized = (role ?? '').toLowerCase()
   if (normalized === 'owner') return t('members.role_owner')
-  if (normalized === 'editor') return t('members.role_editor')
-  if (normalized === 'viewer') return t('members.role_viewer')
-  if (normalized === 'maintainer') return t('members.role_maintainer')
-  if (normalized === 'admin') return t('members.role_maintainer')
+  if (normalized === 'maintainer' || normalized === 'admin') return t('members.role_maintainer')
+  if (normalized === 'developer' || normalized === 'editor') return t('members.role_developer')
+  if (normalized === 'reporter') return t('members.role_reporter')
+  if (normalized === 'guest' || normalized === 'viewer') return t('members.role_guest')
   return role || '—'
 }
 

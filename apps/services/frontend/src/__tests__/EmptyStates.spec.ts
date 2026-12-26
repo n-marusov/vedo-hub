@@ -31,8 +31,11 @@ vi.mock('@/api/org', () => ({
   getGroup: getGroupMock,
   getProject: vi.fn().mockResolvedValue({ id: 'p1', name: 'Atlas' }),
   listMembers: vi.fn().mockResolvedValue([]),
+  listGroupProjects: vi.fn().mockResolvedValue([]),
+  listGroupMembers: vi.fn().mockResolvedValue([]),
   updateMemberRole: vi.fn(),
-  removeMember: vi.fn()
+  removeMember: vi.fn(),
+  addMember: vi.fn()
 }))
 
 vi.mock('@/api/validation', () => ({

@@ -71,7 +71,7 @@
       <section class="gdp-section" aria-labelledby="gdp-projects-heading" data-testid="gdp-projects-section">
         <h2 id="gdp-projects-heading" class="gdp-section__title">{{ t('groups.projects') }}</h2>
         <EmptyState
-          v-if="(group.projectCount ?? 0) === 0"
+          v-if="projects.length === 0"
           :title="t('groups.no_projects')"
           data-testid="gdp-projects-empty"
         >
@@ -85,15 +85,24 @@
             </RouterLink>
           </template>
         </EmptyState>
-        <p v-else class="gdp-section__count">
-          {{ t('groups.counter_projects', { count: String(group.projectCount) }) }}
-        </p>
+        <ul v-else class="gdp-list" data-testid="page-group-detail-projects">
+          <li v-for="project in projects" :key="project.id" class="gdp-list__item">
+            <RouterLink
+              class="gdp-list__link"
+              :to="`/project/${project.id}/overview`"
+              data-testid="page-group-detail-project-link"
+            >
+              {{ project.name }}
+            </RouterLink>
+            <span v-if="project.description" class="gdp-list__meta">{{ project.description }}</span>
+          </li>
+        </ul>
       </section>
 
       <section class="gdp-section" aria-labelledby="gdp-members-heading" data-testid="gdp-members-section">
         <h2 id="gdp-members-heading" class="gdp-section__title">{{ t('groups.members') }}</h2>
         <EmptyState
-          v-if="(group.memberCount ?? 0) === 0"
+          v-if="members.length === 0"
           :title="t('groups.no_members')"
           data-testid="gdp-members-empty"
         >
@@ -108,9 +117,12 @@
             </button>
           </template>
         </EmptyState>
-        <p v-else class="gdp-section__count">
-          {{ t('groups.counter_members', { count: String(group.memberCount) }) }}
-        </p>
+        <ul v-else class="gdp-list" data-testid="page-group-detail-members">
+          <li v-for="member in members" :key="member.userId" class="gdp-list__item">
+            <span class="gdp-list__link">{{ member.username || member.userId }}</span>
+            <span class="gdp-list__meta">{{ roleLabel(member.role, t) }}</span>
+          </li>
+        </ul>
       </section>
       <p v-if="inviteMessage" class="gdp-notice" role="status">{{ inviteMessage }}</p>
     </template>
@@ -164,6 +176,42 @@
   outline-offset: 2px;
 }
 
+.gdp-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.gdp-list__item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+
+.gdp-list__link {
+  color: var(--primary-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+
+a.gdp-list__link:hover {
+  text-decoration: underline;
+}
+
+.gdp-list__meta {
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+}
+
 .gdp-notice {
   margin: var(--space-3) 0 0;
   color: var(--text-secondary);
@@ -172,13 +220,21 @@
 </style>
 
 <script setup lang="ts">
-import { type GroupInfo, getGroup } from '@/api/org'
+import {
+  type GroupInfo,
+  type MemberInfo,
+  type ProjectInfo,
+  getGroup,
+  listGroupMembers,
+  listGroupProjects
+} from '@/api/org'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
+import { roleLabel } from '@/utils/presentation'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
 import { Folder, FolderTree, Globe, Lock, Shield, Users } from '@lucide/vue'
@@ -192,6 +248,8 @@ const route = useRoute()
 const loading = ref(false)
 const error = ref<string | null>(null)
 const group = ref<GroupInfo | null>(null)
+const projects = ref<ProjectInfo[]>([])
+const members = ref<MemberInfo[]>([])
 const inviteMessage = ref<string | null>(null)
 
 function inviteMember(): void {
@@ -230,11 +288,25 @@ async function fetchGroup() {
 
   try {
     group.value = await getGroup(id)
+    const [projectsResult, membersResult] = await Promise.allSettled([
+      listGroupProjects(id),
+      listGroupMembers(id)
+    ])
+    projects.value = projectsResult.status === 'fulfilled' ? projectsResult.value : []
+    members.value = membersResult.status === 'fulfilled' ? membersResult.value : []
+    if (projectsResult.status === 'rejected') {
+      logUiEvent('group.projects.failed', { groupId: id }, 'warn')
+    }
+    if (membersResult.status === 'rejected') {
+      logUiEvent('group.members.failed', { groupId: id }, 'warn')
+    }
     console.info(
       JSON.stringify({
         event: 'GroupDetailPage.success',
         group_id: id,
         name: group.value.name,
+        project_count: projects.value.length,
+        member_count: members.value.length,
         ts: new Date().toISOString()
       })
     )

@@ -12,7 +12,7 @@
     />
     <div class="pp-sort-wrap">
       <button class="pp-sort-btn" type="button" @click="$emit('toggle-field')">
-        <span class="pp-sort-label">{{ sortField }}</span>
+        <span class="pp-sort-label">{{ sortLabel }}</span>
         <ChevronDown :size="12" class="pp-sort-chevron" aria-hidden="true" />
       </button>
       <span class="pp-sort-divider" aria-hidden="true"></span>
@@ -28,14 +28,19 @@
 import SearchInput from '@/components/ui-kit/SearchInput.vue'
 import { useI18n } from '@/composables/useI18n'
 import { ChevronDown } from '@lucide/vue'
+import { computed } from 'vue'
 
 const { t } = useI18n()
 
-defineProps<{
+const props = defineProps<{
   searchQuery: string
   sortField: string
   sortDir: string
 }>()
+
+const sortLabel = computed(() =>
+  props.sortField === 'updated_at' ? t('projects.sort_updated') : t('projects.sort_name')
+)
 
 defineEmits<{
   'update:searchQuery': [value: string]

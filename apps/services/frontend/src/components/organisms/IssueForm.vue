@@ -15,7 +15,7 @@
 				:disabled="submitting"
 				:options="[
 					{ value: '', label: t('social.issue_template_none') },
-					...templates.map((tpl) => ({ value: tpl.id, label: tpl.name }))
+					...templates.map((tpl) => ({ value: tpl.id, label: templateLabel(tpl) }))
 				]"
 			/>
 		</div>
@@ -73,6 +73,19 @@ import { useI18n } from '@/composables/useI18n'
 import { ref } from 'vue'
 
 const { t } = useI18n()
+
+const TEMPLATE_LABEL_KEYS: Record<string, string> = {
+  bug: 'social.issue_template_bug',
+  feature: 'social.issue_template_feature',
+  question: 'social.issue_template_question'
+}
+
+function templateLabel(template: { id: string; name: string }): string {
+  const key = TEMPLATE_LABEL_KEYS[template.id]
+  if (!key) return template.name
+  const label = t(key)
+  return label === key ? template.name : label
+}
 
 withDefaults(
   defineProps<{

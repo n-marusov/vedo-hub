@@ -46,7 +46,7 @@
       <div class="dash-left">
         <AttentionQueue
           :title="t('dashboard.attention_title')"
-          :filter-label="attentionFilter"
+          :filter-label="attentionFilterLabel"
           :empty-label="t('dashboard.all_clear')"
           :items="resolvedAttentionItems"
           @toggle-filter="toggleAttentionFilter"
@@ -109,7 +109,10 @@ const router = useRouter()
 const { displayName, displayInitials } = useCurrentUser()
 const userRole = computed(() => getUserRole() || t('dashboard.role_default'))
 const activityFilter = ref(t('dashboard.filter_all_team'))
-const attentionFilter = ref(t('dashboard.filter_everything'))
+const attentionUnreadOnly = ref(false)
+const attentionFilterLabel = computed(() =>
+  attentionUnreadOnly.value ? t('dashboard.filter_unread') : t('dashboard.filter_everything')
+)
 
 const loading = ref(false)
 const error = ref<string | null>(null)
@@ -143,25 +146,35 @@ function mapWidgetIcon(iconName: string): typeof GitMerge {
 
 const demoProjects = computed(() => dashData.value?.demoProjects ?? [])
 
+function localizedWidgetTitle(widget: DashboardData['widgets'][number]): string {
+  if (!widget.id) return widget.title
+  const key = `dashboard.widget_${widget.id}_title`
+  const label = t(key)
+  return label === key ? widget.title : label
+}
+
+function localizedWidgetSubtitle(widget: DashboardData['widgets'][number]): string {
+  if (!widget.id) return widget.subtitle
+  const key = `dashboard.widget_${widget.id}_subtitle`
+  const label = t(key)
+  return label === key ? widget.subtitle : label
+}
+
 const resolvedWidgets = computed<DashboardWidgetItem[]>(() => {
   const widgets = dashData.value?.widgets
   if (!widgets) return []
-  return widgets.map((w) => ({
-    title: w.title,
-    value: String(w.count),
-    subtitle: w.error ? `${w.subtitle} · ${t('dashboard.widget_unavailable')}` : w.subtitle,
-    time: w.time,
-    icon: mapWidgetIcon(w.icon),
-    tone: w.error ? 'warning' : w.icon === 'message-square' ? 'warning' : 'primary',
-    filter:
-      w.icon === 'git-merge'
-        ? 'review_requested'
-        : w.icon === 'message-square'
-          ? 'mentions'
-          : w.icon === 'folder'
-            ? 'projects'
-            : 'waiting_for_me'
-  }))
+  return widgets.map((w) => {
+    const subtitle = localizedWidgetSubtitle(w)
+    return {
+      title: localizedWidgetTitle(w),
+      value: String(w.count),
+      subtitle: w.error ? `${subtitle} · ${t('dashboard.widget_unavailable')}` : subtitle,
+      time: w.time,
+      icon: mapWidgetIcon(w.icon),
+      tone: w.error ? 'warning' : w.icon === 'message-square' ? 'warning' : 'primary',
+      filter: w.id
+    }
+  })
 })
 
 function openWidget(widget: DashboardWidgetItem): void {
@@ -248,10 +261,7 @@ function navigateToOntology(ontologyId: string): void {
 }
 
 function toggleAttentionFilter(): void {
-  attentionFilter.value =
-    attentionFilter.value === t('dashboard.filter_everything')
-      ? t('dashboard.filter_unread')
-      : t('dashboard.filter_everything')
+  attentionUnreadOnly.value = !attentionUnreadOnly.value
 }
 
 function formatTimeAgo(timestamp: string): string {

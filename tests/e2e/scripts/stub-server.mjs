@@ -50,9 +50,9 @@ const MOCK_MERGE_REQUESTS = [
 
 const MOCK_DASHBOARD = {
   widgets: [
-    { title: 'Merge Requests', count: 3, icon: 'git-merge', route: '/merge-requests' },
-    { title: 'Reviews', count: 2, icon: 'eye', route: '/reviews' },
-    { title: 'Work Items', count: 7, icon: 'list-todo', route: '/work-items' },
+    { id: 'review_requested', title: 'Merge Requests', count: 3, icon: 'git-merge', route: '/merge-requests' },
+    { id: 'mentions', title: 'Reviews', count: 2, icon: 'eye', route: '/reviews' },
+    { id: 'waiting_for_me', title: 'Work Items', count: 7, icon: 'list-todo', route: '/work-items' },
   ],
   attentionItems: [
     { id: 'att-001', text: 'Merge request MR-001 needs review', severity: 'warning', count: 1 },

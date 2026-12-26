@@ -48,7 +48,7 @@
       </div>
       <div class="inbox-filters__meta">
         <p class="inbox-page__result-count" aria-live="polite" data-testid="inbox-result-count">
-          {{ t('inbox.result_count', { count: String(items.length) }) }}
+          {{ tp('inbox.result_count', items.length) }}
         </p>
         <p class="inbox-page__hint">{{ t('inbox.keyboard_hint') }}</p>
       </div>
@@ -96,7 +96,7 @@ import {
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-const { t } = useI18n()
+const { t, tp } = useI18n()
 const route = useRoute()
 const router = useRouter()
 

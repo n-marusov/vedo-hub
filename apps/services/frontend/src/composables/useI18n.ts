@@ -64,6 +64,29 @@ export function useI18n() {
     return msg.replace(/\{(\w+)\}/g, (_, k) => params[k] || `{${k}}`)
   }
 
+  function pluralSuffix(count: number): '1' | '2' | '5' {
+    const abs = Math.abs(count)
+    if (currentLocale.value === 'ru') {
+      const mod10 = abs % 10
+      const mod100 = abs % 100
+      if (mod10 === 1 && mod100 !== 11) return '1'
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return '2'
+      return '5'
+    }
+    return abs === 1 ? '1' : '5'
+  }
+
+  function tp(key: string, count: number, params?: Record<string, string>): string {
+    const fullKey = `${key}_${pluralSuffix(count)}`
+    const msg =
+      messages.value[fullKey] ||
+      enMessages[fullKey] ||
+      messages.value[key] ||
+      enMessages[key] ||
+      fullKey
+    return t(msg === fullKey ? fullKey : msg, { ...params, count: String(count) })
+  }
+
   async function setLocale(loc: Locale) {
     if (!loadedLocales.value.has(loc)) {
       try {
@@ -128,6 +151,7 @@ export function useI18n() {
     locale,
     isLoaded,
     t,
+    tp,
     setLocale,
     toggleLocale,
     preloadEn,

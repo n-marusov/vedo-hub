@@ -49,7 +49,7 @@ test.describe('Members Page', () => {
   test('should change member role when role select is changed', async ({ page }) => {
     const members = new MembersPage(page)
     await members.goto('ont-123')
-    await members.editRole('editor_seed', 'Viewer')
+    await members.editRole('editor_seed', 'Guest')
     await expect(page.getByText(/role updated/i)).toBeVisible()
   })
 

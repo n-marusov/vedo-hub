@@ -113,16 +113,17 @@ const { canCreateProjects, canForkProjects } = usePermissions()
 
 const showForkDialog = ref(false)
 const searchQuery = ref('')
-const sortField = ref('Name')
+type ProjectSortField = 'name' | 'updated_at'
+const sortField = ref<ProjectSortField>('name')
 const sortDir = ref('ASC')
 
-const sortByMap: Record<string, string> = {
-  Name: 'name',
-  'Updated At': 'updatedAt'
+const sortByMap: Record<ProjectSortField, string> = {
+  name: 'name',
+  updated_at: 'updatedAt'
 }
 
 function toggleSortField(): void {
-  sortField.value = sortField.value === 'Name' ? 'Updated At' : 'Name'
+  sortField.value = sortField.value === 'name' ? 'updated_at' : 'name'
   logUiEvent('projects.sort.change', { field: sortField.value, direction: sortDir.value }, 'debug')
 }
 

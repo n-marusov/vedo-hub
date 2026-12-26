@@ -90,7 +90,7 @@
 
     <!-- Data state -->
     <section v-else class="gp-list">
-      <div v-for="(row, i) in groupRows" :key="row.name + i" :class="['gp-row', { 'group-child-row': row.isChild } ]">
+      <div v-for="(row, i) in groupRows" :key="row.id || row.name + i" :class="['gp-row', { 'group-child-row': row.isChild } ]">
         <div class="gp-row-body">
           <div class="gp-row-body-top">
             <div class="gp-row-indent" :style="{ width: row.indent + 'px' }"></div>
@@ -107,7 +107,15 @@
             <FolderTree v-if="row.type === 'group'" :size="20" class="gp-row-folder-icon" aria-hidden="true" />
             <Folder v-else :size="20" class="gp-row-folder-icon" aria-hidden="true" />
             <span class="gp-row-logo" aria-hidden="true">{{ row.logoLetter }}</span>
-            <span :class="['gp-row-name', { 'gp-row-name-active': row.active, 'gp-row-name--project': row.type === 'project' }]">{{ row.name }}</span>
+            <RouterLink
+              v-if="row.type === 'group'"
+              :to="`/dashboard/groups/${row.id}`"
+              :class="['gp-row-name', 'gp-row-name-link', { 'gp-row-name-active': row.active }]"
+              data-testid="page-groups-row-link"
+            >
+              {{ row.name }}
+            </RouterLink>
+            <span v-else :class="['gp-row-name', { 'gp-row-name-active': row.active, 'gp-row-name--project': row.type === 'project' }]">{{ row.name }}</span>
             <Globe v-if="row.visibility === 'public'" :size="12" class="gp-row-vis-icon" />
             <Lock v-if="row.visibility === 'private'" :size="12" class="gp-row-vis-icon" />
           </div>
@@ -199,6 +207,7 @@ function toggleExpand(name: string): void {
 type RowType = 'group' | 'project'
 
 interface GroupRow {
+  id: string
   name: string
   slug: string
   indent: number
@@ -275,6 +284,7 @@ const groupRows = computed<GroupRow[]>(() => {
     const isExpanded = Boolean(expanded[slugKey])
     if (!matches(group) && !children.some(matches)) return
     rows.push({
+      id: group.id,
       name: groupName,
       slug: slugKey,
       indent,
@@ -489,6 +499,20 @@ function deriveSlug(name: string): string {
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-semibold);
   color: var(--text-primary);
+}
+
+.gp-row-name-link {
+  text-decoration: none;
+}
+
+.gp-row-name-link:hover {
+  color: var(--primary-text);
+  text-decoration: underline;
+}
+
+.gp-row-name-link:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .gp-row-name--project {

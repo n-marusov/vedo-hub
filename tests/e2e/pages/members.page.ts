@@ -31,10 +31,10 @@ export class MembersPage {
   }
 
   async addMember(username: string, role: string) {
-    await this.page.getByRole('button', { name: /add member/i }).click();
-    await this.page.locator('.add-member-username').fill(username);
-    await this.page.locator('.add-member-role').selectOption(role);
-    await this.page.getByRole('button', { name: /save|add/i }).click();
+    await this.page.getByTestId('page-members-add').click();
+    await this.page.getByTestId('page-members-add-user').fill(username);
+    await this.page.locator('.members-add-form select').selectOption(role);
+    await this.page.getByTestId('page-members-add-submit').click();
   }
 
   async getMemberRole(username: string): Promise<string | null> {

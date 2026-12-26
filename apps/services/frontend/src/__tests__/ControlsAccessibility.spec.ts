@@ -23,7 +23,8 @@ vi.mock('vue-router', async (importOriginal) => {
 vi.mock('@/api/org', () => ({
   listMembers: listMembersMock,
   updateMemberRole: vi.fn(),
-  removeMember: vi.fn()
+  removeMember: vi.fn(),
+  addMember: vi.fn()
 }))
 
 describe('Shared controls accessibility', () => {
