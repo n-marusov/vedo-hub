@@ -684,7 +684,7 @@ gui:
     - Create Property
     - Create Individual
     - Create Group
-    - Annotation (AnnotationDialog: props ontologyId/targetId/ref, real POST /ontologies/:id/annotations, opened from PropertyPanel; data-testid="dialog-annotation-target", "dialog-annotation-submit", "dialog-annotation-error")
+    - Annotation (AnnotationDialog: props ontologyId/targetId/refName, real POST /ontologies/:id/annotations, opened from PropertyPanel; data-testid="dialog-annotation-target", "dialog-annotation-submit", "dialog-annotation-error")
     - Import
     - MFA Challenge
     - Publish Snapshot

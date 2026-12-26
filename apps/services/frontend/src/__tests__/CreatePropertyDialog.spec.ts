@@ -4,6 +4,7 @@
 // @aif — Migrated from Apollo `createProperty` mutation to REST
 // `@/api/ontology` per ADR-DES.API.rest-graphql-mutation-boundary.md.
 import { mountWithProviders, waitForQuery } from '@/__tests__/setup/mock-providers'
+import { createProperty } from '@/api/ontology'
 import CreatePropertyDialog from '@/components/ontology/CreatePropertyDialog.vue'
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
@@ -91,7 +92,17 @@ describe('CreatePropertyDialog', () => {
     await input.setValue('hasName')
     const createBtn = wrapper.find('.btn--primary')
     await createBtn.trigger('click')
-    await new Promise((resolve) => setTimeout(resolve, 600))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(createProperty).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ontologyId: 'test-onto-id',
+        id: 'hasName',
+        label: 'hasName',
+        propertyType: 'object',
+        domains: [],
+        ranges: []
+      })
+    )
     expect(wrapper.emitted('created')).toBeTruthy()
     expect(wrapper.emitted('created')?.[0]).toEqual(['hasName'])
   })

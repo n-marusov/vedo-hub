@@ -324,6 +324,7 @@
                   :nodes="classTreeNodes"
                   :selected-id="selectedClassId || undefined"
                   :readonly="isReadOnly"
+                  :move-status="classMoveStatus"
                   @select="onClassTreeSelect"
                   @move-class="onClassTreeMove"
                 />
@@ -385,11 +386,15 @@
                   {{ t('common.close') }}
                 </button>
                 <PropertyPanel
-                  v-if="selectedClassEntity"
-                  :entity="selectedClassEntity"
+                  v-if="inspectorEntity"
+                  :entity="inspectorEntity"
                   :readonly="isReadOnly"
                   :ontology-id="ontologyId"
                   :current-ref="currentRef"
+                  @save="onEntitySave"
+                  @delete="onEntityDelete"
+                  @annotate="openAnnotationDialog"
+                  @update-values="onIndividualValuesUpdate"
                 />
                 <div class="panel-title">{{ t('ontology_workspace.individuals') }}</div>
                 <div class="panel-tools">
@@ -541,6 +546,29 @@
         @close="showCreateIndividual = false"
         @created="onIndividualCreated"
       />
+      <AnnotationDialog
+        :open="showAnnotationDialog"
+        :ontology-id="ontologyId"
+        :target-id="annotationTargetId"
+        :ref-name="currentRef || undefined"
+        @close="showAnnotationDialog = false"
+        @saved="onAnnotationSaved"
+      />
+      <ConfirmDialog
+        :open="pendingClassMove !== null"
+        :title="t('class_tree.move_confirm_title')"
+        :description="
+          t('class_tree.move_confirm_description', {
+            class: pendingClassMove?.label || '',
+            properties: (pendingClassMove?.lostProperties || []).join(', ')
+          })
+        "
+        :confirm-label="t('class_tree.move_confirm_action')"
+        :busy="classMoveStatus?.state === 'pending'"
+        test-id="workspace-class-move-confirm"
+        @confirm="confirmClassMove"
+        @cancel="cancelClassMove"
+      />
       <IndividualExportDialog
         :open="showExportDialog"
         :individuals="exportIndividuals"
@@ -611,10 +639,22 @@ import {
   type IndividualDetail,
   bulkDeleteIndividuals,
   bulkEditIndividuals,
+  deleteIndividual,
   exportIndividualsXlsx,
-  getIndividual
+  getIndividual,
+  updateIndividual
 } from '@/api/abox'
+import { ApiError } from '@/api/errors'
+import {
+  deleteClass,
+  deleteProperty,
+  getClass,
+  precheckClassMove,
+  updateClass,
+  updateProperty
+} from '@/api/ontology'
 import AiSuggestionPanel from '@/components/ontology/AiSuggestionPanel.vue'
+import AnnotationDialog from '@/components/ontology/AnnotationDialog.vue'
 import ApplySequenceButton from '@/components/ontology/ApplySequenceButton.vue'
 import BatchUploader from '@/components/ontology/BatchUploader.vue'
 import CreateClassDialog from '@/components/ontology/CreateClassDialog.vue'
@@ -631,12 +671,14 @@ import IndividualReferenceLink from '@/components/organisms/IndividualReferenceL
 import OntologyToolbar from '@/components/organisms/OntologyToolbar.vue'
 import PropertyPanel from '@/components/organisms/PropertyPanel.vue'
 import Breadcrumbs from '@/components/ui-kit/Breadcrumbs.vue'
+import ConfirmDialog from '@/components/ui-kit/ConfirmDialog.vue'
 import Dialog from '@/components/ui-kit/Dialog.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useDraftState } from '@/composables/useDraftState'
+import { useErrorPresentation } from '@/composables/useErrorPresentation'
 import { useI18n } from '@/composables/useI18n'
 import { useNavigationState } from '@/composables/useNavigationState'
 import { useVersionContext } from '@/composables/useVersionContext'
@@ -655,6 +697,7 @@ import type { AiSuggestion, ExtractionPreview, SequenceStep } from '../types/ext
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
+const { addApiError } = useErrorPresentation()
 const ontologyId = ref((route.params.id as string) || 'default')
 const selectedClassId = ref<string | null>(null)
 const selectedIndividualId = ref<string | null>(null)
@@ -785,6 +828,8 @@ const extractionSourceFiles = computed(
 const showCreateClass = ref(false)
 const showCreateProperty = ref(false)
 const showCreateIndividual = ref(false)
+const showAnnotationDialog = ref(false)
+const annotationTargetId = ref('')
 const showCommitDialog = ref(false)
 
 function openCreateClass() {
@@ -1221,15 +1266,140 @@ function onClassTreeSelect(node: { id: string; label: string }) {
   selectClass(node.id)
 }
 
+type ClassMoveStatus = {
+  state: 'pending' | 'success' | 'error'
+  message: string
+}
+
+type PendingClassMove = {
+  sourceId: string
+  newParentId: string | null
+  label: string
+  comment?: string
+  lostProperties: string[]
+}
+
+const CLASS_CYCLE_CODE = 'ONT-CLASS-CYCLE'
+const CLASS_LOST_PROPERTIES_CODE = 'ONT-CLASS-INHERITED-PROPERTIES-LOST'
+
+const classMoveStatus = ref<ClassMoveStatus | null>(null)
+const pendingClassMove = ref<PendingClassMove | null>(null)
+let classMoveInFlight = false
+
+function asStringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.map(String) : []
+}
+
+async function executeClassMove(
+  sourceId: string,
+  newParentId: string | null,
+  confirmed: boolean
+): Promise<void> {
+  if (isReadOnly.value || classMoveInFlight) return
+  classMoveInFlight = true
+  const ref = currentRef.value || undefined
+  let currentLabel = pendingClassMove.value?.label || sourceId
+  try {
+    const current = await getClass(ontologyId.value, sourceId, ref)
+    currentLabel = current.label
+    const request = {
+      ontologyId: ontologyId.value,
+      classId: sourceId,
+      label: current.label,
+      comment: current.comment ?? undefined,
+      parents: newParentId ? [newParentId] : [],
+      ref
+    }
+    classMoveStatus.value = {
+      state: 'pending',
+      message: t('class_tree.move_pending', { class: current.label })
+    }
+    if (!confirmed) {
+      const precheck = await precheckClassMove(request)
+      if (precheck.lostProperties.length > 0) {
+        pendingClassMove.value = {
+          sourceId,
+          newParentId,
+          label: current.label,
+          comment: current.comment ?? undefined,
+          lostProperties: precheck.lostProperties
+        }
+        classMoveStatus.value = null
+        logUiEvent(
+          'workspace.class.move.confirm_required',
+          { sourceId, newParentId, lostProperties: precheck.lostProperties },
+          'info'
+        )
+        return
+      }
+    }
+    await updateClass({ ...request, confirm: confirmed })
+    pendingClassMove.value = null
+    classMoveStatus.value = {
+      state: 'success',
+      message: t('class_tree.move_success', {
+        class: current.label,
+        parent: newParentId || t('class_tree.root_parent')
+      })
+    }
+    draftState.trackChange('move:class', null, sourceId)
+    await refetchClassTree()
+    logUiEvent('workspace.class.move', { sourceId, newParentId, outcome: 'success' }, 'info')
+  } catch (err) {
+    const mapped = err instanceof ApiError ? err : null
+    if (mapped?.domainCode === CLASS_LOST_PROPERTIES_CODE && !confirmed) {
+      pendingClassMove.value = {
+        sourceId,
+        newParentId,
+        label: currentLabel,
+        comment: pendingClassMove.value?.comment,
+        lostProperties: asStringList(mapped.details?.lost_properties)
+      }
+      classMoveStatus.value = null
+      logUiEvent(
+        'workspace.class.move.confirm_required',
+        { sourceId, newParentId, lostProperties: pendingClassMove.value.lostProperties },
+        'info'
+      )
+      return
+    }
+    pendingClassMove.value = null
+    const cyclePath = asStringList(mapped?.details?.cycle_path).join(' → ')
+    const message =
+      mapped?.domainCode === CLASS_CYCLE_CODE
+        ? t('class_tree.move_cycle_error', { path: cyclePath || sourceId })
+        : describeApiError(err, t, 'workspace')
+    classMoveStatus.value = { state: 'error', message }
+    logUiEvent(
+      'workspace.class.move',
+      {
+        sourceId,
+        newParentId,
+        outcome: 'error',
+        code: mapped?.domainCode || mapped?.code || 'unknown'
+      },
+      'warn'
+    )
+  } finally {
+    classMoveInFlight = false
+  }
+}
+
 function onClassTreeMove(sourceId: string, newParentId: string | null) {
   if (isReadOnly.value) return
-  // Best-effort: record the move in the draft state. Full reparenting via
-  // the backend is out of scope for this navigation wiring.
-  console.info('[OntologyWorkspace] class move requested', {
-    sourceId,
-    newParentId
-  })
-  draftState.trackChange('move:class', null, sourceId)
+  logUiEvent('workspace.class.move.request', { sourceId, newParentId }, 'debug')
+  void executeClassMove(sourceId, newParentId, false)
+}
+
+function confirmClassMove() {
+  const pending = pendingClassMove.value
+  if (!pending) return
+  void executeClassMove(pending.sourceId, pending.newParentId, true)
+}
+
+function cancelClassMove() {
+  pendingClassMove.value = null
+  classMoveStatus.value = null
 }
 
 // ── Ontology metadata (REST — migrated from ONTOLOGY_QUERY) ────────────────────
@@ -1469,6 +1639,150 @@ const individuals = computed<IndividualGraphItem[]>(
 
 const selectedIndividualIds = ref<string[]>([])
 const selectedIndividualDetail = ref<IndividualDetail | null>(null)
+
+const selectedIndividualEntity = computed(() => {
+  const detail = selectedIndividualDetail.value
+  if (!detail) return null
+  return {
+    id: detail.id,
+    label: detail.label,
+    type: 'individual',
+    description: detail.comment ?? undefined,
+    properties: [
+      ...(detail.literal_values ?? []).map((lv) => ({
+        id: lv.value_id || `${lv.property_id}:${lv.value}`,
+        name: lv.property_label || lv.property_id,
+        type: lv.xsd_type || 'literal',
+        value: lv.value,
+        kind: 'literal' as const
+      })),
+      ...(detail.reference_values ?? []).map((rv) => ({
+        id: rv.edge_id || `${rv.property_id}:${rv.target_id}`,
+        name: rv.property_label || rv.property_id,
+        type: 'reference',
+        value: rv.target_label || rv.target_id,
+        kind: 'reference' as const
+      }))
+    ]
+  }
+})
+
+const inspectorEntity = computed(() => selectedIndividualEntity.value ?? selectedClassEntity.value)
+
+async function onEntitySave(payload: { label: string; description: string }): Promise<void> {
+  const entity = inspectorEntity.value
+  if (!entity || isReadOnly.value) return
+  const ref = currentRef.value || undefined
+  try {
+    if (entity.type === 'class') {
+      const current = await getClass(ontologyId.value, entity.id, ref)
+      await updateClass({
+        ontologyId: ontologyId.value,
+        classId: entity.id,
+        label: payload.label,
+        comment: payload.description || undefined,
+        parents: current.parents,
+        ref
+      })
+      draftState.trackChange('update:class', null, entity.id)
+      refetchClassTree()
+    } else if (entity.type === 'property') {
+      await updateProperty({
+        ontologyId: ontologyId.value,
+        propertyId: entity.id,
+        label: payload.label,
+        comment: payload.description || undefined,
+        ref
+      })
+      draftState.trackChange('update:property', null, entity.id)
+      refetchClassTree()
+    } else if (entity.type === 'individual') {
+      await updateIndividual(
+        ontologyId.value,
+        entity.id,
+        { label: payload.label, comment: payload.description || undefined },
+        ref
+      )
+      draftState.trackChange('update:individual', null, entity.id)
+      await refetchIndividuals()
+      await openIndividual(entity.id)
+    }
+    logUiEvent('workspace.entity.save', { type: entity.type, id: entity.id }, 'info')
+  } catch (err) {
+    addApiError(err, t, 'workspace')
+  }
+}
+
+async function onEntityDelete(): Promise<void> {
+  const entity = inspectorEntity.value
+  if (!entity || isReadOnly.value) return
+  const ref = currentRef.value || undefined
+  try {
+    if (entity.type === 'class') {
+      await deleteClass({ ontologyId: ontologyId.value, classId: entity.id, ref })
+      selectedClassId.value = null
+      draftState.trackChange('delete:class', entity.id, null)
+      refetchClassTree()
+    } else if (entity.type === 'property') {
+      await deleteProperty({ ontologyId: ontologyId.value, propertyId: entity.id, ref })
+      draftState.trackChange('delete:property', entity.id, null)
+      refetchClassTree()
+    } else if (entity.type === 'individual') {
+      await deleteIndividual(ontologyId.value, entity.id, ref)
+      selectedIndividualId.value = null
+      selectedIndividualDetail.value = null
+      draftState.trackChange('delete:individual', entity.id, null)
+      await refetchIndividuals()
+    }
+    logUiEvent('workspace.entity.delete', { type: entity.type, id: entity.id }, 'info')
+  } catch (err) {
+    addApiError(err, t, 'workspace')
+  }
+}
+
+async function onIndividualValuesUpdate(payload: {
+  addLiterals?: Array<{ propertyId: string; value: string }>
+  addReferences?: Array<{ propertyId: string; targetId: string }>
+  removeLiteralIds?: string[]
+  removeReferenceIds?: string[]
+}): Promise<void> {
+  const entity = inspectorEntity.value
+  if (!entity || entity.type !== 'individual' || isReadOnly.value) return
+  try {
+    await updateIndividual(
+      ontologyId.value,
+      entity.id,
+      {
+        addLiterals: payload.addLiterals,
+        addReferences: payload.addReferences,
+        removeLiteralIds: payload.removeLiteralIds,
+        removeReferenceIds: payload.removeReferenceIds
+      },
+      currentRef.value || undefined
+    )
+    draftState.trackChange('update:individual-values', null, entity.id)
+    await refetchIndividuals()
+    await openIndividual(entity.id)
+  } catch (err) {
+    addApiError(err, t, 'workspace')
+  }
+}
+
+function openAnnotationDialog(): void {
+  if (!inspectorEntity.value || isReadOnly.value) return
+  annotationTargetId.value = inspectorEntity.value.id
+  showAnnotationDialog.value = true
+}
+
+async function onAnnotationSaved(): Promise<void> {
+  showAnnotationDialog.value = false
+  draftState.trackChange('create:annotation', null, annotationTargetId.value)
+  if (selectedIndividualId.value) {
+    await openIndividual(selectedIndividualId.value)
+  } else {
+    refetchClassTree()
+  }
+}
 const linkedIndividualError = ref<string | null>(null)
 const linkedMissingId = ref<string | null>(null)
 const showBulkEditDialog = ref(false)

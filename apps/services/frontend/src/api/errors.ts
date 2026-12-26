@@ -20,6 +20,7 @@ export interface ApiErrorInit {
   status?: number | null
   retryable?: boolean
   domainCode?: string | null
+  details?: Record<string, unknown> | null
   cause?: unknown
 }
 
@@ -28,6 +29,7 @@ export class ApiError extends Error {
   readonly status: number | null
   readonly retryable: boolean
   readonly domainCode: string | null
+  readonly details: Record<string, unknown> | null
 
   constructor(code: ApiErrorCode, init: ApiErrorInit = {}) {
     super(init.message ?? 'API request failed')
@@ -36,6 +38,7 @@ export class ApiError extends Error {
     this.status = init.status ?? null
     this.retryable = init.retryable ?? false
     this.domainCode = init.domainCode ?? null
+    this.details = init.details ?? null
     if (init.cause !== undefined) {
       ;(this as Error & { cause?: unknown }).cause = init.cause
     }
@@ -106,6 +109,7 @@ function extractDomainCode(data: unknown): string | null {
   const body = bodyRecord(data)
   if (!body) return null
   const nested = body.error
+  if (typeof nested === 'string' && nested.length > 0) return nested
   if (nested && typeof nested === 'object') {
     const candidate = (nested as Record<string, unknown>).code
     if (typeof candidate === 'string' && candidate.length > 0) return candidate
@@ -113,6 +117,22 @@ function extractDomainCode(data: unknown): string | null {
   if (typeof body.code === 'string' && body.code.length > 0) return body.code
   if (typeof body.domainCode === 'string' && body.domainCode.length > 0) {
     return body.domainCode
+  }
+  return null
+}
+
+function extractDetails(data: unknown): Record<string, unknown> | null {
+  const body = bodyRecord(data)
+  if (!body) return null
+  if (body.details && typeof body.details === 'object' && !Array.isArray(body.details)) {
+    return body.details as Record<string, unknown>
+  }
+  const nested = body.error
+  if (nested && typeof nested === 'object') {
+    const nestedDetails = (nested as Record<string, unknown>).details
+    if (nestedDetails && typeof nestedDetails === 'object' && !Array.isArray(nestedDetails)) {
+      return nestedDetails as Record<string, unknown>
+    }
   }
   return null
 }
@@ -159,6 +179,7 @@ export function mapApiError(error: unknown, fallbackMessage = 'API request faile
     const data = response?.data
     const domainCode = extractDomainCode(data)
     const message = extractMessage(data, error.message || fallbackMessage)
+    const details = extractDetails(data)
 
     if (isPlannedResponse(status, response?.headers, data)) {
       return new ApiUnavailableError({
@@ -183,6 +204,7 @@ export function mapApiError(error: unknown, fallbackMessage = 'API request faile
         status,
         retryable: false,
         domainCode,
+        details,
         cause: error
       })
     }
@@ -192,6 +214,7 @@ export function mapApiError(error: unknown, fallbackMessage = 'API request faile
         status,
         retryable: false,
         domainCode,
+        details,
         cause: error
       })
     }
@@ -201,6 +224,7 @@ export function mapApiError(error: unknown, fallbackMessage = 'API request faile
         status,
         retryable: false,
         domainCode,
+        details,
         cause: error
       })
     }
@@ -210,6 +234,7 @@ export function mapApiError(error: unknown, fallbackMessage = 'API request faile
         status,
         retryable: false,
         domainCode,
+        details,
         cause: error
       })
     }
@@ -219,6 +244,7 @@ export function mapApiError(error: unknown, fallbackMessage = 'API request faile
         status,
         retryable: false,
         domainCode,
+        details,
         cause: error
       })
     }
@@ -228,6 +254,7 @@ export function mapApiError(error: unknown, fallbackMessage = 'API request faile
         status,
         retryable: true,
         domainCode,
+        details,
         cause: error
       })
     }
@@ -236,6 +263,7 @@ export function mapApiError(error: unknown, fallbackMessage = 'API request faile
       status: status ?? null,
       retryable: false,
       domainCode,
+      details,
       cause: error
     })
   }

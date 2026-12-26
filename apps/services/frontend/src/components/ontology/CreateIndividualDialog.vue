@@ -131,9 +131,9 @@ async function submit(): Promise<void> {
       ontologyId: props.ontologyId,
       label: individualName.value.trim(),
       classId: selectedClass.value.trim(),
-      propertyValues: propertyValues
-        .filter((pv) => pv.property && pv.value)
-        .map((pv) => ({ propertyId: pv.property, value: pv.value }))
+      literalValues: propertyValues
+        .filter((pv) => pv.property.trim() && pv.value.trim())
+        .map((pv) => ({ propertyId: pv.property.trim(), value: pv.value.trim() }))
     })
 
     console.debug(

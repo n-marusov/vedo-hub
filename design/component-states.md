@@ -42,7 +42,7 @@
 | OnboardingChecklist | organism | incomplete, complete, dismissed, unavailable | checkbox/links, skip action |
 | ReleaseList | organism | loading, empty, published, publishing, error, unavailable | immutable public link, changelog, diff link |
 | PageHeader | layout | default, with-actions, loading, error | один `h1` на страницу, действия с доступными именами |
-| AnnotationDialog | dialog | idle, submitting, success, error | `role="dialog"`, `aria-modal`, props `ontologyId`, `targetId`, `ref`; поля target/property/value, `data-testid="dialog-annotation-target"`, `dialog-annotation-submit`, `dialog-annotation-error`; вызов реального API `POST /ontologies/:id/annotations` и обновление панели сущности после успеха |
+| AnnotationDialog | dialog | idle, submitting, success, error | `role="dialog"`, `aria-modal`, props `ontologyId`, `targetId`, `refName` (Vue reserves `ref`); поля target/property/value, `data-testid="dialog-annotation-target"`, `dialog-annotation-submit`, `dialog-annotation-error`; вызов реального API `POST /ontologies/:id/annotations` и обновление панели сущности после успеха |
 | Breadcrumbs | layout | default, loading, invalid-context | `nav aria-label`, текущий пункт `aria-current="page"`, без UUID при доступном имени |
 | Skeleton | ui-kit | loading, lines, circle | `role="status"`, `aria-busy="true"`, `data-testid="ui-kit-skeleton"`, полосы `aria-hidden`; `prefers-reduced-motion` отключает shimmer |
 | EmptyState | ui-kit | default, with-cta | `role="status"`, `data-testid="ui-kit-empty-state"`, `data-state="default\|with-cta"`, заголовок + пояснение + действие |

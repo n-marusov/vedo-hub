@@ -97,7 +97,10 @@
       "source": "apps/services/frontend/src/components/ontology/AnnotationDialog.vue",
       "core": false,
       "props": [
-        "open"
+        "open",
+        "ontologyId",
+        "targetId",
+        "refName"
       ],
       "slots": [],
       "events": [
@@ -107,7 +110,12 @@
       "states": [
         "open"
       ],
-      "testids": []
+      "testids": [
+        "dialog-annotation-cancel",
+        "dialog-annotation-error",
+        "dialog-annotation-submit",
+        "dialog-annotation-target"
+      ]
     },
     {
       "name": "ApplyProgressModal",
@@ -1020,7 +1028,8 @@
       "props": [
         "nodes",
         "selectedId",
-        "readonly"
+        "readonly",
+        "moveStatus"
       ],
       "slots": [],
       "events": [
@@ -1033,7 +1042,9 @@
         "filtered",
         "error"
       ],
-      "testids": []
+      "testids": [
+        "organism-class-tree-move-status"
+      ]
     },
     {
       "name": "CollapsedGroupSidebar",
@@ -1858,7 +1869,11 @@
         "currentRef"
       ],
       "slots": [],
-      "events": [],
+      "events": [
+        "save",
+        "delete",
+        "annotate"
+      ],
       "states": [
         "loading",
         "empty",
@@ -1870,7 +1885,22 @@
         "error"
       ],
       "testids": [
-        "`property-panel-tab-${tab.id}`"
+        "`property-panel-tab-${tab.id}`",
+        "organism-property-panel-add-annotation",
+        "organism-property-panel-cancel",
+        "organism-property-panel-delete",
+        "organism-property-panel-description-input",
+        "organism-property-panel-edit",
+        "organism-property-panel-label-input",
+        "organism-property-panel-literal-property",
+        "organism-property-panel-literal-value",
+        "organism-property-panel-reference-add",
+        "organism-property-panel-reference-property",
+        "organism-property-panel-reference-target",
+        "organism-property-panel-save",
+        "organism-property-panel-validation",
+        "organism-property-panel-value-add",
+        "organism-property-panel-value-remove"
       ]
     },
     {

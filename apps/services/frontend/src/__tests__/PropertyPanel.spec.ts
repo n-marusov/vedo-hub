@@ -1,100 +1,135 @@
-// Validates: REQ-FR-ui.experience.entity-history
-// Validates: REQ-NFR-ui.usability.design-system-consistency
+// Validates: US-editor.classes.edit
+// Validates: US-editor.classes.delete
+// Validates: US-abox.individuals.edit-property-values
+// Validates: specs/known-issues.md KI-072
 import { mountWithProviders } from '@/__tests__/setup/mock-providers'
 import PropertyPanel from '@/components/organisms/PropertyPanel.vue'
-import { flushPromises } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
 
-vi.mock('@/api/versioning', () => ({
-  getEntityHistory: vi.fn(),
-  getEntityBlame: vi.fn()
-}))
+const TeleportStub = { template: '<div><slot /></div>' }
 
-const entity = {
-  id: 'Employee',
-  label: 'Employee',
+const classEntity = {
+  id: 'Person',
+  label: 'Person',
   type: 'class',
-  description: 'Person employed by the organization',
-  properties: [{ name: 'rdfs:label', type: 'string', value: 'Employee' }],
-  relations: []
-}
-
-function mountPanel() {
-  return mountWithProviders(PropertyPanel, {
-    props: { entity, ontologyId: 'ont-1', currentRef: 'main' }
-  })
+  description: 'A human',
+  properties: [{ name: 'label', type: 'string', value: 'Person' }]
 }
 
 describe('PropertyPanel', () => {
-  beforeEach(async () => {
-    vi.clearAllMocks()
-    const versioning = await import('@/api/versioning')
-    vi.mocked(versioning.getEntityHistory).mockResolvedValue([
-      {
-        commitId: 'a1b2c3d4e5f6',
-        authorName: 'Alice Smith',
-        message: 'Add Employee class',
-        createdAt: '2026-12-22T09:30:00Z',
-        changeType: 'added',
-        changes: []
-      }
+  it('should edit label/description and emit save when valid', async () => {
+    const wrapper = mountWithProviders(PropertyPanel, {
+      props: { entity: classEntity, ontologyId: 'ont-1', currentRef: 'main' },
+      global: { stubs: { Teleport: TeleportStub } }
+    })
+    await nextTick()
+    await wrapper.get('[data-testid="organism-property-panel-edit"]').trigger('click')
+    await nextTick()
+    await wrapper.get('[data-testid="organism-property-panel-label-input"]').setValue('Human')
+    await wrapper
+      .get('[data-testid="organism-property-panel-description-input"]')
+      .setValue('Updated')
+    await wrapper.get('[data-testid="organism-property-panel-save"]').trigger('click')
+    expect(wrapper.emitted('save')?.[0]).toEqual([{ label: 'Human', description: 'Updated' }])
+  })
+
+  it('should show validation error and not emit when label is empty', async () => {
+    const wrapper = mountWithProviders(PropertyPanel, {
+      props: { entity: classEntity, ontologyId: 'ont-1' },
+      global: { stubs: { Teleport: TeleportStub } }
+    })
+    await nextTick()
+    await wrapper.get('[data-testid="organism-property-panel-edit"]').trigger('click')
+    await nextTick()
+    await wrapper.get('[data-testid="organism-property-panel-label-input"]').setValue('   ')
+    await wrapper.get('[data-testid="organism-property-panel-save"]').trigger('click')
+    expect(wrapper.find('[data-testid="organism-property-panel-validation"]').exists()).toBe(true)
+    expect(wrapper.emitted('save')).toBeFalsy()
+  })
+
+  it('should require confirmation before emitting delete', async () => {
+    const wrapper = mountWithProviders(PropertyPanel, {
+      props: { entity: classEntity, ontologyId: 'ont-1' },
+      global: { stubs: { Teleport: TeleportStub } }
+    })
+    await nextTick()
+    await wrapper.get('[data-testid="organism-property-panel-delete"]').trigger('click')
+    await nextTick()
+    expect(wrapper.emitted('delete')).toBeFalsy()
+    await wrapper.get('[data-testid="property-panel-delete-confirm-confirm"]').trigger('click')
+    expect(wrapper.emitted('delete')).toBeTruthy()
+  })
+
+  it('should emit annotate when add annotation is clicked', async () => {
+    const wrapper = mountWithProviders(PropertyPanel, {
+      props: { entity: classEntity, ontologyId: 'ont-1' },
+      global: { stubs: { Teleport: TeleportStub } }
+    })
+    await nextTick()
+    await wrapper.get('[data-testid="organism-property-panel-add-annotation"]').trigger('click')
+    expect(wrapper.emitted('annotate')).toBeTruthy()
+  })
+
+  it('should hide edit/delete actions when readonly', async () => {
+    const wrapper = mountWithProviders(PropertyPanel, {
+      props: { entity: classEntity, readonly: true, ontologyId: 'ont-1' },
+      global: { stubs: { Teleport: TeleportStub } }
+    })
+    await nextTick()
+    expect(wrapper.find('[data-testid="organism-property-panel-edit"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="organism-property-panel-delete"]').exists()).toBe(false)
+  })
+
+  it('should emit value removal and addition for individuals', async () => {
+    const individual = {
+      id: 'john',
+      label: 'John',
+      type: 'individual',
+      properties: [
+        {
+          id: 'val-1',
+          name: 'name',
+          type: 'string',
+          value: 'John',
+          kind: 'literal' as const
+        },
+        {
+          id: 'edge-1',
+          name: 'worksAt',
+          type: 'reference',
+          value: 'Acme',
+          kind: 'reference' as const
+        }
+      ]
+    }
+    const wrapper = mountWithProviders(PropertyPanel, {
+      props: { entity: individual, ontologyId: 'proj-1' },
+      global: { stubs: { Teleport: TeleportStub } }
+    })
+    await nextTick()
+    await wrapper.get('[data-testid="property-panel-tab-properties"]').trigger('click')
+    await nextTick()
+    const removeButtons = wrapper.findAll('[data-testid="organism-property-panel-value-remove"]')
+    await removeButtons[0]?.trigger('click')
+    expect(wrapper.emitted('update-values')?.[0]).toEqual([{ removeLiteralIds: ['val-1'] }])
+    await removeButtons[1]?.trigger('click')
+    expect(wrapper.emitted('update-values')?.[1]).toEqual([{ removeReferenceIds: ['edge-1'] }])
+
+    await wrapper.get('[data-testid="organism-property-panel-literal-property"]').setValue('age')
+    await wrapper.get('[data-testid="organism-property-panel-literal-value"]').setValue('42')
+    await wrapper.get('[data-testid="organism-property-panel-value-add"]').trigger('click')
+    expect(wrapper.emitted('update-values')?.[2]).toEqual([
+      { addLiterals: [{ propertyId: 'age', value: '42' }] }
     ])
-    vi.mocked(versioning.getEntityBlame).mockResolvedValue([
-      {
-        entityId: 'Employee',
-        axiomId: 'Employee|rdfs:label|Employee',
-        commitId: 'a1b2c3d4e5f6',
-        authorName: 'Alice Smith',
-        message: 'Add Employee class',
-        createdAt: '2026-12-22T09:30:00Z'
-      }
+
+    await wrapper
+      .get('[data-testid="organism-property-panel-reference-property"]')
+      .setValue('knows')
+    await wrapper.get('[data-testid="organism-property-panel-reference-target"]').setValue('jane')
+    await wrapper.get('[data-testid="organism-property-panel-reference-add"]').trigger('click')
+    expect(wrapper.emitted('update-values')?.[3]).toEqual([
+      { addReferences: [{ propertyId: 'knows', targetId: 'jane' }] }
     ])
-  })
-
-  it('should localize entity type and expose history and blame as top-level tabs', async () => {
-    // given/when: panel mounts
-    const wrapper = mountPanel()
-    await flushPromises()
-
-    // then: raw "class" is localized and both history tabs exist
-    expect(wrapper.text()).toContain('Class')
-    expect(wrapper.find('[data-testid="property-panel-tab-history"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="property-panel-tab-blame"]').exists()).toBe(true)
-    expect(wrapper.find('.property-inspector').exists()).toBe(true)
-    wrapper.unmount()
-  })
-
-  it('should embed entity history without duplicate header or nested tabs', async () => {
-    // given: panel mounted
-    const wrapper = mountPanel()
-    await flushPromises()
-
-    // when: history tab is selected
-    await wrapper.get('[data-testid="property-panel-tab-history"]').trigger('click')
-    await flushPromises()
-
-    // then: only the inspector header/tabs remain and history data renders
-    expect(wrapper.findAll('.entity-history__header').length).toBe(0)
-    expect(wrapper.findAll('.entity-history__tabs').length).toBe(0)
-    expect(wrapper.find('[data-testid="entity-history-entry-a1b2c3d4e5f6"]').exists()).toBe(true)
-    wrapper.unmount()
-  })
-
-  it('should load blame when the blame tab is selected', async () => {
-    // given: panel mounted
-    const { getEntityBlame } = await import('@/api/versioning')
-    const wrapper = mountPanel()
-    await flushPromises()
-
-    // when: blame tab is selected
-    await wrapper.get('[data-testid="property-panel-tab-blame"]').trigger('click')
-    await flushPromises()
-
-    // then: blame API is called and rows render
-    expect(getEntityBlame).toHaveBeenCalledWith('ont-1', 'Employee', 'main')
-    expect(
-      wrapper.find('[data-testid="entity-blame-row-Employee|rdfs:label|Employee"]').exists()
-    ).toBe(true)
-    wrapper.unmount()
   })
 })

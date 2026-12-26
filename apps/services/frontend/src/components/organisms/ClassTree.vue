@@ -16,6 +16,16 @@
         </button>
       </div>
     </div>
+    <div
+      v-if="moveStatus"
+      data-testid="organism-class-tree-move-status"
+      :data-state="moveStatus.state"
+      :role="moveStatus.state === 'error' ? 'alert' : 'status'"
+      aria-live="polite"
+      :class="['class-tree__move-status', `class-tree__move-status--${moveStatus.state}`]"
+    >
+      {{ moveStatus.message }}
+    </div>
     <ul class="class-tree__list" role="tree" :aria-label="t('class_tree.hierarchy')">
       <li
         v-for="node in filteredNodes"
@@ -115,7 +125,7 @@
 <script setup lang="ts">
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import SearchInput from '../ui-kit/SearchInput.vue'
 
 interface TreeNode {
@@ -133,12 +143,18 @@ interface UndoState {
   sourceNode: TreeNode
 }
 
+interface MoveStatus {
+  state: 'pending' | 'success' | 'error'
+  message: string
+}
+
 const { t } = useI18n()
 
 const props = defineProps<{
   nodes: TreeNode[]
   selectedId?: string
   readonly?: boolean
+  moveStatus?: MoveStatus | null
 }>()
 
 const emit = defineEmits<{
@@ -150,6 +166,13 @@ const filter = ref('')
 const draggingId = ref<string | null>(null)
 const dropTargetId = ref<string | null>(null)
 const lastUndo = ref<UndoState | null>(null)
+
+watch(
+  () => props.moveStatus,
+  (status) => {
+    if (status?.state === 'error') lastUndo.value = null
+  }
+)
 
 const filteredNodes = computed(() => {
   if (!filter.value) return props.nodes
@@ -348,6 +371,28 @@ function findNode(nodes: TreeNode[], targetId: string): TreeNode | null {
 .class-tree__node--selected {
   background-color: var(--primary-muted);
   color: var(--primary);
+}
+
+.class-tree__move-status {
+  margin: var(--space-2) var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-xs);
+}
+
+.class-tree__move-status--pending {
+  color: var(--text-muted);
+  background: var(--surface-tertiary);
+}
+
+.class-tree__move-status--success {
+  color: var(--success);
+  background: var(--status-success-bg);
+}
+
+.class-tree__move-status--error {
+  color: var(--error);
+  background: var(--status-error-bg);
 }
 
 .class-tree__node--dragging {

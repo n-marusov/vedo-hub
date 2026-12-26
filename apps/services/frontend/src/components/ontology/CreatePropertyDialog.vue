@@ -96,7 +96,7 @@
 <script setup lang="ts">
 // @aif — Migrated from Apollo GraphQL `CREATE_PROPERTY_MUTATION` to REST
 // `POST /api/v1/ontologies/:id/properties` per ADR-DES.API.rest-graphql-mutation-boundary.md.
-import { createProperty } from '@/api/ontology'
+import { type PropertyType, createProperty } from '@/api/ontology'
 import Dialog from '@/components/ui-kit/Dialog.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
@@ -113,7 +113,7 @@ const { t } = useI18n()
 
 const activeTab = ref<'config' | 'preview'>('config')
 const propertyName = ref('')
-const propertyType = ref('object')
+const propertyType = ref<PropertyType>('object')
 const domain = ref('')
 const range = ref('')
 const submitting = ref(false)
@@ -156,12 +156,17 @@ async function submit(): Promise<void> {
 
   submitting.value = true
   try {
+    const label = propertyName.value.trim()
+    const domainList = domain.value.trim() ? [domain.value.trim()] : []
+    const rangeList = range.value.trim() ? [range.value.trim()] : []
     const property = await createProperty({
       ontologyId: props.ontologyId,
-      label: propertyName.value.trim(),
+      id: label.replace(/\s+/g, '_'),
+      label,
       propertyType: propertyType.value,
-      domain: domain.value.trim() || undefined,
-      range: range.value.trim() || undefined
+      domains: domainList,
+      ranges: rangeList,
+      xsdType: propertyType.value === 'datatype' ? range.value.trim() || 'string' : undefined
     })
 
     console.info(
