@@ -180,6 +180,8 @@ pub struct CreateDeploymentRequest {
     pub commit_id: Option<String>,
     #[serde(default)]
     pub tag_name: Option<String>,
+    #[serde(default)]
+    pub ontology_name: Option<String>,
 }
 
 /// Query parameters for deployment listing.

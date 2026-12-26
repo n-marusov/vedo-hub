@@ -1,5 +1,5 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
-<!-- @ctx: Molecule/DeploymentCard — individual deployment entry with status, URL, classes/individuals, metadata, and delete action -->
+<!-- @ctx: Molecule/DeploymentCard — individual deployment entry with readable name, author, single status and metadata -->
 <!-- Matches design/manifest.json DeploymentCard (Molecule/DeploymentCard) -->
 <template>
     <div
@@ -8,26 +8,30 @@
         :aria-label="t('deployments.card_label', { url })"
     >
         <div class="dc-header">
-            <span :class="['dc-status', { 'dc-status--stopped': stopped }]">{{
-                status
-            }}</span>
+            <span
+                :class="['dc-status', { 'dc-status--stopped': stopped }]"
+                data-testid="deployments-row-status"
+            >{{ status }}</span>
+            <span class="dc-name" data-testid="deployments-row-name">{{ name }}</span>
             <span class="dc-url">{{ url }}</span>
         </div>
 
-        <div class="dc-divider"></div>
+        <p v-if="failureReason" class="dc-failure" role="alert">{{ failureReason }}</p>
 
-        <div class="dc-meta-row">
-            <span class="dc-meta">{{ classes }}</span>
-            <span class="dc-meta-dot">·</span>
-            <span class="dc-meta">{{ individuals }}</span>
+        <div v-if="version || commit" class="dc-meta-row">
+            <span v-if="version" class="dc-meta">{{ version }}</span>
+            <span v-if="version && commit" class="dc-meta-dot">·</span>
+            <span v-if="commit" class="dc-meta">{{ commit }}</span>
         </div>
 
         <div class="dc-footer">
+            <span class="dc-meta" data-testid="deployments-row-author">{{ author }}</span>
+            <span class="dc-meta-dot">·</span>
             <span class="dc-meta">{{ created }}</span>
-            <span class="dc-meta-dot">·</span>
-            <span class="dc-meta">{{ updated }}</span>
-            <span class="dc-meta-dot">·</span>
-            <span class="dc-meta dc-meta--expiry">{{ expiry }}</span>
+            <template v-if="previousAvailable">
+                <span class="dc-meta-dot">·</span>
+                <span class="dc-meta">{{ previousVersion ? t('deployments.previous_version', { version: previousVersion }) : t('deployments.previous_available') }}</span>
+            </template>
             <span class="dc-footer-spacer"></span>
             <button
                 class="dc-delete-btn"
@@ -47,16 +51,29 @@ import { Trash2 } from '@lucide/vue'
 
 const { t } = useI18n()
 
-defineProps<{
-  status: string
-  url: string
-  classes: string
-  individuals: string
-  created: string
-  updated: string
-  expiry: string
-  stopped?: boolean
-}>()
+withDefaults(
+  defineProps<{
+    name: string
+    author: string
+    status: string
+    url: string
+    version?: string
+    commit?: string
+    created: string
+    stopped?: boolean
+    failureReason?: string | null
+    previousVersion?: string | null
+    previousAvailable?: boolean
+  }>(),
+  {
+    version: '',
+    commit: '',
+    stopped: false,
+    failureReason: null,
+    previousVersion: null,
+    previousAvailable: false
+  }
+)
 
 defineEmits<{
   delete: []
@@ -82,6 +99,7 @@ defineEmits<{
     display: flex;
     align-items: center;
     gap: 8px;
+    flex-wrap: wrap;
 }
 
 .dc-status {
@@ -95,16 +113,24 @@ defineEmits<{
     color: var(--muted-foreground);
 }
 
+.dc-name {
+    font-family: var(--font-family-sans);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--text-primary);
+}
+
 .dc-url {
     font-family: var(--font-family-mono);
     font-size: 11px;
     color: var(--primary);
 }
 
-.dc-divider {
-    width: 100%;
-    height: 1px;
-    background: var(--border);
+.dc-failure {
+    margin: 0;
+    font-family: var(--font-family-sans);
+    font-size: var(--font-size-xs);
+    color: var(--destructive-text);
 }
 
 .dc-meta-row {

@@ -233,6 +233,7 @@ impl SnapshotStore {
                 Some("main"),
                 Some(release.commit_id.as_str()),
                 Some(release.tag_name.as_str()),
+                Some(release.name.as_str()),
                 published_by,
             )
             .await;
@@ -249,6 +250,7 @@ impl SnapshotStore {
         branch: Option<&str>,
         commit_id: Option<&str>,
         tag_name: Option<&str>,
+        ontology_name: Option<&str>,
         deployed_by: &str,
     ) -> Deployment {
         let mut guard = self.deployments.write().await;
@@ -286,6 +288,11 @@ impl SnapshotStore {
                     commit.chars().take(7).collect()
                 }
             });
+        let resolved_ontology_name = ontology_name
+            .map(str::trim)
+            .filter(|name| !name.is_empty())
+            .map(str::to_string)
+            .unwrap_or_else(|| project_id.to_string());
         let (status, failure_reason) = if commit.is_empty() {
             (
                 "failed".to_string(),
@@ -305,7 +312,7 @@ impl SnapshotStore {
             version,
             commit_id: commit,
             ontology_id: project_id.to_string(),
-            ontology_name: project_id.to_string(),
+            ontology_name: resolved_ontology_name,
             deployed_at: Utc::now(),
             deployed_by: deployed_by.to_string(),
             failure_reason,
@@ -478,6 +485,7 @@ mod tests {
                 Some("main"),
                 Some("commit-1"),
                 Some("v1.0.0"),
+                None,
                 "ci",
             )
             .await;
@@ -493,12 +501,20 @@ mod tests {
     async fn should_keep_previous_version_when_deployment_fails() {
         let store = SnapshotStore::new();
         let first = store
-            .create_deployment("proj-1", Some("main"), Some("commit-1"), Some("v1"), "ci")
+            .create_deployment(
+                "proj-1",
+                Some("main"),
+                Some("commit-1"),
+                Some("v1"),
+                Some("University Ontology"),
+                "ci",
+            )
             .await;
+        assert_eq!(first.ontology_name, "University Ontology");
         assert_eq!(first.status, "active");
 
         let failed = store
-            .create_deployment("proj-1", Some("main"), Some(""), None, "ci")
+            .create_deployment("proj-1", Some("main"), Some(""), None, None, "ci")
             .await;
         assert_eq!(failed.status, "failed");
         assert!(failed.failure_reason.is_some());
@@ -542,7 +558,7 @@ mod tests {
     async fn should_filter_stopped_deployments_when_not_requested() {
         let store = SnapshotStore::new();
         let stopped = store
-            .create_deployment("proj-1", Some("main"), Some("commit-1"), None, "ci")
+            .create_deployment("proj-1", Some("main"), Some("commit-1"), None, None, "ci")
             .await;
         store
             .deployments

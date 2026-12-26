@@ -35,7 +35,7 @@
     "OnboardingChecklist",
     "ReleaseList"
   ],
-  "componentCount": 165,
+  "componentCount": 166,
   "components": [
     {
       "name": "App",
@@ -1273,21 +1273,28 @@
       "source": "apps/services/frontend/src/components/organisms/DeploymentCard.vue",
       "core": false,
       "props": [
+        "name",
+        "author",
         "status",
         "url",
-        "classes",
-        "individuals",
+        "version",
+        "commit",
         "created",
-        "updated",
-        "expiry",
-        "stopped"
+        "stopped",
+        "failureReason",
+        "previousVersion",
+        "previousAvailable"
       ],
       "slots": [],
       "events": [
         "delete"
       ],
       "states": [],
-      "testids": []
+      "testids": [
+        "deployments-row-author",
+        "deployments-row-name",
+        "deployments-row-status"
+      ]
     },
     {
       "name": "Deployments",
@@ -1295,7 +1302,8 @@
       "source": "apps/services/frontend/src/components/organisms/Deployments.vue",
       "core": false,
       "props": [
-        "deployments"
+        "deployments",
+        "includeStopped"
       ],
       "slots": [],
       "events": [
@@ -2461,7 +2469,7 @@
         "deployments-error-state",
         "deployments-loading",
         "deployments-refresh",
-        "deployments-show-stopped"
+        "page-deployments-show-stopped"
       ]
     },
     {
@@ -3095,6 +3103,22 @@
       "states": [],
       "testids": [
         "ui-kit-empty-state"
+      ]
+    },
+    {
+      "name": "ErrorCenter",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/ErrorCenter.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": [
+        "ui-kit-error-center",
+        "ui-kit-error-center-clear",
+        "ui-kit-error-center-dismiss",
+        "ui-kit-error-center-item"
       ]
     },
     {

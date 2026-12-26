@@ -1432,5 +1432,13 @@
   "projects.sort_updated": "Обновление",
   "social.issue_template_bug": "Баг",
   "social.issue_template_feature": "Функциональность",
-  "social.issue_template_question": "Вопрос"
+  "social.issue_template_question": "Вопрос",
+  "error_center.label": "Центр ошибок",
+  "error_center.title": "Ошибки",
+  "error_center.clear": "Очистить всё",
+  "error_center.dismiss": "Скрыть ошибку",
+  "deployments.unknown_ontology": "Онтология",
+  "deployments.unknown_author": "Неизвестный автор",
+  "deployments.previous_version": "Предыдущая версия: {version}",
+  "deployments.previous_available": "Доступна предыдущая версия"
 }

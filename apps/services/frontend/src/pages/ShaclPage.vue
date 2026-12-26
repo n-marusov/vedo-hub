@@ -80,10 +80,10 @@ import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
-import { useErrorPresentation } from '@/composables/useErrorPresentation'
 import { useI18n } from '@/composables/useI18n'
 import { useProjectContext } from '@/composables/useProjectContext'
 import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError } from '@/utils/user-facing-error'
 import { FileText, Shield } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -95,8 +95,6 @@ const { label: projectLabel } = useProjectContext(ontologyId)
 const ontologyName = computed(
   () => projectLabel.value || (route.query.name as string) || ontologyId.value
 )
-
-const { addApiError } = useErrorPresentation()
 
 // ── SHACL rules state ───────────────────────────────────────────────────────
 // Real SHACL rule storage is post-M4; the GraphQL `shaclRules` field does not
@@ -160,7 +158,7 @@ async function runValidation(): Promise<void> {
     }
     logUiEvent('shacl.validation.done', { status: validationResult.value.status }, 'debug')
   } catch (e) {
-    error.value = addApiError(e, t, 'shacl')
+    error.value = describeApiError(e, t, 'shacl')
     logUiEvent('shacl.validation.failed', { errorCode: 'validation_failed' }, 'debug')
   } finally {
     validating.value = false

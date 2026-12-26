@@ -1432,5 +1432,13 @@
   "projects.sort_updated": "Updated",
   "social.issue_template_bug": "Bug",
   "social.issue_template_feature": "Feature",
-  "social.issue_template_question": "Question"
+  "social.issue_template_question": "Question",
+  "error_center.label": "Error center",
+  "error_center.title": "Errors",
+  "error_center.clear": "Clear all",
+  "error_center.dismiss": "Dismiss error",
+  "deployments.unknown_ontology": "Ontology",
+  "deployments.unknown_author": "Unknown author",
+  "deployments.previous_version": "Previous version: {version}",
+  "deployments.previous_available": "Previous version available"
 }

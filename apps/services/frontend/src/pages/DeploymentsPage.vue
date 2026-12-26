@@ -20,7 +20,7 @@
                         v-model="includeStopped"
                         type="checkbox"
                         class="dp-show-stopped"
-                        data-testid="deployments-show-stopped"
+                        data-testid="page-deployments-show-stopped"
                         @change="fetchDeployments"
                     />
                     <span>{{ t('deployments.show_stopped') }}</span>
@@ -65,7 +65,13 @@
         </div>
 
         <!-- @m4 Data state — pass API deployments to organism -->
-        <Deployments v-else class="dp-section" :deployments="resolvedDeployments" @delete="handleDelete" />
+        <Deployments
+            v-else
+            class="dp-section"
+            :deployments="resolvedDeployments"
+            :include-stopped="includeStopped"
+            @delete="handleDelete"
+        />
 
         <ConfirmDialog
             :open="pendingDeleteId !== null"
@@ -121,11 +127,15 @@ interface DeploymentEntry {
   status: string
   url: string
   version: string
+  commitId?: string
   ontologyId: string
   ontologyName: string
   deployedAt: string
   deployedBy: string
   stopped?: boolean
+  failureReason?: string | null
+  previousVersion?: string | null
+  previousAvailable?: boolean
 }
 
 const resolvedDeployments = computed<DeploymentEntry[]>(() => {

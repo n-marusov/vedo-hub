@@ -15,7 +15,7 @@ export class DeploymentsPage {
   }
 
   async toggleShowStopped() {
-    await this.page.locator('.dp-checkbox').click();
+    await this.page.getByTestId('page-deployments-show-stopped').click();
   }
 
   async deleteDeployment(url: string) {

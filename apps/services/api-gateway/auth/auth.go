@@ -132,10 +132,12 @@ func IsCapabilityDenied(scope string) bool {
 // standard `sub` claim when `user_id` is absent.
 type AuthClaims struct {
 	jwt.RegisteredClaims
-	UserID      string   `json:"user_id"`
-	TenantID    string   `json:"tenant_id"`
-	Roles       []string `json:"roles"`
-	RealmAccess struct {
+	UserID            string   `json:"user_id"`
+	TenantID          string   `json:"tenant_id"`
+	Name              string   `json:"name"`
+	PreferredUsername string   `json:"preferred_username"`
+	Roles             []string `json:"roles"`
+	RealmAccess       struct {
 		Roles []string `json:"roles"`
 	} `json:"realm_access"`
 	// Capabilities is the machine-principal capability scope claim emitted by
@@ -561,6 +563,13 @@ func NewMiddleware(cfg *Config) gin.HandlerFunc {
 		// proxy forwarding. The proxy's propagateHeaders reads from r.Header,
 		// so we must set them here (not just in Gin context).
 		c.Request.Header.Set("X-User-Id", userID)
+		displayName := strings.TrimSpace(claims.Name)
+		if displayName == "" {
+			displayName = strings.TrimSpace(claims.PreferredUsername)
+		}
+		if displayName != "" {
+			c.Request.Header.Set("X-User-Name", displayName)
+		}
 		c.Request.Header.Set("X-User-Roles", strings.Join(roles, ","))
 		if len(capabilities) > 0 {
 			c.Request.Header.Set("X-User-Capabilities", strings.Join(capabilities, ","))

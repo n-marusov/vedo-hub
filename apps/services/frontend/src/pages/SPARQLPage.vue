@@ -124,7 +124,6 @@ import SavedQueryLibrary from '@/components/organisms/SavedQueryLibrary.vue'
 import SparqlBuilder from '@/components/organisms/SparqlBuilder.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
-import { useErrorPresentation } from '@/composables/useErrorPresentation'
 import { useI18n } from '@/composables/useI18n'
 import { useProjectContext } from '@/composables/useProjectContext'
 import { type SparqlExportFormat, downloadSparqlResults } from '@/utils/sparql-export'
@@ -160,8 +159,6 @@ const savedQueries = ref<SavedQuery[]>([])
 const savedLoading = ref(false)
 const savedError = ref<string | null>(null)
 const savedSaving = ref(false)
-
-const { addApiError, addError } = useErrorPresentation()
 
 // Transform REST columns/rows format → SPARQL JSON format (head.vars / results.bindings)
 const resultsData = computed(() => {
@@ -307,13 +304,10 @@ async function onRunQuery(q?: string): Promise<void> {
     }
   } catch (err) {
     const mapped = mapApiError(err)
-    let message: string
-    if (mapped.domainCode === 'GATEWAY-QUERY-READONLY') {
-      message = t('sparql.readonly_error')
-      addError(mapped.domainCode, message)
-    } else {
-      message = addApiError(err, t, 'sparql')
-    }
+    const message =
+      mapped.domainCode === 'GATEWAY-QUERY-READONLY'
+        ? t('sparql.readonly_error')
+        : describeApiError(err, t, 'sparql')
     error.value = message
     logUiEvent(
       'sparql.query.failed',

@@ -194,6 +194,7 @@ func (p *Proxy) propagateHeaders(r *http.Request) {
 		"X-Trace-Id",
 		"X-Correlation-Id",
 		"X-User-Id",
+		"X-User-Name",
 		"X-User-Roles",
 		"X-User-Tenant-Id",
 		"Authorization",

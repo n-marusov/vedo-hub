@@ -267,6 +267,23 @@ async fn fetch_ontology_data(
 
 // ── Project-scoped releases ───────────────────────────────────────────────
 
+fn actor_from_headers(headers: &axum::http::HeaderMap, fallback: &str) -> String {
+    headers
+        .get("X-User-Name")
+        .and_then(|v| v.to_str().ok())
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .or_else(|| {
+            headers
+                .get("X-User-Id")
+                .and_then(|v| v.to_str().ok())
+                .map(str::trim)
+                .filter(|id| !id.is_empty())
+        })
+        .map(str::to_string)
+        .unwrap_or_else(|| fallback.to_string())
+}
+
 fn has_publish_role(headers: &axum::http::HeaderMap) -> bool {
     let roles = headers
         .get("X-User-Roles")
@@ -311,11 +328,7 @@ pub async fn create_project_release_handler(
             }),
         ));
     }
-    let published_by = headers
-        .get("X-User-Id")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("unknown")
-        .to_string();
+    let published_by = actor_from_headers(&headers, "unknown");
     match state
         .store
         .create_release(&project_id, &req, &published_by)
@@ -530,10 +543,7 @@ pub async fn create_project_deployment_handler(
             }),
         ));
     }
-    let deployed_by = headers
-        .get("X-User-Id")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("system");
+    let deployed_by = actor_from_headers(&headers, "system");
     let deployment = state
         .store
         .create_deployment(
@@ -541,7 +551,8 @@ pub async fn create_project_deployment_handler(
             req.branch.as_deref(),
             req.commit_id.as_deref(),
             req.tag_name.as_deref(),
-            deployed_by,
+            req.ontology_name.as_deref(),
+            &deployed_by,
         )
         .await;
     let status = if deployment.status == "failed" {

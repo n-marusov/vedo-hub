@@ -21,7 +21,18 @@ const mockDeployments = [
     ontologyId: 'onto-1',
     ontologyName: 'Test Ontology',
     deployedAt: new Date().toISOString(),
-    deployedBy: 'user-1',
+    deployedBy: 'Alice',
+    updatedAt: new Date().toISOString()
+  },
+  {
+    id: 'dep-2',
+    status: 'stopped',
+    version: 'v1.0.0',
+    url: 'https://old.example.com',
+    ontologyId: 'onto-1',
+    ontologyName: 'Test Ontology',
+    deployedAt: new Date().toISOString(),
+    deployedBy: 'user-123',
     updatedAt: new Date().toISOString()
   }
 ]
@@ -61,14 +72,48 @@ describePage('DeploymentsPage', () => {
     expect(wrapper.find('.dp-section').exists()).toBe(true)
   })
 
-  it('should have show stopped deployments checkbox', async () => {
+  it('should have a single show stopped deployments checkbox with the design testid', async () => {
     const { listDeployments } = await import('@/api/deployments')
     vi.mocked(listDeployments).mockResolvedValue(mockDeployments)
     const DeploymentsPage = (await import('@/pages/DeploymentsPage.vue')).default
     const wrapper = mountWithProviders(DeploymentsPage)
     await waitForQuery()
     await nextTick()
-    expect(wrapper.find('.dp-show-stopped').exists()).toBe(true)
+    expect(wrapper.findAll('[data-testid="page-deployments-show-stopped"]')).toHaveLength(1)
+    expect(wrapper.findAll('.dp-show-stopped')).toHaveLength(1)
+    expect(wrapper.find('.dp-checkbox').exists()).toBe(false)
+  })
+
+  it('should render readable name, author and status once without raw technical ids', async () => {
+    const { listDeployments } = await import('@/api/deployments')
+    vi.mocked(listDeployments).mockResolvedValue(mockDeployments)
+    const DeploymentsPage = (await import('@/pages/DeploymentsPage.vue')).default
+    const wrapper = mountWithProviders(DeploymentsPage)
+    await waitForQuery()
+    await nextTick()
+    const cards = wrapper.findAll('.deployment-card')
+    expect(cards).toHaveLength(1)
+    expect(cards[0]?.get('[data-testid="deployments-row-name"]').text()).toBe('Test Ontology')
+    expect(cards[0]?.get('[data-testid="deployments-row-author"]').text()).toBe('Alice')
+    expect(cards[0]?.findAll('[data-testid="deployments-row-status"]')).toHaveLength(1)
+    expect(cards[0]?.text()).not.toContain('user-123')
+  })
+
+  it('should filter stopped deployments through page state when checkbox changes', async () => {
+    const { listDeployments } = await import('@/api/deployments')
+    vi.mocked(listDeployments).mockImplementation(async (includeStopped?: boolean) =>
+      includeStopped ? mockDeployments : mockDeployments.filter((d) => d.status !== 'stopped')
+    )
+    const DeploymentsPage = (await import('@/pages/DeploymentsPage.vue')).default
+    const wrapper = mountWithProviders(DeploymentsPage)
+    await waitForQuery()
+    await nextTick()
+    expect(wrapper.findAll('.deployment-card')).toHaveLength(1)
+    await wrapper.get('[data-testid="page-deployments-show-stopped"]').setValue(true)
+    await waitForQuery()
+    await nextTick()
+    expect(listDeployments).toHaveBeenLastCalledWith(true)
+    expect(wrapper.findAll('.deployment-card')).toHaveLength(2)
   })
 
   it('should show breadcrumbs navigation', async () => {

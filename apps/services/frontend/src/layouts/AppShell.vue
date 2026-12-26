@@ -51,6 +51,7 @@
     @navigate="navigate"
   />
   <Toast />
+  <ErrorCenter />
   <CommandPalette v-if="showShell" />
 </template>
 
@@ -69,6 +70,7 @@ import RouteProgress from '@/components/layout/RouteProgress.vue'
 import SkipLink from '@/components/layout/SkipLink.vue'
 import WorkspaceSidebar, { type SidebarNavItem } from '@/components/layout/WorkspaceSidebar.vue'
 import CommandPalette from '@/components/organisms/CommandPalette.vue'
+import ErrorCenter from '@/components/ui-kit/ErrorCenter.vue'
 import Toast from '@/components/ui-kit/Toast.vue'
 import { useCommandPalette } from '@/composables/useCommandPalette'
 import { useCurrentUser } from '@/composables/useCurrentUser'

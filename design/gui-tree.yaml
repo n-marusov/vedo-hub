@@ -660,6 +660,7 @@ gui:
     - Dialog
     - Divider
     - EmptyState
+    - ErrorCenter
     - ErrorState
     - ExpandableSection
     - GhostButton

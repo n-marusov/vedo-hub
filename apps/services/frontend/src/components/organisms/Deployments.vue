@@ -3,11 +3,6 @@
 <!-- @m4 — Wired: accepts deployments as prop from DeploymentsPage -->
 <template>
     <div class="deployments" role="region" :aria-label="t('deployments.region_label')">
-        <label class="dp-show-stopped">
-            <input type="checkbox" v-model="showStopped" class="dp-checkbox" />
-            <span class="dp-show-stopped-text">{{ t('deployments.show_stopped') }}</span>
-        </label>
-
         <div v-if="filteredDeployments.length === 0" class="dp-empty">
             <p>{{ t('deployments.empty') }}</p>
         </div>
@@ -16,14 +11,17 @@
             <DeploymentCard
                 v-for="dep in filteredDeployments"
                 :key="dep.id"
+                :name="readableName(dep)"
+                :author="readableAuthor(dep.deployedBy)"
                 :status="dep.status === 'active' ? t('deployments.status_active') : t('deployments.status_stopped')"
                 :url="dep.url"
-                :classes="t('deployments.ontology', { name: dep.ontologyName })"
-                :individuals="formatVersion(dep.version)"
-                :created="t('deployments.deployed', { date: formatDate(dep.deployedAt) })"
-                :updated="t('deployments.by', { name: dep.deployedBy || t('deployments.unknown') })"
-                :expiry="dep.status === 'stopped' ? t('deployments.expired') : t('deployments.status_active')"
+                :version="formatVersion(dep.version)"
+                :commit="dep.commitId ? dep.commitId.slice(0, 7) : ''"
+                :created="formatDate(dep.deployedAt)"
                 :stopped="dep.status === 'stopped'"
+                :failure-reason="dep.failureReason"
+                :previous-version="dep.previousVersion"
+                :previous-available="dep.previousAvailable"
                 @delete="$emit('delete', dep.id)"
             />
         </div>
@@ -32,7 +30,7 @@
 
 <script setup lang="ts">
 import { useI18n } from '@/composables/useI18n'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import DeploymentCard from './DeploymentCard.vue'
 
 // @m4 — Deployment entry from LIST_DEPLOYMENTS_QUERY
@@ -41,32 +39,56 @@ interface DeploymentEntry {
   status: string
   url: string
   version: string
+  commitId?: string
   ontologyId: string
   ontologyName: string
   deployedAt: string
   deployedBy: string
   stopped?: boolean
+  failureReason?: string | null
+  previousVersion?: string | null
+  previousAvailable?: boolean
 }
 
 const { t } = useI18n()
 
 function formatVersion(version: string | null | undefined): string {
-  if (!version) return '—'
+  if (!version) return ''
   return version.startsWith('v') ? version : `v${version}`
 }
 
-const props = defineProps<{
-  deployments: DeploymentEntry[]
-}>()
+const props = withDefaults(
+  defineProps<{
+    deployments: DeploymentEntry[]
+    includeStopped?: boolean
+  }>(),
+  { includeStopped: false }
+)
 
 defineEmits<{
   delete: [deploymentId: string]
 }>()
 
-const showStopped = ref(true)
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function readableName(dep: DeploymentEntry): string {
+  const candidate = (dep.ontologyName || '').trim()
+  if (!candidate || candidate === dep.ontologyId || UUID_PATTERN.test(candidate)) {
+    return t('deployments.unknown_ontology')
+  }
+  return candidate
+}
+
+function readableAuthor(author: string | null | undefined): string {
+  const candidate = (author || '').trim()
+  if (!candidate || UUID_PATTERN.test(candidate) || /^(?:user|usr)[-_]/i.test(candidate)) {
+    return t('deployments.unknown_author')
+  }
+  return candidate
+}
 
 const filteredDeployments = computed(() => {
-  if (showStopped.value) return props.deployments
+  if (props.includeStopped) return props.deployments
   return props.deployments.filter((d) => d.status !== 'stopped')
 })
 
@@ -90,27 +112,6 @@ function formatDate(dateStr: string): string {
     display: flex;
     flex-direction: column;
     gap: 0;
-}
-
-.dp-show-stopped {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: var(--target-min-size);
-    padding: 8px 0;
-    cursor: pointer;
-}
-
-.dp-checkbox {
-    width: var(--target-min-size);
-    height: var(--target-min-size);
-    accent-color: var(--primary);
-}
-
-.dp-show-stopped-text {
-    font-family: var(--font-family-sans);
-    font-size: var(--font-size-sm);
-    color: var(--text-secondary);
 }
 
 .dp-list {
