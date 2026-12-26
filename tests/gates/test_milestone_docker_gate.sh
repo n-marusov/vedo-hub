@@ -13,6 +13,14 @@ ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 COMPOSE_DIR="$ROOT_DIR/deploy"
 COMPOSE_FILE="$COMPOSE_DIR/docker-compose.yml"
 
+# Use the staging port offset by default so the milestone gate can run beside
+# the dev/test stacks without host-port collisions. Override COMPOSE_ENV_FILE
+# to target a different environment.
+COMPOSE_ENV_FILE="${COMPOSE_ENV_FILE:-$ROOT_DIR/config/.env.staging}"
+if [ -f "$COMPOSE_ENV_FILE" ]; then
+    export COMPOSE_ENV_FILES="$COMPOSE_ENV_FILE"
+fi
+
 FAILED=0
 PASS=0
 SKIPPED=0
@@ -121,34 +129,21 @@ test_build_images_exist() {
     log "Gate: verify built images exist in local registry"
     local missing=0
 
-    while IFS= read -r svc; do
-        [ -z "$svc" ] && continue
-
-        # Skip services that use pre-built images (no 'build:' section)
-        local svc_block
-        svc_block=$(cd "$COMPOSE_DIR" && docker compose config 2>/dev/null \
-            | grep -A5 "^  ${svc}:" || true)
-        if ! echo "$svc_block" | grep -q "build:"; then
-            continue  # service uses pre-built image, no local build to verify
-        fi
-
-        local img
-        img=$(cd "$COMPOSE_DIR" && docker compose config 2>/dev/null \
-            | grep -A2 "^  ${svc}:" \
-            | grep 'image:' \
-            | awk '{print $2}' || true)
-        if [ -z "$img" ]; then
-            # Service uses 'build:' without explicit 'image:' — infer from project
-            img="vedo-core-${svc}"
-        fi
+    while IFS= read -r img; do
+        [ -z "$img" ] && continue
+        # Pre-built infrastructure images are pulled by compose up; built
+        # service images have no explicit tag in compose config.
+        case "$img" in
+            *:*) continue ;;
+        esac
         if ! docker image inspect "$img" &>/dev/null; then
-            fail "Image not found for service '$svc' (tried: $img)"
+            fail "Built image not found in local registry: $img"
             missing=$((missing + 1))
         fi
-    done < <(cd "$COMPOSE_DIR" && docker compose config --services 2>/dev/null)
+    done < <(cd "$COMPOSE_DIR" && docker compose config --images 2>/dev/null | sort -u)
 
     if [ "$missing" -eq 0 ]; then
-        pass "All service images exist locally"
+        pass "All built service images exist locally"
     fi
 }
 
