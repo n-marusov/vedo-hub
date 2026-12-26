@@ -112,7 +112,7 @@ test.describe('Screen Rendering', () => {
     await page.waitForLoadState('networkidle')
     await page.waitForTimeout(1000)
     // Check that all 3 panels are rendered as expected
-    await expect(page.locator('.panel-left')).toHaveCount(1)
+    await expect(page.locator('.class-panel')).toHaveCount(1)
     await expect(page.locator('.panel-center')).toHaveCount(1)
     await expect(page.locator('.panel-right')).toHaveCount(1)
   })

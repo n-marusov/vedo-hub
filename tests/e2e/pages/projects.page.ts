@@ -16,11 +16,8 @@ export class ProjectsPage {
 
   async search(query: string) {
     const search = this.page.getByRole('searchbox', { name: /search projects/i });
-    if (await search.isVisible({ timeout: 1000 }).catch(() => false)) {
-      await search.fill(query);
-    } else {
-      await this.page.locator('.pp-search-input').fill(query);
-    }
+    await search.waitFor({ state: 'visible', timeout: 5000 });
+    await search.fill(query);
     await this.page.keyboard.press('Enter');
   }
 

@@ -23,7 +23,7 @@ export class GroupsPage {
   }
 
   async search(query: string) {
-    await this.page.locator('.gp-search-input').fill(query);
+    await this.page.getByRole('searchbox', { name: /search groups/i }).fill(query);
     await this.page.keyboard.press('Enter');
   }
 
