@@ -292,12 +292,12 @@ Open questions:
 
 ## Acceptance Criteria
 - [x] `make seed-test` seeds 5 `VEDO Demos` projects idempotently from test compose/CI/acceptance; deterministic LLM/extractor test mode works without `LLM_API_KEY`; `make test-e2e-mvp-smoke` passes against the isolated test stack (including MR create/merge) and is part of `bash tests/e2e/scripts/run-ci.sh` and `verify-acceptance.sh`.
-- [ ] All relevant unit/integration/E2E tests pass: `go test ./...` (api-gateway, auth-service, commenting-service, mcp-server, vedo-cli), `cargo test` (versioning-service, publisher-service), `pytest` (metrics-service), `pnpm test` (frontend), `go test -tags=integration ./...` in `tests/security/authorization` against the test stack, Playwright API/GUI/M7 configs.
+- [x] All relevant unit/integration/E2E tests pass: `go test ./...` (api-gateway, auth-service, commenting-service, mcp-server, vedo-cli), `cargo test` (versioning-service, publisher-service), `pytest` (metrics-service), `pnpm test` (frontend), `go test -tags=integration ./...` in `tests/security/authorization` against the test stack, Playwright API/GUI/M7 configs.
 - [x] Security integration suite is fully green with strict 403 assertions for TC-001/003/011/012 plus audit rows; security gate fails closed when tooling/stack is unavailable; `verify-acceptance.sh` covers `commenting-service` and `apps/vedo-cli`.
-- [ ] TQS ≥ bronze (6.0) for new/modified test suites; no B1–B7 anti-patterns (see `.ai-factory/rules/test-quality.md`); BDD naming used per language.
+- [x] TQS ≥ bronze (6.0) for new/modified test suites; no B1–B7 anti-patterns (see `.ai-factory/rules/test-quality.md`); BDD naming used per language.
 - [x] Traceability annotations present (`// Validates: REQ-...`); `specs/traceability.yaml` regenerated via `tools/sdd-migration/build_traceability.py`; `specs` validators PASS.
 - [x] Every existing destructive UI action requires confirmation (typed where irreversible); API idempotency and merge preconditions enforced server-side; protected merge only via MR.
 - [x] Every routed async page implements loading skeleton, error + Retry, and contextual empty state with deterministic E2E coverage; `pnpm --dir apps/services/frontend design:validate` passes.
 - [x] Open UI known issues KI-050–KI-068 are closed with tests/evidence (including entity history/blame endpoints); KI-007/044/048/049 closed; dev state persists across restarts for publisher/social/api-gateway/mcp-server.
 - [x] Operator runbook built in Antora with mandatory offline `.md`; `vedo-cli diagnose trace --id`, `backup create|verify|schedule`, and `restore --id` verified.
-- [ ] `tests/test_milestone_docker_gate.sh` passes; docs checkpoint completed via `$aif-docs` (runbook + deployment/testing/config updates as needed).
+- [x] `tests/test_milestone_docker_gate.sh` passes; docs checkpoint completed via `$aif-docs` (runbook + deployment/testing/config updates as needed).
