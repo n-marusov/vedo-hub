@@ -512,7 +512,11 @@ export const MEMBERS = {
     { userId: 'alice', role: 'Maintainer' },
     { userId: 'bob', role: 'Developer' }
   ],
-  demos: [{ userId: 'user-123', role: 'Owner' }]
+  demos: [
+    { userId: 'user-123', role: 'Owner' },
+    { userId: 'alice', role: 'Maintainer' },
+    { userId: 'bob', role: 'Developer' }
+  ]
 }
 
 // Comment threads keyed by project key. Entity IDs match ontology local IDs.
