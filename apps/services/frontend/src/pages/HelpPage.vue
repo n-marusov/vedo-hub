@@ -2,6 +2,7 @@
 <template>
   <PageShell class="help-page" width="narrow">
     <PageHeader
+      title-id="help-title"
       :icon="CircleHelp"
       :title="t('help.title')"
       :subtitle="t('help.subtitle')"

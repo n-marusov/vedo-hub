@@ -99,8 +99,17 @@ function showsSection(item: SidebarNavItem, index: number): boolean {
 function scrollActiveIntoView(): void {
   void nextTick(() => {
     const active = navRef.value?.querySelector<HTMLElement>('.sidebar-item--active')
-    if (active && typeof active.scrollIntoView === 'function') {
-      active.scrollIntoView({ block: 'nearest' })
+    const container = navRef.value?.closest<HTMLElement>('.shell-sidebar')
+    if (!active || !container) return
+    // Scroll by mutating scrollTop instead of scrollIntoView(): Chrome moves
+    // the sequential focus navigation starting point to the scrolled element,
+    // which made the first Tab skip the skip link and the whole top bar.
+    const activeRect = active.getBoundingClientRect()
+    const containerRect = container.getBoundingClientRect()
+    if (activeRect.top < containerRect.top) {
+      container.scrollTop -= containerRect.top - activeRect.top
+    } else if (activeRect.bottom > containerRect.bottom) {
+      container.scrollTop += activeRect.bottom - containerRect.bottom
     }
   })
 }

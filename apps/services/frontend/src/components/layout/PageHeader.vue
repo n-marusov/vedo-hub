@@ -10,7 +10,7 @@
       />
       <p v-if="eyebrow" class="page-header__eyebrow">{{ eyebrow }}</p>
       <div class="page-header__title-row">
-        <h1 :class="['page-header__title', titleClass]">
+        <h1 :id="titleId" :class="['page-header__title', titleClass]">
           <component :is="icon" v-if="icon" :size="22" class="page-header__title-icon" aria-hidden="true" />
           <span>{{ title }}</span>
         </h1>
@@ -29,6 +29,7 @@ import type { Component } from 'vue'
 
 defineProps<{
   title: string
+  titleId?: string
   subtitle?: string
   hint?: string
   eyebrow?: string

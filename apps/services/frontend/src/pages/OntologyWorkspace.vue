@@ -235,37 +235,43 @@
             <!-- Regular workspace view (hidden when AI panel is open) -->
             <div v-if="!showAiPanel" class="workspace-view">
               <!-- Navigation view switcher: Class Hierarchy / TBox Graph / ABox Graph -->
-              <div class="nav-switcher" role="tablist" :aria-label="t('ontology_workspace.views_label')">
-                <button
-                  class="nav-switcher__btn"
-                  :class="{ 'nav-switcher__btn--active': navView === 'hierarchy' }"
-                  type="button"
-                  role="tab"
-                  :aria-selected="navView === 'hierarchy'"
-                  @click="switchNavView('hierarchy')"
+              <div class="nav-switcher">
+                <div
+                  class="nav-switcher__tabs"
+                  role="tablist"
+                  :aria-label="t('ontology_workspace.views_label')"
                 >
-                  {{ t('ontology_workspace.view_hierarchy') }}
-                </button>
-                <button
-                  class="nav-switcher__btn"
-                  :class="{ 'nav-switcher__btn--active': navView === 'tbox' }"
-                  type="button"
-                  role="tab"
-                  :aria-selected="navView === 'tbox'"
-                  @click="switchNavView('tbox')"
-                >
-                  {{ t('ontology_workspace.view_tbox') }}
-                </button>
-                <button
-                  class="nav-switcher__btn"
-                  :class="{ 'nav-switcher__btn--active': navView === 'abox' }"
-                  type="button"
-                  role="tab"
-                  :aria-selected="navView === 'abox'"
-                  @click="switchNavView('abox')"
-                >
-                  {{ t('ontology_workspace.view_abox') }}
-                </button>
+                  <button
+                    class="nav-switcher__btn"
+                    :class="{ 'nav-switcher__btn--active': navView === 'hierarchy' }"
+                    type="button"
+                    role="tab"
+                    :aria-selected="navView === 'hierarchy'"
+                    @click="switchNavView('hierarchy')"
+                  >
+                    {{ t('ontology_workspace.view_hierarchy') }}
+                  </button>
+                  <button
+                    class="nav-switcher__btn"
+                    :class="{ 'nav-switcher__btn--active': navView === 'tbox' }"
+                    type="button"
+                    role="tab"
+                    :aria-selected="navView === 'tbox'"
+                    @click="switchNavView('tbox')"
+                  >
+                    {{ t('ontology_workspace.view_tbox') }}
+                  </button>
+                  <button
+                    class="nav-switcher__btn"
+                    :class="{ 'nav-switcher__btn--active': navView === 'abox' }"
+                    type="button"
+                    role="tab"
+                    :aria-selected="navView === 'abox'"
+                    @click="switchNavView('abox')"
+                  >
+                    {{ t('ontology_workspace.view_abox') }}
+                  </button>
+                </div>
                 <span class="nav-switcher__spacer"></span>
                 <button
                   ref="treeToggleRef"
@@ -1838,6 +1844,14 @@ watch(selectedClassId, () => {
   border-bottom: 1px solid var(--border-default);
   background: var(--card);
   width: 100%;
+  min-width: 0;
+}
+
+.nav-switcher__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
   min-width: 0;
 }
 

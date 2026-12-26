@@ -49,12 +49,18 @@ describe('WorkspaceSidebar navigation', () => {
   })
 
   it('should render a project section heading and scroll the active item into view', async () => {
-    // given: scrollIntoView is available in the browser
-    const scrollIntoView = vi.fn()
-    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
-      value: scrollIntoView,
-      configurable: true
-    })
+    // given: the active item sits below the visible sidebar viewport
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.classList.contains('sidebar-item--active')) {
+          return { top: 120, bottom: 150 } as DOMRect
+        }
+        if (this.classList.contains('shell-sidebar')) {
+          return { top: 0, bottom: 100 } as DOMRect
+        }
+        return { top: 0, bottom: 0 } as DOMRect
+      })
 
     // when: the sidebar mounts on a deep project route
     routeState.path = '/project/p1/versioning/commits'
@@ -69,7 +75,8 @@ describe('WorkspaceSidebar navigation', () => {
     expect(wrapper.findAll('.sidebar-divider').length).toBeGreaterThanOrEqual(1)
     const active = wrapper.get('.sidebar-item--active')
     expect(active.text()).toContain('Versioning')
-    expect(scrollIntoView).toHaveBeenCalled()
+    expect((wrapper.get('.shell-sidebar').element as HTMLElement).scrollTop).toBe(50)
+    rectSpy.mockRestore()
     wrapper.unmount()
   })
 })
