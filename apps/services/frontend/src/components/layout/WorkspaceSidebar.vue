@@ -27,7 +27,7 @@
           <component :is="item.icon" :size="17" class="sidebar-item-icon" aria-hidden="true" />
           <span class="sidebar-item-label">{{ item.label }}</span>
           <span
-            v-if="item.badge !== undefined && item.badge !== '0' && item.badge !== ''"
+            v-if="item.badge !== undefined && item.badge !== ''"
             class="sidebar-badge"
             :aria-label="`${item.label}: ${item.badge}`"
           >{{ item.badge }}</span>
