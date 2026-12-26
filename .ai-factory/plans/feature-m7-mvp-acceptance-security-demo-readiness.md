@@ -301,3 +301,236 @@ Open questions:
 - [x] Open UI known issues KI-050–KI-068 are closed with tests/evidence (including entity history/blame endpoints); KI-007/044/048/049 closed; dev state persists across restarts for publisher/social/api-gateway/mcp-server.
 - [x] Operator runbook built in Antora with mandatory offline `.md`; `vedo-cli diagnose trace --id`, `backup create|verify|schedule`, and `restore --id` verified.
 - [x] `tests/test_milestone_docker_gate.sh` passes; docs checkpoint completed via `$aif-docs` (runbook + deployment/testing/config updates as needed).
+
+---
+
+# Remaining M7 Closure Plan
+
+Branch: feature/m7-mvp-acceptance-security-demo-readiness
+Created: 2026-12-26
+
+## Settings
+- Testing: yes
+- Logging: verbose
+- Docs: yes
+- Roadmap: M7: MVP Acceptance, Security & Demo Readiness
+
+## Roadmap Linkage
+Milestone: "M7: MVP Acceptance, Security & Demo Readiness"
+Rationale: close the remaining M7 known issues so M7 can be marked complete and the MVP showcase chain can be accepted.
+
+## Research Context
+Source: `.ai-factory/ROADMAP.md` roadmap check (2026-12-26); `.ai-factory/RESEARCH.md` (Active Summary)
+
+Goal:
+- Close the remaining M7 UI/API known issues without reopening completed M7 work.
+
+Constraints:
+- Write-path invariant: entity writes go through branch → commit; draft storage is a coordination record, not an ontology write.
+- Legacy `/api/v1/ontologies/*` stays guarded with deprecation headers until M10/M11.
+- MCP remains read-only plus create-only proposals; no direct writes or auto-merge.
+- Spec anchors in tasks use the exact `specs/...` paths; tests follow BDD naming and TQS ≥ bronze.
+
+Decisions:
+- Draft state persists in api-gateway `vedo_gateway` (service-owned), not in ontology-service or Neo4j.
+- SPARQL/CYPHER requests must carry `ontologyId`; gateway enforces object access and ontology-service scopes reads to that ontology.
+- UI additions follow contract-first: update `design/gui-tree.yaml` and `design/component-states.md`, regenerate `design/manifest.json`, then implement.
+
+Open questions:
+- None — KI-088/KI-093 code fixes are present in `7cf10286`; this plan reconciles their registry status after regression evidence.
+
+## Commit Plan (Remaining M7 Closure)
+- **Commit 10** (after tasks 28-29a): "chore(design): define remaining M7 UI contracts and shared test fixtures"
+- **Commit 11** (after tasks 30-32): "fix(m7): close gateway and ontology API gaps (KI-071, KI-075, KI-077)"
+- **Commit 12** (after tasks 33-35): "feat(workspace): complete entity editing, hierarchy persistence and annotations (KI-069, KI-072, KI-073, KI-098)"
+- **Commit 13** (after tasks 36-38): "fix(ui): close demo, group, member and localization issues (KI-077, KI-082, KI-083, KI-094, KI-095)"
+- **Commit 14** (after tasks 39-40): "fix(ui): surface presented errors and clean deployments page (KI-070, KI-089)"
+- **Commit 15** (after tasks 41-42): "chore(m7): close remaining known issues, sync specs and mark M7 complete"
+
+## Tasks (Remaining M7 Closure)
+
+### Phase 0: Shared Infrastructure, Contracts & Test Fixtures
+
+- [ ] **Task 28: Clarify remaining M7 specifications and update the design contract**
+  - Deliverable: contract-first design updates for every remaining UI change: error presentation surface (global error center/toast), inline edit/delete actions in PropertyPanel/Workspace, class move outcome feedback, add-member form and full role labels, annotation dialog entry point, single Deployments filter and readable metadata, and group/demo navigation states. `design/component-states.md` and `design/gui-tree.yaml` are updated before component code; `design/manifest.json` is regenerated from SFCs (never hand-edited) and validated.
+  - Files: `design/component-states.md`, `design/gui-tree.yaml`, `design/manifest.json` (generated), `design/tokens.json` only if new tokens are needed; commands: `pnpm --dir apps/services/frontend manifest:generate`, `pnpm --dir apps/services/frontend design:validate`.
+  - Spec anchors: `specs/known-issues.md` sections `KI-069`…`KI-098`; `specs/adr/ADR-DES.UI.design-system-contract.md`; `specs/adr/ADR-DES.UI.error-feedback-strategy.md`; `specs/nonfun-req/REQ-NFR-ui.usability.design-system-consistency.yaml`; `specs/nonfun-req/REQ-NFR-ui.usability.error-feedback.yaml`; `specs/fun-req/REQ-FR-ui.experience.gui-implementation.yaml`.
+  - Logging requirements: manifest generator and validator output logged; validation failure fails the task.
+  - Testing note: contract must be updated before UI code per `ADR-DES.UI.design-system-contract`.
+  - DoD: `pnpm --dir apps/services/frontend manifest:generate` and `pnpm --dir apps/services/frontend design:validate` exit 0; every remaining UI task references a state/prop/test-id defined in the updated contract.
+  - Depends on: none.
+
+- [ ] **Task 29: Add shared test fixtures for remaining M7 scenarios**
+  - Deliverable: reusable real-stack and unit fixtures for: two ontologies with distinct entities for SPARQL isolation, demo-group projects, group/member CRUD, workspace entity create/edit/delete flows, and error-path interception. Reuse existing auth fixtures; no product code.
+  - Files: `tests/e2e/fixtures/` (new/extended helpers), `tests/e2e/pages/` (stable selectors), `apps/services/frontend/src/__tests__/helpers/` if needed; `tests/e2e/specs/m7/` fixtures only.
+  - Spec anchors: `specs/fun-req/REQ-FR-process.workflow.e2e-testing.yaml`; `specs/qa/TC-platform.mvp.demo-chain.feature`; `specs/user-stories/US-browse.search.execute-sparql-query.feature`; `specs/user-stories/US-projects.lifecycle.fork.feature`.
+  - Logging requirements: fixture setup/cleanup logs entity ids and endpoint URLs at INFO; failures log method/URL/status/body.
+  - Testing note: TypeScript BDD naming `'should <expected> when <condition>'`; anti-patterns per `.ai-factory/rules/test-quality.md`.
+  - DoD: at least one existing smoke spec imports the new helper; fixtures are deterministic and leave no cross-test state; `pnpm --dir tests/e2e exec tsc --noEmit` (or the repo's E2E typecheck) passes.
+  - Depends on: none.
+
+- [ ] **Task 29a: Align OpenAPI contracts for M7 endpoints**
+  - Deliverable: contract-first OpenAPI updates for `PUT /ontologies/{id}/draft`, `POST /sparql` / `POST /cypher` (`ontologyId` required), `GET /groups/{id}/projects`, and `GET /dashboard` (`demoProjects` typed shape). Both embedded and canonical specs stay in sync; `TestOpenAPI*` and the drift check pass before endpoint implementation.
+  - Files: `apps/services/api-gateway/docs/openapi.json`, `specs/contracts/rest/vedo-api.openapi.yaml`, `specs/contracts/INDEX.yaml` (only if operations/version change), `apps/services/api-gateway/openapi_contract_test.go`, `tools/scripts/check-openapi-drift.sh`.
+  - Spec anchors: `specs/adr/ADR-DES.API.rest-graphql-mutation-boundary.md`; `specs/adr/ADR-DES.API.graphql-sparql-split-strategy.md`; `specs/adr/ADR-DES.API.organization-rest-endpoints.md`; `specs/contracts/INDEX.yaml`.
+  - Logging requirements: contract test failures print operation id, expected/actual schema, and drift file; drift script prints compared paths.
+  - Testing note: run `go test ./...` in `apps/services/api-gateway` (at least `TestOpenAPI*`) and `bash tools/scripts/check-openapi-drift.sh`; update schema fixtures in the same change.
+  - DoD: both OpenAPI files validate, drift check exits 0, and every changed route has request/response schema coverage; no runtime code changes.
+  - Depends on: 28.
+
+**Phase 0 DoD:** `design:validate` passes with the new UI states; shared fixtures compile and are used by the M7 test suite; OpenAPI embedded/canonical specs match and `TestOpenAPI*` + drift check pass; no product behavior changed. Verifies `specs/adr/ADR-DES.UI.design-system-contract.md`, `specs/nonfun-req/REQ-NFR-ui.usability.design-system-consistency.yaml`, `specs/adr/ADR-DES.API.rest-graphql-mutation-boundary.md`, `specs/adr/ADR-DES.API.graphql-sparql-split-strategy.md`, and `specs/contracts/INDEX.yaml`. After these criteria pass, commit the phase changes with message `chore(design): define remaining M7 UI contracts and shared test fixtures`.
+
+### Phase 1: Gateway & Ontology API Correctness (KI-071, KI-075, KI-077 backend)
+
+- [ ] **Task 30: KI-071 — persist draft saves in `vedo_gateway` and surface failures**
+  - Deliverable: `PUT /api/v1/ontologies/:id/draft` persists the submitted change set under the authenticated project/ontology scope in `vedo_gateway` (`ontology_drafts`, migration `004`), returns `200 { saved, changeCount }`, enforces Idempotency-Key and object access, and never writes Neo4j. `persistence.go` registers `004_ontology_drafts.sql` in `gatewayDatabaseMigrations`; the legacy route keeps `SunsetHeader` deprecation behavior. `useDraftState.saveDraft()` stops swallowing failures and registers a mapped error via `useErrorPresentation.addApiError`.
+  - Files: `apps/services/api-gateway/handlers/draft_handler.go`, `apps/services/api-gateway/migrations/004_ontology_drafts.sql`, `apps/services/api-gateway/persistence.go` (`gatewayDatabaseMigrations` entry), `apps/services/api-gateway/main.go`, `apps/services/api-gateway/routes.go` (replace proxy on draft route, keep SunsetHeader), `apps/services/api-gateway/handlers/draft_handler_test.go`, `apps/services/frontend/src/composables/useDraftState.ts`.
+  - Spec anchors: `specs/known-issues.md` `KI-071`; `specs/nonfun-req/REQ-NFR-ui.usability.error-feedback.yaml`; `specs/adr/ADR-DES.API.write-path-invariant.md`; `specs/adr/ADR-DES.UI.error-feedback-strategy.md`.
+  - Logging requirements: handler logs request id, ontology/project id, change count, idempotency outcome at INFO; persistence/DB errors at ERROR with trace_id; frontend logs mapped error code at ERROR, never raw server text in UI.
+  - Subtasks sequence: (1) read `routes.go`, idempotency middleware, `persistence.go`, and `useDraftState.ts` sources and derive expected status codes/response shapes; (2) write failing Go/Vitest tests; (3) add migration/handler, register `004_ontology_drafts.sql` in `gatewayDatabaseMigrations`, and wire the route; (4) verify migration application and restart persistence.
+  - Testing note: Go BDD naming `[Condition]_[Action]_[ExpectedResult]`; real HTTP tests: 200 persisted, missing Idempotency-Key 400, cross-tenant 403, restart persistence; Vitest verifies `saveDraft` registers error on 4xx/5xx.
+  - DoD: `go test ./...` in `apps/services/api-gateway` passes including new draft tests and `TestOpenAPI*`; migration `004` is applied on startup; PUT returns 200 and survives gateway restart; failed save leaves dirty state and emits a user-visible error; route no longer 404s; legacy SunsetHeader is preserved.
+  - Depends on: 28, 29a.
+
+- [ ] **Task 31: KI-075 — scope SPARQL and CYPHER queries to `ontologyId`**
+  - Deliverable: gateway `QueryRequest` accepts `ontologyId` (and legacy `ontology_id`), preserves it through sanitization and fallback forwarding, requires it for both endpoints, and `RequireQueryObjectAccess` is applied to both `/sparql` and `/cypher`. Because Neo4j nodes store the canonical `ontology_id` while the frontend sends the route `projectId`, middleware resolves `projectId/slug/ontologyId → canonical ontology UUID` via `orgClient.GetProject/ListProjects` and passes it to `QueryHandler` (gin context or handler dependency). Unauthorized/missing/foreign targets return 400/403. ontology-service `QueryRequest` consumes `ontology_id` (serde alias `ontologyId`); SPARQL translation adds an `ontology_id` predicate to every matched node pattern; CYPHER handler requires an explicit ontology scope and rejects queries that cannot be safely scoped. Audit rows include ontology id and dialect.
+  - Files: `apps/services/api-gateway/routes.go` (add query access middleware to `/cypher`), `apps/services/api-gateway/handlers/query_handler.go`, `apps/services/api-gateway/handlers/object_auth.go`, `apps/services/api-gateway/handlers/project_resolver.go`, `apps/services/api-gateway/handlers/query_handler_test.go`, `apps/services/ontology-service/src/handlers/query_handler.rs`, `apps/services/ontology-service/src/lib.rs` if needed, `tests/e2e/specs/api/rest/` query coverage.
+  - Spec anchors: `specs/user-stories/US-browse.search.execute-sparql-query.feature`; `specs/fun-req/REQ-FR-api.contract.graphql-sparql.yaml`; `specs/fun-req/REQ-FR-api.contract.cypher-query-language.yaml`; `specs/adr/ADR-DES.API.graphql-sparql-split-strategy.md`; `specs/fun-req/REQ-FR-ui.experience.critical-errors.yaml`.
+  - Logging requirements: gateway logs query type, ontology id, decision, trace_id at INFO/DEBUG; missing ontology id and denial at WARN with error code; ontology-service audit includes `ontology_id`.
+  - Subtasks sequence: (1) read `query_handler.go`, `object_auth.go`, `project_resolver.go`, `routes.go`, and ontology-service query/audit sources and derive expected status codes/body fields; (2) write failing integration tests for `/sparql` and `/cypher`; (3) implement canonical ontology resolution, request propagation, and scoping; (4) run tests against the test stack.
+  - Testing note: Go/Rust BDD naming `[Condition]_[Action]_[ExpectedResult]`; real HTTP tests with two seeded ontologies: query for A returns only A entities; query for B returns only B; missing ontologyId 400; cross-tenant 403; audit row exists.
+  - DoD: both `/sparql` and `/cypher` require an ontology scope and cannot return data from a different ontology; missing `ontologyId` → 400, foreign target → 403, audit row includes `ontology_id`; `cargo test` in `apps/services/ontology-service` and gateway query tests pass; existing SPARQL E2E updated with ontologyId.
+  - Depends on: 29, 29a.
+
+- [ ] **Task 32: KI-077 backend — populate dashboard demo projects and group projects route**
+  - Deliverable: `GET /api/v1/dashboard` populates typed `demoProjects` from the five `VEDO Demos` projects with the exact contract `{id, name, description, classCount?, propertyCount?, domain?}` (frontend maps to `DemoProject`/`DashboardDemoProject`). `GET /api/v1/groups/:id/projects` returns `{projects: [...]}` for a group (accepting group UUID and the `vedo-demos` slug) with BOLA/BFLA 403 semantics and 404 for unknown group. Because `auth-service ListProjects` currently ignores `GroupId` and `ScopeSource` has no group filter, extend gateway projections with `ParentID` from `Scope.ParentId` (`ProjectSummary`/`GroupSummary` in `aggregation.go`), resolve the group plus descendant subgroup ids via `ListGroups`, and filter `ListProjects` client-side; add `group_id` support to `HandleListProjects`. No frontend changes in this task.
+  - Files: `apps/services/api-gateway/handlers/aggregation.go` (`ParentID`, group filtering helper), `apps/services/api-gateway/handlers/dashboard_handler.go` (typed `DashboardDemoProject`), `apps/services/api-gateway/handlers/org_handler.go`, `apps/services/api-gateway/routes.go`, `apps/services/api-gateway/handlers/dashboard_handler_test.go`, `apps/services/api-gateway/handlers/org_handler_test.go`.
+  - Spec anchors: `specs/user-stories/US-projects.lifecycle.fork.feature`; `specs/adr/ADR-DES.PROCESS.templates-via-forks.md`; `specs/fun-req/REQ-FR-org.organization.group-crud.yaml`; `specs/fun-req/REQ-FR-ui.experience.gui-implementation.yaml`.
+  - Logging requirements: resolver logs group id/slug and project count at DEBUG; not-found and forbidden at WARN with trace_id; never expose resource existence in error bodies.
+  - Subtasks sequence: (1) read dashboard/org handler and aggregation sources and derive expected response shapes/auth codes; (2) write failing tests for direct and nested subgroups; (3) implement `ParentID` projections, group filter helper, typed dashboard response, and route; (4) verify contract-first tests against the Task 29a OpenAPI contract.
+  - Testing note: Go BDD naming `[Condition]_[Action]_[ExpectedResult]`; real HTTP tests for populated `demoProjects`, group projects by id/slug, unknown group 404, cross-tenant 403; OpenAPI contract-first tests pass if route added.
+  - DoD: dashboard returns 5 typed demo projects after test seed; `GET /api/v1/groups/vedo-demos/projects` returns 200 with `{projects: [...]}` containing 5 projects (including nested subgroup projects); `GET /projects?group_id=...` filters correctly; gateway tests and OpenAPI tests pass.
+  - Depends on: 29, 29a.
+
+**Phase 1 DoD:** draft saves persist, SPARQL/CYPHER are ontology-scoped with negative tests, dashboard/group project endpoints return real demo data with strict authz; `go test ./...` in api-gateway and `cargo test` in ontology-service pass; `TestOpenAPI*` passes. Verifies `specs/known-issues.md` `KI-071`/`KI-075`/`KI-077`, `specs/user-stories/US-browse.search.execute-sparql-query.feature`, `specs/fun-req/REQ-FR-api.contract.graphql-sparql.yaml`, `specs/fun-req/REQ-FR-api.contract.cypher-query-language.yaml`, `specs/adr/ADR-DES.API.write-path-invariant.md`, `specs/user-stories/US-projects.lifecycle.fork.feature`, and `specs/adr/ADR-DES.PROCESS.templates-via-forks.md`. After these criteria pass, commit the phase changes with message `fix(m7): close gateway and ontology API gaps (KI-071, KI-075, KI-077)`.
+
+### Phase 2: Workspace Entity Lifecycle, Reparenting & Annotations (KI-069, KI-072, KI-073, KI-098 annotations)
+
+- [ ] **Task 33: Align create payloads and add entity CRUD/annotation API client methods (tests first)**
+  - Deliverable: `api/ontology.ts` create-class/property/individual payloads match ontology-service exactly (`id`, `label`, `comment`, `property_type`, `domains`, `ranges`, `class_id`, `literal_values`, `reference_values`); add `updateClass`, `deleteClass`, `updateProperty`, `deleteProperty` to `api/ontology.ts`. Reuse existing project-scoped ABox client `api/abox.ts` (`getIndividual`/`bulkEdit`/`bulkDelete`) and add single `updateIndividual`/`deleteIndividual` there against `/projects/:id/abox/individuals/:individualId` with `ref` and `Idempotency-Key`; do not duplicate individual CRUD across both clients. Annotation helper matches backend `AnnotationRequest` (`target_id`, `property_iri`, `value`) and `POST /ontologies/:id/annotations` (legacy deprecation path). Write contract tests before implementation.
+  - Files: `apps/services/frontend/src/api/ontology.ts`, `apps/services/frontend/src/api/abox.ts` (single individual update/delete), `apps/services/frontend/src/api/annotations.ts` (new or existing), `apps/services/frontend/src/__tests__/OntologyApiContract.spec.ts`.
+  - Spec anchors: `specs/known-issues.md` `KI-069`, `KI-072`, `KI-098`; `specs/user-stories/US-editor.classes.create-parents.feature`; `specs/user-stories/US-editor.properties.create-datatype.feature`; `specs/user-stories/US-editor.properties.create-object.feature`; `specs/user-stories/US-abox.individuals.create.feature`; `specs/user-stories/US-editor.classes.edit.feature`; `specs/user-stories/US-editor.classes.delete.feature`; `specs/user-stories/US-editor.properties.edit-delete.feature`; `specs/user-stories/US-abox.individuals.edit-property-values.feature`; `specs/adr/ADR-DES.API.rest-graphql-mutation-boundary.md`.
+  - Logging requirements: API client logs operation, ontology id, entity id, ref, mapped error code at DEBUG/ERROR; never log full property values or secrets.
+  - Testing note: TypeScript BDD naming `'should <expected> when <condition>'`; assert exact request JSON bodies for property/individual creation and update/delete methods against ontology-service field names, plus annotation `target_id/property_iri/value`; update existing API tests that assert old payloads.
+  - DoD: unit contract tests pass; every create/update/delete call sends the exact schema; no caller passes legacy fields; individual update/delete goes through the single `api/abox.ts` path; existing affected tests updated.
+  - Depends on: 28.
+
+- [ ] **Task 34: Wire edit/delete and annotation creation in Workspace UI**
+  - Deliverable: PropertyPanel/Workspace expose edit and delete actions for selected class/property/individual with confirmation; individual property values are editable (add/remove literal and reference values) using the new client methods; `AnnotationDialog` receives `ontologyId`, `targetId`, and `ref` props, replaces its `setTimeout` simulation with the real annotation API call, and is opened from Workspace/PropertyPanel for the selected entity; errors are registered through `useErrorPresentation` (rendered by Phase 4). Update `AnnotationDialog.spec.ts` assertions that relied on the fake timer.
+  - Files: `apps/services/frontend/src/components/organisms/PropertyPanel.vue`, `apps/services/frontend/src/pages/OntologyWorkspace.vue`, `apps/services/frontend/src/components/ontology/CreateClassDialog.vue`, `CreatePropertyDialog.vue`, `CreateIndividualDialog.vue`, `AnnotationDialog.vue`, `apps/services/frontend/src/components/organisms/ClassTree.vue` only if needed, `apps/services/frontend/src/__tests__/AnnotationDialog.spec.ts`, new unit tests and Playwright flow specs.
+  - Spec anchors: `specs/known-issues.md` `KI-069`, `KI-072`, `KI-098` (annotation part); `specs/user-stories/US-editor.classes.edit.feature`; `specs/user-stories/US-editor.classes.delete.feature`; `specs/user-stories/US-editor.properties.edit-delete.feature`; `specs/user-stories/US-abox.individuals.edit-property-values.feature`; `specs/user-stories/US-editor.annotations.add-label.feature`; `specs/fun-req/REQ-FR-ui.experience.tbox-editor.yaml`; `specs/fun-req/REQ-FR-ui.experience.abox-editor.yaml`.
+  - Logging requirements: log action, entity type/id, commit/branch ref, outcome at INFO/DEBUG; errors log mapped code, not raw server text.
+  - Testing note: TS BDD naming `'should <expected> when <condition>'`; component tests for cancel/confirm/edit validation plus Playwright create/edit/delete/annotation flows against the real test stack.
+  - DoD: GUI creates class/property/individual without 422; edit/delete actions work with confirmation and refetch; annotation creation uses `target_id/property_iri/value` and appears in entity annotations; `pnpm --dir apps/services/frontend manifest:generate` + `design:validate` pass after the dialog/panel changes; new Vitest and Playwright tests pass.
+  - Depends on: 33.
+
+- [ ] **Task 35: KI-073 — persist class hierarchy drag-and-drop with cycle/inheritance checks**
+  - Deliverable: `move-class` from `ClassTree` calls `PUT /ontologies/{id}/classes/{classId}` with updated `parents` instead of local logging. `update_class_handler` already checks self-parent and parent existence, but not indirect cycles: add DFS ancestor/cycle detection and an inherited-property diff/warning (e.g. class `hasFur` on `Mammal` lost when `Dog` moves to `Animal`); return a warning payload or precheck result before commit; UI shows pending/error/success and a confirmation warning when inherited properties will be lost, refetches hierarchy so the move survives reload; undo invokes the inverse reparent.
+  - Files: `apps/services/frontend/src/pages/OntologyWorkspace.vue` (`onClassTreeMove`), `apps/services/frontend/src/components/organisms/ClassTree.vue`, `apps/services/frontend/src/api/ontology.ts`, `apps/services/ontology-service/src/classes.rs` (`update_class_handler`: cycle/inherited-property checks + unit tests), `apps/services/frontend/src/components/organisms/PropertyPanel.vue` if showing warnings, Playwright hierarchy spec.
+  - Spec anchors: `specs/known-issues.md` `KI-073`; `specs/user-stories/US-editor.classes.hierarchy-drag-drop.feature`; `specs/user-stories/US-editor.classes.create-parents.feature`; `specs/fun-req/REQ-FR-ui.experience.tbox-editor.yaml`; `specs/fun-req/REQ-FR-ui.experience.graph-navigation.yaml`.
+  - Logging requirements: frontend logs source/parent id and outcome at DEBUG/INFO; backend logs ontology/class/parent ids and validation result at INFO; cycle rejection at WARN with error code.
+  - Testing note: Rust/Go BDD naming `[Condition]_[Action]_[ExpectedResult]`; unit tests for self-parent, direct/indirect cycle (`A→B→C→A`), missing parent, and inherited-property warning (`Mammal hasFur → Dog moved to Animal`); Playwright drag/move persists after reload, warns before losing inherited properties, and rejects cyclic targets with visible error.
+  - DoD: valid move changes parent through versioning commit and survives reload; cyclic move returns 4xx and does not change hierarchy; inherited-property loss shows confirmation warning; tests pass.
+  - Depends on: 33.
+
+**Phase 2 DoD:** create payload mismatch is gone; edit/delete + individual property values + annotation creation work from the GUI; class hierarchy move persists with cycle/inheritance validation; Vitest, Rust ontology-service tests, and Playwright workspace flows pass; design validation passes. Verifies `specs/known-issues.md` `KI-069`/`KI-072`/`KI-073`/`KI-098` (annotation part), `specs/user-stories/US-editor.classes.create-parents.feature`, `specs/user-stories/US-editor.properties.create-datatype.feature`, `specs/user-stories/US-editor.properties.create-object.feature`, `specs/user-stories/US-abox.individuals.create.feature`, `specs/user-stories/US-editor.classes.edit.feature`, `specs/user-stories/US-editor.classes.delete.feature`, `specs/user-stories/US-editor.properties.edit-delete.feature`, `specs/user-stories/US-abox.individuals.edit-property-values.feature`, `specs/user-stories/US-editor.classes.hierarchy-drag-drop.feature`, `specs/user-stories/US-editor.annotations.add-label.feature`, `specs/fun-req/REQ-FR-ui.experience.tbox-editor.yaml`, and `specs/fun-req/REQ-FR-ui.experience.abox-editor.yaml`. After these criteria pass, commit the phase changes with message `feat(workspace): complete entity editing, hierarchy persistence and annotations (KI-069, KI-072, KI-073, KI-098)`.
+
+### Phase 3: Organization, Demos, Members, Localization & Inbox (KI-077, KI-082, KI-083, KI-094, KI-095)
+
+- [ ] **Task 36: KI-077 frontend + KI-082 — actionable demo forks and group navigation/lists**
+  - Deliverable: `ForkQuickStart` cards render actionable fork controls and consume the typed dashboard `demoProjects`; align `DemoProject`/`DashboardDemoProject` field names (`id, name, description, classCount?, propertyCount?, domain?`) and the `{projects: [...]}` group response used by `api/fork.ts`; fork action executes the fork flow and navigates to the new project; `GroupsPage` rows link to `/dashboard/groups/:id`; `GroupDetailPage` loads real group projects and members via `api/org.ts` (links, not just counters); group routes do not render project navigation with a group id; sidebar/AppShell context distinguishes group vs project.
+  - Files: `apps/services/frontend/src/pages/DashboardPage.vue`, `apps/services/frontend/src/components/dashboard/ForkQuickStart.vue`, `apps/services/frontend/src/api/fork.ts`, `apps/services/frontend/src/pages/GroupsPage.vue`, `apps/services/frontend/src/pages/GroupDetailPage.vue`, `apps/services/frontend/src/components/layout/WorkspaceSidebar.vue`, `apps/services/frontend/src/layouts/AppShell.vue`, `apps/services/frontend/src/api/org.ts` (`listGroupProjects`, `listGroupMembers`), unit and Playwright tests.
+  - Spec anchors: `specs/known-issues.md` `KI-077`, `KI-082`; `specs/user-stories/US-projects.lifecycle.fork.feature`; `specs/user-stories/US-org.groups.create.feature`; `specs/fun-req/REQ-FR-org.organization.group-crud.yaml`; `specs/fun-req/REQ-FR-ui.experience.gui-implementation.yaml`.
+  - Logging requirements: log fork attempt/source project/result and group fetch/navigation at INFO/DEBUG; failures log endpoint/status/mapped code.
+  - Testing note: TS BDD naming `'should <expected> when <condition>'`; Vitest for card action/group link; Playwright: dashboard quick-start forks a demo, group row opens detail, projects/members lists render, sidebar has no `/project/<groupId>` links.
+  - DoD: quick-start fork works from dashboard and projects page; group detail is reachable from list and shows project/member links; no project-nav links with group id; tests pass.
+  - Depends on: 32, 28.
+
+- [ ] **Task 37: KI-083 — complete members management and role model**
+  - Deliverable: MembersPage has an add-member flow (user id/username + role select) wired to `POST /api/v1/projects/:id/members`; role labels and selector include Owner, Maintainer, Developer, Reporter, Guest/Viewer consistently; Overview uses the same labels; last-owner protection and error states preserved.
+  - Files: `apps/services/frontend/src/pages/MembersPage.vue`, `apps/services/frontend/src/pages/OntologyOverviewPage.vue`, `apps/services/frontend/src/api/org.ts`, `apps/services/frontend/src/locales/ru.json`, `apps/services/frontend/src/locales/en.json`, unit and Playwright tests.
+  - Spec anchors: `specs/known-issues.md` `KI-083`; `specs/user-stories/US-admin.access.assign-role.feature`; `specs/fun-req/REQ-FR-ui.experience.gui-implementation.yaml`; `specs/fun-req/REQ-FR-ui.experience.ontology-overview.yaml`.
+  - Logging requirements: log add/update/remove member request with project id, target user, role, outcome at INFO/DEBUG; errors log mapped code.
+  - Testing note: TS BDD naming `'should <expected> when <condition>'`; Vitest role labels/options and add-member validation; Playwright adds a member, changes role to Maintainer/Developer, and sees consistent labels on Overview.
+  - DoD: add-member flow works against real API; all roles render correctly and round-trip in the selector; tests pass.
+  - Depends on: 29.
+
+- [ ] **Task 38: KI-094 localization + KI-095 inbox pluralization**
+  - Deliverable: ru/en locale parity for Dashboard KPI/filter labels, Issues templates, Projects sort labels, and remaining "Всё"/"All" strings. Add a stable `id` to `DashboardWidget` (`review_requested`, `mentions`, `waiting_for_me`, `projects`) so `DashboardPage` localizes by id instead of rendering hardcoded backend `Title`/`Subtitle`; replace `attentionFilter` localized-string state with a key/boolean so it survives locale switches; localize issue templates by `template.id` (`bug`, `feature`, `question`) in `IssueForm.vue` instead of rendering `tpl.name`; Inbox count uses a Russian plural helper/count keys for 1/2/5 forms (add `plural`/`tp` to `useI18n.ts` if needed).
+  - Files: `apps/services/frontend/src/locales/ru.json`, `apps/services/frontend/src/locales/en.json`, `apps/services/frontend/src/pages/DashboardPage.vue`, `apps/services/frontend/src/components/dashboard/AttentionQueue.vue`, `apps/services/frontend/src/pages/IssuesPage.vue`, `apps/services/frontend/src/components/organisms/IssueForm.vue`, `apps/services/frontend/src/pages/ProjectsPage.vue`, `apps/services/frontend/src/pages/InboxPage.vue`, `apps/services/frontend/src/composables/useI18n.ts`, `apps/services/api-gateway/handlers/dashboard_handler.go` (`DashboardWidget.ID`), `apps/services/frontend/src/utils/presentation.ts` if needed, unit and Playwright tests.
+  - Spec anchors: `specs/known-issues.md` `KI-094`, `KI-095`; `specs/nonfun-req/REQ-NFR-doc.usability.localization-language-policy.yaml`; `specs/adr/ADR-DES.DOC.localization-language-policy.md`; `specs/fun-req/REQ-FR-ui.experience.notification-inbox.yaml`; `specs/fun-req/REQ-FR-ui.experience.gui-implementation.yaml`.
+  - Logging requirements: locale load/switch logs locale at DEBUG; missing-key warnings at WARN; never log full translation tables.
+  - Testing note: TS BDD naming `'should <expected> when <condition>'`; Vitest asserts ru/en key parity and plural forms for 1/2/5; Playwright switches ru↔en and checks Dashboard/Issues/Projects/Inbox texts.
+  - DoD: no mixed-language labels in the listed surfaces; Inbox shows «1 элемент», «2 элемента», «5 элементов» (and English plurals); tests pass.
+  - Depends on: 36.
+
+**Phase 3 DoD:** demo fork entry points and group navigation are functional, members can be added with all roles represented, ru/en UI has no known mixed labels or broken pluralization; Vitest and Playwright organization/locale flows pass. Verifies `specs/known-issues.md` `KI-077`/`KI-082`/`KI-083`/`KI-094`/`KI-095`, `specs/user-stories/US-projects.lifecycle.fork.feature`, `specs/user-stories/US-org.groups.create.feature`, `specs/user-stories/US-admin.access.assign-role.feature`, `specs/fun-req/REQ-FR-org.organization.group-crud.yaml`, `specs/nonfun-req/REQ-NFR-doc.usability.localization-language-policy.yaml`, `specs/adr/ADR-DES.DOC.localization-language-policy.md`, and `specs/fun-req/REQ-FR-ui.experience.notification-inbox.yaml`. After these criteria pass, commit the phase changes with message `fix(ui): close demo, group, member and localization issues (KI-077, KI-082, KI-083, KI-094, KI-095)`.
+
+### Phase 4: Error Presentation & Deployments Cleanup (KI-070, KI-089)
+
+- [ ] **Task 39: KI-070 — render `useErrorPresentation` errors globally**
+  - Deliverable: a single accessible error center mounted in `AppShell` renders only `useErrorPresentation` entries (`activeErrors`/`hasErrors`) with code, mapped message, dismiss and optional retry/clear; failed create/save/publish/SPARQL/SHACL/AI actions that call `addError`/`addApiError` are visible to the user; keep page-local `ErrorState` components for failed page loads and avoid rendering the same error twice; global unhandled rejections remain caught; error state does not leak raw server text/internal details.
+  - Files: `apps/services/frontend/src/components/ui-kit/ErrorCenter.vue` (new) or `components/layout/ErrorBanner.vue`, `apps/services/frontend/src/layouts/AppShell.vue`, `apps/services/frontend/src/composables/useErrorPresentation.ts`, `apps/services/frontend/src/components/ontology/AnnotationDialog.vue`, `PublishSnapshotDialog.vue`, `AiSuggestionPanel.vue`, `apps/services/frontend/src/pages/SPARQLPage.vue`, `ShaclPage.vue`, unit and Playwright tests.
+  - Spec anchors: `specs/known-issues.md` `KI-070`; `specs/nonfun-req/REQ-NFR-ui.usability.error-feedback.yaml`; `specs/adr/ADR-DES.UI.error-feedback-strategy.md`; `specs/fun-req/REQ-FR-ui.experience.critical-errors.yaml`; `specs/fun-req/REQ-FR-ui.experience.gui-implementation.yaml`.
+  - Logging requirements: `useErrorPresentation` logs error code/severity/id at ERROR/WARN; component logs dismiss/clear at DEBUG; raw server body never rendered or logged at INFO.
+  - Testing note: TS BDD naming `'should <expected> when <condition>'`; Vitest renders multiple errors/dismiss; Playwright triggers failed create/save/SPARQL/SHACL/AI responses and asserts visible code+message.
+  - DoD: every `addError` call is observable in the UI; no duplicate error surfaces; tests pass.
+  - Depends on: 28, 34.
+
+- [ ] **Task 40: KI-089 — clean up Deployments page**
+  - Deliverable: exactly one "show stopped" filter with one controlled state and accessible label (remove the duplicate checkbox/local `showStopped` from `Deployments.vue` and drive filtering from `DeploymentsPage.includeStopped`); rows display the real ontology/project name (not UUID), readable author (display name when available, else a non-technical fallback), and status without duplication. Fix the publisher persistence source: `publisher-service/src/storage.rs` currently stores `ontology_name: project_id.to_string()`, and `deployed_by` is taken from raw `X-User-Id` in `handlers/mod.rs`; pass/persist the ontology name and display author at deployment creation. Stopped filtering, loading/error/empty states remain intact.
+  - Files: `apps/services/frontend/src/pages/DeploymentsPage.vue`, `apps/services/frontend/src/components/organisms/Deployments.vue`, `apps/services/frontend/src/api/deployments.ts` if field mapping needed, `apps/services/frontend/src/locales/ru.json`, `en.json`, `apps/services/publisher-service/src/storage.rs`, `apps/services/publisher-service/src/handlers/mod.rs`, `apps/services/publisher-service/src/models.rs` if needed, unit and Playwright tests.
+  - Spec anchors: `specs/known-issues.md` `KI-089`; `specs/fun-req/REQ-FR-ui.experience.gui-implementation.yaml`; `specs/fun-req/REQ-FR-ui.experience.graceful-degradation.yaml` if filtering state needs it.
+  - Logging requirements: log filter change and fetch result count at DEBUG/INFO; errors log mapped code.
+  - Testing note: TS BDD naming `'should <expected> when <condition>'`; Vitest asserts single checkbox and field rendering; Playwright toggles stopped filter and asserts ontology name/authors/status.
+  - DoD: one filter control in the page, no duplicate checkbox in `Deployments.vue`, new deployments persist and return readable ontology name/author, no UUID/user-123 technical strings in user-facing rows, tests pass.
+  - Depends on: 28.
+
+**Phase 4 DoD:** presented errors are visible across the app and Deployments has a single filter with readable metadata; Vitest/Playwright error and deployments tests pass; `pnpm --dir apps/services/frontend design:validate` passes. Verifies `specs/known-issues.md` `KI-070`/`KI-089`, `specs/nonfun-req/REQ-NFR-ui.usability.error-feedback.yaml`, `specs/adr/ADR-DES.UI.error-feedback-strategy.md`, `specs/fun-req/REQ-FR-ui.experience.critical-errors.yaml`, `specs/fun-req/REQ-FR-ui.experience.gui-implementation.yaml`, and `specs/fun-req/REQ-FR-ui.experience.graceful-degradation.yaml`. After these criteria pass, commit the phase changes with message `fix(ui): surface presented errors and clean deployments page (KI-070, KI-089)`.
+
+### Phase 5: Registry Sync, Traceability & M7 Closure
+
+- [ ] **Task 41: Reconcile KI-088/KI-093 registry status and close all remaining M7 KIs**
+  - Deliverable: add/confirm regression tests for the existing `7cf10286` code fixes (`ConfirmDialog` on MR merge/deployment delete; Overview checklist counts classes); update `specs/known-issues.md` statuses for KI-069…KI-089, KI-093…KI-095, KI-088, KI-093 with evidence references; annotate KI-098 with annotation-part evidence while keeping the single entry `open` for the support/admin/account parts mapped to M13/M14; regenerate `specs/manifest.json` and `specs/index/`.
+  - Files: `specs/known-issues.md`, `specs/manifest.json`, `specs/index/`, `tests/e2e/specs/gui/flows/ui-known-issues.spec.ts`, `apps/services/frontend/src/__tests__/MergeRequestDetailPage.spec.ts`, `DeploymentsPage.spec.ts` (new/existing), `OntologyOverviewPage.spec.ts`.
+  - Spec anchors: `specs/known-issues.md` `KI-069`…`KI-098`; `specs/adr/ADR-DES.UI.dangerous-actions-recovery-strategy.md`; `specs/fun-req/REQ-FR-ui.experience.dangerous-actions-recovery.yaml`; `specs/fun-req/REQ-FR-ui.experience.ontology-overview.yaml`; `specs/fun-req/REQ-FR-ui.experience.merge-request-detail.yaml`.
+  - Logging requirements: tests/fixtures log KI id and selector on failure; validator output logs changed counts.
+  - Subtasks sequence: (1) read the MR merge/deploy delete/overview sources and derive observable expectations; (2) add failing regression assertions where missing; (3) run tests; (4) update `specs/known-issues.md` statuses and regenerate manifest/index.
+  - Testing note: TS BDD naming `'should <expected> when <condition>'`; tests must assert visible behavior, not internal calls.
+  - DoD: every fully M7-scoped KI is `fixed` in `specs/known-issues.md`; KI-098 has annotation-part evidence while remaining `open` for M13/M14 parts; regression tests for KI-088/KI-093 pass; manifest/index regenerated; no stale open M7 entries.
+  - Depends on: 30-40.
+
+- [ ] **Task 42: Final verification, traceability regeneration, docs checkpoint and M7 roadmap close**
+  - Deliverable: `specs/traceability.yaml` regenerated via `tools/sdd-migration/build_traceability.py` with new/changed test suites; `specs` validators pass; final test gate results recorded; docs checkpoint covers any user-visible behavior changes (runbook/help/UI docs as needed); `.ai-factory/ROADMAP.md` checks off all M7 subitems (including `KI-098` annotation part while `KI-098` registry entry remains open for M13/M14), marks M7 `[x]`, adds M7 to `Completed` with date `2026-12-26`, updates `Status (2026-12-26)` and the roadmap check note, and no longer lists any M7 blockers.
+  - Files: `specs/traceability.yaml` (generated), `specs/known-issues.md` (if final evidence links needed), `.ai-factory/ROADMAP.md`, docs under `docs/antora/` only where behavior changed, test files for `// Validates:` annotations.
+  - Spec anchors: `specs/traceability.yaml`; `specs/known-issues.md`; `.ai-factory/RULES.md` Traceability §1; `specs/AGENTS.md`; `specs/fun-req/REQ-FR-process.workflow.e2e-testing.yaml`.
+  - Logging requirements: each validator/gate prints counts and failing IDs; non-zero exit on any violation.
+  - Steps: run `python tools/sdd-migration/build_traceability.py`; run `python tools/sdd-migration/check_traceability.py`; run `python scripts/ci/build_manifest.py`, `python scripts/ci/build_index.py`, `python scripts/ci/validate_yaml.py`, `python scripts/ci/validate_markdown.py`, `python scripts/ci/validate_traceability.py`; run `bash tools/scripts/specs-validate.sh --fast`; run `pnpm --dir apps/services/frontend design:validate`; run the relevant Go/Rust/Python/frontend/Playwright suites and `tests/e2e/specs/m7` smoke; update roadmap; commit specs separately per submodule rule.
+  - DoD: all remaining M7 acceptance criteria and M7 roadmap subitems are checked; `go test ./...` (api-gateway, auth-service, commenting-service, mcp-server, vedo-cli), `cargo test` (ontology-service, versioning-service, publisher-service), `pytest` (metrics-service, document-extractor), `pnpm test` (frontend), Playwright GUI/M7 suites pass; `specs-validate.sh --fast` passes; M7 `[x]`, status note and Completed table updated; final commit made.
+  - Depends on: 41.
+
+**Phase 5 DoD:** all remaining M7 KIs are `fixed` with regression evidence, specs validators and traceability pass, all relevant tests pass, and `.ai-factory/ROADMAP.md` marks M7 complete with `2026-12-26` in `Completed`. Verifies `specs/known-issues.md` M7 KIs, `specs/traceability.yaml`, `specs/adr/ADR-DES.UI.dangerous-actions-recovery-strategy.md`, `specs/fun-req/REQ-FR-ui.experience.dangerous-actions-recovery.yaml`, `specs/fun-req/REQ-FR-ui.experience.ontology-overview.yaml`, `specs/fun-req/REQ-FR-ui.experience.merge-request-detail.yaml`, and `specs/fun-req/REQ-FR-process.workflow.e2e-testing.yaml`. After these criteria pass, commit the phase changes with message `chore(m7): close remaining known issues, sync specs and mark M7 complete`.
+
+## Acceptance Criteria (Remaining M7 Closure)
+- [ ] `KI-069`, `KI-070`, `KI-071`, `KI-072`, `KI-073`, `KI-075`, `KI-077`, `KI-082`, `KI-083`, `KI-089`, `KI-094`, `KI-095`, `KI-088`, `KI-093` are `fixed` in `specs/known-issues.md` with evidence; `KI-098` has annotation-part evidence and remains `open` only for M13/M14 parts.
+- [ ] Draft save endpoint persists and survives restart; unauthorized/missing-idempotency paths are enforced with 400/403 tests.
+- [ ] SPARQL and CYPHER require `ontologyId`; cross-ontology reads are impossible; negative/audit tests pass.
+- [ ] Dashboard demo projects and group projects endpoints return seeded data; fork and group navigation flows pass in Playwright.
+- [ ] Workspace create payloads match ontology-service; class/property/individual edit/delete, individual property values, annotations, and persisted hierarchy moves work through the GUI.
+- [ ] Members add flow and role labels/selector match Maintainer/Developer/Reporter/Owner; localization and Inbox pluralization pass ru/en tests.
+- [ ] `useErrorPresentation` errors are visible globally; Deployments has one filter and readable metadata.
+- [ ] All relevant unit/integration/E2E tests pass: `go test ./...` (api-gateway, auth-service, commenting-service, mcp-server, vedo-cli), `cargo test` (ontology-service, versioning-service, publisher-service), `pytest` (metrics-service, document-extractor), `pnpm test` (frontend), Playwright GUI/M7 configs.
+- [ ] Test Quality Score (TQS) ≥ bronze (6.0); no B1–B7 anti-patterns (see `.ai-factory/rules/test-quality.md`); BDD naming used per language.
+- [ ] Traceability annotations present (`// Validates: REQ-...`); `specs/traceability.yaml` regenerated via `tools/sdd-migration/build_traceability.py`; `specs` validators PASS.
+- [ ] `pnpm --dir apps/services/frontend design:validate` passes.
+- [ ] `.ai-factory/ROADMAP.md` M7 is `[x]`, `Completed` has `M7: MVP Acceptance, Security & Demo Readiness | 2026-12-26`, and no M7 blocker remains; docs checkpoint completed.
