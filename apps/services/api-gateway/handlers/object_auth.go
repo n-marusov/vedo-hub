@@ -23,7 +23,18 @@ import (
 const (
 	objectActionRead  = "read_scope"
 	objectActionWrite = "write_scope"
+
+	// ctxKeyResolvedProjectID stores the canonical project scope resolved by
+	// object-level access middleware for downstream handlers.
+	ctxKeyResolvedProjectID = "authz.resolved_project_id"
+	// ctxKeyResolvedOntologyID stores the canonical ontology scope resolved by
+	// query object-level access middleware for downstream query handlers.
+	ctxKeyResolvedOntologyID = "authz.resolved_ontology_id"
 )
+
+// QueryOntologyRequiredCode is returned when a query request omits its
+// ontology scope.
+const QueryOntologyRequiredCode = "GATEWAY-QUERY-ONTOLOGY-REQUIRED"
 
 // RequireObjectAccess verifies that the authenticated caller can access the
 // project/ontology scope referenced by the :id path parameter.
@@ -114,6 +125,7 @@ func RequireObjectAccess(orgClient *proxy.OrgServiceClient) gin.HandlerFunc {
 			return
 		}
 
+		c.Set(ctxKeyResolvedProjectID, projectID)
 		slog.Debug("object_auth.allowed",
 			"user_id", userID,
 			"object_id", rawID,
@@ -198,31 +210,92 @@ func RequireBodyTenantMatch() gin.HandlerFunc {
 	}
 }
 
+// resolveQueryScope resolves a raw query target (project id, paired ontology
+// id, slug, or name) to both the canonical project id and the canonical
+// ontology id used by Neo4j node scoping.
+func resolveQueryScope(
+	ctx context.Context,
+	orgClient *proxy.OrgServiceClient,
+	token, rawID string,
+) (string, string, bool) {
+	if resp, err := orgClient.GetProject(ctx, rawID, token); err == nil {
+		project := resp.GetProject()
+		if project != nil && project.GetId() != "" {
+			ontologyID := project.GetOntologyId()
+			if ontologyID == "" {
+				ontologyID = project.GetId()
+			}
+			return project.GetId(), ontologyID, true
+		}
+	}
+	listResp, err := orgClient.ListProjects(ctx, &authv1.ListProjectsRequest{
+		Search:  rawID,
+		PerPage: 100,
+	}, token)
+	if err != nil {
+		return "", "", false
+	}
+	scope, ok := matchProjectScope(listResp.GetProjects(), rawID)
+	if !ok || scope == nil {
+		return "", "", false
+	}
+	ontologyID := scope.GetOntologyId()
+	if ontologyID == "" {
+		ontologyID = scope.GetId()
+	}
+	return scope.GetId(), ontologyID, true
+}
+
 // RequireQueryObjectAccess enforces object-level read access for query
-// endpoints (SPARQL/CYPHER/GraphQL) that reference an ontology or project in
-// the request body (default-graph-uri, ontology_id, ontologyId).
+// endpoints (SPARQL/CYPHER) and requires an explicit ontology scope in the
+// request body (default-graph-uri, ontology_id, ontologyId). Missing scope
+// returns 400; foreign/unknown scope returns 403 (never 404). On success the
+// resolved canonical project and ontology ids are stored in gin context for
+// the query handler.
 func RequireQueryObjectAccess(orgClient *proxy.OrgServiceClient) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if c.Request.Body == nil {
-			c.Next()
+			c.JSON(http.StatusBadRequest, models.ErrorResponse{Error: models.ErrorDetail{
+				Code:    QueryOntologyRequiredCode,
+				Message: "ontologyId is required for query execution.",
+			}})
+			c.Abort()
 			return
 		}
 		raw, err := io.ReadAll(c.Request.Body)
 		if err != nil {
-			c.Next()
+			c.JSON(http.StatusBadRequest, models.ErrorResponse{Error: models.ErrorDetail{
+				Code:    QueryOntologyRequiredCode,
+				Message: "ontologyId is required for query execution.",
+			}})
+			c.Abort()
 			return
 		}
 		c.Request.Body = io.NopCloser(strings.NewReader(string(raw)))
 
 		var payload map[string]any
 		if json.Unmarshal(raw, &payload) != nil {
-			c.Next()
+			c.JSON(http.StatusBadRequest, models.ErrorResponse{Error: models.ErrorDetail{
+				Code:    QueryOntologyRequiredCode,
+				Message: "ontologyId is required for query execution.",
+			}})
+			c.Abort()
 			return
 		}
 		target := firstStringField(payload,
 			"default-graph-uri", "default_graph_uri", "ontology_id", "ontologyId", "ontology")
 		if target == "" {
-			c.Next()
+			slog.Warn("query.ontology_scope_missing",
+				"path", c.Request.URL.Path,
+				"method", c.Request.Method,
+				"error_code", QueryOntologyRequiredCode,
+				"trace_id", c.GetHeader("X-Trace-Id"),
+			)
+			c.JSON(http.StatusBadRequest, models.ErrorResponse{Error: models.ErrorDetail{
+				Code:    QueryOntologyRequiredCode,
+				Message: "ontologyId is required for query execution.",
+			}})
+			c.Abort()
 			return
 		}
 
@@ -242,8 +315,9 @@ func RequireQueryObjectAccess(orgClient *proxy.OrgServiceClient) gin.HandlerFunc
 			denyObjectAccess(c, userID, target, "", path, method, traceID, auth.ErrObjectNotFoundOrDenied, start)
 			return
 		}
-		projectID, ok := resolveObjectProjectScope(ctx, orgClient, token, target)
+		projectID, ontologyID, ok := resolveQueryScope(ctx, orgClient, token, target)
 		if !ok {
+			slog.Debug("query.scope_resolve_failed", "target_kind", classifyProjectIdentifier(target), "trace_id", traceID)
 			denyObjectAccess(c, userID, target, "", path, method, traceID, auth.ErrObjectNotFoundOrDenied, start)
 			return
 		}
@@ -260,6 +334,15 @@ func RequireQueryObjectAccess(orgClient *proxy.OrgServiceClient) gin.HandlerFunc
 			denyObjectAccess(c, userID, target, projectID, path, method, traceID, code, start)
 			return
 		}
+		c.Set(ctxKeyResolvedProjectID, projectID)
+		c.Set(ctxKeyResolvedOntologyID, ontologyID)
+		slog.Debug("query.object_auth.allowed",
+			"user_id", userID,
+			"project_id", projectID,
+			"ontology_id", ontologyID,
+			"path", path,
+			"trace_id", traceID,
+		)
 		c.Next()
 	}
 }

@@ -73,7 +73,15 @@ const READONLY_PROCEDURES: &[&str] = &[
 #[derive(Debug, Deserialize)]
 pub struct QueryRequest {
     pub query: String,
+    /// Canonical ontology scope (required). Accepts camelCase `ontologyId`.
+    #[serde(default, alias = "ontologyId")]
+    pub ontology_id: String,
 }
+
+/// Error code when a query omits its ontology scope.
+const ONTOLOGY_REQUIRED_CODE: &str = "ONT-QUERY-ONTOLOGY-REQUIRED";
+/// Error code when a CYPHER query cannot be safely scoped to one ontology.
+const CYPHER_UNSCOPED_CODE: &str = "ONT-CYPHER-UNSCOPED";
 
 /// Standard query response shape returned by both endpoints.
 #[derive(Debug, Serialize)]
@@ -111,13 +119,38 @@ pub async fn sparql_handler(
     let start = Instant::now();
     let trace_id = trace_id_from_headers(&headers);
     let user_id = user_id_from_headers(&headers);
-    debug!(query_len = req.query.len(), "SPARQL query received");
+    let ontology_id = req.ontology_id.trim().to_string();
+    debug!(query_len = req.query.len(), %ontology_id, "SPARQL query received");
+
+    if ontology_id.is_empty() {
+        warn!(
+            code = ONTOLOGY_REQUIRED_CODE,
+            "SPARQL query rejected: ontology_id missing"
+        );
+        AuditEntry {
+            trace_id,
+            user_id,
+            ontology_id,
+            dialect: "sparql",
+            query: req.query.clone(),
+            limit: None,
+            execution_time_ms: start.elapsed().as_millis() as u64,
+            status: AuditStatus::Rejected,
+        }
+        .emit();
+        return error_response(
+            StatusCode::BAD_REQUEST,
+            ONTOLOGY_REQUIRED_CODE,
+            "ontology_id is required for query execution",
+        );
+    }
 
     if let Some(code) = validate_readonly(&req.query, QueryDialect::Sparql) {
         warn!(code, "SPARQL query rejected by server-side validator");
         AuditEntry {
             trace_id,
             user_id,
+            ontology_id: ontology_id.clone(),
             dialect: "sparql",
             query: req.query.clone(),
             limit: None,
@@ -139,6 +172,7 @@ pub async fn sparql_handler(
             AuditEntry {
                 trace_id,
                 user_id,
+                ontology_id: ontology_id.clone(),
                 dialect: "sparql",
                 query: req.query.clone(),
                 limit: None,
@@ -163,6 +197,7 @@ pub async fn sparql_handler(
             AuditEntry {
                 trace_id,
                 user_id,
+                ontology_id: ontology_id.clone(),
                 dialect: "sparql",
                 query: req.query.clone(),
                 limit: Some(translation.limit),
@@ -174,9 +209,11 @@ pub async fn sparql_handler(
         }
     };
 
-    debug!(cypher = %translation.cypher, limit = translation.limit, "Executing translated Cypher");
-    // [FIX] Pass limit as a Cypher parameter for defense-in-depth.
-    let result = run_readonly_cypher_with_limit(pool, &translation.cypher, translation.limit).await;
+    debug!(cypher = %translation.cypher, limit = translation.limit, %ontology_id, "Executing translated Cypher");
+    // [FIX] Pass limit + ontology scope as Cypher parameters for defense-in-depth.
+    let result =
+        run_readonly_cypher_with_limit(pool, &translation.cypher, translation.limit, &ontology_id)
+            .await;
     let execution_time_ms = start.elapsed().as_millis() as u64;
 
     match result {
@@ -184,11 +221,12 @@ pub async fn sparql_handler(
             let triple_count = rows.len();
             info!(
                 rows = triple_count,
-                execution_time_ms, "SPARQL query executed"
+                execution_time_ms, %ontology_id, "SPARQL query executed"
             );
             AuditEntry {
                 trace_id,
                 user_id,
+                ontology_id: ontology_id.clone(),
                 dialect: "sparql",
                 query: req.query.clone(),
                 limit: Some(translation.limit),
@@ -212,6 +250,7 @@ pub async fn sparql_handler(
             AuditEntry {
                 trace_id,
                 user_id,
+                ontology_id: ontology_id.clone(),
                 dialect: "sparql",
                 query: req.query.clone(),
                 limit: Some(translation.limit),
@@ -228,7 +267,8 @@ pub async fn sparql_handler(
     }
 }
 
-/// `POST /api/v1/cypher` — execute a (validated) read-only Cypher query.
+/// `POST /api/v1/cypher` — execute a (validated) read-only Cypher query
+/// scoped to one ontology.
 pub async fn cypher_handler(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -237,13 +277,38 @@ pub async fn cypher_handler(
     let start = Instant::now();
     let trace_id = trace_id_from_headers(&headers);
     let user_id = user_id_from_headers(&headers);
-    debug!(query_len = req.query.len(), "CYPHER query received");
+    let ontology_id = req.ontology_id.trim().to_string();
+    debug!(query_len = req.query.len(), %ontology_id, "CYPHER query received");
+
+    if ontology_id.is_empty() {
+        warn!(
+            code = ONTOLOGY_REQUIRED_CODE,
+            "CYPHER query rejected: ontology_id missing"
+        );
+        AuditEntry {
+            trace_id,
+            user_id,
+            ontology_id,
+            dialect: "cypher",
+            query: req.query.clone(),
+            limit: None,
+            execution_time_ms: start.elapsed().as_millis() as u64,
+            status: AuditStatus::Rejected,
+        }
+        .emit();
+        return error_response(
+            StatusCode::BAD_REQUEST,
+            ONTOLOGY_REQUIRED_CODE,
+            "ontology_id is required for query execution",
+        );
+    }
 
     if let Some(code) = validate_readonly(&req.query, QueryDialect::Cypher) {
         warn!(code, "CYPHER query rejected by server-side validator");
         AuditEntry {
             trace_id,
             user_id,
+            ontology_id: ontology_id.clone(),
             dialect: "cypher",
             query: req.query.clone(),
             limit: None,
@@ -258,12 +323,38 @@ pub async fn cypher_handler(
         );
     }
 
+    // CYPHER must never run unscoped. Simple MATCH queries get an injected
+    // ontology_id predicate; unsupported shapes are rejected fail-closed.
+    let scoped_query = match scope_cypher_query(&req.query) {
+        Ok(q) => q,
+        Err(reason) => {
+            warn!(code = CYPHER_UNSCOPED_CODE, reason, %ontology_id, "CYPHER query rejected: cannot be safely scoped");
+            AuditEntry {
+                trace_id,
+                user_id,
+                ontology_id: ontology_id.clone(),
+                dialect: "cypher",
+                query: req.query.clone(),
+                limit: None,
+                execution_time_ms: start.elapsed().as_millis() as u64,
+                status: AuditStatus::Rejected,
+            }
+            .emit();
+            return error_response(
+                StatusCode::BAD_REQUEST,
+                CYPHER_UNSCOPED_CODE,
+                &format!("CYPHER query cannot be safely scoped to the ontology: {reason}"),
+            );
+        }
+    };
+
     let pool = match require_neo4j(&state) {
         Ok(p) => p,
         Err(resp) => {
             AuditEntry {
                 trace_id,
                 user_id,
+                ontology_id: ontology_id.clone(),
                 dialect: "cypher",
                 query: req.query.clone(),
                 limit: None,
@@ -275,7 +366,7 @@ pub async fn cypher_handler(
         }
     };
 
-    let result = run_readonly_cypher(pool, &req.query).await;
+    let result = run_readonly_cypher(pool, &scoped_query, &ontology_id).await;
     let execution_time_ms = start.elapsed().as_millis() as u64;
 
     match result {
@@ -283,11 +374,12 @@ pub async fn cypher_handler(
             let triple_count = rows.len();
             info!(
                 rows = triple_count,
-                execution_time_ms, "CYPHER query executed"
+                execution_time_ms, %ontology_id, "CYPHER query executed"
             );
             AuditEntry {
                 trace_id,
                 user_id,
+                ontology_id: ontology_id.clone(),
                 dialect: "cypher",
                 query: req.query.clone(),
                 limit: None,
@@ -311,6 +403,7 @@ pub async fn cypher_handler(
             AuditEntry {
                 trace_id,
                 user_id,
+                ontology_id: ontology_id.clone(),
                 dialect: "cypher",
                 query: req.query.clone(),
                 limit: None,
@@ -449,8 +542,10 @@ fn require_neo4j(state: &AppState) -> Result<&crate::neo4j::Neo4jPool, Response>
 async fn run_readonly_cypher(
     pool: &crate::neo4j::Neo4jPool,
     query: &str,
+    ontology_id: &str,
 ) -> Result<Vec<serde_json::Value>, String> {
-    let fut = pool.graph().execute(neo4rs::query(query));
+    let q = neo4rs::query(query).param("vedo_ontology_id", ontology_id.to_string());
+    let fut = pool.graph().execute(q);
     let mut result = tokio::time::timeout(QUERY_TIMEOUT, fut)
         .await
         .map_err(|_| {
@@ -482,8 +577,11 @@ async fn run_readonly_cypher_with_limit(
     pool: &crate::neo4j::Neo4jPool,
     query: &str,
     limit: usize,
+    ontology_id: &str,
 ) -> Result<Vec<serde_json::Value>, String> {
-    let q = neo4rs::query(query).param("vedo_limit", limit as i64);
+    let q = neo4rs::query(query)
+        .param("vedo_limit", limit as i64)
+        .param("vedo_ontology_id", ontology_id.to_string());
     let fut = pool.graph().execute(q);
     let mut result = tokio::time::timeout(QUERY_TIMEOUT, fut)
         .await
@@ -578,6 +676,8 @@ fn translate_sparql_to_cypher(query: &str) -> Result<Translation, String> {
         // `limit` is a parsed usize but we still parameterize for defense-in-depth.
         let cypher = format!(
             "MATCH ({s_name})-[{p_name}]->({o_name}) \
+             WHERE {s_name}.ontology_id = $vedo_ontology_id \
+             AND {o_name}.ontology_id = $vedo_ontology_id \
              RETURN {s_name}, {p_name}, {o_name} LIMIT $vedo_limit"
         );
         tracing::debug!(
@@ -677,6 +777,151 @@ fn var_to_ident(var: &str) -> Option<&str> {
     Some(stripped)
 }
 
+/// Scopes a simple read-only CYPHER MATCH query to one ontology by injecting
+/// `<alias>.ontology_id = $vedo_ontology_id` predicates for every node pattern.
+/// Queries already referencing `$vedo_ontology_id` are treated as explicitly
+/// scoped. Any shape that cannot be safely rewritten is rejected fail-closed.
+fn scope_cypher_query(query: &str) -> Result<String, String> {
+    let trimmed = query.trim().trim_end_matches(';').trim();
+    if trimmed.is_empty() {
+        return Err("empty query".into());
+    }
+    if trimmed.contains("$vedo_ontology_id") {
+        return Ok(trimmed.to_string());
+    }
+    if !trimmed.to_uppercase().starts_with("MATCH") {
+        return Err("only MATCH ... RETURN/WITH queries can be safely scoped".into());
+    }
+    let split = find_top_level_keyword(trimmed, "RETURN")
+        .or_else(|| find_top_level_keyword(trimmed, "WITH"))
+        .ok_or_else(|| "query must end with a top-level RETURN or WITH clause".to_string())?;
+    let match_part = trimmed[..split].trim_end();
+    let tail = trimmed[split..].trim_start();
+    let where_idx = find_top_level_keyword(match_part, "WHERE");
+    let pattern_part = where_idx.map(|i| &match_part[..i]).unwrap_or(match_part);
+    let aliases = extract_node_aliases(pattern_part)?;
+    if aliases.is_empty() {
+        return Err("no node patterns found to scope".into());
+    }
+    let predicate = aliases
+        .iter()
+        .map(|a| format!("{a}.ontology_id = $vedo_ontology_id"))
+        .collect::<Vec<_>>()
+        .join(" AND ");
+    let scoped = if where_idx.is_some() {
+        format!("{match_part} AND ({predicate}) {tail}")
+    } else {
+        format!("{match_part} WHERE {predicate} {tail}")
+    };
+    Ok(scoped)
+}
+
+/// Finds a whole-word keyword at top level (outside (), [], {}, quotes).
+fn find_top_level_keyword(input: &str, keyword: &str) -> Option<usize> {
+    let bytes = input.as_bytes();
+    let kw = keyword.as_bytes();
+    if kw.is_empty() {
+        return None;
+    }
+    let mut depth = 0i32;
+    let mut quote: Option<u8> = None;
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if let Some(q) = quote {
+            if b == q {
+                quote = None;
+            }
+            i += 1;
+            continue;
+        }
+        match b {
+            b'\'' | b'"' | b'`' => {
+                quote = Some(b);
+                i += 1;
+            }
+            b'(' | b'[' | b'{' => {
+                depth += 1;
+                i += 1;
+            }
+            b')' | b']' | b'}' => {
+                depth = (depth - 1).max(0);
+                i += 1;
+            }
+            _ if depth == 0 && i + kw.len() <= bytes.len() => {
+                let slice = &bytes[i..i + kw.len()];
+                if slice.eq_ignore_ascii_case(kw) {
+                    let before_ok = i == 0 || !is_ident_byte(bytes[i - 1]);
+                    let after = i + kw.len();
+                    let after_ok = after == bytes.len() || !is_ident_byte(bytes[after]);
+                    if before_ok && after_ok {
+                        return Some(i);
+                    }
+                }
+                i += 1;
+            }
+            _ => i += 1,
+        }
+    }
+    None
+}
+
+fn is_ident_byte(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || b == b'_'
+}
+
+/// Extracts node aliases from `(...)` patterns in a MATCH pattern section.
+fn extract_node_aliases(pattern_part: &str) -> Result<Vec<String>, String> {
+    let bytes = pattern_part.as_bytes();
+    let mut aliases: Vec<String> = Vec::new();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if bytes[i] != b'(' {
+            i += 1;
+            continue;
+        }
+        let start = i + 1;
+        let mut j = start;
+        let mut depth = 1i32;
+        let mut quote: Option<u8> = None;
+        while j < bytes.len() && depth > 0 {
+            let b = bytes[j];
+            if let Some(q) = quote {
+                if b == q {
+                    quote = None;
+                }
+            } else {
+                match b {
+                    b'\'' | b'"' | b'`' => quote = Some(b),
+                    b'(' => depth += 1,
+                    b')' => depth -= 1,
+                    _ => {}
+                }
+            }
+            j += 1;
+        }
+        if depth != 0 {
+            return Err("unbalanced node pattern".into());
+        }
+        let content = pattern_part[start..j - 1].trim();
+        if content.is_empty() {
+            return Err("anonymous node pattern cannot be scoped".into());
+        }
+        let alias_end = content
+            .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+            .unwrap_or(content.len());
+        let alias = &content[..alias_end];
+        if alias.is_empty() || alias.as_bytes()[0].is_ascii_digit() {
+            return Err(format!("node pattern has no alias: ({content})"));
+        }
+        if !aliases.iter().any(|a| a == alias) {
+            aliases.push(alias.to_string());
+        }
+        i = j;
+    }
+    Ok(aliases)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -719,6 +964,8 @@ mod tests {
         let t = translate_sparql_to_cypher("SELECT ?s ?p ?o WHERE { ?s ?p ?o }")
             .expect("basic BGP must translate");
         assert!(t.cypher.contains("MATCH (s)-[p]->(o)"));
+        assert!(t.cypher.contains("s.ontology_id = $vedo_ontology_id"));
+        assert!(t.cypher.contains("o.ontology_id = $vedo_ontology_id"));
         assert!(t.cypher.contains("RETURN s, p, o"));
         // [FIX] LIMIT is now parameterized as $vedo_limit
         assert!(t.cypher.contains("LIMIT $vedo_limit"));
@@ -785,6 +1032,44 @@ mod tests {
         assert_eq!(var_to_ident("?s.name"), None);
         // Empty after stripping ?
         assert_eq!(var_to_ident("?"), None);
+    }
+
+    #[test]
+    fn test_scope_cypher_query_injects_ontology_predicate() {
+        let scoped = scope_cypher_query("MATCH (n:Class) RETURN n LIMIT 5")
+            .expect("simple MATCH must be scoped");
+        assert!(scoped.contains("WHERE n.ontology_id = $vedo_ontology_id"));
+        assert!(scoped.contains("RETURN n LIMIT 5"));
+    }
+
+    #[test]
+    fn test_scope_cypher_query_appends_to_existing_where() {
+        let scoped = scope_cypher_query(
+            "MATCH (c:Class) WHERE c.label = 'X' RETURN c.label AS label LIMIT 5",
+        )
+        .expect("MATCH with WHERE must be scoped");
+        assert!(scoped.contains("WHERE c.label = 'X' AND (c.ontology_id = $vedo_ontology_id)"));
+    }
+
+    #[test]
+    fn test_scope_cypher_query_scopes_all_node_aliases() {
+        let scoped = scope_cypher_query("MATCH (a:Class)-[r]->(b:Class) RETURN a, b")
+            .expect("path pattern must be scoped");
+        assert!(scoped.contains("a.ontology_id = $vedo_ontology_id"));
+        assert!(scoped.contains("b.ontology_id = $vedo_ontology_id"));
+    }
+
+    #[test]
+    fn test_scope_cypher_query_accepts_explicit_parameter() {
+        let q = "MATCH (n) WHERE n.ontology_id = $vedo_ontology_id RETURN n";
+        assert_eq!(scope_cypher_query(q).expect("explicit scope allowed"), q);
+    }
+
+    #[test]
+    fn test_scope_cypher_query_rejects_unscopable_shapes() {
+        assert!(scope_cypher_query("CALL db.labels()").is_err());
+        assert!(scope_cypher_query("MATCH () RETURN 1").is_err());
+        assert!(scope_cypher_query("RETURN 1").is_err());
     }
 
     #[test]
@@ -916,6 +1201,7 @@ mod tests {
         let entry = AuditEntry {
             trace_id: "trace-xyz".to_string(),
             user_id: "user-42".to_string(),
+            ontology_id: "ont-42".to_string(),
             dialect: "sparql",
             query: "SELECT ?s ?p ?o WHERE { ?s ?p ?o } LIMIT 10".to_string(),
             limit: Some(10),
@@ -928,6 +1214,7 @@ mod tests {
         // stable for M6 MCP consumers).
         assert_eq!(entry.trace_id, "trace-xyz");
         assert_eq!(entry.user_id, "user-42");
+        assert_eq!(entry.ontology_id, "ont-42");
         assert_eq!(entry.dialect, "sparql");
         assert!(entry.query.contains("LIMIT 10"));
         assert_eq!(entry.limit, Some(10));
@@ -942,6 +1229,7 @@ mod tests {
         let entry = AuditEntry {
             trace_id: "trace-r".to_string(),
             user_id: "".to_string(),
+            ontology_id: "ont-r".to_string(),
             dialect: "cypher",
             query: "CREATE (n:Test)".to_string(),
             limit: None,

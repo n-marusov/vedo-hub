@@ -19,33 +19,44 @@ func classifyProjectIdentifier(raw string) string {
 	return "slug"
 }
 
-// matchProjectIdentifier resolves a raw path identifier against caller-visible
-// project scopes. Precedence: exact project id, paired ontology id, slug.
-// Returns the canonical project id and whether a match was found.
-func matchProjectIdentifier(projects []*authv1.Scope, raw string) (string, bool) {
+// matchProjectScope resolves a raw path identifier against caller-visible
+// project scopes. Precedence: exact project id, paired ontology id, slug, name.
+// Returns the matched scope so callers can read both project and ontology ids.
+func matchProjectScope(projects []*authv1.Scope, raw string) (*authv1.Scope, bool) {
 	needle := strings.TrimSpace(raw)
 	if needle == "" {
-		return "", false
+		return nil, false
 	}
 	for _, p := range projects {
 		if p != nil && p.GetId() == needle {
-			return p.GetId(), true
+			return p, true
 		}
 	}
 	for _, p := range projects {
 		if p != nil && p.GetOntologyId() != "" && p.GetOntologyId() == needle {
-			return p.GetId(), true
+			return p, true
 		}
 	}
 	for _, p := range projects {
 		if p != nil && p.GetSlug() != "" && strings.EqualFold(p.GetSlug(), needle) {
-			return p.GetId(), true
+			return p, true
 		}
 	}
 	for _, p := range projects {
 		if p != nil && p.GetName() != "" && strings.EqualFold(p.GetName(), needle) {
-			return p.GetId(), true
+			return p, true
 		}
 	}
-	return "", false
+	return nil, false
+}
+
+// matchProjectIdentifier resolves a raw path identifier against caller-visible
+// project scopes. Precedence: exact project id, paired ontology id, slug.
+// Returns the canonical project id and whether a match was found.
+func matchProjectIdentifier(projects []*authv1.Scope, raw string) (string, bool) {
+	scope, ok := matchProjectScope(projects, raw)
+	if !ok || scope == nil {
+		return "", false
+	}
+	return scope.GetId(), true
 }

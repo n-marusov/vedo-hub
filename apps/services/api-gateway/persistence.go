@@ -26,7 +26,7 @@ const (
 // owned by api-gateway. Query library state lives in vedo_queries; all other
 // gateway-owned dev stores live in vedo_gateway (KI-044).
 var (
-	gatewayDatabaseMigrations = []string{"003_gateway_stores.sql"}
+	gatewayDatabaseMigrations = []string{"003_gateway_stores.sql", "004_ontology_drafts.sql"}
 	queryDatabaseMigrations   = []string{"001_query_library.sql", "002_query_export_archive.sql"}
 )
 

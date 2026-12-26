@@ -10,6 +10,7 @@ package handlers
 //   PUT    /api/v1/groups/:id          → HandleUpdateGroup
 //   DELETE /api/v1/groups/:id          → HandleDeleteGroup
 //   GET    /api/v1/groups/:id/subgroups → HandleListChildGroups
+//   GET    /api/v1/groups/:id/projects   → HandleListGroupProjects
 //   GET    /api/v1/projects            → HandleListProjects
 //   POST   /api/v1/projects            → HandleCreateProject
 //   GET    /api/v1/projects/:id        → HandleGetProject
@@ -245,6 +246,124 @@ func (h *OrgHandler) HandleDeleteGroup(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
+// HandleListGroupProjects serves GET /api/v1/groups/:id/projects. It accepts a
+// group UUID or slug (e.g. vedo-demos), enforces read access (403 on denial)
+// and returns projects from the group and its descendant subgroups.
+func (h *OrgHandler) HandleListGroupProjects(c *gin.Context) {
+	token := extractToken(c)
+	rawID := strings.TrimSpace(c.Param("id"))
+
+	groupResp, err := h.orgClient.GetGroup(c.Request.Context(), rawID, token)
+	if err != nil {
+		// Fallback: resolve group slug/name against the caller-visible list.
+		if list, listErr := h.orgClient.ListGroups(c.Request.Context(), &authv1.ListGroupsRequest{Search: rawID}, token); listErr == nil {
+			for _, g := range list.GetGroups() {
+				if g.GetId() == rawID || strings.EqualFold(g.GetName(), rawID) || strings.EqualFold(g.GetSlug(), rawID) {
+					if resolved, getErr := h.orgClient.GetGroup(c.Request.Context(), g.GetId(), token); getErr == nil {
+						groupResp, err = resolved, nil
+						break
+					}
+				}
+			}
+		}
+	}
+	if err != nil || groupResp.GetGroup() == nil {
+		c.JSON(http.StatusNotFound, models.ErrorResponse{
+			Error: models.ErrorDetail{Code: "NOT_FOUND", Message: "Group not found"},
+		})
+		return
+	}
+	group := groupResp.GetGroup()
+	if !h.enforceScopeRead(c, group.GetId(), token) {
+		return
+	}
+
+	groupsResp, err := h.orgClient.ListGroups(c.Request.Context(), &authv1.ListGroupsRequest{}, token)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, models.ErrorResponse{
+			Error: models.ErrorDetail{Code: "GRPC_ERROR", Message: err.Error()},
+		})
+		return
+	}
+	projectsResp, err := h.orgClient.ListProjects(c.Request.Context(), &authv1.ListProjectsRequest{}, token)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, models.ErrorResponse{
+			Error: models.ErrorDetail{Code: "GRPC_ERROR", Message: err.Error()},
+		})
+		return
+	}
+	groups := groupSummariesFromScopes(groupsResp.GetGroups())
+	projects := filterProjectsByGroup(projectSummariesFromScopes(projectsResp.GetProjects()), groups, group.GetId())
+	items := make([]gin.H, 0, len(projects))
+	for _, p := range projects {
+		items = append(items, projectSummaryPayload(p, groupNameByID(groups, p.ParentID)))
+	}
+	slog.Debug("http.org.group_projects",
+		"group_id", group.GetId(),
+		"input_kind", classifyProjectIdentifier(rawID),
+		"project_count", len(items),
+		"trace_id", c.GetHeader("X-Trace-Id"),
+	)
+	c.JSON(http.StatusOK, gin.H{"projects": items})
+}
+
+// handleListProjectsByGroup filters GET /api/v1/projects by group_id (UUID or
+// slug), including descendant subgroup projects.
+func (h *OrgHandler) handleListProjectsByGroup(c *gin.Context, token, rawGroup string) {
+	groupID := h.resolveGroupID(c, token, rawGroup)
+	groupResp, err := h.orgClient.GetGroup(c.Request.Context(), groupID, token)
+	if err != nil || groupResp.GetGroup() == nil {
+		c.JSON(http.StatusNotFound, models.ErrorResponse{
+			Error: models.ErrorDetail{Code: "NOT_FOUND", Message: "Group not found"},
+		})
+		return
+	}
+	group := groupResp.GetGroup()
+	if !h.enforceScopeRead(c, group.GetId(), token) {
+		return
+	}
+	groupsResp, err := h.orgClient.ListGroups(c.Request.Context(), &authv1.ListGroupsRequest{}, token)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, models.ErrorResponse{
+			Error: models.ErrorDetail{Code: "GRPC_ERROR", Message: err.Error()},
+		})
+		return
+	}
+	projectsResp, err := h.orgClient.ListProjects(c.Request.Context(), &authv1.ListProjectsRequest{
+		Search: c.Query("search"),
+	}, token)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, models.ErrorResponse{
+			Error: models.ErrorDetail{Code: "GRPC_ERROR", Message: err.Error()},
+		})
+		return
+	}
+	groups := groupSummariesFromScopes(groupsResp.GetGroups())
+	filtered := filterProjectsByGroup(projectSummariesFromScopes(projectsResp.GetProjects()), groups, group.GetId())
+
+	page := atoi(c.Query("page"), 1)
+	if page < 1 {
+		page = 1
+	}
+	perPage := atoi(c.Query("perPage"), 10)
+	if perPage <= 0 {
+		perPage = 10
+	}
+	start := (page - 1) * perPage
+	if start > len(filtered) {
+		start = len(filtered)
+	}
+	end := start + perPage
+	if end > len(filtered) {
+		end = len(filtered)
+	}
+	items := make([]gin.H, 0, end-start)
+	for _, p := range filtered[start:end] {
+		items = append(items, projectSummaryPayload(p, groupNameByID(groups, p.ParentID)))
+	}
+	c.JSON(http.StatusOK, gin.H{"data": items, "total": len(filtered)})
+}
+
 func (h *OrgHandler) HandleListChildGroups(c *gin.Context) {
 	token := extractToken(c)
 	parentID := c.Param("id")
@@ -265,6 +384,10 @@ func (h *OrgHandler) HandleListChildGroups(c *gin.Context) {
 
 func (h *OrgHandler) HandleListProjects(c *gin.Context) {
 	token := extractToken(c)
+	if groupFilter := strings.TrimSpace(c.Query("group_id")); groupFilter != "" {
+		h.handleListProjectsByGroup(c, token, groupFilter)
+		return
+	}
 
 	resp, err := h.orgClient.ListProjects(c.Request.Context(), &authv1.ListProjectsRequest{
 		Search:  c.Query("search"),

@@ -15,11 +15,23 @@ package handlers
 // gRPC client in the test environment).
 
 import (
+	"context"
+	"encoding/json"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"vedo-core/src/services/api-gateway/auth"
+	"vedo-core/src/services/api-gateway/proxy"
+	authv1 "vedo-core/src/services/shared/proto/auth/v1"
 )
 
 // setupOrgTestRouter creates a minimal Gin engine with only the project-scoped
@@ -191,5 +203,158 @@ func TestOrgHandler_ProjectFork_OldTemplatePaths_Return404(t *testing.T) {
 		if w.Code != http.StatusNotFound {
 			t.Errorf("%s %s: expected 404 (old template path removed), got %d", tc.method, tc.path, w.Code)
 		}
+	}
+}
+
+// fakeGroupOrgServer implements the org-service gRPC subset used by group
+// project listing tests (groups, projects, access checks).
+type fakeGroupOrgServer struct {
+	authv1.UnimplementedOrgServiceServer
+}
+
+var fakeGroups = []*authv1.Scope{
+	{Id: "g-demos", Name: "VEDO Demos", Slug: "vedo-demos", Type: "group"},
+	{Id: "g-sub", Name: "Nested Demos", Slug: "nested-demos", Type: "group", ParentId: "g-demos"},
+	{Id: "g-other", Name: "Other", Slug: "other", Type: "group"},
+}
+
+var fakeGroupProjects = []*authv1.Scope{
+	{Id: "p-org", Name: "Organization", Description: "Org demo", Visibility: "Public", ParentId: "g-demos", OntologyId: "o-org", Type: "project"},
+	{Id: "p-prod", Name: "Product", Description: "Product demo", Visibility: "Public", ParentId: "g-demos", OntologyId: "o-prod", Type: "project"},
+	{Id: "p-sub", Name: "Event", Description: "Event demo", Visibility: "Public", ParentId: "g-sub", OntologyId: "o-event", Type: "project"},
+	{Id: "p-other", Name: "Unrelated", Description: "Other project", Visibility: "Private", ParentId: "g-other", OntologyId: "o-other", Type: "project"},
+}
+
+func (f *fakeGroupOrgServer) GetGroup(_ context.Context, req *authv1.GetGroupRequest) (*authv1.GetGroupResponse, error) {
+	for _, g := range fakeGroups {
+		if g.GetId() == req.GetId() {
+			return &authv1.GetGroupResponse{Group: g}, nil
+		}
+	}
+	return nil, status.Error(codes.NotFound, "group not found")
+}
+
+func (f *fakeGroupOrgServer) ListGroups(_ context.Context, _ *authv1.ListGroupsRequest) (*authv1.ListGroupsResponse, error) {
+	return &authv1.ListGroupsResponse{Groups: fakeGroups}, nil
+}
+
+func (f *fakeGroupOrgServer) ListProjects(_ context.Context, _ *authv1.ListProjectsRequest) (*authv1.ListProjectsResponse, error) {
+	return &authv1.ListProjectsResponse{Projects: fakeGroupProjects, Total: int32(len(fakeGroupProjects))}, nil
+}
+
+func (f *fakeGroupOrgServer) CheckAccess(_ context.Context, req *authv1.CheckAccessRequest) (*authv1.CheckAccessResponse, error) {
+	if req.GetUserId() == "foreign-user" {
+		return &authv1.CheckAccessResponse{Allowed: false, Reason: "FORBIDDEN_CROSS_TENANT_ACCESS"}, nil
+	}
+	return &authv1.CheckAccessResponse{Allowed: true}, nil
+}
+
+func setupGroupProjectsRouter(t *testing.T) *gin.Engine {
+	t.Helper()
+	lis, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen fake org grpc: %v", err)
+	}
+	srv := grpc.NewServer()
+	authv1.RegisterOrgServiceServer(srv, &fakeGroupOrgServer{})
+	go func() { _ = srv.Serve(lis) }()
+	t.Cleanup(func() {
+		srv.Stop()
+		_ = lis.Close()
+	})
+	pool := proxy.NewGrpcClientPool(2 * time.Second)
+	client := proxy.NewOrgServiceClient(pool, lis.Addr().String())
+	handler := NewOrgHandler(client)
+
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	r.Use(func(c *gin.Context) {
+		c.Set(string(auth.CtxKeyUserID), c.GetHeader("X-User-Id"))
+		c.Next()
+	})
+	api := r.Group("/api/v1")
+	api.GET("/groups/:id/projects", handler.HandleListGroupProjects)
+	api.GET("/projects", handler.HandleListProjects)
+	return r
+}
+
+func getWithUser(router *gin.Engine, path, userID string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(http.MethodGet, path, nil)
+	if userID != "" {
+		req.Header.Set("X-User-Id", userID)
+	}
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	return rec
+}
+
+// Validates: US-projects.lifecycle.fork
+// Validates: ADR-DES.PROCESS.templates-via-forks
+// Validates: REQ-FR-org.organization.group-crud
+func TestOrgHandler_GroupProjects_BySlugAndIDIncludesSubgroups(t *testing.T) {
+	router := setupGroupProjectsRouter(t)
+
+	for _, groupRef := range []string{"vedo-demos", "g-demos"} {
+		rec := getWithUser(router, "/api/v1/groups/"+groupRef+"/projects", "owner-1")
+		if rec.Code != http.StatusOK {
+			t.Fatalf("group %s: status = %d, want 200; body=%s", groupRef, rec.Code, rec.Body.String())
+		}
+		var body struct {
+			Projects []map[string]any `json:"projects"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+			t.Fatalf("decode: %v", err)
+		}
+		if len(body.Projects) != 3 {
+			t.Fatalf("group %s: projects = %d, want 3 (root + subgroup): %+v", groupRef, len(body.Projects), body.Projects)
+		}
+		for _, p := range body.Projects {
+			if p["id"] == "p-other" {
+				t.Fatalf("group %s: unrelated project leaked", groupRef)
+			}
+			if p["name"] == "" || p["group_id"] == "" || p["group_name"] == "" {
+				t.Errorf("group %s: project missing readable fields: %+v", groupRef, p)
+			}
+		}
+	}
+}
+
+// Validates: US-projects.lifecycle.fork
+func TestOrgHandler_GroupProjects_UnknownGroupReturns404(t *testing.T) {
+	router := setupGroupProjectsRouter(t)
+	rec := getWithUser(router, "/api/v1/groups/missing-group/projects", "owner-1")
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404; body=%s", rec.Code, rec.Body.String())
+	}
+}
+
+// Validates: REQ-NFR.SECURITY.bola-bfla-negative-tests
+func TestOrgHandler_GroupProjects_ForeignCallerReturns403(t *testing.T) {
+	router := setupGroupProjectsRouter(t)
+	rec := getWithUser(router, "/api/v1/groups/vedo-demos/projects", "foreign-user")
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("status = %d, want 403; body=%s", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), "FORBIDDEN_") {
+		t.Fatalf("body must carry a FORBIDDEN_ error code: %s", rec.Body.String())
+	}
+}
+
+// Validates: US-projects.lifecycle.fork
+func TestOrgHandler_ListProjects_GroupFilterApplies(t *testing.T) {
+	router := setupGroupProjectsRouter(t)
+	rec := getWithUser(router, "/api/v1/projects?group_id=vedo-demos", "owner-1")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body=%s", rec.Code, rec.Body.String())
+	}
+	var body struct {
+		Data  []map[string]any `json:"data"`
+		Total int              `json:"total"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if body.Total != 3 || len(body.Data) != 3 {
+		t.Fatalf("filtered projects total=%d data=%d, want 3/3", body.Total, len(body.Data))
 	}
 }

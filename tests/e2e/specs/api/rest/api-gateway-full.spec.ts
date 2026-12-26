@@ -230,8 +230,12 @@ test.describe('API Gateway Integration', () => {
     })
 
     test('read-only query guard — should reject SPARQL mutations before upstream execution', async ({ page }) => {
+      const projectsRes = await page.request.get(`${BASE}/projects`, { headers: AUTH })
+      const projectsBody = await projectsRes.json()
+      const projects = projectsBody.data ?? projectsBody.projects ?? []
+      const ontologyId = projects[0]?.ontology_id ?? projects[0]?.id ?? 'ont-1'
       const res = await page.request.post(`${BASE}/sparql`, {
-        data: { query: 'DELETE WHERE { ?s ?p ?o }' },
+        data: { query: 'DELETE WHERE { ?s ?p ?o }', ontologyId },
         headers: AUTH
       })
       expect([400, 403]).toContain(res.status())

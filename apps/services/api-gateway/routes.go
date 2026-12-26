@@ -107,6 +107,7 @@ func RegisterRoutesWithDatabases(r *gin.Engine, grpcPool *proxy.GrpcClientPool, 
 	api.GET("/groups", orgHandler.HandleListGroups)
 	api.GET("/groups/:id", orgHandler.HandleGetGroup)
 	api.GET("/groups/:id/subgroups", orgHandler.HandleListChildGroups)
+	api.GET("/groups/:id/projects", orgHandler.HandleListGroupProjects)
 	api.GET("/groups/:id/members", orgHandler.HandleListMembers)
 
 	api.GET("/projects", orgHandler.HandleListProjects)
@@ -173,6 +174,16 @@ func RegisterRoutesWithDatabases(r *gin.Engine, grpcPool *proxy.GrpcClientPool, 
 
 	orgWrite.POST("/projects/:id/fork", orgHandler.HandleForkProject)
 	orgWrite.PUT("/projects/:id/move", orgHandler.HandleMoveProject)
+
+	// Workspace draft persistence (KI-071): stored in vedo_gateway, never
+	// proxied to ontology-service. Route stays under orgWrite so it requires
+	// an Idempotency-Key and keeps legacy Sunset deprecation headers.
+	draftHandler := handlers.NewDraftHandler(gatewayDB)
+	orgWrite.PUT("/ontologies/:id/draft",
+		middleware.SunsetHeader(deprecationSunset()),
+		handlers.RequireObjectAccess(orgClient),
+		draftHandler.HandlePutDraft,
+	)
 	// TODO (Task 3.1): after `buf generate` regenerates protobuf Go types for
 	// MoveProjectRequest/Response, uncomment the gRPC path in HandleMoveProject
 	// and wire the auth-service implementation.
@@ -438,10 +449,8 @@ func RegisterRoutesWithDatabases(r *gin.Engine, grpcPool *proxy.GrpcClientPool, 
 	ontologyDeprecated.POST("/ontologies/:id/import", gin.WrapH(ontologyProxy))
 	ontologyDeprecated.POST("/ontologies/:id/validate", gin.WrapH(ontologyProxy))
 
-	// Draft-state coordination — requires Idempotency-Key (under orgWrite).
-	// Deprecated with the rest of the ontology surface; still requires the
-	// Idempotency-Key header.
-	orgWrite.PUT("/ontologies/:id/draft", middleware.SunsetHeader(deprecationSunset()), gin.WrapH(ontologyProxy))
+	// Draft-state coordination is handled by draftHandler above (orgWrite
+	// group, Idempotency-Key required, SunsetHeader preserved).
 
 	// Versioning service proxy.
 	//
@@ -516,7 +525,7 @@ func RegisterRoutesWithDatabases(r *gin.Engine, grpcPool *proxy.GrpcClientPool, 
 	}
 	queryHandler := handlers.NewQueryHandler(ontologyProxy, queryMaxLimit, ontologyGrpc)
 	api.POST("/sparql", handlers.RequireQueryObjectAccess(orgClient), queryHandler.HandleSPARQL)
-	api.POST("/cypher", queryHandler.HandleCYPHER)
+	api.POST("/cypher", handlers.RequireQueryObjectAccess(orgClient), queryHandler.HandleCYPHER)
 
 	// Metrics-service proxy — ontology metrics read endpoints (Python FastAPI, port 8084).
 	metricsProxy := mustNewProxy(

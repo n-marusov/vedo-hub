@@ -4,6 +4,7 @@
 package handlers
 
 import (
+	"context"
 	"database/sql"
 	"os"
 	"path/filepath"
@@ -366,5 +367,40 @@ func TestGatewayPersistence_RefinementAndMcpAudit_SurviveReattach(t *testing.T) 
 	}
 	if found.TenantID != "tenant-it" || found.TraceID != "trace-it" || found.Filter["status"] != "ok" {
 		t.Errorf("reloaded access log = %+v", found)
+	}
+}
+
+// Validates: specs/known-issues.md KI-071
+func TestGatewayPersistence_Draft_SurvivesReattach(t *testing.T) {
+	// given: a vedo_gateway database and a saved draft
+	db := openIntegrationDB(t, "GATEWAY_TEST_DATABASE_URL",
+		"postgres://postgres:password@localhost:5432/vedo_gateway?sslmode=disable",
+		"003_gateway_stores.sql", "004_ontology_drafts.sql")
+	ontologyID := "it-draft-" + uuidV4()
+	store := NewDraftStoreWithDB(db)
+	t.Cleanup(func() {
+		_, _ = db.Exec(`DELETE FROM ontology_drafts WHERE ontology_id = $1`, ontologyID)
+	})
+	err := store.Save(context.Background(), DraftRecord{
+		OntologyID:  ontologyID,
+		ProjectID:   "proj-it",
+		UpdatedBy:   "it-user",
+		Changes:     []byte(`{"fields":[{"field":"label"}]}`),
+		ChangeCount: 1,
+	})
+	if err != nil {
+		t.Fatalf("save draft: %v", err)
+	}
+
+	// when: the store is recreated (simulating an api-gateway restart)
+	reloaded := NewDraftStoreWithDB(db)
+
+	// then: the draft is restored from PostgreSQL
+	got, ok := reloaded.Get(ontologyID)
+	if !ok {
+		t.Fatalf("draft %s was not reloaded", ontologyID)
+	}
+	if got.ProjectID != "proj-it" || got.ChangeCount != 1 || got.UpdatedBy != "it-user" {
+		t.Fatalf("reloaded draft = %+v", got)
 	}
 }

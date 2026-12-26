@@ -26,6 +26,7 @@ type ProjectSummary struct {
 	Visibility  string
 	Slug        string
 	OntologyID  string
+	ParentID    string
 }
 
 // GroupSummary is the gateway-side projection of an org group scope.
@@ -35,6 +36,7 @@ type GroupSummary struct {
 	Description string
 	Visibility  string
 	Slug        string
+	ParentID    string
 }
 
 // ScopeSource lists organization scopes visible to the authenticated caller.
@@ -57,21 +59,7 @@ func (s *orgScopeSource) ListProjects(ctx context.Context, token, search string)
 	if err != nil {
 		return nil, err
 	}
-	projects := make([]ProjectSummary, 0, len(resp.GetProjects()))
-	for _, p := range resp.GetProjects() {
-		if p == nil {
-			continue
-		}
-		projects = append(projects, ProjectSummary{
-			ID:          p.GetId(),
-			Name:        p.GetName(),
-			Description: p.GetDescription(),
-			Visibility:  p.GetVisibility(),
-			Slug:        p.GetSlug(),
-			OntologyID:  p.GetOntologyId(),
-		})
-	}
-	return projects, nil
+	return projectSummariesFromScopes(resp.GetProjects()), nil
 }
 
 func (s *orgScopeSource) ListGroups(ctx context.Context, token, search string) ([]GroupSummary, error) {
@@ -79,20 +67,112 @@ func (s *orgScopeSource) ListGroups(ctx context.Context, token, search string) (
 	if err != nil {
 		return nil, err
 	}
-	groups := make([]GroupSummary, 0, len(resp.GetGroups()))
-	for _, g := range resp.GetGroups() {
+	return groupSummariesFromScopes(resp.GetGroups()), nil
+}
+
+// projectSummariesFromScopes maps auth-service project scopes to gateway
+// projections, preserving the parent group id for group filtering.
+func projectSummariesFromScopes(scopes []*authv1.Scope) []ProjectSummary {
+	out := make([]ProjectSummary, 0, len(scopes))
+	for _, p := range scopes {
+		if p == nil {
+			continue
+		}
+		out = append(out, ProjectSummary{
+			ID:          p.GetId(),
+			Name:        p.GetName(),
+			Description: p.GetDescription(),
+			Visibility:  p.GetVisibility(),
+			Slug:        p.GetSlug(),
+			OntologyID:  p.GetOntologyId(),
+			ParentID:    p.GetParentId(),
+		})
+	}
+	return out
+}
+
+// groupSummariesFromScopes maps auth-service group scopes to gateway
+// projections, preserving the parent group id for subtree filtering.
+func groupSummariesFromScopes(scopes []*authv1.Scope) []GroupSummary {
+	out := make([]GroupSummary, 0, len(scopes))
+	for _, g := range scopes {
 		if g == nil {
 			continue
 		}
-		groups = append(groups, GroupSummary{
+		out = append(out, GroupSummary{
 			ID:          g.GetId(),
 			Name:        g.GetName(),
 			Description: g.GetDescription(),
 			Visibility:  g.GetVisibility(),
 			Slug:        g.GetSlug(),
+			ParentID:    g.GetParentId(),
 		})
 	}
-	return groups, nil
+	return out
+}
+
+// groupSubtreeIDs returns the root group id plus all descendant group ids.
+func groupSubtreeIDs(groups []GroupSummary, rootID string) map[string]bool {
+	ids := map[string]bool{rootID: true}
+	changed := true
+	for changed {
+		changed = false
+		for _, g := range groups {
+			if g.ID != "" && g.ParentID != "" && ids[g.ParentID] && !ids[g.ID] {
+				ids[g.ID] = true
+				changed = true
+			}
+		}
+	}
+	return ids
+}
+
+// filterProjectsByGroup returns projects directly in the group or any of its
+// descendant subgroups.
+func filterProjectsByGroup(projects []ProjectSummary, groups []GroupSummary, groupID string) []ProjectSummary {
+	ids := groupSubtreeIDs(groups, groupID)
+	out := make([]ProjectSummary, 0)
+	for _, p := range projects {
+		if p.ParentID != "" && ids[p.ParentID] {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// findDemoGroup locates the VEDO Demos group by slug or display name.
+func findDemoGroup(groups []GroupSummary) (GroupSummary, bool) {
+	for _, g := range groups {
+		if strings.EqualFold(strings.TrimSpace(g.Slug), "vedo-demos") ||
+			strings.EqualFold(strings.TrimSpace(g.Name), "VEDO Demos") {
+			return g, true
+		}
+	}
+	return GroupSummary{}, false
+}
+
+func groupNameByID(groups []GroupSummary, id string) string {
+	for _, g := range groups {
+		if g.ID == id {
+			return g.Name
+		}
+	}
+	return ""
+}
+
+// projectSummaryPayload shapes a project for group/project list responses per
+// the ProjectSummary OpenAPI schema.
+func projectSummaryPayload(p ProjectSummary, groupName string) gin.H {
+	return gin.H{
+		"id":          p.ID,
+		"name":        p.Name,
+		"label":       p.Name,
+		"description": p.Description,
+		"visibility":  p.Visibility,
+		"group_id":    p.ParentID,
+		"group_name":  groupName,
+		"ontology_id": p.OntologyID,
+	}
 }
 
 // apiEnvelope is the uniform contract envelope for new gateway endpoints:

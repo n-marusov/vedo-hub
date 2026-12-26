@@ -3,6 +3,9 @@
 // (GraphQL) to PUT /api/v1/ontologies/{id}/draft (REST).
 
 import { createAuthenticatedClient } from '@/api/auth-client'
+import { useErrorPresentation } from '@/composables/useErrorPresentation'
+import { useI18n } from '@/composables/useI18n'
+import { errorCodeOf } from '@/utils/user-facing-error'
 import { computed, ref } from 'vue'
 
 const api = createAuthenticatedClient({ baseURL: '/api/v1' })
@@ -102,17 +105,18 @@ export function useDraftState() {
 
       return true
     } catch (err: unknown) {
-      const e = err as {
-        response?: { data?: { error?: { message?: string } } }
-        message?: string
-      }
-      const msg = e.response?.data?.error?.message ?? e.message ?? 'Failed to save draft'
+      // Keep changes/dirty state intact and surface a mapped error via the
+      // global error center (KI-071 / KI-070). Raw server text is never shown.
+      const { addApiError } = useErrorPresentation()
+      const { t } = useI18n()
+      addApiError(err, t, 'workspace')
+      const mappedCode = errorCodeOf(err)
       console.error(
         JSON.stringify({
           level: 'error',
           msg: 'draft.save.failed',
           ontologyId: state.value.ontologyId,
-          error: msg,
+          errorCode: mappedCode,
           ts: new Date().toISOString()
         })
       )

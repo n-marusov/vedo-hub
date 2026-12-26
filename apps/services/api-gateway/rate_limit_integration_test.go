@@ -35,7 +35,7 @@ func TestRateLimit_AnonymousTierReturns429(t *testing.T) {
 	var statuses []int
 	for i := 0; i < burst; i++ {
 		req := httptest.NewRequest(http.MethodPost, "/api/v1/sparql",
-			jsonBody(t, gin.H{"query": "SELECT ?s WHERE { ?s ?p ?o }"}))
+			jsonBody(t, gin.H{"query": "SELECT ?s WHERE { ?s ?p ?o }", "ontologyId": "proj-1"}))
 		req.Header.Set("Authorization", jwt)
 		req.Header.Set("Content-Type", "application/json")
 		// Force a distinct user_id header per call so rateLimitKey = source IP,
@@ -83,7 +83,7 @@ func TestRateLimit_RetryAfterHeaderPresent(t *testing.T) {
 	var retryAfter string
 	for i := 0; i < burst; i++ {
 		req := httptest.NewRequest(http.MethodPost, "/api/v1/sparql",
-			jsonBody(t, gin.H{"query": "SELECT ?s WHERE { ?s ?p ?o }"}))
+			jsonBody(t, gin.H{"query": "SELECT ?s WHERE { ?s ?p ?o }", "ontologyId": "proj-1"}))
 		req.Header.Set("Authorization", jwt)
 		req.Header.Set("Content-Type", "application/json")
 		w := httptest.NewRecorder()
