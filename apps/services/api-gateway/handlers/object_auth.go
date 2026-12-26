@@ -146,7 +146,7 @@ func resolveObjectProjectScope(
 		return project.GetId(), true
 	}
 	listResp, err := orgClient.ListProjects(ctx, &authv1.ListProjectsRequest{
-		Search: rawID,
+		Search:  rawID,
 		PerPage: 100,
 	}, token)
 	if err != nil {

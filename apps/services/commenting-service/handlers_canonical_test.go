@@ -20,7 +20,7 @@ type fakeCommentStore struct {
 		authorID   string
 	}
 
-	listCalls int
+	listCalls  int
 	listedWith struct {
 		ontologyID string
 		entityID   string

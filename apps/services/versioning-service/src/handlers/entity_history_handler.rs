@@ -22,7 +22,7 @@ use uuid::Uuid;
 use crate::error::VersionError;
 use crate::models::{Commit, CommitDelta, TripleRef};
 use crate::repositories::{CommitRepository, CommitRepositoryTrait};
-use crate::services::semantic_diff::{EntityType, compute_semantic_diff};
+use crate::services::semantic_diff::{compute_semantic_diff, EntityType};
 use crate::AppState;
 
 #[derive(Debug, Default, Deserialize)]
@@ -78,7 +78,8 @@ fn repo_from_state(
 }
 
 fn parse_project_id(raw: &str) -> Result<Uuid, VersionError> {
-    Uuid::parse_str(raw).map_err(|_| VersionError::InvalidRequest(format!("invalid project id: {raw}")))
+    Uuid::parse_str(raw)
+        .map_err(|_| VersionError::InvalidRequest(format!("invalid project id: {raw}")))
 }
 
 /// Matches a local entity id against a triple term, tolerating full IRIs.
@@ -127,10 +128,7 @@ fn expand_changes(
             predicates.push(triple.p.as_str());
         }
     }
-    let label = entry_label(
-        if after.is_empty() { before } else { after },
-        entity_id,
-    );
+    let label = entry_label(if after.is_empty() { before } else { after }, entity_id);
     predicates
         .into_iter()
         .filter_map(|predicate| {
@@ -377,8 +375,14 @@ mod tests {
     #[test]
     fn should_match_local_ids_and_full_iris() {
         assert!(term_matches_entity("Employee", "Employee"));
-        assert!(term_matches_entity("http://example.org/onto#Employee", "Employee"));
-        assert!(term_matches_entity("http://example.org/onto/Employee", "Employee"));
+        assert!(term_matches_entity(
+            "http://example.org/onto#Employee",
+            "Employee"
+        ));
+        assert!(term_matches_entity(
+            "http://example.org/onto/Employee",
+            "Employee"
+        ));
         assert!(term_matches_entity("ex:Employee", "Employee"));
         assert!(!term_matches_entity("EmployeeRecord", "Employee"));
     }
@@ -414,12 +418,10 @@ mod tests {
         assert_eq!(history.len(), 2);
         assert_eq!(history[0].message, "Update label");
         assert_eq!(history[0].change_type, "modified");
-        assert!(
-            history[0]
-                .changes
-                .iter()
-                .any(|c| c.field == "rdfs:label" && c.new_value.as_deref() == Some("Сотрудник"))
-        );
+        assert!(history[0]
+            .changes
+            .iter()
+            .any(|c| c.field == "rdfs:label" && c.new_value.as_deref() == Some("Сотрудник")));
         assert_eq!(history[1].message, "Add Employee");
         assert_eq!(history[1].change_type, "added");
     }
@@ -464,7 +466,9 @@ mod tests {
             .find(|entry| entry.axiom_id == "Employee|rdfs:label|Сотрудник")
             .expect("renamed label blame");
         assert_eq!(label_entry.commit_id, second_id.to_string());
-        assert!(!blame.iter().any(|entry| entry.axiom_id.ends_with("|Employee")));
+        assert!(!blame
+            .iter()
+            .any(|entry| entry.axiom_id.ends_with("|Employee")));
     }
 
     #[test]
