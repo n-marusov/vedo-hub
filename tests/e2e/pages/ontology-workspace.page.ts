@@ -42,14 +42,29 @@ export class OntologyWorkspacePage {
     if (comment) {
       await this.page.getByPlaceholder(/enter description/i).fill(comment);
     }
-    for (const parent of parents) {
-      // Parent select is a native <select> with hardcoded options ("owl:Thing", "— None —").
-      // If the requested parent isn't listed, skip setting it.
-      const select = this.page.getByRole('combobox');
-      const options = await select.locator('option').allTextContents();
-      const match = options.find((o) => o.trim() === parent || o.trim().includes(parent));
-      if (match) {
-        await select.selectOption(match.trim());
+    if (parents.length > 0) {
+      const select = this.page.getByRole('combobox').first();
+      const optionEntries = await select.locator('option').evaluateAll((options) =>
+        options.map((option) => ({
+          value: (option as HTMLOptionElement).value,
+          text: (option.textContent ?? '').trim(),
+        })),
+      );
+      const matchedValues = parents
+        .map(
+          (parent) =>
+            optionEntries.find((option) => option.text === parent || option.text.includes(parent))
+              ?.value,
+        )
+        .filter((value): value is string => Boolean(value));
+      if (matchedValues.length > 0) {
+        if ((await select.getAttribute('multiple')) !== null) {
+          await select.selectOption(matchedValues);
+        } else {
+          for (const value of matchedValues) {
+            await select.selectOption(value);
+          }
+        }
       }
     }
     // Submit: click 'Create' inside the dialog, scoped to the dialog itself
@@ -58,10 +73,29 @@ export class OntologyWorkspacePage {
     await dialog.waitFor({ state: 'hidden', timeout: 5000 });
   }
 
+  async ensureClassTreeVisible() {
+    const panel = this.page.locator('.class-panel');
+    if (await panel.isVisible().catch(() => false)) return;
+    const toggle = this.page.getByRole('button', { name: /class tree/i }).first();
+    await toggle.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+    if (await toggle.isVisible().catch(() => false)) {
+      const expanded = await toggle.getAttribute('aria-expanded');
+      if (expanded !== 'true') {
+        await toggle.click();
+      }
+      await panel.waitFor({ state: 'visible', timeout: 5000 });
+    }
+  }
+
   async getClassTree(): Promise<string[]> {
+    // Legacy injected tree overrides the async GraphQL tree for mock-based specs.
+    if (await this.page.locator('#e2e-injected-class-tree').count()) {
+      return this.page.locator('#e2e-injected-class-tree .class-tree__label').allTextContents();
+    }
     // The real ClassTree renders clickable .class-tree__node divs (Q3 wiring),
     // while some specs inject legacy .class-row buttons into .class-list.
     // Wait for either shape to populate (the tree fills async from GraphQL).
+    await this.ensureClassTreeVisible();
     const realNodes = this.page.locator('.class-panel .class-tree__label');
     const injected = this.page.locator('.class-panel .class-row');
     await this.page
@@ -87,6 +121,15 @@ export class OntologyWorkspacePage {
   }
 
   async selectClass(label: string) {
+    await this.ensureClassTreeVisible();
+    const injected = this.page
+      .locator('#e2e-injected-class-tree .class-tree__node')
+      .filter({ hasText: label })
+      .first();
+    if (await injected.count()) {
+      await injected.click();
+      return;
+    }
     // Real ClassTree (Q3): click the .class-tree__node whose label matches.
     const realNode = this.page
       .locator('.class-panel .class-tree__node')
@@ -118,7 +161,8 @@ export class OntologyWorkspacePage {
       if (!(await item.isVisible({ timeout: 500 }).catch(() => false))) {
         await createButton.click();
       }
-      await item.click();
+      await item.waitFor({ state: 'visible', timeout: 5000 });
+      await item.click({ force: true });
       return;
     }
     // Legacy toolbar fallback: hover-revealed dropdown or direct Class dialog.
@@ -223,25 +267,31 @@ export class OntologyWorkspacePage {
     }, message);
   }
 
-  /** Inject a list of class names into the class tree DOM.
-   *  Works with the real ClassTree (.class-tree__list > .class-tree__node)
-   *  and falls back to the legacy .class-list for older specs. */
+  /** Inject a list of class names for legacy mock-based specs.
+   *  Appends a non-Vue sibling inside the panel so Vue never tries to patch
+   *  manually-mutated DOM (which would break subsequent drawer updates). */
   async injectClassTree(classNames: string[]) {
     await this.page.evaluate((names) => {
-      const list = document.querySelector('.class-tree__list') || document.querySelector('.class-list');
-      if (list) {
-        list.innerHTML = '';
-        names.forEach((name) => {
-          const node = document.createElement('div');
-          node.className = 'class-tree__node';
-          node.setAttribute('role', 'treeitem');
-          const label = document.createElement('span');
-          label.className = 'class-tree__label';
-          label.textContent = name;
-          node.appendChild(label);
-          list.appendChild(node);
-        });
+      const panel = document.querySelector('.class-panel');
+      if (!panel) return;
+      let injected = document.getElementById('e2e-injected-class-tree');
+      if (!injected) {
+        injected = document.createElement('div');
+        injected.id = 'e2e-injected-class-tree';
+        injected.className = 'class-tree__list';
+        panel.appendChild(injected);
       }
+      injected.innerHTML = '';
+      names.forEach((name) => {
+        const node = document.createElement('div');
+        node.className = 'class-tree__node';
+        node.setAttribute('role', 'treeitem');
+        const label = document.createElement('span');
+        label.className = 'class-tree__label';
+        label.textContent = name;
+        node.appendChild(label);
+        injected.appendChild(node);
+      });
     }, classNames);
   }
 

@@ -519,6 +519,7 @@
       <CreateClassDialog
         :open="showCreateClass"
         :ontology-id="ontologyId"
+        :available-classes="flatClasses"
         @close="showCreateClass = false"
         @created="onClassCreated"
       />

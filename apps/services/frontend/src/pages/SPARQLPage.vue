@@ -101,6 +101,7 @@
 </template>
 
 <script setup lang="ts">
+import { mapApiError } from '@/api/errors'
 // @aif — Migrated from Apollo GraphQL `SPARQL_EXECUTE_QUERY` (sparqlQuery resolver)
 // to REST `POST /api/v1/sparql`. Per ADR-DES.API.rest-graphql-mutation-boundary.md,
 // SPARQL execution is REST-only so it goes through the gateway DoS defenses
@@ -160,7 +161,7 @@ const savedLoading = ref(false)
 const savedError = ref<string | null>(null)
 const savedSaving = ref(false)
 
-const { addApiError } = useErrorPresentation()
+const { addApiError, addError } = useErrorPresentation()
 
 // Transform REST columns/rows format → SPARQL JSON format (head.vars / results.bindings)
 const resultsData = computed(() => {
@@ -305,7 +306,14 @@ async function onRunQuery(q?: string): Promise<void> {
       executionTimeMs: data.executionTimeMs || 0
     }
   } catch (err) {
-    const message = addApiError(err, t, 'sparql')
+    const mapped = mapApiError(err)
+    let message: string
+    if (mapped.domainCode === 'GATEWAY-QUERY-READONLY') {
+      message = t('sparql.readonly_error')
+      addError(mapped.domainCode, message)
+    } else {
+      message = addApiError(err, t, 'sparql')
+    }
     error.value = message
     logUiEvent(
       'sparql.query.failed',

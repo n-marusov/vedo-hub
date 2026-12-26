@@ -16,7 +16,7 @@ test.describe('Graph Visualization E2E', () => {
     await workspace.openOntology(UNIVERSITY_ONTOLOGY.name);
     // Q3: the graph lives in the "TBox Graph" navigation view
     await page.getByRole('tab', { name: /tbox graph/i }).click();
-    await expect(page.getByRole('img', { name: /ontology graph visualization/i })).toBeVisible();
+    await expect(page.getByRole('region', { name: /ontology graph/i })).toBeVisible();
   });
 
   test('view graph with nodes and edges after opening the ontology', async ({ page }) => {
@@ -80,7 +80,7 @@ test.describe('Graph Visualization E2E', () => {
     await personNode.click();
 
     // Click on empty canvas area — graph stays rendered (no crash, no selection error)
-    await page.getByRole('img', { name: /ontology graph visualization/i }).click({ position: { x: 10, y: 10 } });
+    await page.getByRole('region', { name: /ontology graph/i }).click({ position: { x: 10, y: 10 } });
 
     // Graph still renders after the canvas click
     await expect(page.locator('.graph-viz__flow-node').first()).toBeVisible();

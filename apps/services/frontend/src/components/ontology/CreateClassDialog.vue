@@ -66,17 +66,22 @@
             ></textarea>
           </div>
 
-          <!-- Subclass of -->
+          <!-- Subclass of (multiple inheritance) -->
           <div class="form-field">
-            <Select
-              v-model="parentClass"
-              :label="t('create_class.subclass_of')"
+            <label class="ff-label" for="create-class-parents">{{ t('create_class.subclass_of') }}</label>
+            <select
+              id="create-class-parents"
+              v-model="selectedParents"
+              class="ff-input ff-multiselect"
+              multiple
               :disabled="submitting"
-              :options="[
-                { value: '', label: t('create_class.no_parent') },
-                { value: 'owl:Thing', label: 'owl:Thing' }
-              ]"
-            />
+              :aria-describedby="'create-class-parents-hint'"
+            >
+              <option v-for="option in parentOptions" :key="option.value" :value="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+            <span id="create-class-parents-hint" class="ff-hint">{{ t('create_class.parents_hint') }}</span>
           </div>
 
           <!-- Flags -->
@@ -119,20 +124,23 @@
 // @aif — Migrated from Apollo GraphQL `CREATE_CLASS_MUTATION` to REST
 // `POST /api/v1/ontologies/:id/classes` per ADR-DES.API.rest-graphql-mutation-boundary.md.
 import { createClass } from '@/api/ontology'
-import Select from '@/components/ui-kit/Select.vue'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'
 import { useI18n } from '@/composables/useI18n'
 import { useModalFocus } from '@/composables/useModalFocus'
 import { computed, ref } from 'vue'
 
-const props = defineProps<{ open: boolean; ontologyId: string }>()
+const props = defineProps<{
+  open: boolean
+  ontologyId: string
+  availableClasses?: Array<{ id: string; label: string }>
+}>()
 const emit = defineEmits<{ close: []; created: [className: string] }>()
 
 const { addError } = useErrorPresentation()
 const { t } = useI18n()
 
 const className = ref('')
-const parentClass = ref('owl:Thing')
+const selectedParents = ref<string[]>([])
 const description = ref('')
 const isAbstract = ref(false)
 const isDeprecated = ref(false)
@@ -145,6 +153,18 @@ const classIriPreview = computed(() => {
   return trimmed
     ? `https://vedo-hub.ru/ontologies/${props.ontologyId}/${trimmed.replace(/\s+/g, '_')}`
     : ''
+})
+
+/** Parent choices: owl:Thing plus existing classes from the current ontology. */
+const parentOptions = computed(() => {
+  const options = [{ value: 'owl:Thing', label: 'owl:Thing' }]
+  const seen = new Set(options.map((option) => option.value))
+  for (const cls of props.availableClasses ?? []) {
+    if (!cls.id || seen.has(cls.id)) continue
+    seen.add(cls.id)
+    options.push({ value: cls.id, label: cls.label || cls.id })
+  }
+  return options
 })
 
 function onOverlayClick() {
@@ -180,11 +200,13 @@ async function submit(): Promise<void> {
 
   submitting.value = true
   try {
+    const label = className.value.trim()
     const result = await createClass({
       ontologyId: props.ontologyId,
-      label: className.value.trim(),
-      parentId: parentClass.value || undefined,
-      description: description.value.trim() || undefined
+      id: label.replace(/\s+/g, '_'),
+      label,
+      parents: [...selectedParents.value],
+      comment: description.value.trim() || undefined
     })
 
     console.debug(
@@ -216,7 +238,7 @@ async function submit(): Promise<void> {
 
 function reset(): void {
   className.value = ''
-  parentClass.value = 'owl:Thing'
+  selectedParents.value = []
   description.value = ''
   isAbstract.value = false
   isDeprecated.value = false
@@ -360,6 +382,12 @@ function reset(): void {
   min-height: 96px;
   padding: var(--space-3);
   resize: vertical;
+  align-items: flex-start;
+}
+
+.ff-multiselect {
+  min-height: 96px;
+  padding: var(--space-2);
   align-items: flex-start;
 }
 

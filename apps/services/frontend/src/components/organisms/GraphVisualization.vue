@@ -83,7 +83,7 @@
       </button>
     </div>
 
-    <div class="graph-viz__canvas" ref="canvasRef" role="img" :aria-label="t('graph.visualization_label')">
+    <div class="graph-viz__canvas" ref="canvasRef">
       <VueFlow
         :nodes="flowNodes"
         :edges="flowEdges"

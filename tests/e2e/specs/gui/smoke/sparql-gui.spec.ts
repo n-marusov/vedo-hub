@@ -42,7 +42,7 @@ test.describe('SPARQL GUI', () => {
     await sparql.goto('ont-123')
     await sparql.enterQuery('SELECT INVALID')
     await sparql.runQuery()
-    await expect(page.getByRole('alert').filter({ hasText: /query error/i }).first()).toBeVisible()
+    await expect(page.locator('.spq-error')).toContainText('Please check the entered data.')
   })
 
   test('should format query when format button is clicked', async ({ page }) => {

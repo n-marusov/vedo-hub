@@ -312,7 +312,8 @@
       "core": false,
       "props": [
         "open",
-        "ontologyId"
+        "ontologyId",
+        "availableClasses"
       ],
       "slots": [],
       "events": [

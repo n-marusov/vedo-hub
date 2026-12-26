@@ -10,9 +10,10 @@ export { getEntityBlame, getEntityHistory } from '@/api/versioning'
 
 export interface CreateClassRequest {
   ontologyId: string
+  id: string
   label: string
-  parentId?: string
-  description?: string
+  parents?: string[]
+  comment?: string
   annotations?: Array<{ propertyIri: string; value: string }>
   ref?: string
 }
@@ -34,9 +35,10 @@ export async function createClass(req: CreateClassRequest): Promise<ClassResult>
       url: withQuery(`/ontologies/${encodeURIComponent(req.ontologyId)}/classes`, { ref: req.ref }),
       headers: { 'Idempotency-Key': newIdempotencyKey() },
       data: {
+        id: req.id,
         label: req.label,
-        parentId: req.parentId,
-        description: req.description,
+        comment: req.comment,
+        parents: req.parents ?? [],
         annotations: req.annotations
       }
     },
