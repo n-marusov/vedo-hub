@@ -377,6 +377,13 @@ materialization):
 . Threaded comments on classes, properties and individuals.
 . A `v1.0.0` release and deployment record for each project.
 
+The test stack uses the same idempotent seed through `make seed-test`.
+Service persistence databases (`vedo_gateway`, `vedo_queries`, `vedo_social`,
+`vedo_mcp`, `vedo_publisher`) are created by
+`deploy/postgres/init/03-create-service-dbs.sql`; `deploy/seeds/dev/ensure-dbs.sh`
+creates any missing databases and verifies the tables used by the persistence
+tests.
+
 Each demo project is a forkable starting point for users to explore the ontology
 editor without creating content from scratch. See
 xref:user-guide::ontology-editing.adoc[Fork Demo Projects] in the User Guide.
