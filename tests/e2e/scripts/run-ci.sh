@@ -21,15 +21,20 @@ pnpm exec playwright install chromium
 export E2E_REUSE_EXISTING=1
 export E2E_BASE_URL="${E2E_BASE_URL:-http://localhost:13000}"
 
+# ── Phase 0: M7 real-stack MVP smoke ────────────────────────────────────────
+echo ""
+echo "=== Phase 0/3: M7 real-stack smoke (demo chain + MCP) ==="
+pnpm exec playwright test --config=config/playwright.m7.demo.config.ts || fail "M7 smoke tests failed"
+
 # ── Phase 1: API tests (fast) ──────────────────────────────────────────────
 echo ""
-echo "=== Phase 1/2: API tests ==="
+echo "=== Phase 1/3: API tests ==="
 pnpm exec playwright test --config=config/playwright.api.config.ts || fail "API tests failed"
 
 # ── Phase 2: GUI tests (slow, stop on first failure) ────────────────────────
 echo ""
-echo "=== Phase 2/2: GUI tests ==="
+echo "=== Phase 2/3: GUI tests ==="
 pnpm exec playwright test --config=config/playwright.gui.config.ts || fail "GUI tests failed"
 
 echo ""
-echo "=== All E2E tests passed ==="
+echo "=== All E2E tests passed (M7 smoke + API + GUI) ==="

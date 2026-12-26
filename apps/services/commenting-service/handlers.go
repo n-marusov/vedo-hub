@@ -28,14 +28,28 @@ func getUserID(r *http.Request) string {
 	return ""
 }
 
+// commentStore is the persistence surface used by HTTP handlers. Keeping it
+// as an interface lets handler tests inject a fake store without PostgreSQL.
+type commentStore interface {
+	CreateComment(ctx context.Context, ontologyID string, req CreateCommentRequest, authorID string) (*Comment, error)
+	GetComment(ctx context.Context, id string) (*Comment, error)
+	UpdateComment(ctx context.Context, id string, req UpdateCommentRequest) (*Comment, error)
+	DeleteComment(ctx context.Context, id string) error
+	ListCommentsByEntity(ctx context.Context, ontologyID, entityID string, page, pageSize int) ([]Comment, int, error)
+	getRepliesRaw(ctx context.Context, ontologyID, parentID string) ([]Comment, error)
+	ListCommentFeed(ctx context.Context, ontologyID string, since *time.Time, limit int) ([]Comment, int, error)
+	CountComments(ctx context.Context) (int, error)
+	CountCommentsFiltered(ctx context.Context, ontologyID, entityID string) (int, error)
+}
+
 // commentHandlers groups HTTP handler methods for comment CRUD operations.
 type commentHandlers struct {
-	store *CommentStore
+	store commentStore
 	bus   *EventBus
 }
 
 // newCommentHandlers creates a new commentHandlers with the given store and event bus.
-func newCommentHandlers(store *CommentStore, bus *EventBus) *commentHandlers {
+func newCommentHandlers(store commentStore, bus *EventBus) *commentHandlers {
 	return &commentHandlers{store: store, bus: bus}
 }
 
@@ -87,6 +101,12 @@ func (h *commentHandlers) createComment(w http.ResponseWriter, r *http.Request) 
 		authorID = "anonymous"
 	}
 
+	slog.Debug("comment.create.handler",
+		"canonical_ontology_id", ontologyID,
+		"canonical_entity_id", req.EntityID,
+		"author_id", authorID,
+	)
+
 	comment, err := h.store.CreateComment(r.Context(), ontologyID, req, authorID)
 	if err != nil {
 		slog.Error("Failed to create comment", "error", err)
@@ -98,7 +118,7 @@ func (h *commentHandlers) createComment(w http.ResponseWriter, r *http.Request) 
 	}
 
 	resp := toCommentResponse(comment, nil)
-	slog.Info("Comment created", "comment_id", resp.ID, "ontology_id", ontologyID)
+	slog.Info("Comment created", "comment_id", resp.ID, "canonical_ontology_id", ontologyID, "canonical_entity_id", req.EntityID)
 
 	// Emit event for notification dispatch
 	emitCommentCreated(h.bus, comment)
@@ -107,6 +127,7 @@ func (h *commentHandlers) createComment(w http.ResponseWriter, r *http.Request) 
 }
 
 // countComments handles GET /api/v1/comments/count.
+// Optional query params: ontology_id (canonical ontology id), entity_id.
 func (h *commentHandlers) countComments(w http.ResponseWriter, r *http.Request) {
 	if h.store == nil {
 		writeJSON(w, http.StatusServiceUnavailable, ErrorResponse{
@@ -115,7 +136,23 @@ func (h *commentHandlers) countComments(w http.ResponseWriter, r *http.Request) 
 		})
 		return
 	}
-	total, err := h.store.CountComments(r.Context())
+
+	ontologyID := r.URL.Query().Get("ontology_id")
+	entityID := r.URL.Query().Get("entity_id")
+	slog.Debug("comment.count.handler",
+		"canonical_ontology_id", ontologyID,
+		"canonical_entity_id", entityID,
+	)
+
+	var (
+		total int
+		err   error
+	)
+	if ontologyID != "" || entityID != "" {
+		total, err = h.store.CountCommentsFiltered(r.Context(), ontologyID, entityID)
+	} else {
+		total, err = h.store.CountComments(r.Context())
+	}
 	if err != nil {
 		slog.Error("Failed to count comments", "error", err)
 		writeJSON(w, http.StatusInternalServerError, ErrorResponse{
@@ -290,13 +327,10 @@ func (h *commentHandlers) listCommentsByEntity(w http.ResponseWriter, r *http.Re
 		return
 	}
 	ontologyID := r.PathValue("ontology_id")
-	if entityID == "" {
-		writeJSON(w, http.StatusBadRequest, ErrorResponse{
-			Error:   "MISSING_ENTITY_ID",
-			Message: "entity_id query parameter is required",
-		})
-		return
-	}
+	slog.Debug("comment.list.handler",
+		"canonical_ontology_id", ontologyID,
+		"canonical_entity_id", entityID,
+	)
 
 	page := parseIntParam(r.URL.Query().Get("page"), 1)
 	pageSize := parseIntParam(r.URL.Query().Get("page_size"), DefaultPageSize)
@@ -321,9 +355,9 @@ func (h *commentHandlers) listCommentsByEntity(w http.ResponseWriter, r *http.Re
 		responses = append(responses, *toCommentResponse(&c, c.Replies))
 	}
 
-	slog.Debug("Listed comments by entity",
-		"ontology_id", ontologyID,
-		"entity_id", entityID,
+	slog.Debug("comment.list.result",
+		"canonical_ontology_id", ontologyID,
+		"canonical_entity_id", entityID,
 		"total", total,
 	)
 
@@ -360,6 +394,7 @@ func (h *commentHandlers) listCommentFeed(w http.ResponseWriter, r *http.Request
 		return
 	}
 	ontologyID := r.PathValue("ontology_id")
+	slog.Debug("comment.feed.handler", "canonical_ontology_id", ontologyID)
 
 	limit := parseIntParam(r.URL.Query().Get("limit"), DefaultPageSize)
 
@@ -381,8 +416,8 @@ func (h *commentHandlers) listCommentFeed(w http.ResponseWriter, r *http.Request
 		responses = append(responses, *toCommentResponse(&c, nil))
 	}
 
-	slog.Debug("Listed comment feed",
-		"ontology_id", ontologyID,
+	slog.Debug("comment.feed.result",
+		"canonical_ontology_id", ontologyID,
 		"total", total,
 	)
 

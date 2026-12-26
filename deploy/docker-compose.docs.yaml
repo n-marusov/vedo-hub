@@ -7,6 +7,8 @@ name: vedo-core-docs
 services:
   docs-antora:
     build:
+      # Build context is the repository root (relative to deploy/); the image
+      # consumes docs/antora and deploy/antora-nginx.conf. No host bind mounts.
       context: ..
       dockerfile: tools/dockerfiles/Dockerfile.antora
     restart: unless-stopped

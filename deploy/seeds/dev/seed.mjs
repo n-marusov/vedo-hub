@@ -35,7 +35,9 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
-const BASE_URL = (process.env.API_GATEWAY_URL || process.env.VEDO_BASE_URL || 'http://localhost:8080').replace(/\/+$/, '')
+const SEED_ENV = process.env.SEED_ENV || 'dev'
+const DEFAULT_BASE_URL = SEED_ENV === 'test' ? 'http://localhost:18080' : 'http://localhost:8080'
+const BASE_URL = (process.env.API_GATEWAY_URL || process.env.VEDO_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, '')
 const ONTOLOGY_URL = (process.env.ONTOLOGY_SERVICE_URL || '').replace(/\/+$/, '')
 const MCP_URL = (process.env.MCP_SERVER_URL || '').replace(/\/+$/, '')
 const KEY_PATH = process.env.JWT_PRIVATE_KEY_PATH || path.resolve(__dirname, '../../../tests/e2e/scripts/test-jwt-key.pem')
@@ -82,6 +84,10 @@ const TOKENS = {
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+function logStep(fields) {
+  console.log(JSON.stringify({ level: 'info', component: 'seed', env: SEED_ENV, ...fields }))
+}
 
 function isTransient(err) {
   const text = String(err?.cause ?? err?.message ?? err)
@@ -639,6 +645,71 @@ async function seedMergeRequests(project, mainBranch, definitions) {
 
 // ── Social / query / validation / agent / MCP seeding ───────────────────
 
+// Author profile -> VEDO Demos project keys (KI-049). Links are registered
+// with the real project/ontology UUIDs resolved at seed time, never demo-* IDs.
+const AUTHOR_ONTOLOGY_LINKS = {
+  alice: ['product'],
+  bob: ['process'],
+  'user-123': ['organization', 'product', 'process', 'glossary', 'event']
+}
+
+async function seedAuthorOntologies(projectByKey) {
+  let registered = 0
+  for (const [handle, projectKeys] of Object.entries(AUTHOR_ONTOLOGY_LINKS)) {
+    for (const projectKey of projectKeys) {
+      const project = projectByKey.get(projectKey)
+      if (!project) {
+        logStep({
+          step: 'author_ontology',
+          handle,
+          projectKey,
+          projectId: '',
+          ontologyId: '',
+          outcome: 'skipped_missing_project'
+        })
+        continue
+      }
+      try {
+        const response = await api(`/api/v1/authors/${encodeURIComponent(handle)}/ontologies`, {
+          method: 'PUT',
+          token: TOKENS.owner,
+          body: {
+            project_id: project.projectId,
+            ontology_id: project.ontologyId,
+            name: project.name,
+            description: project.description,
+            visibility: 'public',
+            release_count: 1
+          }
+        })
+        registered += 1
+        logStep({
+          step: 'author_ontology',
+          handle,
+          projectKey,
+          projectId: project.projectId,
+          ontologyId: project.ontologyId,
+          outcome: `linked_${response.status}`
+        })
+      } catch (error) {
+        logStep({
+          step: 'author_ontology',
+          handle,
+          projectKey,
+          projectId: project.projectId,
+          ontologyId: project.ontologyId,
+          outcome: 'error',
+          error: String(error?.message ?? error)
+        })
+        throw new Error(
+          `failed to link author ${handle} to project ${project.projectId} / ontology ${project.ontologyId}: ${error?.message ?? error}`
+        )
+      }
+    }
+  }
+  return registered
+}
+
 async function seedStars(project, authorKeys) {
   for (const authorKey of authorKeys ?? []) {
     await api(`/api/v1/projects/${encodeURIComponent(project.id)}/star`, {
@@ -741,7 +812,7 @@ async function seedValidationHistory(project, main) {
   return (after.data?.data?.items ?? []).length
 }
 
-async function seedAgentSandbox(project, main, proposals) {
+async function seedAgentSandbox(project, main, proposals, ontology) {
   const base = `/api/v1/projects/${encodeURIComponent(project.id)}/agent`
   const list = await api(`${base}/sandboxes`, { token: TOKENS.owner })
   let sandbox = (list.data?.sandboxes ?? []).find((item) => item.name === 'review-assistant')
@@ -764,8 +835,15 @@ async function seedAgentSandbox(project, main, proposals) {
     })
   ).data
   let existing = detail?.proposals ?? []
+  const classIds = new Set((ontology?.classes ?? []).map((cls) => cls.id))
+  const fallbackClassId = ontology?.classes?.[0]?.id ?? ''
   for (const def of proposals ?? []) {
-    const marker = def.payload?.id ?? def.payload?.label
+    const payload = { ...def.payload }
+    if (def.entityType === 'individual' && !classIds.has(payload.class_id)) {
+      if (!fallbackClassId) continue
+      payload.class_id = fallbackClassId
+    }
+    const marker = payload.id ?? payload.label
     const present = existing.some((proposal) => {
       const proposalMarker = proposal.payload?.id ?? proposal.payload?.label
       return proposal.entity_type === def.entityType && proposalMarker === marker
@@ -774,7 +852,10 @@ async function seedAgentSandbox(project, main, proposals) {
     await api(`${base}/sandboxes/${encodeURIComponent(sandbox.id)}/proposals`, {
       method: 'POST',
       token: TOKENS.owner,
-      body: { entity_type: def.entityType, payload: def.payload }
+      body: { entity_type: def.entityType, payload },
+      // Re-runs: the entity may already exist from a persisted, accepted
+      // proposal — treat 409 already-exists as idempotent success.
+      allow: [409]
     })
   }
 
@@ -805,7 +886,7 @@ async function seedAgentSandbox(project, main, proposals) {
     if (ready) {
       await api(
         `${base}/sandboxes/${encodeURIComponent(sandbox.id)}/proposals/${encodeURIComponent(ready.id)}/accept`,
-        { method: 'POST', token: TOKENS.owner }
+        { method: 'POST', token: TOKENS.owner, allow: [409] }
       )
       detail = (
         await api(`${base}/sandboxes/${encodeURIComponent(sandbox.id)}`, {
@@ -959,17 +1040,55 @@ async function ensureThread(ontologyKey, entityId, entityType, thread, cache) {
 async function seedComments(project, commentDefinitions) {
   if (!commentDefinitions?.length) return
 
-  const keys = [...new Set([project.id, project.ontology_id].filter(Boolean))]
-  for (const ontologyKey of keys) {
-    const cache = new Map()
-    for (const definition of commentDefinitions) {
-      for (const thread of definition.threads ?? []) {
-        await ensureThread(
-          ontologyKey,
-          definition.entityId,
-          definition.entityType,
-          thread,
-          cache
+  // Comments are stored once under the canonical ontology id. The gateway
+  // resolves project.id queries to the same canonical scope (KI-048).
+  const canonicalId = project.ontology_id || project.id
+  const cache = new Map()
+  for (const definition of commentDefinitions) {
+    for (const thread of definition.threads ?? []) {
+      await ensureThread(
+        canonicalId,
+        definition.entityId,
+        definition.entityType,
+        thread,
+        cache
+      )
+    }
+  }
+}
+
+function countDefinitionComments(definitions) {
+  let total = 0
+  for (const definition of definitions ?? []) {
+    for (const thread of definition.threads ?? []) {
+      total += 1 + (thread.replies?.length ?? 0)
+    }
+  }
+  return total
+}
+
+function commentParentId(comment) {
+  return comment.parent_comment_id ?? comment.parentCommentId ?? null
+}
+
+function assertUniqueThreads(project, definition, comments, sourceLabel) {
+  for (const thread of definition.threads ?? []) {
+    const roots = comments.filter(
+      (comment) => comment.body === thread.body && !commentParentId(comment)
+    )
+    if (roots.length !== 1) {
+      throw new Error(
+        `verification failed for ${project.name} (${sourceLabel}): expected 1 root comment for "${thread.body.slice(0, 40)}", got ${roots.length}`
+      )
+    }
+    const root = roots[0]
+    for (const reply of thread.replies ?? []) {
+      const matches = comments.filter(
+        (comment) => comment.body === reply.body && commentParentId(comment) === root.id
+      )
+      if (matches.length !== 1) {
+        throw new Error(
+          `verification failed for ${project.name} (${sourceLabel}): expected 1 reply for "${reply.body.slice(0, 40)}", got ${matches.length}`
         )
       }
     }
@@ -1064,24 +1183,49 @@ async function verifyProject(project, ontology) {
 }
 
 async function verifyComments(project, definitions) {
-  const first = definitions?.[0]
-  if (!first) return 0
-  const response = await api(
-    `/api/v1/ontologies/${encodeURIComponent(project.id)}/comments?entity_id=${encodeURIComponent(first.entityId)}&page_size=100`,
-    { token: TOKENS.owner }
-  )
-  const count = (response.data?.comments ?? []).length
-  if (count === 0) {
-    throw new Error(
-      `verification failed for ${project.name}: comments for ${first.entityId} are empty`
-    )
+  if (!definitions?.length) return 0
+
+  const canonicalId = project.ontology_id || project.id
+  const scopeKeys = [...new Set([canonicalId, project.id].filter(Boolean))]
+  let verifiedCount = 0
+
+  for (const definition of definitions) {
+    const fetched = []
+    for (const key of scopeKeys) {
+      const comments = await fetchEntityComments(key, definition.entityId)
+      if (comments.length === 0) {
+        throw new Error(
+          `verification failed for ${project.name}: comments for ${definition.entityId} are empty via ${key}`
+        )
+      }
+      assertUniqueThreads(project, definition, comments, key)
+      fetched.push({ key, comments })
+    }
+
+    // Project id and ontology id must resolve to the exact same logical set.
+    const baseline = fetched[0]
+    const baselineIds = baseline.comments.map((comment) => comment.id).sort()
+    for (const other of fetched.slice(1)) {
+      const otherIds = other.comments.map((comment) => comment.id).sort()
+      const same =
+        baselineIds.length === otherIds.length &&
+        baselineIds.every((id, index) => id === otherIds[index])
+      if (!same) {
+        throw new Error(
+          `verification failed for ${project.name}: comments for ${definition.entityId} differ between ${baseline.key} and ${other.key}`
+        )
+      }
+    }
+    verifiedCount += countDefinitionComments([definition])
   }
-  return count
+
+  return verifiedCount
 }
 
 // ── Main ─────────────────────────────────────────────────────────────────
 
 async function main() {
+  logStep({ step: 'start', projectKey: 'all', projectId: '', ontologyId: '', outcome: 'starting', baseUrl: BASE_URL })
   console.log(`[seed] API Gateway: ${BASE_URL}`)
   await waitForGateway()
 
@@ -1094,6 +1238,7 @@ async function main() {
   }
 
   const summary = []
+  const projectByKey = new Map()
 
   async function seedProject(def, ontology, members) {
     const groupId = groupIds[def.group]
@@ -1102,7 +1247,13 @@ async function main() {
     if (!project?.id || !project?.ontology_id) {
       throw new Error(`project ${def.name} is missing id/ontology_id in response`)
     }
-    console.log(`[seed] project ${def.name}: ${project.id} (ontology ${project.ontology_id})`)
+    logStep({
+      step: 'project',
+      projectKey: def.key,
+      projectId: project.id,
+      ontologyId: project.ontology_id,
+      outcome: 'ensured'
+    })
 
     for (const member of members ?? []) {
       await ensureMember(project.id, member.userId, member.role)
@@ -1130,13 +1281,28 @@ async function main() {
     const savedQueries = await seedSavedQueries(project, SAVED_QUERIES[def.key] ?? [])
     const policies = await seedPolicy(project)
     const validationRuns = await seedValidationHistory(project, main)
-    const agent = await seedAgentSandbox(project, main, AGENT_PROPOSALS)
+    const agent = await seedAgentSandbox(project, main, AGENT_PROPOSALS, ontology)
 
     const verified = await verifyProject(project, ontology)
     const commentDefinitions = COMMENTS[def.key] ?? []
     const commentCount = commentDefinitions.length > 0
       ? await verifyComments(project, commentDefinitions)
       : 0
+    logStep({
+      step: 'project.verify',
+      projectKey: def.key,
+      projectId: project.id,
+      ontologyId: project.ontology_id,
+      outcome: 'verified',
+      classes: verified.classCount,
+      roots: verified.rootCount
+    })
+    projectByKey.set(def.key, {
+      projectId: project.id,
+      ontologyId: project.ontology_id,
+      name: def.name,
+      description: def.description ?? ''
+    })
     summary.push({
       name: def.name,
       projectId: project.id,
@@ -1162,6 +1328,40 @@ async function main() {
     await seedProject(demo, ontology, MEMBERS.demo ?? MEMBERS.demos)
   }
 
+  const authorOntologyLinks = await seedAuthorOntologies(projectByKey)
+  logStep({
+    step: 'author_ontologies',
+    projectKey: 'all',
+    projectId: '',
+    ontologyId: '',
+    outcome: 'seeded',
+    links: authorOntologyLinks
+  })
+
+  const expectedCommentTotal = summary.reduce((sum, item) => sum + item.comments, 0)
+  let totalComments = null
+  try {
+    const countResponse = await api('/api/v1/comments/count', { token: TOKENS.owner })
+    totalComments = Number(countResponse.data?.total ?? countResponse.data?.count ?? 0)
+    logStep({
+      step: 'comments.count',
+      projectKey: 'all',
+      projectId: '',
+      ontologyId: '',
+      outcome: totalComments === expectedCommentTotal ? 'ok' : 'mismatch',
+      total: totalComments,
+      expected: expectedCommentTotal
+    })
+    if (totalComments !== expectedCommentTotal) {
+      console.warn(
+        `WARN: GET /api/v1/comments/count returned ${totalComments}, expected ${expectedCommentTotal} seeded comments; ` +
+          'run ensure-dbs.sh cleanup or remove comments outside the seed data.'
+      )
+    }
+  } catch (error) {
+    console.warn(`WARN: comment count verification skipped (${error?.message ?? error})`)
+  }
+
   let mcpAudit = 0
   if (summary.length > 0) {
     try {
@@ -1181,14 +1381,27 @@ async function main() {
         `agent_proposals=${item.agentProposals} agent_audit=${item.agentAudit}`
     )
   }
+  logStep({ step: 'mcp_audit', projectKey: 'all', projectId: '', ontologyId: '', outcome: 'seeded', records: mcpAudit })
+  logStep({
+    step: 'complete',
+    projectKey: 'all',
+    projectId: '',
+    ontologyId: '',
+    outcome: 'ok',
+    projects: summary.length,
+    author_ontology_links: authorOntologyLinks,
+    comments: totalComments ?? expectedCommentTotal
+  })
   console.log(`[seed] MCP audit records: ${mcpAudit}`)
   console.log(
     '\n[seed] seeded default ontology, demo projects, commits, comments, releases, merge requests, ' +
-      'stars, issues, saved queries, policies, validation history, agent sandboxes and MCP audit.'
+      'stars, issues, saved queries, policies, validation history, agent sandboxes, MCP audit ' +
+      `and ${authorOntologyLinks} author ontology links.`
   )
 }
 
 main().catch((error) => {
+  logStep({ step: 'failed', projectKey: '', projectId: '', ontologyId: '', outcome: 'error', error: String(error?.message ?? error) })
   console.error(`[seed] FAILED: ${error?.stack ?? error}`)
   process.exitCode = 1
 })

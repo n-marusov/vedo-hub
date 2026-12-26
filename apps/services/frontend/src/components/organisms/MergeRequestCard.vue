@@ -26,7 +26,10 @@
             <code>{{ mr.targetBranch }}</code>
             <span>{{ mr.authorName }}</span>
           </span>
-          <Badge :text="mr.status" :variant="statusVariant(mr.status)" />
+          <Badge
+            :text="mergeRequestStateLabel(mr.state ?? mr.status, t)"
+            :variant="statusVariant(mr.state ?? mr.status)"
+          />
         </button>
       </div>
       <span v-else class="mrc-empty">{{ emptyText }}</span>
@@ -37,6 +40,8 @@
 <script setup lang="ts">
 import type { MergeRequestInfo } from '@/api/merge-requests'
 import Badge from '@/components/ui-kit/Badge.vue'
+import { useI18n } from '@/composables/useI18n'
+import { mergeRequestStateLabel } from '@/utils/presentation'
 import { ArrowRight, ChevronDown } from '@lucide/vue'
 
 withDefaults(
@@ -54,6 +59,8 @@ defineEmits<{
   toggle: []
   select: [mr: MergeRequestInfo]
 }>()
+
+const { t } = useI18n()
 
 function statusVariant(status: string): 'success' | 'error' | 'info' | 'default' {
   if (status === 'merged') return 'success'

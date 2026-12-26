@@ -26,10 +26,14 @@ vi.mock('vue-router', async (importOriginal) => {
 
 const listComments = vi.fn()
 const createComment = vi.fn()
+const listProjectComments = vi.fn()
+const createProjectComment = vi.fn()
 
 vi.mock('@/api/comments', () => ({
   listComments,
-  createComment
+  createComment,
+  listProjectComments,
+  createProjectComment
 }))
 
 describePage('CommentsPage', () => {
@@ -113,6 +117,46 @@ describePage('CommentsPage', () => {
     expect(createComment).toHaveBeenCalledWith('ont-1', 'ont-1', 'Need to add address property')
     // Feed refetched (second list call).
     expect(listComments).toHaveBeenCalledTimes(2)
+  })
+
+  it('should use project-scoped comment API when opened with projectId context', async () => {
+    mockRoute.params = {}
+    mockRoute.query = { projectId: 'proj-1' }
+    listProjectComments
+      .mockResolvedValueOnce({ comments: [], total: 0, page: 1, pageSize: 20 })
+      .mockResolvedValueOnce({
+        comments: [
+          {
+            id: 'c1',
+            author: 'user-1',
+            authorName: 'User One',
+            text: 'Project comment',
+            ontologyId: 'onto-1',
+            entityId: 'proj-1',
+            entityType: 'class',
+            parentCommentId: null,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          }
+        ],
+        total: 1,
+        page: 1,
+        pageSize: 20
+      })
+    createProjectComment.mockResolvedValue({ id: 'c1', ontologyId: 'onto-1' })
+    const wrapper = await mountPage()
+
+    const input = wrapper.find('.cm-new-comment__input')
+    await input.setValue('Project comment')
+    await wrapper.find('.cm-new-comment__submit').trigger('click')
+    await nextTick()
+    await nextTick()
+
+    expect(listProjectComments).toHaveBeenCalledWith('proj-1', 'proj-1', 1, 50)
+    expect(createProjectComment).toHaveBeenCalledWith('proj-1', 'proj-1', 'Project comment')
+    expect(listProjectComments).toHaveBeenCalledTimes(2)
+    expect(listComments).not.toHaveBeenCalled()
+    expect(createComment).not.toHaveBeenCalled()
   })
 
   it('should show reply linkage for replies in the feed', async () => {

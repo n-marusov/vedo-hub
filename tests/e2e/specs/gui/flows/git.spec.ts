@@ -5,7 +5,9 @@ import { test, expect } from '@playwright/test';
 // @skip — Feature not implemented in MVP: MR lifecycle (create branch → MR → merge) is
 // M10 (Collaboration & Review 1.0) per ADR-DES.API.rest-gitlab-alignment. Commit diff
 // view is partially covered by active versioning-tabs smoke tests.
-// Backlog: ROADMAP M10.
+// Milestones: M10 (Collaboration & Review 1.0 — MR lifecycle UI, commit comparison view).
+// Disposition (M7 Task 5): post-MVP suite — stays skipped; branch/commit API paths are
+// covered by active M7 demo-chain spec and ontology-lifecycle.spec.ts.
 test.describe.skip('Git — versioning workflow (branches, commits, compare)', () => {
   test('US-git.branches.create-merge: create branch and merge via MR', async ({ page }) => {
     // TODO: Create branch → make changes → create MR → merge → verify

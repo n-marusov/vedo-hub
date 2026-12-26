@@ -7,10 +7,14 @@ package grpcserver
 import (
 	"context"
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"log"
 	"log/slog"
 	"strings"
+
+	"google.golang.org/grpc/metadata"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -92,6 +96,15 @@ func (s *OrgGrpcServer) CreateGroup(ctx context.Context, req *authv1.CreateGroup
 
 	if err := s.svc.CreateScope(requesterID, scopeNode); err != nil {
 		return nil, mapOrgError(err)
+	}
+
+	// GitLab-aligned behavior: the creator becomes Owner of the new group.
+	if err := s.svc.Store().UpsertMembership(org.OrgMembership{
+		UserID: requesterID,
+		Scope:  scopeNode.ID,
+		Role:   "Owner",
+	}); err != nil {
+		slog.Error("group.create.owner_membership_failed", "group_id", scopeNode.ID, "user_id", requesterID, "err", err)
 	}
 
 	scope, _ := s.svc.Store().GetScope(scopeNode.ID)
@@ -514,6 +527,29 @@ func (s *OrgGrpcServer) ForkProject(ctx context.Context, req *authv1.ForkProject
 	requesterID := extractUserID(ctx)
 	sourceID := req.SourceProjectId
 
+	// Resolve a source project name/slug alias to its canonical scope id.
+	resolvedSourceID := sourceID
+	if scope, _ := s.svc.Store().GetScope(sourceID); scope == nil {
+		if all, listErr := s.svc.Store().ListAllScopes(); listErr == nil {
+			for i := range all {
+				if strings.EqualFold(all[i].Name, sourceID) || strings.EqualFold(all[i].Slug, sourceID) {
+					resolvedSourceID = all[i].ID
+					break
+				}
+			}
+		}
+	}
+	sourceID = resolvedSourceID
+
+	// Caller must be able to read the source project (public/internal or a
+	// member role). Missing objects are denied as object-not-found (403).
+	if err := s.svc.CheckAccess(requesterID, sourceID, "read_scope"); err != nil {
+		if err == org.ErrScopeNotFound {
+			return nil, mapOrgError(org.ErrForbiddenObjectNotFound)
+		}
+		return nil, mapOrgError(err)
+	}
+
 	// Generate IDs for the new project
 	newProjectID := newUUID()
 	ontologyID := newUUID()
@@ -572,9 +608,10 @@ func mapOrgError(err error) error {
 	if oe, ok := err.(*org.OrgError); ok {
 		switch oe.Code {
 		case "FORBIDDEN_ADMIN_ONLY", "FORBIDDEN_INSUFFICIENT_ROLE",
-			"FORBIDDEN_CROSS_TENANT_ACCESS", "VISIBILITY_VIOLATION":
+			"FORBIDDEN_CROSS_TENANT_ACCESS", "VISIBILITY_VIOLATION",
+			"FORBIDDEN_OBJECT_NOT_FOUND_OR_ACCESS_DENIED":
 			return status.Errorf(codes.PermissionDenied, "%s: %s", oe.Code, oe.Message)
-		case "SCOPE_NOT_FOUND", "FORBIDDEN_OBJECT_NOT_FOUND_OR_ACCESS_DENIED":
+		case "SCOPE_NOT_FOUND":
 			return status.Errorf(codes.NotFound, "%s: %s", oe.Code, oe.Message)
 		case "CYCLE_DETECTED", "HIERARCHY_DEPTH_EXCEEDED":
 			return status.Errorf(codes.InvalidArgument, "%s: %s", oe.Code, oe.Message)
@@ -597,7 +634,40 @@ func mapOrgError(err error) error {
 // ============================================================================
 
 func extractUserID(ctx context.Context) string {
-	// In production, extract from gRPC metadata propagated from JWT claims
+	// The API Gateway verifies the JWT and forwards it in gRPC metadata as
+	// `authorization: Bearer <token>`. Decode user_id/sub claims for
+	// authorization decisions; fall back to "system" for direct/in-cluster
+	// calls without metadata.
+	md, ok := metadata.FromIncomingContext(ctx)
+	if !ok {
+		return "system"
+	}
+	values := md.Get("authorization")
+	if len(values) == 0 {
+		return "system"
+	}
+	token := strings.TrimSpace(strings.TrimPrefix(values[0], "Bearer "))
+	parts := strings.Split(token, ".")
+	if len(parts) < 2 {
+		return "system"
+	}
+	payload, err := base64.RawURLEncoding.DecodeString(parts[1])
+	if err != nil {
+		return "system"
+	}
+	var claims struct {
+		UserID string `json:"user_id"`
+		Sub    string `json:"sub"`
+	}
+	if err := json.Unmarshal(payload, &claims); err != nil {
+		return "system"
+	}
+	if claims.UserID != "" {
+		return claims.UserID
+	}
+	if claims.Sub != "" {
+		return claims.Sub
+	}
 	return "system"
 }
 

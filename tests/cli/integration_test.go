@@ -51,20 +51,21 @@ func TestCliIntegration_InvalidFormat(t *testing.T) {
 
 // @hlv CLI_COMPOSE_DIAGNOSTICS_FAILED
 func TestCliIntegration_ComposeDiagnosticsFailure(t *testing.T) {
-	// CmdDiagnoseCompose is dispatched by ExecuteCommand but fails
-	// at the guardrail pre-check because it has no guardrail mapping.
-	// This verifies the guarded command rejection path for compose diagnostics.
+	// diagnose compose is dispatched through the guardrail framework. With a
+	// missing compose file (or unavailable Docker) it must fail inside the
+	// diagnostics layer rather than at command dispatch.
 	input := cli.CliInput{
 		Command:      cli.CmdDiagnoseCompose,
 		OutputFormat: cli.FormatJSON,
+		ComposeFile:  "does-not-exist/docker-compose.yml",
 	}
 	output := cli.ExecuteCommand(input)
 
 	if output.Status != "error" {
 		t.Fatalf("expected error for diagnose compose, got %s", output.Status)
 	}
-	if output.Error == nil || output.Error.Code != "CLI_COMMAND_NOT_SUPPORTED" {
-		t.Fatalf("expected CLI_COMMAND_NOT_SUPPORTED, got %+v", output.Error)
+	if output.Error == nil || output.Error.Code != "CLI_DIAGNOSE_COMPOSE_FAILED" {
+		t.Fatalf("expected CLI_DIAGNOSE_COMPOSE_FAILED, got %+v", output.Error)
 	}
 	if output.Error.Message == "" {
 		t.Error("expected non-empty error message")

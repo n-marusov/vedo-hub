@@ -4,16 +4,24 @@
   <Dialog :open="open" :title="t('create_individual.title')" size="md" :modal="true" @close="$emit('close')">
     <div class="create-individual-form">
       <div class="form-group">
-        <label class="form-label">{{ t('create_individual.name') }}</label>
+        <label class="form-label" for="create-individual-name">{{ t('create_individual.name') }}</label>
         <input
+          id="create-individual-name"
           v-model="individualName"
           type="text"
           class="form-input"
           :placeholder="t('create_individual.name_placeholder')"
           :disabled="submitting"
+          :aria-invalid="validationError?.field === 'name' ? 'true' : undefined"
+          :aria-describedby="validationError?.field === 'name' ? 'create-individual-name-error' : undefined"
           @keyup.enter="submit"
         />
-        <p v-if="validationError?.field === 'name'" class="form-error">{{ validationError.message }}</p>
+        <p
+          v-if="validationError?.field === 'name'"
+          id="create-individual-name-error"
+          class="form-error"
+          role="alert"
+        >{{ validationError.message }}</p>
       </div>
 
       <div class="form-group">
@@ -32,11 +40,25 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label">{{ t('create_individual.properties') }}</label>
-        <div v-for="(pv, i) in propertyValues" :key="i" class="pv-row">
-          <input v-model="pv.property" class="form-input form-input--sm" :placeholder="t('create_individual.property_placeholder')" :disabled="submitting" />
-          <input v-model="pv.value" class="form-input form-input--sm" :placeholder="t('create_individual.value_placeholder')" :disabled="submitting" />
-          <GhostButton :disabled="submitting" @click="propertyValues.splice(i, 1)">✕</GhostButton>
+        <span id="create-individual-properties-label" class="form-label">{{ t('create_individual.properties') }}</span>
+        <div class="pv-rows" role="group" aria-labelledby="create-individual-properties-label">
+          <div v-for="(pv, i) in propertyValues" :key="i" class="pv-row">
+            <input
+              v-model="pv.property"
+              class="form-input form-input--sm"
+              :aria-label="t('create_individual.property_placeholder')"
+              :placeholder="t('create_individual.property_placeholder')"
+              :disabled="submitting"
+            />
+            <input
+              v-model="pv.value"
+              class="form-input form-input--sm"
+              :aria-label="t('create_individual.value_placeholder')"
+              :placeholder="t('create_individual.value_placeholder')"
+              :disabled="submitting"
+            />
+            <GhostButton :disabled="submitting" @click="propertyValues.splice(i, 1)">✕</GhostButton>
+          </div>
         </div>
         <GhostButton :disabled="submitting" @click="propertyValues.push({ property: '', value: '' })">{{ t('create_individual.add_property') }}</GhostButton>
       </div>

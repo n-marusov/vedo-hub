@@ -25,23 +25,38 @@
         <PrimaryButton type="submit">{{ t('common.search') }}</PrimaryButton>
       </form>
 
-      <p v-if="inlineLoading" class="search-inline__state" role="status" data-testid="search-inline-loading">
-        {{ t('palette.loading') }}
-      </p>
-      <div v-else-if="inlineError" class="search-inline__state" role="alert" data-testid="search-inline-error">
-        <span>{{ inlineError }}</span>
-        <button
-          type="button"
-          class="search-inline__retry"
-          data-testid="search-inline-retry"
-          @click="runInlineSearch"
-        >
-          {{ t('common.retry') }}
-        </button>
+      <div
+        v-if="inlineLoading"
+        class="search-inline__state"
+        role="status"
+        aria-busy="true"
+        data-testid="search-inline-loading"
+      >
+        <span>{{ t('palette.loading') }}</span>
+        <Skeleton :lines="2" :height="12" :width="60" />
       </div>
-      <p v-else-if="inlineSeenQuery && inlineResults.length === 0" class="search-inline__state" data-testid="search-inline-empty">
-        {{ t('palette.empty') }}
-      </p>
+      <div v-else-if="inlineError" class="search-inline__state" data-testid="search-inline-error">
+        <ErrorState
+          :title="t('common.load_error')"
+          :message="inlineError"
+          :retry-label="t('common.retry')"
+          retry-testid="search-inline-retry"
+          @retry="runInlineSearch"
+        />
+      </div>
+      <div
+        v-else-if="inlineSeenQuery && inlineResults.length === 0"
+        class="search-inline__state"
+        data-testid="search-inline-empty"
+      >
+        <EmptyState :title="t('palette.empty')">
+          <template #actions>
+            <button type="button" class="search-inline__retry" @click="clearInlineSearch">
+              {{ t('common.clear') }}
+            </button>
+          </template>
+        </EmptyState>
+      </div>
       <ul v-else-if="inlineResults.length > 0" class="search-inline__list" data-testid="search-inline-results">
         <li v-for="item in inlineResults" :key="`${item.type}:${item.id}`" class="search-inline__item">
           <span class="search-inline__label">{{ item.label }}</span>
@@ -57,10 +72,14 @@ import { mapApiError } from '@/api/errors'
 import { type SearchResultItem, searchGlobal } from '@/api/search'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useCommandPalette } from '@/composables/useCommandPalette'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError } from '@/utils/user-facing-error'
 import { Search as SearchIcon } from '@lucide/vue'
 import { nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -106,13 +125,21 @@ async function runInlineSearch(): Promise<void> {
     logUiEvent('search.submit', { scope: 'all', queryLength: text.length }, 'debug')
   } catch (err: unknown) {
     const mapped = mapApiError(err)
-    inlineError.value = mapped.code === 'unavailable' ? t('palette.unavailable') : mapped.message
+    inlineError.value =
+      mapped.code === 'unavailable' ? t('palette.unavailable') : describeApiError(err, t, 'search')
     inlineResults.value = []
     inlineSeenQuery.value = true
-    logUiEvent('search.submit.failed', { scope: 'all', errorCode: mapped.code }, 'warn')
+    logUiEvent('search.submit.failed', { scope: 'all', errorCode: mapped.code }, 'debug')
   } finally {
     inlineLoading.value = false
   }
+}
+
+function clearInlineSearch(): void {
+  inlineQuery.value = ''
+  inlineResults.value = []
+  inlineError.value = null
+  inlineSeenQuery.value = false
 }
 
 function submitInline(): void {

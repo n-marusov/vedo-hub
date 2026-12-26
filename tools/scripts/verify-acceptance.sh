@@ -64,11 +64,14 @@ run "check_ids" "$PYTHON_BIN" tools/sdd-migration/check_ids.py --check
 
 # ── Unit / contract tests ───────────────────────────────────────────────────
 phase "Go tests"
-for svc in api-gateway auth-service social-service mcp-server support-service; do
+for svc in api-gateway auth-service commenting-service social-service mcp-server support-service; do
   if [ -f "apps/services/${svc}/go.mod" ]; then
     run "go test ${svc}" bash -c "cd apps/services/${svc} && go test ./..."
   fi
 done
+if [ -f "apps/vedo-cli/go.mod" ]; then
+  run "go test vedo-cli" bash -c "cd apps/vedo-cli && go test ./..."
+fi
 
 phase "Frontend unit tests"
 run "frontend vitest" pnpm --dir apps/services/frontend test
@@ -82,6 +85,9 @@ if [ "${VERIFY_SKIP_STACK:-0}" != "1" ]; then
   run "compose up --build --wait" docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --build --wait --wait-timeout 600
   STACK_STARTED=1
 fi
+
+phase "Seed test stack"
+run "seed test projects" make seed-test
 
 # ── Rust + versioning integration ───────────────────────────────────────────
 phase "Rust integration"
@@ -97,6 +103,7 @@ run "security boundaries" bash tests/gates/test_security_integration.sh
 if [ "${VERIFY_SKIP_E2E:-0}" != "1" ]; then
   phase "Playwright API + GUI"
   run "playwright install" bash -c "cd tests/e2e && pnpm install --frozen-lockfile && pnpm exec playwright install chromium"
+  run "M7 real-stack smoke" env E2E_REUSE_EXISTING=1 bash -c "cd tests/e2e && pnpm exec playwright test --config=config/playwright.m7.demo.config.ts"
   run "API e2e" env E2E_REUSE_EXISTING=1 bash -c "cd tests/e2e && pnpm exec playwright test --config=config/playwright.api.config.ts"
   run "GUI e2e" env E2E_REUSE_EXISTING=1 bash -c "cd tests/e2e && pnpm exec playwright test --config=config/playwright.gui.config.ts"
 fi

@@ -11,7 +11,7 @@
     <div v-if="items.length === 0" class="attention-empty">{{ emptyLabel }}</div>
     <ul v-else class="attention-list">
       <li v-for="item in items" :key="item.id" class="attention-item">
-        <StatusBadge :label="item.severity" :tone="toneFor(item.severity)" />
+        <StatusBadge :label="item.label || item.severity" :tone="toneFor(item.severity)" />
         <span class="attention-text">{{ item.text }}</span>
         <span v-if="item.time" class="attention-time">{{ item.time }}</span>
       </li>
@@ -26,6 +26,7 @@ export interface DashboardAttentionItem {
   id: string
   text: string
   severity: string
+  label?: string
   time: string
 }
 

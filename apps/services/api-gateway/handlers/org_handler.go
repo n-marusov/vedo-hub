@@ -37,6 +37,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"vedo-core/src/services/api-gateway/auth"
 	"vedo-core/src/services/api-gateway/models"
 	"vedo-core/src/services/api-gateway/proxy"
 	authv1 "vedo-core/src/services/shared/proto/auth/v1"
@@ -170,9 +171,26 @@ func (h *OrgHandler) HandleGetGroup(c *gin.Context) {
 
 	resp, err := h.orgClient.GetGroup(c.Request.Context(), id, token)
 	if err != nil {
+		// Fallback: resolve a group name/slug against the caller-visible list.
+		if list, listErr := h.orgClient.ListGroups(c.Request.Context(), &authv1.ListGroupsRequest{Search: id}, token); listErr == nil {
+			for _, g := range list.GetGroups() {
+				if g.GetId() == id || strings.EqualFold(g.GetName(), id) || strings.EqualFold(g.GetSlug(), id) {
+					if resolved, getErr := h.orgClient.GetGroup(c.Request.Context(), g.GetId(), token); getErr == nil {
+						resp, err = resolved, nil
+						id = g.GetId()
+						break
+					}
+				}
+			}
+		}
+	}
+	if err != nil {
 		c.JSON(http.StatusNotFound, models.ErrorResponse{
 			Error: models.ErrorDetail{Code: "NOT_FOUND", Message: "Group not found"},
 		})
+		return
+	}
+	if !h.enforceScopeRead(c, resp.GetGroup().GetId(), token) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"data": resp.GetGroup()})
@@ -200,16 +218,15 @@ func (h *OrgHandler) HandleUpdateGroup(c *gin.Context) {
 		"visibility", req.Visibility,
 	)
 
+	resolvedID := h.resolveGroupID(c, token, id)
 	resp, err := h.orgClient.UpdateGroup(c.Request.Context(), &authv1.UpdateGroupRequest{
-		Id:          id,
+		Id:          resolvedID,
 		Name:        req.Label,
 		Description: req.Description,
 		Visibility:  req.Visibility,
 	}, token)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, models.ErrorResponse{
-			Error: models.ErrorDetail{Code: "GRPC_ERROR", Message: err.Error()},
-		})
+		writeOrgGrpcError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"data": resp.GetGroup()})
@@ -219,11 +236,10 @@ func (h *OrgHandler) HandleDeleteGroup(c *gin.Context) {
 	token := extractToken(c)
 	id := c.Param("id")
 
-	_, err := h.orgClient.DeleteGroup(c.Request.Context(), id, token)
+	resolvedID := h.resolveGroupID(c, token, id)
+	_, err := h.orgClient.DeleteGroup(c.Request.Context(), resolvedID, token)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, models.ErrorResponse{
-			Error: models.ErrorDetail{Code: "GRPC_ERROR", Message: err.Error()},
-		})
+		writeOrgGrpcError(c, err)
 		return
 	}
 	c.Status(http.StatusNoContent)
@@ -350,6 +366,9 @@ func (h *OrgHandler) HandleGetProject(c *gin.Context) {
 
 	resp, err := h.orgClient.GetProject(c.Request.Context(), id, token)
 	if err == nil {
+		if !h.enforceScopeRead(c, resp.GetProject().GetId(), token) {
+			return
+		}
 		c.JSON(http.StatusOK, gin.H{"data": resp.GetProject()})
 		return
 	}
@@ -370,6 +389,9 @@ func (h *OrgHandler) HandleGetProject(c *gin.Context) {
 		if resolvedID, ok := matchProjectIdentifier(listResp.GetProjects(), id); ok {
 			resp, err = h.orgClient.GetProject(c.Request.Context(), resolvedID, token)
 			if err == nil {
+				if !h.enforceScopeRead(c, resp.GetProject().GetId(), token) {
+					return
+				}
 				slog.Debug("http.org.project.resolve",
 					"input_kind", inputKind,
 					"outcome", "found",
@@ -405,15 +427,14 @@ func (h *OrgHandler) HandleUpdateProject(c *gin.Context) {
 		return
 	}
 
+	resolvedID := h.resolveProjectID(c, token, id)
 	resp, err := h.orgClient.UpdateProject(c.Request.Context(), &authv1.UpdateProjectRequest{
-		Id:          id,
+		Id:          resolvedID,
 		Name:        req.Label,
 		Description: req.Description,
 	}, token)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, models.ErrorResponse{
-			Error: models.ErrorDetail{Code: "GRPC_ERROR", Message: err.Error()},
-		})
+		writeOrgGrpcError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"data": resp.GetProject()})
@@ -423,11 +444,10 @@ func (h *OrgHandler) HandleDeleteProject(c *gin.Context) {
 	token := extractToken(c)
 	id := c.Param("id")
 
-	_, err := h.orgClient.DeleteProject(c.Request.Context(), id, token)
+	resolvedID := h.resolveProjectID(c, token, id)
+	_, err := h.orgClient.DeleteProject(c.Request.Context(), resolvedID, token)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, models.ErrorResponse{
-			Error: models.ErrorDetail{Code: "GRPC_ERROR", Message: err.Error()},
-		})
+		writeOrgGrpcError(c, err)
 		return
 	}
 	c.Status(http.StatusNoContent)
@@ -449,13 +469,17 @@ func (h *OrgHandler) HandleForkProject(c *gin.Context) {
 		if ok {
 			switch st.Code() {
 			case codes.PermissionDenied, codes.Unauthenticated:
+				code := forkDeniedCode(st.Message())
+				if code != "FORBIDDEN_CROSS_TENANT_ACCESS" {
+					code = "FORBIDDEN_OBJECT_NOT_FOUND_OR_ACCESS_DENIED"
+				}
 				c.JSON(http.StatusForbidden, models.ErrorResponse{
-					Error: models.ErrorDetail{Code: "FORBIDDEN", Message: "No read access to source project"},
+					Error: models.ErrorDetail{Code: code, Message: "No read access to source project"},
 				})
 				return
 			case codes.NotFound:
 				c.JSON(http.StatusForbidden, models.ErrorResponse{
-					Error: models.ErrorDetail{Code: "NOT_FOUND", Message: "Source project not found"},
+					Error: models.ErrorDetail{Code: "FORBIDDEN_OBJECT_NOT_FOUND_OR_ACCESS_DENIED", Message: "No read access to source project"},
 				})
 				return
 			case codes.Unavailable:
@@ -479,6 +503,154 @@ func (h *OrgHandler) HandleForkProject(c *gin.Context) {
 	})
 
 	slog.Info("fork.endpoint.completed", "source", sourceProjectID, "project_id", proj.GetId(), "trace_id", traceID, "duration_ms", time.Since(start).Milliseconds())
+}
+
+// enforceScopeRead verifies the caller can read the given scope. On denial it
+// writes 403 with a non-disclosure error code and returns false.
+func (h *OrgHandler) enforceScopeRead(c *gin.Context, scopeID, token string) bool {
+	if scopeID == "" || h.orgClient == nil {
+		return true
+	}
+	userID := c.GetString(string(auth.CtxKeyUserID))
+	if userID == "" {
+		userID = c.GetHeader("X-User-Id")
+	}
+	if userID == "" {
+		return true
+	}
+	resp, err := h.orgClient.CheckAccess(c.Request.Context(), &authv1.CheckAccessRequest{
+		UserId: userID,
+		Scope:  scopeID,
+		Action: "read_scope",
+	}, token)
+	if err != nil {
+		slog.Warn("http.org.object_access.check_failed",
+			"user_id", userID,
+			"scope", scopeID,
+			"error", err.Error(),
+			"trace_id", c.GetHeader("X-Trace-Id"),
+		)
+		c.JSON(http.StatusForbidden, models.ErrorResponse{
+			Error: models.ErrorDetail{Code: "FORBIDDEN_OBJECT_NOT_FOUND_OR_ACCESS_DENIED", Message: "Access to resource denied"},
+		})
+		return false
+	}
+	if !resp.GetAllowed() {
+		code := "FORBIDDEN_OBJECT_NOT_FOUND_OR_ACCESS_DENIED"
+		if strings.Contains(resp.GetReason(), "FORBIDDEN_CROSS_TENANT_ACCESS") {
+			code = "FORBIDDEN_CROSS_TENANT_ACCESS"
+		}
+		slog.Warn("authorization.denied",
+			"user_id", userID,
+			"method", c.Request.Method,
+			"path", c.Request.URL.Path,
+			"object_id", scopeID,
+			"decision", "deny",
+			"error_code", code,
+			"trace_id", c.GetHeader("X-Trace-Id"),
+		)
+		c.JSON(http.StatusForbidden, models.ErrorResponse{
+			Error: models.ErrorDetail{Code: code, Message: "Access to resource denied"},
+		})
+		return false
+	}
+	return true
+}
+
+// resolveScopeID resolves a project or group identifier (id, name, slug).
+func (h *OrgHandler) resolveScopeID(c *gin.Context, token, raw string) string {
+	if id := h.resolveProjectID(c, token, raw); id != raw {
+		return id
+	}
+	return h.resolveGroupID(c, token, raw)
+}
+
+// resolveProjectID maps a path identifier (id, paired ontology id, slug or name)
+// to the canonical project scope id.
+func (h *OrgHandler) resolveProjectID(c *gin.Context, token, raw string) string {
+	if resp, err := h.orgClient.GetProject(c.Request.Context(), raw, token); err == nil {
+		if id := resp.GetProject().GetId(); id != "" {
+			return id
+		}
+	}
+	list, err := h.orgClient.ListProjects(c.Request.Context(), &authv1.ListProjectsRequest{
+		Search:  raw,
+		PerPage: 100,
+	}, token)
+	if err == nil {
+		if id, ok := matchProjectIdentifier(list.GetProjects(), raw); ok {
+			return id
+		}
+	}
+	return raw
+}
+
+func (h *OrgHandler) resolveGroupID(c *gin.Context, token, raw string) string {
+	list, err := h.orgClient.ListGroups(c.Request.Context(), &authv1.ListGroupsRequest{Search: raw}, token)
+	if err != nil {
+		return raw
+	}
+	for _, g := range list.GetGroups() {
+		if g.GetId() == raw || strings.EqualFold(g.GetName(), raw) || strings.EqualFold(g.GetSlug(), raw) {
+			return g.GetId()
+		}
+	}
+	return raw
+}
+
+// writeMembershipGrpcError maps membership-management errors; non-Owner
+// callers are reported as insufficient role (consistent BFLA code).
+func writeMembershipGrpcError(c *gin.Context, err error) {
+	if st, ok := status.FromError(err); ok && st.Code() == codes.PermissionDenied &&
+		strings.Contains(st.Message(), "FORBIDDEN_ADMIN_ONLY") {
+		c.JSON(http.StatusForbidden, models.ErrorResponse{
+			Error: models.ErrorDetail{Code: "FORBIDDEN_INSUFFICIENT_ROLE", Message: "Insufficient role for this operation"},
+		})
+		return
+	}
+	writeOrgGrpcError(c, err)
+}
+
+// writeOrgGrpcError maps org-service gRPC errors to HTTP status + domain code.
+func writeOrgGrpcError(c *gin.Context, err error) {
+	st, ok := status.FromError(err)
+	if !ok {
+		c.JSON(http.StatusInternalServerError, models.ErrorResponse{
+			Error: models.ErrorDetail{Code: "GRPC_ERROR", Message: err.Error()},
+		})
+		return
+	}
+	httpCode, fallbackCode := mapGrpcCodeToHTTP(st.Code())
+	code := fallbackCode
+	if domain := forkDeniedCode(st.Message()); domain != "FORBIDDEN_OBJECT_NOT_FOUND_OR_ACCESS_DENIED" ||
+		strings.Contains(st.Message(), "FORBIDDEN_OBJECT_NOT_FOUND_OR_ACCESS_DENIED") {
+		code = domain
+	} else if strings.HasPrefix(st.Message(), "SCOPE_NOT_FOUND") {
+		code = "NOT_FOUND"
+	}
+	switch st.Code() {
+	case codes.Unavailable:
+		httpCode = http.StatusServiceUnavailable
+	case codes.DeadlineExceeded:
+		httpCode = http.StatusGatewayTimeout
+	case codes.NotFound:
+		httpCode = http.StatusNotFound
+	case codes.PermissionDenied:
+		httpCode = http.StatusForbidden
+	}
+	c.JSON(httpCode, models.ErrorResponse{
+		Error: models.ErrorDetail{Code: code, Message: st.Message()},
+	})
+}
+
+func forkDeniedCode(statusMessage string) string {
+	if idx := strings.Index(statusMessage, ":"); idx > 0 {
+		candidate := strings.TrimSpace(statusMessage[:idx])
+		if strings.HasPrefix(candidate, "FORBIDDEN_") {
+			return candidate
+		}
+	}
+	return "FORBIDDEN_OBJECT_NOT_FOUND_OR_ACCESS_DENIED"
 }
 
 // HandleMoveProject transfers a Project from one Group to another.
@@ -533,13 +705,11 @@ func (h *OrgHandler) HandleMoveProject(c *gin.Context) {
 
 func (h *OrgHandler) HandleListMembers(c *gin.Context) {
 	token := extractToken(c)
-	scope := c.Param("id")
+	scope := h.resolveScopeID(c, token, c.Param("id"))
 
 	resp, err := h.orgClient.ListMembers(c.Request.Context(), scope, token)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, models.ErrorResponse{
-			Error: models.ErrorDetail{Code: "GRPC_ERROR", Message: err.Error()},
-		})
+		writeOrgGrpcError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"data": resp.GetMembers()})
@@ -547,7 +717,7 @@ func (h *OrgHandler) HandleListMembers(c *gin.Context) {
 
 func (h *OrgHandler) HandleAddMember(c *gin.Context) {
 	token := extractToken(c)
-	scope := c.Param("id")
+	scope := h.resolveScopeID(c, token, c.Param("id"))
 
 	var req struct {
 		UserID string `json:"user_id"`
@@ -566,9 +736,7 @@ func (h *OrgHandler) HandleAddMember(c *gin.Context) {
 		Role:   req.Role,
 	}, token)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, models.ErrorResponse{
-			Error: models.ErrorDetail{Code: "GRPC_ERROR", Message: err.Error()},
-		})
+		writeMembershipGrpcError(c, err)
 		return
 	}
 	c.JSON(http.StatusCreated, gin.H{"data": resp.GetMember()})
@@ -576,7 +744,7 @@ func (h *OrgHandler) HandleAddMember(c *gin.Context) {
 
 func (h *OrgHandler) HandleUpdateMemberRole(c *gin.Context) {
 	token := extractToken(c)
-	scope := c.Param("id")
+	scope := h.resolveScopeID(c, token, c.Param("id"))
 	userID := c.Param("userId")
 
 	var req struct {
@@ -595,9 +763,7 @@ func (h *OrgHandler) HandleUpdateMemberRole(c *gin.Context) {
 		Role:   req.Role,
 	}, token)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, models.ErrorResponse{
-			Error: models.ErrorDetail{Code: "GRPC_ERROR", Message: err.Error()},
-		})
+		writeMembershipGrpcError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"data": resp.GetMember()})
@@ -605,7 +771,7 @@ func (h *OrgHandler) HandleUpdateMemberRole(c *gin.Context) {
 
 func (h *OrgHandler) HandleRemoveMember(c *gin.Context) {
 	token := extractToken(c)
-	scope := c.Param("id")
+	scope := h.resolveScopeID(c, token, c.Param("id"))
 	userID := c.Param("userId")
 
 	_, err := h.orgClient.RemoveMember(c.Request.Context(), &authv1.RemoveMemberRequest{
@@ -613,9 +779,7 @@ func (h *OrgHandler) HandleRemoveMember(c *gin.Context) {
 		UserId: userID,
 	}, token)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, models.ErrorResponse{
-			Error: models.ErrorDetail{Code: "GRPC_ERROR", Message: err.Error()},
-		})
+		writeMembershipGrpcError(c, err)
 		return
 	}
 	c.Status(http.StatusNoContent)
@@ -627,7 +791,7 @@ func (h *OrgHandler) HandleRemoveMember(c *gin.Context) {
 
 func (h *OrgHandler) HandleSetVisibility(c *gin.Context) {
 	token := extractToken(c)
-	scope := c.Param("id")
+	scope := h.resolveScopeID(c, token, c.Param("id"))
 
 	var req struct {
 		Visibility string `json:"visibility"`
@@ -644,9 +808,7 @@ func (h *OrgHandler) HandleSetVisibility(c *gin.Context) {
 		Visibility: req.Visibility,
 	}, token)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, models.ErrorResponse{
-			Error: models.ErrorDetail{Code: "GRPC_ERROR", Message: err.Error()},
-		})
+		writeOrgGrpcError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"status": "ok"})
@@ -654,7 +816,7 @@ func (h *OrgHandler) HandleSetVisibility(c *gin.Context) {
 
 func (h *OrgHandler) HandleGetVisibility(c *gin.Context) {
 	token := extractToken(c)
-	scope := c.Param("id")
+	scope := h.resolveScopeID(c, token, c.Param("id"))
 
 	resp, err := h.orgClient.GetVisibility(c.Request.Context(), scope, token)
 	if err != nil {
@@ -672,7 +834,7 @@ func (h *OrgHandler) HandleGetVisibility(c *gin.Context) {
 
 func (h *OrgHandler) HandleListPolicies(c *gin.Context) {
 	token := extractToken(c)
-	scope := c.Param("id")
+	scope := h.resolveScopeID(c, token, c.Param("id"))
 
 	resp, err := h.orgClient.ListPolicies(c.Request.Context(), scope, token)
 	if err != nil {
@@ -686,7 +848,7 @@ func (h *OrgHandler) HandleListPolicies(c *gin.Context) {
 
 func (h *OrgHandler) HandleCreatePolicy(c *gin.Context) {
 	token := extractToken(c)
-	scope := c.Param("id")
+	scope := h.resolveScopeID(c, token, c.Param("id"))
 
 	var req struct {
 		Pattern map[string]string `json:"pattern"`
@@ -705,9 +867,7 @@ func (h *OrgHandler) HandleCreatePolicy(c *gin.Context) {
 		Right:   req.Right,
 	}, token)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, models.ErrorResponse{
-			Error: models.ErrorDetail{Code: "GRPC_ERROR", Message: err.Error()},
-		})
+		writeOrgGrpcError(c, err)
 		return
 	}
 	c.JSON(http.StatusCreated, gin.H{"status": "ok"})
@@ -715,7 +875,7 @@ func (h *OrgHandler) HandleCreatePolicy(c *gin.Context) {
 
 func (h *OrgHandler) HandleDeletePolicy(c *gin.Context) {
 	token := extractToken(c)
-	scope := c.Param("id")
+	scope := h.resolveScopeID(c, token, c.Param("id"))
 	policyID := c.Param("policyId")
 
 	_, err := h.orgClient.DeletePolicy(c.Request.Context(), &authv1.DeletePolicyRequest{
@@ -723,9 +883,7 @@ func (h *OrgHandler) HandleDeletePolicy(c *gin.Context) {
 		PolicyId: policyID,
 	}, token)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, models.ErrorResponse{
-			Error: models.ErrorDetail{Code: "GRPC_ERROR", Message: err.Error()},
-		})
+		writeOrgGrpcError(c, err)
 		return
 	}
 	c.Status(http.StatusNoContent)

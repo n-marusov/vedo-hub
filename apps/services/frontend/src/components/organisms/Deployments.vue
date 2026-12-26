@@ -96,13 +96,14 @@ function formatDate(dateStr: string): string {
     display: flex;
     align-items: center;
     gap: 8px;
+    min-height: var(--target-min-size);
     padding: 8px 0;
     cursor: pointer;
 }
 
 .dp-checkbox {
-    width: 14px;
-    height: 14px;
+    width: var(--target-min-size);
+    height: var(--target-min-size);
     accent-color: var(--primary);
 }
 

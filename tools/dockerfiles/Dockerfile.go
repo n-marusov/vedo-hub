@@ -29,8 +29,8 @@ ARG SERVICE_DIR
 # resolve to the correct absolute paths.
 WORKDIR /vedo-core/apps/services/${BINARY_NAME}
 
-# Copy dependency files first for layer caching. go.sum is optional (services
-# without external dependencies, e.g. social-service, have no go.sum).
+# Copy dependency files first for layer caching. go.sum is optional for
+# services without external dependencies.
 COPY ${SERVICE_DIR}/${BINARY_NAME}/go.mod ./
 
 # Copy shared/ modules required by replace ../shared/* directives

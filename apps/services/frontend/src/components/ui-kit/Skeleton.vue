@@ -1,11 +1,20 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
 <!-- @ctx: Shared loading skeleton primitive -->
 <template>
-  <div class="skeleton" :class="{ 'skeleton--circle': circle }" aria-hidden="true">
+  <div
+    class="skeleton"
+    :class="{ 'skeleton--circle': circle }"
+    role="status"
+    aria-busy="true"
+    :aria-label="label || undefined"
+    data-testid="ui-kit-skeleton"
+    :data-state="circle ? 'circle' : 'lines'"
+  >
     <span
       v-for="line in lines"
       :key="line"
       class="skeleton__line"
+      aria-hidden="true"
       :style="{ height: `${height}px`, width: line === lines ? `${width}%` : '100%' }"
     />
   </div>
@@ -18,8 +27,9 @@ withDefaults(
     height?: number
     width?: number
     circle?: boolean
+    label?: string
   }>(),
-  { lines: 3, height: 12, width: 60, circle: false }
+  { lines: 3, height: 12, width: 60, circle: false, label: '' }
 )
 </script>
 

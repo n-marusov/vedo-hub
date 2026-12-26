@@ -239,7 +239,7 @@ const mainItems = computed<SidebarNavItem[]>(() => [
   },
   {
     key: 'nav.merge_requests',
-    label: t('nav.merge_requests'),
+    label: t('nav.merge_requests_all'),
     icon: GitMerge,
     to: '/dashboard/merge_requests',
     matches: ['/dashboard/merge_requests'],
@@ -275,6 +275,7 @@ const projectNavItems = computed<SidebarNavItem[]>(() => {
   const id = String(route.params.id ?? '')
   if (!id) return []
   const base = `/project/${id}`
+  const projectSection = t('nav.project_section')
   return [
     {
       key: 'project.overview',
@@ -346,7 +347,7 @@ const projectNavItems = computed<SidebarNavItem[]>(() => {
       to: `${base}/merge_requests`,
       matches: [`${base}/merge_requests`]
     }
-  ]
+  ].map((item) => ({ ...item, section: projectSection }))
 })
 
 const sidebarItems = computed<SidebarNavItem[]>(() => [

@@ -38,18 +38,42 @@
       {{ roleExplanation }}
     </p>
 
-    <div v-if="loading" class="releases-page__state" role="status">{{ t('releases.loading') }}</div>
-    <div v-else-if="error" class="releases-page__state releases-page__state--error" role="alert">
-      <span>{{ error }}</span>
-      <button class="releases-page__btn" type="button" @click="fetchReleases">
-        {{ t('common.retry') }}
-      </button>
+    <div
+      v-if="loading"
+      class="releases-page__state"
+      role="status"
+      aria-busy="true"
+      data-testid="releases-loading"
+    >
+      <span>{{ t('releases.loading') }}</span>
+      <Skeleton :lines="3" :height="14" :width="70" />
+    </div>
+    <div v-else-if="error" class="releases-page__state releases-page__state--error" data-testid="releases-error">
+      <ErrorState
+        :title="t('common.load_error')"
+        :message="error"
+        :retry-label="t('common.retry')"
+        retry-testid="releases-retry"
+        @retry="fetchReleases"
+      />
     </div>
     <template v-else>
       <p v-if="unavailable" class="releases-page__explanation" role="status">
         {{ t('releases.unavailable') }}
       </p>
-      <ReleaseList :releases="releases" :project-id="projectId" />
+      <ReleaseList :releases="releases" :project-id="projectId">
+        <template #actions>
+          <button
+            v-if="canPublish"
+            class="releases-page__btn releases-page__btn--primary"
+            type="button"
+            data-testid="release-empty-publish"
+            @click="showPublishDialog = true"
+          >
+            {{ t('releases.publish_button') }}
+          </button>
+        </template>
+      </ReleaseList>
       <DoiCitationCard
         v-if="latestRelease"
         :doi="latestRelease.doi ?? null"
@@ -91,6 +115,8 @@ import PublishSnapshotDialog from '@/components/ontology/PublishSnapshotDialog.v
 import DoiCitationCard from '@/components/organisms/DoiCitationCard.vue'
 import ReleaseList from '@/components/organisms/ReleaseList.vue'
 import StarButton from '@/components/organisms/StarButton.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useProjectContext } from '@/composables/useProjectContext'
 import { useToast } from '@/composables/useToast'
@@ -203,7 +229,7 @@ async function fetchReleases(): Promise<void> {
     } else {
       error.value = describeApiError(err, t, 'releases')
     }
-    logReleases('load_failed', { errorCode: mapped.code }, 'error')
+    logReleases('load_failed', { errorCode: mapped.code }, 'debug')
   } finally {
     loading.value = false
   }

@@ -41,6 +41,18 @@ pub trait CommitRepositoryTrait: Send + Sync {
 
     /// Returns the number of commits on a given branch.
     async fn count_by_branch(&self, branch_id: Uuid) -> Result<i64, VersionError>;
+
+    /// Lists commits for a project whose delta touches the given entity.
+    ///
+    /// Commits are returned newest-first. When `ref_name` names a branch (or
+    /// resolves to one via a commit/branch UUID), results are scoped to that
+    /// branch; otherwise all branches of the project are searched.
+    async fn list_entity_commits(
+        &self,
+        ontology_id: Uuid,
+        entity_id: &str,
+        ref_name: Option<&str>,
+    ) -> Result<Vec<Commit>, VersionError>;
 }
 
 /// Repository for commit operations against `PostgreSQL`.
@@ -303,6 +315,111 @@ impl CommitRepositoryTrait for CommitRepository {
             .await?;
         Ok(count.0)
     }
+
+    /// Lists commits for a project whose delta touches the given entity.
+    ///
+    /// Matching is tolerant of local IDs vs. full IRIs: the entity matches when
+    /// a triple subject/object equals it or ends with `#entity`, `/entity`, or
+    /// `:entity`. Commit deltas are bounded to 200 newest matches.
+    async fn list_entity_commits(
+        &self,
+        ontology_id: Uuid,
+        entity_id: &str,
+        ref_name: Option<&str>,
+    ) -> Result<Vec<Commit>, VersionError> {
+        let branch_id = resolve_ref_branch(self.pool(), ontology_id, ref_name).await?;
+        let rows = sqlx::query(
+            r"
+            SELECT c.id, c.branch_id, c.parent_commit_id, c.message,
+                   c.author_id, c.author_name, c.delta, c.created_at
+            FROM commits c
+            INNER JOIN branches b ON b.id = c.branch_id
+            WHERE b.ontology_id = $1
+              AND ($3::uuid IS NULL OR c.branch_id = $3)
+              AND (
+                EXISTS (
+                  SELECT 1 FROM jsonb_array_elements(COALESCE(c.delta->'added_triples', '[]'::jsonb)) t
+                  WHERE t->>'s' = $2 OR t->>'o' = $2
+                     OR t->>'s' LIKE '%#' || $2 OR t->>'o' LIKE '%#' || $2
+                     OR t->>'s' LIKE '%/' || $2 OR t->>'o' LIKE '%/' || $2
+                     OR t->>'s' LIKE '%:' || $2 OR t->>'o' LIKE '%:' || $2
+                )
+                OR EXISTS (
+                  SELECT 1 FROM jsonb_array_elements(COALESCE(c.delta->'removed_triples', '[]'::jsonb)) t
+                  WHERE t->>'s' = $2 OR t->>'o' = $2
+                     OR t->>'s' LIKE '%#' || $2 OR t->>'o' LIKE '%#' || $2
+                     OR t->>'s' LIKE '%/' || $2 OR t->>'o' LIKE '%/' || $2
+                     OR t->>'s' LIKE '%:' || $2 OR t->>'o' LIKE '%:' || $2
+                )
+                OR EXISTS (
+                  SELECT 1 FROM jsonb_array_elements(COALESCE(c.delta->'modified_triples', '[]'::jsonb)) t
+                  WHERE t->>'s' = $2 OR t->>'old_o' = $2 OR t->>'new_o' = $2
+                     OR t->>'s' LIKE '%#' || $2 OR t->>'old_o' LIKE '%#' || $2 OR t->>'new_o' LIKE '%#' || $2
+                     OR t->>'s' LIKE '%/' || $2 OR t->>'old_o' LIKE '%/' || $2 OR t->>'new_o' LIKE '%/' || $2
+                     OR t->>'s' LIKE '%:' || $2 OR t->>'old_o' LIKE '%:' || $2 OR t->>'new_o' LIKE '%:' || $2
+                )
+              )
+            ORDER BY c.created_at DESC, c.id DESC
+            LIMIT 200
+            ",
+        )
+        .bind(ontology_id)
+        .bind(entity_id)
+        .bind(branch_id)
+        .fetch_all(self.pool())
+        .await?;
+
+        let mut commits = Vec::with_capacity(rows.len());
+        for row in &rows {
+            commits.push(row_to_commit(row)?);
+        }
+        Ok(commits)
+    }
+}
+
+/// Resolves an optional ref name (branch name or UUID) to a branch id scoped
+/// to the ontology. Unknown refs fall back to all branches (`None`).
+async fn resolve_ref_branch(
+    pool: &PgPool,
+    ontology_id: Uuid,
+    ref_name: Option<&str>,
+) -> Result<Option<Uuid>, VersionError> {
+    let Some(name) = ref_name.map(str::trim).filter(|value| !value.is_empty()) else {
+        return Ok(None);
+    };
+    let by_name: Option<Uuid> =
+        sqlx::query_scalar("SELECT id FROM branches WHERE ontology_id = $1 AND name = $2")
+            .bind(ontology_id)
+            .bind(name)
+            .fetch_optional(pool)
+            .await?;
+    if by_name.is_some() {
+        return Ok(by_name);
+    }
+    let Ok(id) = Uuid::parse_str(name) else {
+        return Ok(None);
+    };
+    let by_branch_id: Option<Uuid> =
+        sqlx::query_scalar("SELECT id FROM branches WHERE ontology_id = $1 AND id = $2")
+            .bind(ontology_id)
+            .bind(id)
+            .fetch_optional(pool)
+            .await?;
+    if by_branch_id.is_some() {
+        return Ok(by_branch_id);
+    }
+    let by_commit: Option<Uuid> = sqlx::query_scalar(
+        r"
+        SELECT c.branch_id FROM commits c
+        INNER JOIN branches b ON b.id = c.branch_id
+        WHERE b.ontology_id = $1 AND c.id = $2
+        ",
+    )
+    .bind(ontology_id)
+    .bind(id)
+    .fetch_optional(pool)
+    .await?;
+    Ok(by_commit)
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────
@@ -348,6 +465,7 @@ pub(crate) mod mock {
         pub get_delta_result: Mutex<Option<Result<CommitDelta, VersionError>>>,
         pub is_ancestor_of_result: Mutex<Option<Result<bool, VersionError>>>,
         pub count_by_branch_result: Mutex<Option<Result<i64, VersionError>>>,
+        pub entity_commits_result: Mutex<Option<Result<Vec<Commit>, VersionError>>>,
     }
 
     impl MockCommitRepository {
@@ -360,6 +478,7 @@ pub(crate) mod mock {
                 get_delta_result: Mutex::new(None),
                 is_ancestor_of_result: Mutex::new(None),
                 count_by_branch_result: Mutex::new(None),
+                entity_commits_result: Mutex::new(None),
             }
         }
 
@@ -413,6 +532,15 @@ pub(crate) mod mock {
 
         async fn count_by_branch(&self, _branch_id: Uuid) -> Result<i64, VersionError> {
             Self::take_or_error(&self.count_by_branch_result)
+        }
+
+        async fn list_entity_commits(
+            &self,
+            _ontology_id: Uuid,
+            _entity_id: &str,
+            _ref_name: Option<&str>,
+        ) -> Result<Vec<Commit>, VersionError> {
+            Self::take_or_error(&self.entity_commits_result)
         }
     }
 }

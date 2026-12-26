@@ -19,6 +19,7 @@
                     <input
                         v-model="includeStopped"
                         type="checkbox"
+                        class="dp-show-stopped"
                         data-testid="deployments-show-stopped"
                         @change="fetchDeployments"
                     />
@@ -28,23 +29,52 @@
         </PageHeader>
 
         <!-- @m4 Loading state -->
-        <div v-if="loading" class="dp-section">
+        <div
+            v-if="loading"
+            class="dp-section"
+            role="status"
+            aria-busy="true"
+            data-testid="deployments-loading"
+        >
+            <span class="sr-only">{{ t('common.loading') }}</span>
             <div class="skeleton-card" v-for="n in 3" :key="n">
-                <div class="skeleton-line skeleton-line--wide"></div>
-                <div class="skeleton-line skeleton-line--med"></div>
+                <Skeleton :lines="2" :height="14" :width="65" />
             </div>
         </div>
 
         <!-- @m4 Error state -->
-        <div v-else-if="error" class="dp-section">
-            <div class="error-state">
-                <p>{{ t('deployments.load_error') }}</p>
-                <button class="retry-btn" type="button" @click="fetchDeployments()">{{ t('common.retry') }}</button>
-            </div>
+        <div v-else-if="error" class="dp-section" data-testid="deployments-error-state">
+            <ErrorState
+                :title="t('deployments.load_error')"
+                :message="error"
+                :retry-label="t('common.retry')"
+                retry-testid="deployments-retry"
+                @retry="fetchDeployments()"
+            />
+        </div>
+
+        <!-- @m4 Empty state -->
+        <div v-else-if="resolvedDeployments.length === 0" class="dp-section" data-testid="deployments-empty">
+            <EmptyState :title="t('deployments.empty')" :description="t('deployments.empty_hint')">
+                <template #actions>
+                    <button class="retry-btn" type="button" data-testid="deployments-refresh" @click="fetchDeployments()">
+                        {{ t('common.refresh') }}
+                    </button>
+                </template>
+            </EmptyState>
         </div>
 
         <!-- @m4 Data state — pass API deployments to organism -->
         <Deployments v-else class="dp-section" :deployments="resolvedDeployments" @delete="handleDelete" />
+
+        <ConfirmDialog
+            :open="pendingDeleteId !== null"
+            :title="t('deployments.delete_confirm_title')"
+            :description="t('deployments.delete_confirm_description', { id: pendingDeleteId || '' })"
+            test-id="deployment-delete-confirm"
+            @confirm="confirmDelete"
+            @cancel="pendingDeleteId = null"
+        />
     </PageShell>
 </template>
 
@@ -53,7 +83,13 @@ import { type DeploymentInfo, listDeployments } from '@/api/deployments'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import Deployments from '@/components/organisms/Deployments.vue'
+import ConfirmDialog from '@/components/ui-kit/ConfirmDialog.vue'
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
+import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
 import { Cloud } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 
@@ -71,7 +107,8 @@ async function fetchDeployments() {
   try {
     depsData.value = await listDeployments(includeStopped.value)
   } catch (e: unknown) {
-    error.value = e instanceof Error ? e.message : t('deployments.load_error')
+    error.value = describeApiError(e, t, 'deployments')
+    logUiEvent('deployments.load.failed', { errorCode: errorCodeOf(e) }, 'debug')
   } finally {
     loading.value = false
   }
@@ -98,7 +135,16 @@ const resolvedDeployments = computed<DeploymentEntry[]>(() => {
   }))
 })
 
+const pendingDeleteId = ref<string | null>(null)
+
 function handleDelete(deploymentId: string): void {
+  pendingDeleteId.value = deploymentId
+}
+
+function confirmDelete(): void {
+  const deploymentId = pendingDeleteId.value
+  pendingDeleteId.value = null
+  if (!deploymentId) return
   console.debug(
     JSON.stringify({
       level: 'debug',
@@ -114,6 +160,13 @@ function handleDelete(deploymentId: string): void {
 </script>
 
 <style scoped>
+.dp-show-stopped,
+.dp-checkbox {
+  width: var(--target-min-size);
+  height: var(--target-min-size);
+  accent-color: var(--primary);
+}
+
 .dp-stopped-filter {
   display: inline-flex;
   align-items: center;

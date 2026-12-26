@@ -9,15 +9,25 @@
       ]"
     />
 
-    <div v-if="loading" class="mr-detail-page__state" data-testid="mr-loading" role="status">
-      {{ t('merge_requests.loading_detail') }}
+    <div
+      v-if="loading"
+      class="mr-detail-page__state"
+      data-testid="mr-loading"
+      role="status"
+      aria-busy="true"
+    >
+      <span>{{ t('merge_requests.loading_detail') }}</span>
+      <Skeleton :lines="4" :height="14" :width="70" />
     </div>
 
-    <div v-else-if="error" class="mr-detail-page__state mr-detail-page__state--error" data-testid="mr-load-error" role="alert">
-      <span>{{ error }}</span>
-      <button class="mr-detail-page__btn" type="button" @click="fetchAll">
-        {{ t('common.retry') }}
-      </button>
+    <div v-else-if="error" class="mr-detail-page__state mr-detail-page__state--error" data-testid="mr-load-error">
+      <ErrorState
+        :title="error === t('merge_requests.planned_notice') ? t('merge_requests.title') : t('common.load_error')"
+        :message="error"
+        :retry-label="t('common.retry')"
+        retry-testid="mr-load-retry"
+        @retry="fetchAll"
+      />
     </div>
 
     <template v-else-if="mr">
@@ -34,12 +44,24 @@
                 @add="handleAddComment"
                 @resolve="handleResolve"
                 @unresolve="handleUnresolve"
+                @retry="retryComments"
               />
             </section>
 
             <section v-else-if="activeTab === 'commits'" data-testid="mr-commits">
               <h2 class="mr-detail-page__section-title">{{ t('merge_requests.commits_title') }}</h2>
-              <p v-if="commits.length === 0" class="mr-detail-page__state">{{ t('merge_requests.no_commits') }}</p>
+              <div v-if="commits.length === 0" data-testid="mr-commits-empty">
+                <EmptyState :title="t('merge_requests.no_commits')">
+                  <template #actions>
+                    <router-link
+                      class="mr-detail-page__btn"
+                      :to="`/project/${projectId}/versioning/commits`"
+                    >
+                      {{ t('overview.open_commits') }}
+                    </router-link>
+                  </template>
+                </EmptyState>
+              </div>
               <ul v-else class="mr-detail-page__commit-list">
                 <li v-for="commit in commits" :key="commit.id" class="mr-detail-page__commit">
                   <code>{{ commit.id.slice(0, 7) }}</code>
@@ -89,7 +111,7 @@
             @approve="handleApprove"
             @request-changes="handleRequestChanges"
             @comment="handleComment"
-            @merge="handleMerge"
+            @merge="requestMerge"
             @open-conflicts="showConflictResolver = true"
           />
         </div>
@@ -100,6 +122,17 @@
         :conflicts="conflictItems"
         @close="showConflictResolver = false"
         @apply="showConflictResolver = false"
+      />
+
+      <ConfirmDialog
+        :open="showMergeConfirm"
+        :title="t('merge_requests.merge_confirm_title')"
+        :description="t('merge_requests.merge_confirm_description', { source: mr?.sourceBranch || '', target: mr?.targetBranch || '' })"
+        confirm-label="Merge"
+        require-typed="merge"
+        test-id="merge-confirm-dialog"
+        @confirm="confirmMerge"
+        @cancel="showMergeConfirm = false"
       />
     </template>
   </PageShell>
@@ -139,10 +172,15 @@ import MergeRequestSidebar from '@/components/organisms/MergeRequestSidebar.vue'
 import MergeRequestTimeline from '@/components/organisms/MergeRequestTimeline.vue'
 import SemanticDiffView from '@/components/organisms/SemanticDiffView.vue'
 import Breadcrumbs from '@/components/ui-kit/Breadcrumbs.vue'
+import ConfirmDialog from '@/components/ui-kit/ConfirmDialog.vue'
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import type { SemanticChange } from '@/types/diff'
 import type { ConflictResolution } from '@/types/extraction'
 import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError } from '@/utils/user-facing-error'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -356,7 +394,7 @@ async function fetchAll(): Promise<void> {
       checks.value = checksResult.value
       checksError.value = null
     } else {
-      checksError.value = mapApiError(checksResult.reason).message
+      checksError.value = describeApiError(checksResult.reason, t, 'merge-request-detail')
     }
     if (historyResult.status === 'fulfilled') checksHistory.value = historyResult.value
     if (approvalsResult.status === 'fulfilled') approvals.value = approvalsResult.value
@@ -366,22 +404,43 @@ async function fetchAll(): Promise<void> {
     } else {
       const mapped = mapApiError(commentsResult.reason)
       commentsError.value =
-        mapped.code === 'unavailable' ? t('merge_requests.comments_unavailable') : null
+        mapped.code === 'unavailable'
+          ? t('merge_requests.comments_unavailable')
+          : describeApiError(commentsResult.reason, t, 'merge-request-detail')
     }
     if (commitsResult.status === 'fulfilled') allCommits.value = commitsResult.value.items
     resetStaleApprovalsIfNeeded()
   } catch (err: unknown) {
     const mapped = mapApiError(err)
     error.value =
-      mapped.code === 'unavailable' ? t('merge_requests.planned_notice') : mapped.message
+      mapped.code === 'unavailable'
+        ? t('merge_requests.planned_notice')
+        : describeApiError(err, t, 'merge-request-detail')
     logUiEvent(
       'review.action_failed',
-      { action: 'load_merge_request', errorKind: mapped.code },
-      'warn'
+      { action: 'load_merge_request', errorCode: mapped.code },
+      'debug'
     )
-    logMr('load_failed', { errorCode: mapped.code }, 'error')
+    logMr('load_failed', { errorCode: mapped.code }, 'debug')
   } finally {
     loading.value = false
+  }
+}
+
+async function retryComments(): Promise<void> {
+  if (!mr.value) return
+  commentsLoading.value = true
+  commentsError.value = null
+  try {
+    comments.value = await listMergeRequestComments(projectId.value, iid.value)
+  } catch (err: unknown) {
+    const mapped = mapApiError(err)
+    commentsError.value =
+      mapped.code === 'unavailable'
+        ? t('merge_requests.comments_unavailable')
+        : describeApiError(err, t, 'merge-request-detail')
+  } finally {
+    commentsLoading.value = false
   }
 }
 
@@ -457,6 +516,19 @@ async function handleComment(comment: string): Promise<void> {
   }
 }
 
+const showMergeConfirm = ref(false)
+
+function requestMerge(): void {
+  if (!mr.value || !canMerge.value || busy.value) return
+  showMergeConfirm.value = true
+  logMr('merge_confirm_open', {}, 'debug')
+}
+
+async function confirmMerge(): Promise<void> {
+  showMergeConfirm.value = false
+  await handleMerge()
+}
+
 async function handleMerge(): Promise<void> {
   if (!mr.value || !canMerge.value || busy.value) return
   busy.value = true
@@ -508,8 +580,10 @@ async function handleAddComment(text: string): Promise<void> {
   } catch (err: unknown) {
     const mapped = mapApiError(err)
     commentsError.value =
-      mapped.code === 'unavailable' ? t('merge_requests.comments_unavailable') : mapped.message
-    logUiEvent('review.action_failed', { action: 'add_comment', errorKind: mapped.code }, 'warn')
+      mapped.code === 'unavailable'
+        ? t('merge_requests.comments_unavailable')
+        : describeApiError(err, t, 'merge-request-detail')
+    logUiEvent('review.action_failed', { action: 'add_comment', errorKind: mapped.code }, 'debug')
     logMr('comment_failed', { errorCode: mapped.code }, 'error')
   }
 }
@@ -522,7 +596,7 @@ async function handleResolve(comment: { id: string }): Promise<void> {
     )
     logMr('comment_resolve', { commentId: comment.id })
   } catch (err: unknown) {
-    commentsError.value = mapApiError(err).message
+    commentsError.value = describeApiError(err, t, 'merge-request-detail')
   }
 }
 
@@ -534,7 +608,7 @@ async function handleUnresolve(comment: { id: string }): Promise<void> {
     )
     logMr('comment_unresolve', { commentId: comment.id })
   } catch (err: unknown) {
-    commentsError.value = mapApiError(err).message
+    commentsError.value = describeApiError(err, t, 'merge-request-detail')
   }
 }
 

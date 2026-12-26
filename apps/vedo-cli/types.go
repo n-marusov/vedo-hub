@@ -1,5 +1,10 @@
 package cli
 
+import (
+	"vedo-core/src/cli/internal/backup"
+	"vedo-core/src/cli/internal/diagnostics"
+)
+
 // @ctx: type definitions for CLI-OPS-001 contract — command, output format, result
 
 type Command string
@@ -17,8 +22,14 @@ const (
 
 	CmdStatusLocal      Command = "status local"
 	CmdDiagnoseCompose  Command = "diagnose compose"
+	CmdDiagnoseTrace    Command = "diagnose trace"
 	CmdDocsOpen         Command = "docs open"
 	CmdAuthResolveCreds Command = "auth resolve-credentials"
+
+	CmdBackupCreate   Command = "backup create"
+	CmdBackupVerify   Command = "backup verify"
+	CmdBackupSchedule Command = "backup schedule"
+	CmdRestore        Command = "restore"
 
 	CmdTicketCreate  Command = "ticket create"
 	CmdTicketList    Command = "ticket list"
@@ -40,9 +51,10 @@ const (
 type TargetEnvironment string
 
 const (
-	EnvLocal     TargetEnvironment = "local"
-	EnvCI        TargetEnvironment = "ci"
-	EnvAirgapped TargetEnvironment = "airgapped"
+	EnvLocal      TargetEnvironment = "local"
+	EnvCI         TargetEnvironment = "ci"
+	EnvAirgapped  TargetEnvironment = "airgapped"
+	EnvProduction TargetEnvironment = "production"
 )
 
 type GuardrailLevel string
@@ -84,6 +96,18 @@ type CliInput struct {
 	TriggerSignal     string             `json:"trigger_signal,omitempty"`
 	Approvers         []string           `json:"approvers,omitempty"`
 	SecretCategories  []string           `json:"secret_categories,omitempty"`
+
+	// Operations targets (diagnose/backup/restore).
+	TraceID     string `json:"trace_id,omitempty"`
+	BackupID    string `json:"backup_id,omitempty"`
+	BackupName  string `json:"backup_name,omitempty"`
+	Full        bool   `json:"full,omitempty"`
+	Cron        string `json:"cron,omitempty"`
+	ComposeFile string `json:"compose_file,omitempty"`
+	EnvFile     string `json:"env_file,omitempty"`
+	ActorRole   string `json:"actor_role,omitempty"`
+	MFAFactor   string `json:"mfa_factor,omitempty"`
+	TTLMinutes  int    `json:"ttl_minutes,omitempty"`
 }
 
 type CliOutput struct {
@@ -93,18 +117,26 @@ type CliOutput struct {
 }
 
 type CliData struct {
-	Command               string       `json:"command"`
-	Result                string       `json:"result"`
-	TraceID               string       `json:"trace_id"`
-	CorrelationID         string       `json:"correlation_id"`
-	GuardrailsApplied     []string     `json:"guardrails_applied,omitempty"`
-	MFAChallengePerformed bool         `json:"mfa_challenge_performed,omitempty"`
-	Diagnostics           *Diagnostics `json:"diagnostics,omitempty"`
+	Command               string                      `json:"command"`
+	Result                string                      `json:"result"`
+	TraceID               string                      `json:"trace_id"`
+	CorrelationID         string                      `json:"correlation_id"`
+	GuardrailsApplied     []string                    `json:"guardrails_applied,omitempty"`
+	MFAChallengePerformed bool                        `json:"mfa_challenge_performed,omitempty"`
+	Diagnostics           *Diagnostics                `json:"diagnostics,omitempty"`
+	Trace                 *diagnostics.TraceDiagnosis `json:"trace,omitempty"`
+	Backup                *backup.Report              `json:"backup,omitempty"`
+	BackupVerify          *backup.VerifyReport        `json:"backup_verify,omitempty"`
+	BackupSchedule        *backup.SchedulePlan        `json:"backup_schedule,omitempty"`
+	Restore               *backup.RestoreReport       `json:"restore,omitempty"`
 }
 
 type Diagnostics struct {
-	ComposeServicesTotal   int `json:"compose_services_total"`
-	ComposeServicesHealthy int `json:"compose_services_healthy"`
+	ComposeServicesTotal   int                          `json:"compose_services_total"`
+	ComposeServicesHealthy int                          `json:"compose_services_healthy"`
+	ComposeFile            string                       `json:"compose_file,omitempty"`
+	UnhealthyServices      []string                     `json:"unhealthy_services,omitempty"`
+	Services               []diagnostics.ComposeService `json:"services,omitempty"`
 }
 
 type CliError struct {

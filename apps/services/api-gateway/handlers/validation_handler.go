@@ -1,10 +1,12 @@
 // @ctx: Project-scoped validation endpoints — resolve project to ontology,
-// proxy to ontology-service SHACL validation, keep in-memory history.
+// proxy to ontology-service SHACL validation, persist validation history in
+// vedo_gateway (in-memory fallback when no database is configured).
 package handlers
 
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -79,6 +81,7 @@ type ValidationHandler struct {
 	httpClient      *http.Client
 	mu              sync.RWMutex
 	history         map[string][]ValidationHistoryEntry
+	db              *sql.DB
 }
 
 // NewValidationHandler creates a validation handler backed by the org gRPC client.
@@ -97,6 +100,57 @@ func NewValidationHandlerWithResolver(resolver ProjectOntologyResolver, ontology
 		httpClient:      &http.Client{Timeout: 10 * time.Second},
 		history:         make(map[string][]ValidationHistoryEntry),
 	}
+}
+
+const validationHistoryLimit = 50
+
+// AttachDB attaches a PostgreSQL pool and loads persisted validation history
+// (newest first, capped at validationHistoryLimit entries per project). A nil
+// pool keeps the in-memory fallback.
+func (h *ValidationHandler) AttachDB(db *sql.DB) {
+	if db == nil {
+		return
+	}
+	h.db = db
+	rows, err := db.Query(`
+		SELECT id, project_id, status, blocking_count, warning_count, commit_id, created_at
+		FROM validation_history
+		ORDER BY created_at DESC, id DESC`)
+	if err != nil {
+		slog.Error("validation.history.load_failed", "error", err)
+		return
+	}
+	defer rows.Close()
+
+	loaded := 0
+	loadedByProject := make(map[string][]ValidationHistoryEntry)
+	for rows.Next() {
+		var (
+			entry     ValidationHistoryEntry
+			projectID string
+			createdAt time.Time
+		)
+		if err := rows.Scan(&entry.ID, &projectID, &entry.Status, &entry.BlockingCount,
+			&entry.WarningCount, &entry.CommitID, &createdAt); err != nil {
+			slog.Error("validation.history.load_failed", "error", err)
+			return
+		}
+		entry.CreatedAt = formatPGTime(createdAt)
+		if len(loadedByProject[projectID]) < validationHistoryLimit {
+			loadedByProject[projectID] = append(loadedByProject[projectID], entry)
+			loaded++
+		}
+	}
+	if err := rows.Err(); err != nil {
+		slog.Error("validation.history.load_failed", "error", err)
+		return
+	}
+	h.mu.Lock()
+	for projectID, entries := range loadedByProject {
+		h.history[projectID] = entries
+	}
+	h.mu.Unlock()
+	slog.Info("validation.history.loaded", "entries", loaded)
 }
 
 // HandleRunProjectValidation serves POST /projects/:id/repository/validate.
@@ -211,11 +265,54 @@ func (h *ValidationHandler) recordHistory(projectID string, body []byte, commitI
 		CreatedAt:     time.Now().UTC().Format(time.RFC3339),
 	}
 	h.mu.Lock()
-	defer h.mu.Unlock()
 	h.history[projectID] = append([]ValidationHistoryEntry{entry}, h.history[projectID]...)
-	if len(h.history[projectID]) > 50 {
-		h.history[projectID] = h.history[projectID][:50]
+	if len(h.history[projectID]) > validationHistoryLimit {
+		h.history[projectID] = h.history[projectID][:validationHistoryLimit]
 	}
+	h.mu.Unlock()
+	h.persistHistoryEntry(projectID, entry)
+}
+
+// persistHistoryEntry writes one validation history row and prunes the
+// project's persisted history to the same 50-entry retention as memory.
+func (h *ValidationHandler) persistHistoryEntry(projectID string, entry ValidationHistoryEntry) {
+	if h.db == nil {
+		return
+	}
+	_, err := h.db.Exec(`
+		INSERT INTO validation_history
+			(id, project_id, status, blocking_count, warning_count, commit_id, created_at)
+		VALUES ($1,$2,$3,$4,$5,$6,$7)
+		ON CONFLICT (id) DO NOTHING`,
+		entry.ID, projectID, entry.Status, entry.BlockingCount, entry.WarningCount,
+		entry.CommitID, parsePGTime(entry.CreatedAt))
+	if err != nil {
+		slog.Error("validation.history.write_failed",
+			"operation", "record",
+			"project_id", projectID,
+			"entry_id", entry.ID,
+			"error", err,
+		)
+		return
+	}
+	if _, err := h.db.Exec(`
+		DELETE FROM validation_history
+		WHERE project_id = $1
+		  AND id NOT IN (
+			SELECT id FROM validation_history
+			WHERE project_id = $1
+			ORDER BY created_at DESC, id DESC
+			LIMIT $2
+		  )`, projectID, validationHistoryLimit); err != nil {
+		slog.Error("validation.history.prune_failed", "project_id", projectID, "error", err)
+		return
+	}
+	slog.Debug("validation.history.write",
+		"operation", "record",
+		"project_id", projectID,
+		"entry_id", entry.ID,
+		"status", entry.Status,
+	)
 }
 
 // HandleListChecks serves GET /projects/:id/repository/validation/checks.

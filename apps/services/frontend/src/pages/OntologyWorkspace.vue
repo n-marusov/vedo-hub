@@ -1,15 +1,25 @@
 <!-- @ctx: Ontology workspace page — wired to real backend via Apollo GraphQL queries -->
 <template>
-  <div class="workspace-page" :aria-label="t('ontology_workspace.page_label')">
-    <div v-if="loading" class="workspace-loading">
+  <div class="workspace-page" role="main" :aria-label="t('ontology_workspace.page_label')">
+    <div
+      v-if="loading"
+      class="workspace-loading"
+      role="status"
+      aria-busy="true"
+      data-testid="workspace-loading"
+    >
       <span>{{ t('ontology_workspace.loading') }}</span>
+      <Skeleton :lines="5" :height="14" :width="70" />
     </div>
 
-    <div v-else-if="error" class="workspace-error" role="alert">
-      <span>{{ t('ontology_workspace.load_error', { error: loadErrorText }) }}</span>
-      <button type="button" class="workspace-retry" @click="retryWorkspaceLoad">
-        {{ t('common.retry') }}
-      </button>
+    <div v-else-if="error" class="workspace-error" data-testid="workspace-error">
+      <ErrorState
+        :title="t('common.load_error')"
+        :message="loadErrorText"
+        :retry-label="t('common.retry')"
+        retry-testid="workspace-retry"
+        @retry="retryWorkspaceLoad"
+      />
     </div>
 
     <template v-else>
@@ -263,10 +273,10 @@
                   type="button"
                   aria-controls="workspace-class-drawer"
                   :aria-expanded="leftDrawerOpen"
-                  :aria-label="t('ontology_workspace.view_hierarchy')"
+                  :aria-label="t('ontology_workspace.class_tree_panel')"
                   @click="togglePanel('tree')"
                 >
-                  {{ t('ontology_workspace.view_hierarchy') }}
+                  {{ t('ontology_workspace.class_tree_panel') }}
                 </button>
                 <button
                   ref="inspectorToggleRef"
@@ -274,10 +284,10 @@
                   type="button"
                   aria-controls="workspace-inspector-drawer"
                   :aria-expanded="rightDrawerOpen"
-                  :aria-label="t('ontology_workspace.individuals')"
+                  :aria-label="t('ontology_workspace.inspector_panel')"
                   @click="togglePanel('inspector')"
                 >
-                  {{ t('ontology_workspace.individuals') }}
+                  {{ t('ontology_workspace.inspector_panel') }}
                 </button>
               </div>
 
@@ -316,7 +326,7 @@
               <div v-if="navView === 'hierarchy'" class="splitter"><GripVertical :size="8" /></div>
 
               <!-- Hierarchy detail panel (selected class info) -->
-              <section v-if="navView === 'hierarchy'" class="graph-panel card-side">
+              <section v-if="navView === 'hierarchy'" class="graph-panel graph-panel--hierarchy card-side">
                 <div v-if="selectedClass" class="detail-panel">
                   <div class="detail-panel__header">
                     <span class="detail-panel__title">{{ selectedClass.label }}</span>
@@ -429,6 +439,7 @@
                     :key="item.id"
                     class="indiv-row"
                     :class="{ 'indiv-row--selected': selectedIndividualIds.includes(item.id) }"
+                    @click="toggleIndividualSelection(item.id)"
                   >
                     <input
                       v-model="selectedIndividualIds"
@@ -436,12 +447,13 @@
                       :value="item.id"
                       :aria-label="item.label"
                       data-testid="abox-row-checkbox"
+                      @click.stop
                     />
                     <button
                       type="button"
                       class="i-name indiv-row__open"
                       data-testid="abox-row-open"
-                      @click="openIndividual(item.id)"
+                      @click.stop="openIndividual(item.id)"
                     >
                       {{ item.label }}
                     </button>
@@ -613,8 +625,10 @@ import OntologyToolbar from '@/components/organisms/OntologyToolbar.vue'
 import PropertyPanel from '@/components/organisms/PropertyPanel.vue'
 import Breadcrumbs from '@/components/ui-kit/Breadcrumbs.vue'
 import Dialog from '@/components/ui-kit/Dialog.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useDraftState } from '@/composables/useDraftState'
 import { useI18n } from '@/composables/useI18n'
 import { useNavigationState } from '@/composables/useNavigationState'
@@ -704,7 +718,10 @@ const switcherRefs = computed<RefInfo[]>(() => [
     name: commit.id,
     type: 'commit' as const,
     commitId: commit.id,
-    isProtected: false
+    isProtected: false,
+    message: commit.message,
+    authorName: commit.authorName,
+    createdAt: commit.createdAt
   }))
 ])
 
@@ -1509,6 +1526,13 @@ function onSelectSuggestion(item: IndividualGraphItem): void {
   void openIndividual(item.id)
 }
 
+function toggleIndividualSelection(individualId: string): void {
+  const selected = selectedIndividualIds.value
+  selectedIndividualIds.value = selected.includes(individualId)
+    ? selected.filter((id) => id !== individualId)
+    : [...selected, individualId]
+}
+
 async function openIndividual(individualId: string): Promise<void> {
   selectedIndividualId.value = individualId
   linkedIndividualError.value = null
@@ -1832,11 +1856,12 @@ watch(selectedClassId, () => {
     color var(--transition-fast);
 }
 
-.nav-switcher__btn:hover {
+.nav-switcher__btn:hover:not(.nav-switcher__btn--active) {
   color: var(--text-primary);
 }
 
-.nav-switcher__btn--active {
+.nav-switcher__btn--active,
+.nav-switcher__btn--active:hover {
   background: var(--primary);
   color: var(--primary-foreground);
 }
@@ -1932,18 +1957,21 @@ watch(selectedClassId, () => {
   overflow: hidden;
 }
 
+.graph-panel--hierarchy {
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+}
+
 .detail-panel {
-  position: absolute;
-  top: 50px;
-  right: 12px;
-  z-index: 10;
-  min-width: 200px;
-  max-width: 300px;
+  position: static;
+  width: min(420px, 100%);
+  max-width: 420px;
   padding: var(--space-3) var(--space-4);
   background: var(--card);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-sm);
 }
 
 .detail-panel__header {
@@ -2001,6 +2029,11 @@ watch(selectedClassId, () => {
 }
 
 .graph-empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
   padding: 16px;
   text-align: center;
   font-size: 12px;
@@ -2077,8 +2110,17 @@ watch(selectedClassId, () => {
 }
 
 .indiv-row {
+  min-height: 36px;
   border-radius: var(--radius-sm);
   font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.indiv-row input[type="checkbox"] {
+  width: var(--target-min-size);
+  height: var(--target-min-size);
+  min-width: var(--target-min-size);
+  cursor: pointer;
 }
 
 .indiv-row:hover {
@@ -2641,12 +2683,6 @@ watch(selectedClassId, () => {
   font-size: var(--font-size-xs);
 }
 
-@media (max-width: 1280px) {
-  .property-panel { display: none; }
-  .workspace-row > .splitter { display: none; }
-  .class-panel { width: var(--workspace-tree-width); }
-}
-
 @media (max-width: 900px) {
   .class-panel { display: none; }
   .workspace-toolbar { height: auto; padding: 10px 12px; flex-wrap: wrap; }
@@ -2685,7 +2721,7 @@ watch(selectedClassId, () => {
 .property-panel { width: var(--workspace-inspector-width); }
 .workspace-row { min-width: 0; }
 
-@media (max-width: 1023px) {
+@media (max-width: 1280px) {
   .workspace-row > .splitter { display: none; }
   .workspace-drawer-scrim {
     display: block;

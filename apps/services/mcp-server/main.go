@@ -4,6 +4,7 @@
 package main
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"os"
@@ -50,7 +51,7 @@ func newServer() *Server {
 	return &Server{
 		gatewayURL:  getEnv("API_GATEWAY_URL", "http://localhost:8080"),
 		httpClient:  &http.Client{Timeout: time.Duration(timeoutSeconds) * time.Second},
-		audit:       NewAuditStore(),
+		audit:       NewAuditStoreFromEnv(context.Background()),
 		maxLimit:    envInt("MCP_MAX_LIMIT", 1000),
 		toolTimeout: time.Duration(timeoutSeconds) * time.Second,
 	}

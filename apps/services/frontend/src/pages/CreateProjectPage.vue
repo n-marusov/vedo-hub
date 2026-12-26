@@ -49,7 +49,21 @@
           :options="groups.map((g) => ({ value: g.id, label: g.name }))"
           @update:model-value="onGroupChange"
         />
-        <p v-if="loadingGroups" class="cpp-help-text">{{ t('common.loading') }}</p>
+        <p v-if="loadingGroups" class="cpp-help-text" role="status">{{ t('common.loading') }}</p>
+        <Skeleton v-if="loadingGroups" :lines="1" :height="12" :width="45" />
+        <div
+          v-if="groupsError"
+          class="cpp-inline-error"
+          data-testid="create-project-groups-error"
+        >
+          <ErrorState
+            :title="t('projects.load_error')"
+            :message="groupsError"
+            :retry-label="t('common.retry')"
+            retry-testid="create-project-groups-retry"
+            @retry="fetchGroups"
+          />
+        </div>
       </div>
 
       <!-- Project Name -->
@@ -130,6 +144,20 @@
       <!-- Separator -->
       <div class="cpp-separator"></div>
 
+      <div
+        v-if="submitError"
+        class="cpp-inline-error"
+        data-testid="create-project-submit-error"
+      >
+        <ErrorState
+          :title="t('projects.create_error_title')"
+          :message="submitError"
+          :retry-label="t('common.retry')"
+          retry-testid="create-project-submit-retry"
+          @retry="handleCreate"
+        />
+      </div>
+
       <!-- Actions -->
       <div class="cpp-actions">
         <router-link to="/dashboard/projects" class="cpp-btn-cancel">
@@ -156,8 +184,10 @@ import { createProject, listGroups } from '@/api/org'
 import type { GroupInfo } from '@/api/org'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import InputGroup from '@/components/ui-kit/InputGroup.vue'
 import Select from '@/components/ui-kit/Select.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useToast } from '@/composables/useToast'
 import { getPublicDomain } from '@/config'
@@ -184,6 +214,8 @@ const groupError = ref('')
 const creating = ref(false)
 const validationErrors = ref<Array<{ field: string; message: string }>>([])
 const loadingGroups = ref(true)
+const groupsError = ref<string | null>(null)
+const submitError = ref<string | null>(null)
 const selectedVisibility = ref('Private')
 
 interface VisOption {
@@ -270,24 +302,13 @@ function focusField(fieldId: string): void {
 
 async function fetchGroups() {
   loadingGroups.value = true
+  groupsError.value = null
   try {
     groups.value = await listGroups()
-    console.info(
-      JSON.stringify({
-        event: 'CreateProjectPage.groups_loaded',
-        count: groups.value.length,
-        ts: new Date().toISOString()
-      })
-    )
+    logUiEvent('projects.create.groups_loaded', { count: groups.value.length }, 'debug')
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'Unknown error'
-    console.error(
-      JSON.stringify({
-        event: 'CreateProjectPage.groups_load_failed',
-        error: msg,
-        ts: new Date().toISOString()
-      })
-    )
+    groupsError.value = describeApiError(err, t, 'create-project')
+    logUiEvent('projects.create.groups_load_failed', { errorCode: errorCodeOf(err) }, 'debug')
     showToast(t('projects.load_error'), 'error')
   } finally {
     loadingGroups.value = false
@@ -327,6 +348,7 @@ async function handleCreate() {
   }
 
   creating.value = true
+  submitError.value = null
 
   console.info(
     JSON.stringify({
@@ -362,13 +384,8 @@ async function handleCreate() {
     router.push(`/project/${result.id}/workspace`)
   } catch (err: unknown) {
     const message = describeApiError(err, t, 'create-project')
-    console.error(
-      JSON.stringify({
-        event: 'CreateProjectPage.error',
-        errorKind: errorCodeOf(err),
-        ts: new Date().toISOString()
-      })
-    )
+    submitError.value = message
+    logUiEvent('projects.create.failed', { errorCode: errorCodeOf(err) }, 'debug')
     showToast(message, 'error')
   } finally {
     creating.value = false
@@ -410,6 +427,10 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+
+.cpp-inline-error {
+  width: 100%;
 }
 
 .cpp-label {

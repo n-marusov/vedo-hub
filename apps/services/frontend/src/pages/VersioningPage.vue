@@ -34,19 +34,71 @@
       </section>
 
       <!-- Loading state -->
-    <div v-if="loading" class="version-loading loading-indicator">
-      <div class="skeleton" v-for="n in 3" :key="n"></div>
+    <div
+      v-if="loading"
+      class="version-loading loading-indicator"
+      role="status"
+      aria-busy="true"
+      data-testid="versioning-loading"
+    >
+      <span class="sr-only">{{ t('common.loading') }}</span>
+      <Skeleton v-for="n in 3" :key="n" :lines="1" :height="16" :width="80" />
     </div>
 
     <!-- Error state -->
-    <div v-else-if="error" class="version-error" role="alert">
-      <span>{{ error === t('merge_requests.planned_notice') ? error : `${t('versioning.load_error')}: ${error}` }}</span>
-      <button class="retry-btn" type="button" @click="refetchAll">{{ t('common.retry') }}</button>
+    <div v-else-if="error" class="version-error" data-testid="versioning-error">
+      <ErrorState
+        :title="error === t('merge_requests.planned_notice') ? t('merge_requests.title') : t('versioning.load_error')"
+        :message="error"
+        :retry-label="t('common.retry')"
+        retry-testid="versioning-retry"
+        @retry="refetchAll"
+      />
     </div>
 
-    <!-- Empty state -->
-    <div v-else-if="view === 'commits' && commits.length === 0" class="version-empty">
-      {{ t('commits.no_commits') }}
+    <!-- Empty states per view -->
+    <div v-else-if="view === 'commits' && commits.length === 0" class="version-empty" data-testid="versioning-commits-empty">
+      <EmptyState :title="t('commits.no_commits')" :description="t('versioning.no_commits_hint')">
+        <template #actions>
+          <router-link
+            class="version-empty__link"
+            :to="{ name: 'ontology-workspace', params: { id: ontologyId } }"
+          >
+            {{ t('overview.open_workspace') }}
+          </router-link>
+        </template>
+      </EmptyState>
+    </div>
+    <div v-else-if="view === 'branches' && branches.length === 0" class="version-empty" data-testid="versioning-branches-empty">
+      <EmptyState :title="t('versioning.empty_branches')" :description="t('versioning.empty_branches_hint')">
+        <template #actions>
+          <button class="retry-btn" type="button" @click="refetchAll">{{ t('common.refresh') }}</button>
+        </template>
+      </EmptyState>
+    </div>
+    <div v-else-if="view === 'tags' && tags.length === 0" class="version-empty" data-testid="versioning-tags-empty">
+      <EmptyState :title="t('versioning.empty_tags')" :description="t('versioning.empty_tags_hint')">
+        <template #actions>
+          <button class="retry-btn" type="button" @click="refetchAll">{{ t('common.refresh') }}</button>
+        </template>
+      </EmptyState>
+    </div>
+    <div v-else-if="view === 'graph' && graphNodes.length === 0" class="version-empty" data-testid="versioning-graph-empty">
+      <EmptyState :title="t('versioning.empty_graph')" :description="t('versioning.empty_graph_hint')">
+        <template #actions>
+          <button class="retry-btn" type="button" @click="refetchAll">{{ t('common.refresh') }}</button>
+        </template>
+      </EmptyState>
+    </div>
+    <div v-else-if="view === 'merge_requests' && mrData.length === 0" class="version-empty" data-testid="versioning-mr-empty">
+      <EmptyState
+        :title="t('versioning.empty_merge_requests')"
+        :description="t('versioning.empty_merge_requests_hint')"
+      >
+        <template #actions>
+          <button class="retry-btn" type="button" @click="refetchAll">{{ t('common.refresh') }}</button>
+        </template>
+      </EmptyState>
     </div>
 
     <!-- Data state -->
@@ -137,7 +189,10 @@ import MergeRequests from '@/components/organisms/MergeRequests.vue'
 import RepositoryGraph from '@/components/organisms/RepositoryGraph.vue'
 import SemanticDiffView from '@/components/organisms/SemanticDiffView.vue'
 import TagList from '@/components/organisms/TagList.vue'
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import Select from '@/components/ui-kit/Select.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useProjectContext } from '@/composables/useProjectContext'
 import type { SemanticChange } from '@/types/diff'
@@ -542,14 +597,7 @@ watch(semanticChanges, (val) => {
 
 watch(error, (err) => {
   if (err) {
-    console.error(
-      JSON.stringify({
-        level: 'error',
-        msg: 'versioning.query.error',
-        error: String(err),
-        ts: new Date().toISOString()
-      })
-    )
+    logUiEvent('versioning.query.error', { view: view.value }, 'debug')
   }
 })
 </script>
@@ -714,21 +762,34 @@ watch(error, (err) => {
   padding: var(--space-4);
 }
 
-.version-loading .skeleton {
-  height: 48px;
-  border-radius: var(--radius-md);
-  background: var(--muted);
+.version-loading :deep(.skeleton) {
   margin-bottom: var(--space-3);
-  animation: pulse 1.5s ease-in-out infinite;
 }
 
-.version-loading .skeleton:last-child {
+.version-loading :deep(.skeleton:last-child) {
   margin-bottom: 0;
 }
 
-@keyframes pulse {
-  0%, 100% { opacity: 0.45; }
-  50% { opacity: 0.8; }
+.version-empty {
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  padding: var(--space-4);
+}
+
+.version-empty__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--primary-border);
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
 }
 
 @media (max-width: 1000px) {

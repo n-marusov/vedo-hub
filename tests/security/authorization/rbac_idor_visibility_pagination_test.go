@@ -32,12 +32,13 @@ func TestRBAC_TC011_SequentialNumericID_Returns403(t *testing.T) {
 	if resp1 == nil {
 		return
 	}
+	body1 := readBody(t, resp1)
 	resp1.Body.Close()
-	// Then: the foreign object is denied (403 or 404 non-disclosure), never 200/500.
-	if resp1.StatusCode != 403 && resp1.StatusCode != 404 {
-		t.Errorf("TC-011: existing foreign numeric ID — expected 403 or 404, got %d", resp1.StatusCode)
-	}
+	// Then: strict 403 with non-disclosure error code, never 404/500.
+	assertStatusOneOfStrict(t, resp1, "TC-011: existing foreign numeric ID", 403)
+	assertNotStatus(t, resp1, 404, "TC-011: must not return 404 for existing")
 	assertNotStatus(t, resp1, 500, "TC-011: must not return 500 for existing")
+	assertBodyContainsStrict(t, body1, errObjectNotFoundAccessDenied, "TC-011: error code")
 
 	// When: GET /api/v1/ontologies/1002 (non-existent foreign object).
 	resp2 := doRequest(t, "GET", apiBase+"/ontologies/1002", nil, jwt, "")
@@ -47,11 +48,11 @@ func TestRBAC_TC011_SequentialNumericID_Returns403(t *testing.T) {
 	defer resp2.Body.Close()
 	body2 := readBody(t, resp2)
 
-	// Then: the unknown foreign object is denied (403 or 404 non-disclosure), never 200/500.
-	if resp2.StatusCode != 403 && resp2.StatusCode != 404 {
-		t.Errorf("TC-011: non-existent foreign numeric ID — expected 403 or 404, got %d: %s", resp2.StatusCode, body2)
-	}
+	// Then: strict 403 with non-disclosure error code, never 404/500.
+	assertStatusOneOfStrict(t, resp2, "TC-011: non-existent foreign numeric ID", 403)
+	assertNotStatus(t, resp2, 404, "TC-011: must not return 404 for non-existent")
 	assertNotStatus(t, resp2, 500, "TC-011: must not return 500 for non-existent")
+	assertBodyContainsStrict(t, body2, errObjectNotFoundAccessDenied, "TC-011: error code")
 }
 
 // TestRBAC_TC012_InvalidUUIDVariant_Returns403 validates that accessing a
@@ -74,11 +75,11 @@ func TestRBAC_TC012_InvalidUUIDVariant_Returns403(t *testing.T) {
 	defer resp.Body.Close()
 	body := readBody(t, resp)
 
-	// Then: the unknown UUID is denied (403 or 404 non-disclosure), never 200/500.
-	if resp.StatusCode != 403 && resp.StatusCode != 404 {
-		t.Errorf("TC-012: invalid UUID variant — expected 403 or 404, got %d: %s", resp.StatusCode, body)
-	}
+	// Then: strict 403 with non-disclosure error code, never 404/500.
+	assertStatusOneOfStrict(t, resp, "TC-012: invalid UUID variant", 403)
+	assertNotStatus(t, resp, 404, "TC-012: must not return 404")
 	assertNotStatus(t, resp, 500, "TC-012: must not return 500")
+	assertBodyContainsStrict(t, body, errObjectNotFoundAccessDenied, "TC-012: error code")
 }
 
 // mutateLastHexChar changes the last hex character of a UUID to produce
@@ -126,9 +127,9 @@ func TestRBAC_TC019_PrivateProject_NonMember_Returns403(t *testing.T) {
 	defer resp.Body.Close()
 	body := readBody(t, resp)
 
-	// Then: HTTP 403 with FORBIDDEN_INSUFFICIENT_ROLE.
-	assertStatus(t, resp, 403, "TC-019: private project, non-member")
-	assertBodyContains(t, body, errInsufficientRole, "TC-019: error code")
+	// Then: strict 403 with non-disclosure error code.
+	assertStatusStrict(t, resp, 403, "TC-019: private project, non-member")
+	assertBodyContainsStrict(t, body, errObjectNotFoundAccessDenied, "TC-019: error code")
 }
 
 // TestRBAC_TC020_InternalProject_Unauthenticated_Returns401 validates that

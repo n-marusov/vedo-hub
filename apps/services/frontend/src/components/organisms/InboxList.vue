@@ -1,28 +1,30 @@
 <!-- @ctx: Inbox list — actionable notification cards with kind icons, unread state and contextual actions -->
 <template>
   <div class="inbox-list" role="region" :aria-label="t('inbox.list_label')">
-    <div v-if="loading" class="inbox-list__loading" role="status" aria-live="polite">
+    <div v-if="loading" class="inbox-list__loading" role="status" aria-busy="true" aria-live="polite">
       <span class="inbox-list__state">{{ t('inbox.loading') }}</span>
-      <div v-for="n in 3" :key="n" class="inbox-skeleton" aria-hidden="true">
-        <span class="inbox-skeleton__icon"></span>
-        <span class="inbox-skeleton__body">
-          <span class="inbox-skeleton__line inbox-skeleton__line--short"></span>
-          <span class="inbox-skeleton__line"></span>
-        </span>
-      </div>
+      <Skeleton :lines="3" :height="16" :width="70" />
     </div>
 
-    <div v-else-if="error" class="inbox-list__error" role="alert">
-      <p class="inbox-list__error-text">{{ error }}</p>
-      <button class="inbox-list__retry" type="button" data-testid="inbox-retry" @click="$emit('retry')">
-        {{ t('common.retry') }}
-      </button>
+    <div v-else-if="error" class="inbox-list__error" data-testid="inbox-error-state">
+      <ErrorState
+        :title="t('common.load_error')"
+        :message="error"
+        :retry-label="t('common.retry')"
+        retry-testid="inbox-retry"
+        @retry="$emit('retry')"
+      />
     </div>
 
     <div v-else-if="items.length === 0" class="inbox-list__empty" data-testid="inbox-empty">
       <EmptyState :title="t('inbox.empty_title')" :description="t('inbox.empty_hint')">
         <template #icon>
           <InboxIcon :size="32" />
+        </template>
+        <template #actions>
+          <button type="button" class="inbox-list__retry" data-testid="inbox-empty-refresh" @click="$emit('retry')">
+            {{ t('inbox.empty_cta') }}
+          </button>
         </template>
       </EmptyState>
     </div>
@@ -102,6 +104,8 @@
 <script setup lang="ts">
 import type { InboxItem } from '@/api/inbox'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import {
   AtSign,

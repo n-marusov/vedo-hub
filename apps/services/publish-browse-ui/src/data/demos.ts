@@ -6,6 +6,12 @@
 // seed fixtures (deploy/seeds/vedo-demos/*.json) and bundled here. When the
 // public-browse-api gains real snapshots, this module can be replaced by a
 // fetch against GET /api/v1/ontologies without changing the UI.
+//
+// KI-049 decision: this module is a static landing showcase only. Its
+// `demo-*` identifiers are local UI keys and must not be used as real project
+// or ontology IDs. Author profile ontology links come from social-service
+// (`/api/v1/public/profiles/:handle/ontologies`) and carry the real seeded
+// project/ontology UUIDs.
 
 export interface DemoOntology {
   id: string

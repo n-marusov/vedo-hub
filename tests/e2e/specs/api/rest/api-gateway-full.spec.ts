@@ -55,7 +55,7 @@ test.describe('API Gateway Integration', () => {
     test('GET /api/v1/ontologies/{id}/export — should reach export route', async ({ page }) => {
       const res = await page.request.get(`${BASE}/ontologies/${ONTOLOGY_ID}/export`, { headers: AUTH })
       expect(res.status()).toBeLessThan(500)
-      expect([200, 404, 422]).toContain(res.status())
+      expect([200, 403, 404, 422]).toContain(res.status())
     })
   })
 

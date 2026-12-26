@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"embed"
 	"io/fs"
 	"log/slog"
@@ -57,6 +58,18 @@ func init() {
 // `/api/v1/*` paths fall through to `r.NoRoute` (set up by the caller) which
 // returns a uniform `GATEWAY-NOT-FOUND` error.
 func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
+	RegisterRoutesWithDatabases(r, grpcPool, nil, nil)
+}
+
+// RegisterRoutesWithDatabases wires the API routes with optional PostgreSQL
+// databases: gatewayDB persists gateway-owned dev stores (vedo_gateway) and
+// queryDB persists the saved-query library and exports (vedo_queries). A nil
+// database keeps the corresponding stores in memory.
+func RegisterRoutesWithDatabases(r *gin.Engine, grpcPool *proxy.GrpcClientPool, gatewayDB, queryDB *sql.DB) {
+	// Refinement history is package-level state; attach the gateway database
+	// (nil keeps the in-memory fallback).
+	handlers.AttachRefinementDB(gatewayDB)
+
 	// Initialize upstream proxies (HTTP reverse proxy — legacy, being replaced by gRPC)
 	ontologyProxy := mustNewProxy(
 		getEnv("ONTOLOGY_SERVICE_URL", "http://localhost:8082"),
@@ -70,7 +83,7 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 	// Create gRPC service clients for backend communication.
 	ontologyGrpc := proxy.NewOntologyServiceClient(grpcPool, proxy.GrpcAddrOntology)
 	versioningGrpc := proxy.NewVersioningServiceClient(grpcPool, proxy.GrpcAddrVersioning)
-	authGrpc := proxy.NewAuthServiceClient(grpcPool, proxy.GrpcAddrAuth)
+	authGrpc := proxy.NewAuthServiceClient(grpcPool, getEnv("GRPC_AUTH_ADDR", proxy.GrpcAddrAuth))
 	aiOrchGrpc := proxy.NewAIOrchestrationServiceClient(grpcPool, proxy.GrpcAddrAIOrch)
 
 	_ = versioningGrpc
@@ -80,7 +93,7 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 	api := r.Group("/api/v1")
 
 	// Org management routes — groups, projects, members, visibility, policies.
-	orgClient := proxy.NewOrgServiceClient(grpcPool, proxy.GrpcAddrAuth)
+	orgClient := proxy.NewOrgServiceClient(grpcPool, getEnv("GRPC_AUTH_ADDR", proxy.GrpcAddrAuth))
 	orgHandler := handlers.NewOrgHandler(orgClient)
 
 	// Idempotency middleware for org write endpoints (REQ-FUN.API.write-idempotency).
@@ -100,7 +113,7 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 	api.GET("/projects/:id", orgHandler.HandleGetProject)
 
 	// Dashboard, inbox, and authenticated search aggregation.
-	inboxStore := handlers.NewInboxStore()
+	inboxStore := handlers.NewInboxStoreWithDB(gatewayDB)
 	if strings.EqualFold(getEnv("VEDO_DEV_SEED", ""), "true") {
 		handlers.SeedDevInbox(inboxStore)
 	}
@@ -127,6 +140,7 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 		orgClient,
 		getEnv("ONTOLOGY_SERVICE_URL", "http://localhost:8082"),
 	)
+	validationHandler.AttachDB(gatewayDB)
 	api.POST("/projects/:id/repository/validate", validationHandler.HandleRunProjectValidation)
 	api.GET("/projects/:id/repository/validation/checks", validationHandler.HandleListChecks)
 	api.POST("/projects/:id/repository/validation/checks/rerun", validationHandler.HandleRerunChecks)
@@ -236,6 +250,7 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 		getEnv("ONTOLOGY_SERVICE_URL", "http://localhost:8082"),
 	)
 	agentHandler := handlers.NewAgentHandler(agentPipeline)
+	agentHandler.AttachDB(gatewayDB)
 	api.GET("/projects/:id/agent/sandboxes", agentHandler.HandleListSandboxes)
 	api.POST("/projects/:id/agent/sandboxes", agentHandler.HandleCreateSandbox)
 	api.GET("/projects/:id/agent/sandboxes/:sandboxId", agentHandler.HandleGetSandbox)
@@ -265,6 +280,7 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 	api.GET("/projects/:id/issue_templates", gin.WrapH(socialProxy))
 	api.GET("/public/profiles/:handle", gin.WrapH(socialProxy))
 	api.GET("/public/profiles/:handle/ontologies", gin.WrapH(socialProxy))
+	api.PUT("/authors/:handle/ontologies", gin.WrapH(socialProxy))
 	api.GET("/authors/:handle/sponsorship_tiers", gin.WrapH(socialProxy))
 	api.POST("/authors/:handle/sponsorships", gin.WrapH(socialProxy))
 	api.GET("/commissions", gin.WrapH(socialProxy))
@@ -334,7 +350,7 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 	api.POST("/projects/:id/abox/export_xlsx", aboxHandler.HandleExportXlsx)
 	api.GET("/projects/:id/abox/individuals/:individualId", aboxHandler.HandleGetIndividual)
 	api.PUT("/projects/:id/abox/individuals/:individualId", aboxHandler.HandleUpdateIndividual)
-	api.DELETE("/projects/:id/abox/individuals/:individualId", aboxHandler.HandleDeleteIndividual)
+	api.DELETE("/projects/:id/abox/individuals/:individualId", idemMiddleware, aboxHandler.HandleDeleteIndividual)
 	api.GET("/projects/:id/abox/individuals/:individualId/links", aboxHandler.HandleIndividualLinks)
 	slog.Info("api-gateway planned stubs retired",
 		"paths", "/projects/:id/abox/*",
@@ -343,6 +359,7 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 
 	// MCP audit API — tenant-admin only, proxied to the MCP server audit store.
 	mcpAuditHandler := handlers.NewMcpAuditHandler(getEnv("MCP_SERVER_URL", "http://localhost:8095"))
+	mcpAuditHandler.AttachDB(gatewayDB)
 	api.GET("/audit/mcp", mcpAuditHandler.HandleListMcpAudit)
 	api.GET("/audit/mcp/:auditId", mcpAuditHandler.HandleGetMcpAudit)
 	api.POST("/audit/mcp/export", mcpAuditHandler.HandleExportMcpAudit)
@@ -352,12 +369,12 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 	)
 
 	// Saved query library and user-scoped query export jobs (M8).
-	queryLibraryHandler := handlers.NewQueryLibraryHandler(handlers.NewQueryLibraryStore())
+	queryLibraryHandler := handlers.NewQueryLibraryHandler(handlers.NewQueryLibraryStoreWithDB(queryDB))
 	api.GET("/projects/:id/saved_queries", queryLibraryHandler.HandleListSavedQueries)
 	api.POST("/projects/:id/saved_queries", queryLibraryHandler.HandleCreateSavedQuery)
 	api.GET("/projects/:id/saved_queries/:queryId", queryLibraryHandler.HandleGetSavedQuery)
 	api.PUT("/projects/:id/saved_queries/:queryId", queryLibraryHandler.HandleUpdateSavedQuery)
-	api.DELETE("/projects/:id/saved_queries/:queryId", queryLibraryHandler.HandleDeleteSavedQuery)
+	api.DELETE("/projects/:id/saved_queries/:queryId", idemMiddleware, queryLibraryHandler.HandleDeleteSavedQuery)
 	api.POST("/user/queries/export", queryLibraryHandler.HandleCreateExport)
 	api.GET("/user/queries/export/:jobId", queryLibraryHandler.HandleGetExport)
 	api.GET("/user/queries/export/:jobId/download", queryLibraryHandler.HandleDownloadExport)
@@ -389,6 +406,7 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 	// (REQ-FUN.API.rest-gitlab-alignment; sunset value per plan).
 	ontologyDeprecated := api.Group("")
 	ontologyDeprecated.Use(middleware.SunsetHeader(deprecationSunset()))
+	ontologyDeprecated.Use(handlers.RequireObjectAccess(orgClient))
 	slog.Info("api-gateway deprecated route registered",
 		"path", "/api/v1/ontologies/*",
 		"sunset", "Sat, 01 Aug 2026 00:00:00 GMT",
@@ -403,19 +421,19 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 	ontologyDeprecated.GET("/ontologies/:id/individuals", ontologyHandler.HandleListIndividuals)
 
 	// Ontology write endpoints (POST/PUT/DELETE) — HTTP proxy (legacy, migrating to gRPC).
-	ontologyDeprecated.POST("/ontologies", gin.WrapH(ontologyProxy))
+	ontologyDeprecated.POST("/ontologies", handlers.RequireBodyTenantMatch(), gin.WrapH(ontologyProxy))
 	ontologyDeprecated.PUT("/ontologies/:id", gin.WrapH(ontologyProxy))
-	ontologyDeprecated.DELETE("/ontologies/:id", gin.WrapH(ontologyProxy))
+	ontologyDeprecated.DELETE("/ontologies/:id", idemMiddleware, gin.WrapH(ontologyProxy))
 	ontologyDeprecated.POST("/ontologies/:id/classes", gin.WrapH(ontologyProxy))
 	ontologyDeprecated.PUT("/ontologies/:id/classes/:classId", gin.WrapH(ontologyProxy))
-	ontologyDeprecated.DELETE("/ontologies/:id/classes/:classId", gin.WrapH(ontologyProxy))
+	ontologyDeprecated.DELETE("/ontologies/:id/classes/:classId", idemMiddleware, gin.WrapH(ontologyProxy))
 	ontologyDeprecated.POST("/ontologies/:id/properties", gin.WrapH(ontologyProxy))
 	ontologyDeprecated.PUT("/ontologies/:id/properties/:propertyId", gin.WrapH(ontologyProxy))
-	ontologyDeprecated.DELETE("/ontologies/:id/properties/:propertyId", gin.WrapH(ontologyProxy))
+	ontologyDeprecated.DELETE("/ontologies/:id/properties/:propertyId", idemMiddleware, gin.WrapH(ontologyProxy))
 	ontologyDeprecated.POST("/ontologies/:id/individuals", gin.WrapH(ontologyProxy))
 	ontologyDeprecated.POST("/ontologies/:id/annotations", gin.WrapH(ontologyProxy))
 	ontologyDeprecated.PUT("/ontologies/:id/individuals/:individualId", gin.WrapH(ontologyProxy))
-	ontologyDeprecated.DELETE("/ontologies/:id/individuals/:individualId", gin.WrapH(ontologyProxy))
+	ontologyDeprecated.DELETE("/ontologies/:id/individuals/:individualId", idemMiddleware, gin.WrapH(ontologyProxy))
 	ontologyDeprecated.GET("/ontologies/:id/export", gin.WrapH(ontologyProxy))
 	ontologyDeprecated.POST("/ontologies/:id/import", gin.WrapH(ontologyProxy))
 	ontologyDeprecated.POST("/ontologies/:id/validate", gin.WrapH(ontologyProxy))
@@ -437,10 +455,12 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 	api.GET("/projects/:id/repository/commits", gin.WrapH(versioningProxy))
 	api.GET("/projects/:id/repository/commits/:sha", gin.WrapH(versioningProxy))
 	api.GET("/projects/:id/repository/commits/:sha/diff", gin.WrapH(versioningProxy))
+	api.GET("/projects/:id/repository/entities/:entityId/history", gin.WrapH(versioningProxy))
+	api.GET("/projects/:id/repository/entities/:entityId/blame", gin.WrapH(versioningProxy))
 	api.POST("/projects/:id/repository/branches", gin.WrapH(versioningProxy))
 	api.GET("/projects/:id/repository/branches", gin.WrapH(versioningProxy))
 	api.GET("/projects/:id/repository/branches/:name", gin.WrapH(versioningProxy))
-	api.DELETE("/projects/:id/repository/branches/:name", gin.WrapH(versioningProxy))
+	api.DELETE("/projects/:id/repository/branches/:name", idemMiddleware, gin.WrapH(versioningProxy))
 	// checkout/switch are intentionally NOT exposed on the project-scoped
 	// surface (internal-only per F3; removed per GitLab alignment).
 	// Merge goes through the MR workflow.
@@ -452,7 +472,7 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 	api.POST("/projects/:id/merge_requests", handlers.NewAgentMergeRequestGuard(versioningProxy))
 	api.GET("/projects/:id/merge_requests/:iid", gin.WrapH(versioningProxy))
 	api.PUT("/projects/:id/merge_requests/:iid", gin.WrapH(versioningProxy))
-	api.PUT("/projects/:id/merge_requests/:iid/merge", gin.WrapH(versioningProxy))
+	api.PUT("/projects/:id/merge_requests/:iid/merge", idemMiddleware, gin.WrapH(versioningProxy))
 	api.GET("/projects/:id/merge_requests/:iid/diffs", gin.WrapH(versioningProxy))
 	api.GET("/projects/:id/merge_requests/:iid/checks", gin.WrapH(versioningProxy))
 	api.POST("/projects/:id/merge_requests/:iid/checks/rerun", gin.WrapH(versioningProxy))
@@ -479,6 +499,14 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 	versioningDeprecated.POST("/versioning/branches/:id/switch", gin.WrapH(versioningProxy))
 	versioningDeprecated.POST("/versioning/branches/merge", gin.WrapH(versioningProxy))
 
+	// Legacy object-ID branch access path — object authorization returns 403
+	// for unknown/foreign branch IDs (never 404).
+	api.GET("/branches/:id", handlers.RequireObjectAccess(orgClient), func(c *gin.Context) {
+		c.JSON(http.StatusNotFound, models.ErrorResponse{
+			Error: models.ErrorDetail{Code: "NOT_FOUND", Message: "Branch not found"},
+		})
+	})
+
 	// Query routes — SPARQL/CYPHER with read-only enforcement.
 	queryMaxLimit := 1000
 	if v := getEnv("QUERY_MAX_LIMIT", ""); v != "" {
@@ -487,7 +515,7 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 		}
 	}
 	queryHandler := handlers.NewQueryHandler(ontologyProxy, queryMaxLimit, ontologyGrpc)
-	api.POST("/sparql", queryHandler.HandleSPARQL)
+	api.POST("/sparql", handlers.RequireQueryObjectAccess(orgClient), queryHandler.HandleSPARQL)
 	api.POST("/cypher", queryHandler.HandleCYPHER)
 
 	// Metrics-service proxy — ontology metrics read endpoints (Python FastAPI, port 8084).
@@ -501,17 +529,20 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 	// GraphQL endpoint — proxy to ontology-service
 	api.Any("/graphql", gin.WrapH(ontologyProxy))
 
-	// Commenting-service proxy — comment CRUD and feed endpoints.
-	commentingProxy := mustNewProxy(
+	// Comment endpoints — resolve project/ontology aliases to the canonical
+	// ontology id before proxying to commenting-service (KI-048).
+	commentHandler := handlers.NewCommentHandler(
+		orgClient,
 		getEnv("COMMENTING_SERVICE_URL", "http://localhost:8087"),
-		"commenting-service",
 	)
-	api.GET("/comments/count", gin.WrapH(commentingProxy))
+	api.GET("/comments/count", commentHandler.HandleCountComments)
+	api.GET("/projects/:id/comments", handlers.RequireObjectAccess(orgClient), commentHandler.HandleListComments)
+	api.POST("/projects/:id/comments", handlers.RequireObjectAccess(orgClient), commentHandler.HandleCreateComment)
 	// Deprecated surface: registered on ontologyDeprecated so the group
 	// SunsetHeader middleware applies (same deprecation contract as the
 	// rest of the /api/v1/ontologies/* surface).
-	ontologyDeprecated.GET("/ontologies/:id/comments", gin.WrapH(commentingProxy))
-	ontologyDeprecated.POST("/ontologies/:id/comments", gin.WrapH(commentingProxy))
+	ontologyDeprecated.GET("/ontologies/:id/comments", commentHandler.HandleListComments)
+	ontologyDeprecated.POST("/ontologies/:id/comments", commentHandler.HandleCreateComment)
 
 	// Create AI orchestration proxy — thin HTTP to gRPC bridge. All AI business
 	// logic now lives in the ai-orchestration-service.
@@ -533,6 +564,12 @@ func RegisterRoutes(r *gin.Engine, grpcPool *proxy.GrpcClientPool) {
 		getEnv("DOCUMENT_EXTRACTOR_URL", "http://localhost:8092"),
 		"document-extractor",
 	)
+	// Document extraction surface used by the frontend (extraction.ts):
+	// /api/v1/documents/{extract,apply,validate}. The legacy ontology-scoped
+	// paths are kept with deprecation headers.
+	api.POST("/documents/extract", gin.WrapH(documentExtractorProxy))
+	api.POST("/documents/apply", gin.WrapH(documentExtractorProxy))
+	api.POST("/documents/validate", gin.WrapH(documentExtractorProxy))
 	ontologyDeprecated.POST("/ontologies/:id/documents/extract", withOntologyHeader(documentExtractorProxy))
 	ontologyDeprecated.POST("/ontologies/:id/documents/extract/batch", withOntologyHeader(documentExtractorProxy))
 

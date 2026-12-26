@@ -42,5 +42,10 @@ func matchProjectIdentifier(projects []*authv1.Scope, raw string) (string, bool)
 			return p.GetId(), true
 		}
 	}
+	for _, p := range projects {
+		if p != nil && p.GetName() != "" && strings.EqualFold(p.GetName(), needle) {
+			return p.GetId(), true
+		}
+	}
 	return "", false
 }

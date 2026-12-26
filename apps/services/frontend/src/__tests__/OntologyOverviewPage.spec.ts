@@ -13,7 +13,10 @@ vi.mock('vue-router', async (importOriginal) => {
   }
 })
 
-vi.mock('@/api/ontology', () => ({ getOntologyOverview: vi.fn() }))
+vi.mock('@/api/ontology', () => ({
+  getOntologyOverview: vi.fn(),
+  listOntologyClasses: vi.fn()
+}))
 vi.mock('@/api/metrics', () => ({ getOntologyMetrics: vi.fn() }))
 vi.mock('@/api/versioning', () => ({ listCommits: vi.fn() }))
 vi.mock('@/api/merge-requests', () => ({ listMergeRequests: vi.fn() }))
@@ -26,6 +29,10 @@ describe('OntologyOverviewPage', () => {
     vi.clearAllMocks()
     localStorage.clear()
     const ontology = await import('@/api/ontology')
+    vi.mocked(ontology.listOntologyClasses).mockResolvedValue({
+      items: [{ id: 'cls-1', label: 'Employee', comment: null, parents: [] }],
+      total: 3
+    })
     vi.mocked(ontology.getOntologyOverview).mockResolvedValue({
       id: 'ont-1',
       name: 'ProductOntology',
@@ -170,10 +177,27 @@ describe('OntologyOverviewPage', () => {
     // when: page loads
     const wrapper = await renderPage()
 
-    // then: metrics unavailable note appears and stats show placeholders
+    // then: metrics unavailable note appears; classes fall back to the real
+    // class list so the checklist agrees with the Workspace, while remaining
+    // counters stay honest placeholders
     expect(wrapper.text()).toContain('Metrics are not available')
-    expect(wrapper.get('[data-testid="overview-stat-classes"]').text()).toContain('—')
+    expect(wrapper.get('[data-testid="overview-stat-classes"]').text()).toContain('3')
+    expect(wrapper.get('[data-testid="overview-stat-properties"]').text()).toContain('—')
     expect(wrapper.get('[data-testid="overview-page"]').text()).toContain('ProductOntology')
+  })
+
+  it('should mark the class checklist item complete from the class list when metrics are unavailable', async () => {
+    // given: metrics endpoint fails but the project has classes
+    const metrics = await import('@/api/metrics')
+    vi.mocked(metrics.getOntologyMetrics).mockRejectedValue(new Error('Metrics unavailable'))
+
+    // when: page loads
+    const wrapper = await renderPage()
+
+    // then: the create-class checklist item reflects real workspace data
+    expect(wrapper.get('[data-testid="overview-checklist-item-create-class"]').text()).toContain(
+      'completed'
+    )
   })
 
   it('should render error state with retry when project overview fails', async () => {
@@ -184,8 +208,13 @@ describe('OntologyOverviewPage', () => {
     // when: page loads
     const wrapper = await renderPage()
 
-    // then: error message and retry are visible
-    expect(wrapper.text()).toContain('Project unavailable')
+    // then: mapped error message and retry are visible
+    expect(wrapper.get('[data-testid="overview-error"]').text()).toContain(
+      'The operation could not be completed'
+    )
+    expect(wrapper.get('[data-testid="overview-error"]').text()).not.toContain(
+      'Project unavailable'
+    )
     expect(wrapper.text()).toContain('Retry')
   })
 })

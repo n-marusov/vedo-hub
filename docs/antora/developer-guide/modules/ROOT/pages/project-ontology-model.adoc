@@ -35,7 +35,7 @@ Creating a Project atomically creates the paired Ontology. Deleting a Project ca
 
 == REST Surface
 
-The canonical REST contract is documented in `ADR-DES.API.organization-rest-endpoints` and exposed via xref:integrator-guide:api-reference.adoc[]. The project-scoped endpoints are:
+The canonical REST contract is documented in `ADR-DES.API.organization-rest-endpoints` and exposed via xref:integrator-guide::api-reference.adoc[]. The project-scoped endpoints are:
 
 * `POST /api/v1/projects` — create Project (atomically creates paired Ontology; response includes `ontology_id`)
 * `GET /api/v1/projects/{id}` — project details (includes `ontology_id`)
@@ -72,6 +72,6 @@ During the migration window, the auth-service accepts the legacy `"ontology/" + 
 == See Also
 
 * xref:organization-model.adoc[Organizational Model] — the full organization model (groups, projects, roles, inheritance).
-* xref:integrator-guide:api-reference.adoc[API Reference] — the complete REST contract.
+* xref:integrator-guide::api-reference.adoc[API Reference] — the complete REST contract.
 * `ADR-DES.SECURITY.gitlab-like-organization-model` — the GitLab-aligned organization model decision.
 * `ADR-DES.API.organization-rest-endpoints` — the canonical REST surface for the organization model.

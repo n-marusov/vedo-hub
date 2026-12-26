@@ -46,7 +46,7 @@ const counterLabels = computed<Record<string, string>>(() => ({
 <style scoped>
 .metrics-dashboard { padding: var(--space-6); }
 .metrics-dashboard__counters { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); margin-bottom: var(--space-8); }
-.metrics-dashboard__card { padding: var(--space-4); background: var(--surface-primary); border-radius: var(--radius-lg); border: 1px solid var(--border-default); }
+.metrics-dashboard__card { padding: var(--space-4); background: var(--card); color: var(--card-foreground); border-radius: var(--radius-lg); border: 1px solid var(--border-default); }
 .metrics-dashboard__label { display: block; font-size: var(--font-size-xs); color: var(--text-secondary); margin-bottom: var(--space-1); }
 .metrics-dashboard__value { display: block; font-size: var(--font-size-3xl); font-weight: var(--font-weight-bold); }
 .metrics-dashboard__chart h3 { font-size: var(--font-size-lg); margin-bottom: var(--space-4); }

@@ -2,7 +2,7 @@
 // @ctx: Version context composable — branch/tag/commit ref, read-only snapshot,
 // dirty guard, URL/session synchronization, and project-scoped metadata fetch.
 
-import { apiRequest, asString } from '@/api/http'
+import { apiRequest, asRecord, asString } from '@/api/http'
 import { type CommitSummary, type RefInfo, listCommits, listRefs } from '@/api/versioning'
 import { useDraftState } from '@/composables/useDraftState'
 import { logUiEvent } from '@/utils/structured-logger'
@@ -161,10 +161,11 @@ export function useVersionContext() {
           { ontologyId }
         )
       }
+      const unwrapped = asRecord(data)
       const source =
-        data.project && typeof data.project === 'object'
-          ? (data.project as Record<string, unknown>)
-          : data
+        unwrapped.project && typeof unwrapped.project === 'object'
+          ? (unwrapped.project as Record<string, unknown>)
+          : unwrapped
       const resolvedId = asString(source.id ?? '', '') || ontologyId
       const nextProjectName = asString(source.name ?? source.project_name ?? '', '')
       const nextWorkingBranch = asString(

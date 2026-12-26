@@ -5,16 +5,28 @@
 			<h2 class="issue-list__title">{{ t("social.issue_list_title") }}</h2>
 		</header>
 
-		<p v-if="loading" class="issue-list__state" role="status">{{ t("social.issues_loading") }}</p>
-		<div v-else-if="error" class="issue-list__state issue-list__state--error" role="alert">
-			<span>{{ error }}</span>
-			<button type="button" class="issue-list__retry" @click="$emit('retry')">
-				{{ t("common.retry") }}
-			</button>
+		<div v-if="loading" class="issue-list__state" role="status" aria-busy="true">
+			<span>{{ t("social.issues_loading") }}</span>
+			<Skeleton :lines="3" :height="12" :width="65" />
 		</div>
-		<p v-else-if="issues.length === 0" class="issue-list__state" data-testid="issues-empty">
-			{{ t("social.issues_empty") }}
-		</p>
+		<div v-else-if="error" class="issue-list__state issue-list__state--error" data-testid="issues-error-state">
+			<ErrorState
+				:title="t('common.load_error')"
+				:message="error"
+				:retry-label="t('common.retry')"
+				retry-testid="issues-retry"
+				@retry="$emit('retry')"
+			/>
+		</div>
+		<div v-else-if="issues.length === 0" class="issue-list__state" data-testid="issues-empty">
+			<EmptyState :title="t('social.issues_empty')">
+				<template #actions>
+					<button type="button" class="issue-list__create" data-testid="issues-empty-create" @click="$emit('create')">
+						{{ t('issues.empty_cta') }}
+					</button>
+				</template>
+			</EmptyState>
+		</div>
 		<ul v-else class="issue-list__items">
 			<li
 				v-for="issue in issues"
@@ -25,7 +37,7 @@
 				<button type="button" class="issue-list__open" @click="$emit('select', issue)">
 					<span class="issue-list__issue-title">{{ issue.title }}</span>
 					<span class="issue-list__meta">
-						{{ issue.status || "open" }} · {{ issue.author || issue.author_id || "—" }} · {{ issue.createdAt || issue.created_at || "—" }}
+						{{ issueStatusLabel(issue.status, t) }} · {{ issue.author || issue.author_id || "—" }} · {{ formatDateValue(issue.createdAt || issue.created_at, locale) }}
 					</span>
 				</button>
 			</li>
@@ -34,7 +46,11 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
+import { formatDateValue, issueStatusLabel } from '@/utils/presentation'
 
 export interface IssueSummary {
   id: string
@@ -64,7 +80,7 @@ defineEmits<{
   retry: []
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 </script>
 
 <style scoped>

@@ -42,7 +42,7 @@
       @retry="fetchDashboard"
     />
 
-    <section class="dash-columns">
+    <section v-if="!loading && !error" class="dash-columns">
       <div class="dash-left">
         <AttentionQueue
           :title="t('dashboard.attention_title')"
@@ -89,6 +89,7 @@ import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import { useCurrentUser } from '@/composables/useCurrentUser'
 import { useI18n } from '@/composables/useI18n'
+import { attentionKindLabel, attentionTone } from '@/utils/presentation'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError } from '@/utils/user-facing-error'
 import {
@@ -188,7 +189,8 @@ const resolvedAttentionItems = computed<DashboardAttentionItem[]>(() => {
   return items.map((a) => ({
     id: a.id,
     text: a.text,
-    severity: a.severity,
+    severity: attentionTone(a.severity),
+    label: attentionKindLabel(a.severity, t) || a.severity,
     time: ''
   }))
 })

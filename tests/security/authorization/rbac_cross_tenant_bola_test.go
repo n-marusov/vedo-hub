@@ -38,11 +38,11 @@ func TestRBAC_TC001_CrossTenantReadOntology_Returns403(t *testing.T) {
 	defer resp.Body.Close()
 	body := readBody(t, resp)
 
-	// Then: the foreign object is denied (403 or 404 non-disclosure), never 200/500.
-	if resp.StatusCode != 403 && resp.StatusCode != 404 {
-		t.Errorf("TC-001: cross-tenant read ontology — expected 403 or 404, got %d: %s", resp.StatusCode, body)
-	}
+	// Then: strict 403 with non-disclosure error code, never 404/500.
+	assertStatusOneOfStrict(t, resp, "TC-001: cross-tenant read ontology", 403)
+	assertNotStatus(t, resp, 404, "TC-001: must not return 404")
 	assertNotStatus(t, resp, 500, "TC-001: must not return 500")
+	assertBodyContainsStrict(t, body, errObjectNotFoundAccessDenied, "TC-001: non-disclosure error code")
 }
 
 // TestRBAC_TC002_CrossTenantCreateOntology_Returns403 validates that a user
@@ -66,7 +66,7 @@ func TestRBAC_TC002_CrossTenantCreateOntology_Returns403(t *testing.T) {
 	body := readBody(t, resp)
 
 	// Then: HTTP 403, no ontology created in tenant_B.
-	assertStatus(t, resp, 403, "TC-002: cross-tenant create ontology")
+	assertStatusStrict(t, resp, 403, "TC-002: cross-tenant create ontology")
 	assertBodyContains(t, body, errCrossTenantAccess, "TC-002: error code")
 }
 
@@ -89,11 +89,11 @@ func TestRBAC_TC003_CrossTenantBranchAccess_Returns403(t *testing.T) {
 	defer resp.Body.Close()
 	body := readBody(t, resp)
 
-	// Then: the foreign branch is denied (403 or 404 non-disclosure), never 200/500.
-	if resp.StatusCode != 403 && resp.StatusCode != 404 {
-		t.Errorf("TC-003: cross-tenant branch access — expected 403 or 404, got %d: %s", resp.StatusCode, body)
-	}
+	// Then: strict 403 with non-disclosure error code, never 404/500.
+	assertStatusOneOfStrict(t, resp, "TC-003: cross-tenant branch access", 403)
+	assertNotStatus(t, resp, 404, "TC-003: must not return 404")
 	assertNotStatus(t, resp, 500, "TC-003: must not return 500")
+	assertBodyContainsStrict(t, body, errObjectNotFoundAccessDenied, "TC-003: non-disclosure error code")
 }
 
 // TestRBAC_TC004_CrossTenantWebSocketJoin_ReturnsError validates that a user
@@ -136,9 +136,9 @@ func TestRBAC_TC005_OutsiderReadsRestrictedProject_Returns403(t *testing.T) {
 	defer resp.Body.Close()
 	body := readBody(t, resp)
 
-	// Then: HTTP 403 with FORBIDDEN_INSUFFICIENT_ROLE.
-	assertStatus(t, resp, 403, "TC-005: outsider reads restricted project")
-	assertBodyContains(t, body, errInsufficientRole, "TC-005: error code")
+	// Then: strict 403 with non-disclosure error code.
+	assertStatusStrict(t, resp, 403, "TC-005: outsider reads restricted project")
+	assertBodyContainsStrict(t, body, errObjectNotFoundAccessDenied, "TC-005: error code")
 }
 
 // TestRBAC_TC006_MemberCannotReadOtherProject_Returns403 validates that a
@@ -160,9 +160,9 @@ func TestRBAC_TC006_MemberCannotReadOtherProject_Returns403(t *testing.T) {
 	defer resp.Body.Close()
 	body := readBody(t, resp)
 
-	// Then: HTTP 403 with FORBIDDEN_INSUFFICIENT_ROLE.
-	assertStatus(t, resp, 403, "TC-006: member reads other project in same tenant")
-	assertBodyContains(t, body, errInsufficientRole, "TC-006: error code")
+	// Then: strict 403 with non-disclosure error code.
+	assertStatusStrict(t, resp, 403, "TC-006: member reads other project in same tenant")
+	assertBodyContainsStrict(t, body, errObjectNotFoundAccessDenied, "TC-006: error code")
 }
 
 // ============================================================================
@@ -198,7 +198,7 @@ func TestRBAC_TC032_GraphQLMutation_CrossTenantBOLA_ReturnsError(t *testing.T) {
 		assertBodyContains(t, body, errCrossTenantAccess, "TC-032: GraphQL error code")
 		assertBodyContains(t, body, `"errors"`, "TC-032: GraphQL errors array")
 	} else {
-		assertStatus(t, resp, 403, "TC-032: GraphQL mutation cross-tenant")
+		assertStatusStrict(t, resp, 403, "TC-032: GraphQL mutation cross-tenant")
 	}
 }
 
@@ -232,7 +232,7 @@ func TestRBAC_TC033_GraphQLQuery_RestrictedOntology_ReturnsError(t *testing.T) {
 		assertBodyContains(t, body, `"errors"`, "TC-033: GraphQL errors array")
 		assertBodyContains(t, body, `"data":null`, "TC-033: data should be null on error")
 	} else {
-		assertStatus(t, resp, 403, "TC-033: GraphQL query cross-tenant")
+		assertStatusStrict(t, resp, 403, "TC-033: GraphQL query cross-tenant")
 	}
 }
 
@@ -265,5 +265,5 @@ func TestRBAC_TC034_SPARQL_CrossTenant_Returns403(t *testing.T) {
 	defer resp.Body.Close()
 
 	// Then: HTTP 403 — cross-tenant SPARQL access denied.
-	assertStatus(t, resp, 403, "TC-034: cross-tenant SPARQL query")
+	assertStatusStrict(t, resp, 403, "TC-034: cross-tenant SPARQL query")
 }

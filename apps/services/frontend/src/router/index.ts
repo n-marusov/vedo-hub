@@ -147,13 +147,8 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: '/commits',
+    alias: '/recent-commits',
     name: 'commits',
-    component: () => import('@/pages/RecentCommitsPage.vue'),
-    meta: { requiresAuth: true, title: 'Commits' }
-  },
-  {
-    path: '/recent-commits',
-    name: 'recent-commits',
     component: () => import('@/pages/RecentCommitsPage.vue'),
     meta: { requiresAuth: true, title: 'Commits' }
   },

@@ -83,6 +83,7 @@ import PageShell from '@/components/layout/PageShell.vue'
 import InboxList from '@/components/organisms/InboxList.vue'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError } from '@/utils/user-facing-error'
 import {
   AtSign,
   Clock,
@@ -170,7 +171,8 @@ async function fetchItems(): Promise<void> {
     )
   } catch (err: unknown) {
     const mapped = mapApiError(err)
-    error.value = mapped.code === 'unavailable' ? t('inbox.unavailable') : mapped.message
+    error.value =
+      mapped.code === 'unavailable' ? t('inbox.unavailable') : describeApiError(err, t, 'inbox')
     items.value = []
     logUiEvent(
       'ui.inbox',
@@ -179,7 +181,7 @@ async function fetchItems(): Promise<void> {
         filter: activeFilter.value,
         errorCode: mapped.code
       },
-      'error'
+      'debug'
     )
   } finally {
     loading.value = false
@@ -227,7 +229,7 @@ async function markRead(item: InboxItem): Promise<void> {
     if (counters.value.unread > 0) counters.value.unread -= 1
     logUiEvent('ui.inbox', { action: 'mark_read', itemId: item.id }, 'info')
   } catch (err: unknown) {
-    error.value = mapApiError(err).message
+    error.value = describeApiError(err, t, 'inbox')
   }
 }
 
@@ -239,7 +241,7 @@ async function markDone(item: InboxItem): Promise<void> {
     )
     logUiEvent('ui.inbox', { action: 'mark_done', itemId: item.id }, 'info')
   } catch (err: unknown) {
-    error.value = mapApiError(err).message
+    error.value = describeApiError(err, t, 'inbox')
   }
 }
 

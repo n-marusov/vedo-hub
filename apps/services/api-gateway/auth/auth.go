@@ -44,8 +44,13 @@ const (
 // Keys are lowercase (matching Keycloak realm roles) — see vedo-core-realm.json.
 // resolveEffectiveRole normalizes input roles via strings.ToLower before lookup.
 var roleWeight = map[AuthRole]int{
+	// Explicit GitLab-aligned ladder (BR-auth.role-ladder):
+	// guest/viewer/reporter = 0, editor/developer = 1, maintainer = 2, owner = 3.
+	"guest":           0,
 	"viewer":          0,
+	"reporter":        0,
 	"editor":          1,
+	"developer":       1,
 	"reviewer":        1, // writes trigger review_required instead of direct allow
 	"maintainer":      2,
 	"owner":           3,

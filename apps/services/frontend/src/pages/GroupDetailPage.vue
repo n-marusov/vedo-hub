@@ -1,15 +1,26 @@
 <template>
   <PageShell class="group-detail-page" width="narrow" :aria-label="t('groups.detail_page_label')">
     <!-- Loading -->
-    <div v-if="loading" class="gdp-state">
-      <Loader :size="24" class="gdp-spinner" />
-      <span>{{ t('common.loading') }}</span>
+    <div
+      v-if="loading"
+      class="gdp-state"
+      role="status"
+      aria-busy="true"
+      data-testid="gdp-loading"
+    >
+      <Skeleton :lines="4" :height="14" :width="70" />
+      <span class="sr-only">{{ t('common.loading') }}</span>
     </div>
 
     <!-- Error -->
-    <div v-else-if="error" class="gdp-state gdp-state--error" role="alert">
-      <span>{{ error }}</span>
-      <button class="gdp-retry-btn" type="button" @click="fetchGroup">{{ t('groups.retry') }}</button>
+    <div v-else-if="error" class="gdp-state gdp-state--error" data-testid="gdp-error">
+      <ErrorState
+        :title="t('groups.load_error')"
+        :message="error"
+        :retry-label="t('groups.retry')"
+        retry-testid="gdp-retry"
+        @retry="fetchGroup"
+      />
     </div>
 
     <!-- Data -->
@@ -165,10 +176,12 @@ import { type GroupInfo, getGroup } from '@/api/org'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
-import { describeApiError } from '@/utils/user-facing-error'
-import { Folder, FolderTree, Globe, Loader, Lock, Shield, Users } from '@lucide/vue'
+import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
+import { Folder, FolderTree, Globe, Lock, Shield, Users } from '@lucide/vue'
 import type { Component } from 'vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -226,16 +239,8 @@ async function fetchGroup() {
       })
     )
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : String(err)
     error.value = describeApiError(err, t, 'group-detail')
-    console.error(
-      JSON.stringify({
-        event: 'GroupDetailPage.error',
-        group_id: id,
-        error: msg,
-        ts: new Date().toISOString()
-      })
-    )
+    logUiEvent('group.detail.failed', { groupId: id, errorCode: errorCodeOf(err) }, 'debug')
   } finally {
     loading.value = false
   }

@@ -113,9 +113,10 @@ See `.ai-factory/DESCRIPTION.md` for detailed project specification.
 │   │   ├── ticket-telemetry-listener/ # Go — Telemetry ingestion
 │   │   └── versioning-service/  # Rust — Git-like versioning engine
 │   └── vedo-cli/         #   vedo-cli Go module (operator CLI tool)
+│       ├── cmd/vedo-cli/ #     Main CLI entrypoint (diagnose, backup, restore)
 │       ├── cmd/ticket/   #     Ticket management commands
 │       ├── commands/     #     Command implementations
-│       └── internal/     #     Internal packages (audit, auth)
+│       └── internal/     #     Internal packages (audit, auth, backup, diagnostics)
 ├── config/               # Environment configuration
 │   ├── .env.dev          #   Dev environment — default ports
 │   ├── .env.test         #   Test environment — ports +10000
@@ -134,6 +135,7 @@ See `.ai-factory/DESCRIPTION.md` for detailed project specification.
 │   ├── UI-ACCEPTANCE.md  #   UI acceptance criteria and review rules
 │   └── archive/pen/      #   Read-only historical design archive
 ├── docs/                 # Documentation
+│   ├── runbooks/         #   Offline operator runbooks (.md)
 │   └── antora/           #   Antora documentation source
 ├── specs/                # SDD specification corpus (git submodule, @ai-dev-workflow/sdd-template)
 │   ├── adr/              #   ADR-<LEVEL>.<AREA>.<tag>.md
@@ -189,7 +191,8 @@ See `.ai-factory/DESCRIPTION.md` for detailed project specification.
 | `apps/services/versioning-service/src/main.rs` | Versioning engine — Git-like commits/branches |
 | `apps/services/document-extractor/main.py` | Document extractor — AI-assisted ontology extraction from documents |
 | `apps/services/metrics-service/main.py` | Metrics & analytics service |
-| `apps/vedo-cli/command.go` | CLI command dispatcher |
+|`apps/vedo-cli/cmd/vedo-cli/main.go`|Operator CLI entry point (diagnose trace/compose, backup create/verify/schedule, restore)|
+|`apps/vedo-cli/command.go`|CLI command dispatcher|
 | `Makefile` | Root build orchestrator |
 | `deploy/docker-compose.yml` | All-services Docker Compose (28 services) |
 | `deploy/ci/gitlab-ci.yml` | GitLab CI pipeline definition |

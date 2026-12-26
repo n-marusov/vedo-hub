@@ -176,8 +176,10 @@ describe('InboxPage', () => {
     // when: page loads
     const wrapper = await renderPage()
 
-    // then: error is shown honestly
-    expect(wrapper.text()).toContain('Inbox unavailable')
+    // then: mapped error is shown honestly without leaking raw server text
+    expect(wrapper.find('[data-testid="inbox-error-state"] [role="alert"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('The operation could not be completed')
+    expect(wrapper.text()).not.toContain('Inbox unavailable')
   })
 
   it('should re-fetch inbox items when Retry is activated after a failure', async () => {

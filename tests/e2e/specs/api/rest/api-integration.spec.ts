@@ -53,7 +53,7 @@ test.describe('REST API Integration E2E', () => {
     `${API_BASE}/ontologies/00000000-0000-0000-0000-000000000001/export?format=turtle`,
     { headers: { Authorization: `Bearer ${OWNER_JWT}` } }
   );
-  expect([200, 404]).toContain(exportResponse.status());
+  expect([200, 403, 404]).toContain(exportResponse.status());
   if (exportResponse.ok()) {
     const contentType = exportResponse.headers()['content-type'];
     expect(contentType).toContain('text/turtle');

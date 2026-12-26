@@ -90,6 +90,24 @@ describePage('WorkspaceResponsive', () => {
     wrapper.unmount()
   })
 
+  it('should keep the class tree drawer distinct from the hierarchy view tab', async () => {
+    const wrapper = await mountWorkspace()
+    const viewTab = wrapper.get('.nav-switcher__btn--active').text()
+    const drawerToggle = wrapper.get(
+      'button[aria-controls="workspace-class-drawer"].nav-switcher__drawer-btn'
+    )
+    expect(drawerToggle.text()).not.toBe(viewTab)
+    expect(drawerToggle.attributes('aria-label')).not.toBe(viewTab)
+    wrapper.unmount()
+  })
+
+  it('should center the hierarchy panel and avoid nested property panel scroll containers', async () => {
+    const wrapper = await mountWorkspace()
+    expect(wrapper.find('.graph-panel--hierarchy').exists()).toBe(true)
+    expect(wrapper.find('.property-panel .property-panel').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('should keep bulk toolbar actions visible when panel is narrow', async () => {
     const wrapper = await mountWorkspace()
     const toolbar = wrapper.find('.abox-bulk-toolbar')

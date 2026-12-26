@@ -14,10 +14,19 @@
       </button>
     </div>
 
-    <p v-if="loading" class="checks-list__state" role="status">{{ t('checks.loading') }}</p>
-    <p v-else-if="error" class="checks-list__state checks-list__state--error" role="alert">
-      {{ error }}
-    </p>
+    <div v-if="loading" class="checks-list__state" role="status" aria-busy="true">
+      <span>{{ t('checks.loading') }}</span>
+      <Skeleton :lines="2" :height="12" :width="60" />
+    </div>
+    <div v-else-if="error" class="checks-list__state checks-list__state--error" data-testid="checks-error-state">
+      <ErrorState
+        :title="t('common.load_error')"
+        :message="error"
+        :retry-label="t('common.retry')"
+        retry-testid="checks-retry"
+        @retry="$emit('rerun')"
+      />
+    </div>
 
     <template v-else>
       <div class="checks-list__summary" aria-live="polite" data-testid="checks-summary">
@@ -77,7 +86,7 @@
         <ul class="checks-list__history-list">
           <li v-for="entry in history" :key="entry.id" class="checks-list__history-item">
             <span>{{ formatDate(entry.createdAt) }}</span>
-            <span>{{ entry.status }}</span>
+            <span>{{ validationStatusLabel(entry.status, t) }}</span>
             <span>{{ t('checks.failed_count', { count: String(entry.blockingCount) }) }}</span>
           </li>
         </ul>
@@ -89,7 +98,10 @@
 <script setup lang="ts">
 import type { MergeRequestCheck } from '@/api/merge-requests'
 import type { ValidationHistoryEntry } from '@/api/validation'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
+import { formatDateTimeValue, validationStatusLabel } from '@/utils/presentation'
 import { AlertTriangle, CheckCircle2, Loader, XCircle } from '@lucide/vue'
 import { computed } from 'vue'
 
@@ -116,7 +128,7 @@ defineEmits<{
   rerun: []
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const counts = computed(() => ({
   passed: props.checks.filter((check) => check.status === 'passed').length,
@@ -148,9 +160,7 @@ function detailsTarget(check: MergeRequestCheck): string | null {
 }
 
 function formatDate(value: string): string {
-  if (!value) return '—'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+  return formatDateTimeValue(value, locale.value)
 }
 </script>
 

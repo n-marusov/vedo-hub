@@ -5,6 +5,7 @@
     <div class="ontology-toolbar__left">
       <FolderTree :size="18" class="ontology-toolbar__icon" aria-hidden="true" />
       <span class="ontology-toolbar__ontology">{{ ontologyName || ontologyId }}</span>
+      <span class="ontology-toolbar__separator" aria-hidden="true">·</span>
       <router-link
         class="ontology-toolbar__overview"
         :to="`/project/${ontologyId}/overview`"
@@ -207,7 +208,15 @@ function onCreateSelect(item: DropdownMenuItem): void {
   color: var(--foreground);
 }
 
+.ontology-toolbar__separator {
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}
+
  .ontology-toolbar__overview {
+   display: inline-flex;
+   align-items: center;
+   min-height: var(--target-min-size);
    color: var(--foreground);
    font-size: var(--font-size-xs);
    text-decoration: underline;
@@ -322,6 +331,28 @@ function onCreateSelect(item: DropdownMenuItem): void {
 @media (prefers-reduced-motion: reduce) {
   .btn-spinner {
     animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .ontology-toolbar {
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+
+  .ontology-toolbar__left,
+  .ontology-toolbar__right {
+    width: 100%;
+    gap: var(--space-1);
+  }
+
+  .ontology-toolbar__right {
+    justify-content: flex-start;
+  }
+
+  .toolbar-btn {
+    padding: 0 var(--space-2);
+    font-size: var(--font-size-xs);
   }
 }
 </style>

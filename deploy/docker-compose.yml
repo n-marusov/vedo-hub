@@ -91,7 +91,10 @@ services:
       - MCP_SERVER_URL=${MCP_SERVER_URL:-http://mcp-server:${MCP_SERVER_CONTAINER_PORT:-8095}}
       - PUBLISHER_SERVICE_URL=${PUBLISHER_SERVICE_URL:-http://publisher-service:${PUBLISHER_SERVICE_REST_PORT:-8086}}
       - PUBLIC_BROWSE_API_URL=${PUBLIC_BROWSE_API_URL:-http://public-browse-api:${PUBLIC_BROWSE_REST_PORT:-8087}}
+      - DOCUMENT_EXTRACTOR_URL=${DOCUMENT_EXTRACTOR_URL:-http://document-extractor:${DOCUMENT_EXTRACTOR_HTTP_PORT:-8092}}
       - DOCS_ANTORA_URL=${DOCS_ANTORA_URL:-http://docs-antora:8080}
+      - GATEWAY_DATABASE_URL=${GATEWAY_DATABASE_URL:-postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@postgres:${POSTGRES_CONTAINER_PORT:-5432}/vedo_gateway?sslmode=disable}
+      - QUERY_DATABASE_URL=${QUERY_DATABASE_URL:-postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@postgres:${POSTGRES_CONTAINER_PORT:-5432}/vedo_queries?sslmode=disable}
       - VEDO_FEATURE_SOCIAL=${VEDO_FEATURE_SOCIAL:-false}
       - VEDO_FEATURE_AGENT=${VEDO_FEATURE_AGENT:-false}
       - VEDO_FEATURE_MCP=${VEDO_FEATURE_MCP:-false}
@@ -114,6 +117,8 @@ services:
       keycloak:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      postgres:
         condition: service_healthy
     networks:
       - vedo-network
@@ -280,6 +285,10 @@ services:
       - GRPC_TLS_ENABLED=${GRPC_TLS_ENABLED:-false}
       - GRPC_TLS_CERT_FILE=${GRPC_TLS_CERT_FILE:-}
       - GRPC_TLS_KEY_FILE=${GRPC_TLS_KEY_FILE:-}
+      - PUBLISHER_DATABASE_URL=${PUBLISHER_DATABASE_URL:-postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@postgres:${POSTGRES_CONTAINER_PORT:-5432}/vedo_publisher?sslmode=disable}
+    depends_on:
+      postgres:
+        condition: service_healthy
     networks:
       - vedo-network
     healthcheck:
@@ -331,8 +340,11 @@ services:
       - SERVICE_VERSION=${SERVICE_VERSION:-dev}
       - API_GATEWAY_URL=${API_GATEWAY_URL:-http://api-gateway:${API_GATEWAY_CONTAINER_PORT:-8080}}
       - SUPPORT_SERVICE_URL=${SUPPORT_SERVICE_URL:-http://support-service:${SUPPORT_SERVICE_REST_PORT:-8096}}
+      - MCP_DATABASE_URL=${MCP_DATABASE_URL:-postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@postgres:${POSTGRES_CONTAINER_PORT:-5432}/vedo_mcp?sslmode=disable}
       - VEDO_FEATURE_MCP=${VEDO_FEATURE_MCP:-false}
     depends_on:
+      postgres:
+        condition: service_healthy
       api-gateway:
         condition: service_healthy
     networks:
@@ -595,12 +607,12 @@ services:
   # ── Vedo CLI build step (compile-only) ─────────────────
   vedo-cli-build:
     profiles: ["local", "ci"]
-    image: golang:1.21-alpine
+    image: golang:1.22-alpine
     working_dir: /app
     volumes:
-      - ../src/cli:/app
+      - ../apps/vedo-cli:/app
     command: >
-      sh -c "go build -o /dev/null ."
+      sh -c "go build -o /dev/null ./cmd/vedo-cli"
     networks:
       - vedo-network
     healthcheck:

@@ -270,6 +270,17 @@ func (c *OrgServiceClient) ListPolicies(ctx context.Context, scope, token string
 // Fork Project RPC
 // ============================================================================
 
+// CheckAccess asks the auth service whether userID may perform action on scope.
+func (c *OrgServiceClient) CheckAccess(ctx context.Context, req *authv1.CheckAccessRequest, token string) (*authv1.CheckAccessResponse, error) {
+	stub, err := c.getStub()
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(c.withAuth(ctx, token), 5*time.Second)
+	defer cancel()
+	return stub.CheckAccess(ctx, req)
+}
+
 func (c *OrgServiceClient) ForkProject(ctx context.Context, req *authv1.ForkProjectRequest, token string) (*authv1.ForkProjectResponse, error) {
 	stub, err := c.getStub()
 	if err != nil {

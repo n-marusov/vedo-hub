@@ -100,6 +100,7 @@ log INFO "traceability legacy root: ${TRACEABILITY_ROOT:-none}"
 run_script validate_yaml
 run_script validate_contracts
 run_validator validate_traceability "$PYTHON" scripts/ci/validate_traceability.py "${TRACE_ARGS[@]}"
+run_validator check_traceability "$PYTHON" tools/sdd-migration/check_traceability.py
 run_script validate_markdown
 run_script validate_status
 run_script validate_references

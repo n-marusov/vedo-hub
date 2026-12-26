@@ -9,8 +9,19 @@
         <span class="branch-list__name">{{ branch.name }}</span>
         <Badge :text="branch.status" :variant="branch.status === 'active' ? 'success' : 'default'" />
         <span class="branch-list__commit">{{ branch.lastCommit?.slice(0, 7) }}</span>
+        <GhostButton size="sm" @click="pendingBranch = branch">{{ t('common.delete') }}</GhostButton>
       </li>
     </ul>
+
+    <ConfirmDialog
+      :open="pendingBranch !== null"
+      :title="t('versioning.branch_delete_confirm_title')"
+      :description="t('versioning.branch_delete_confirm_description', { name: pendingBranch?.name || '' })"
+      :require-typed="pendingBranch?.protected ? pendingBranch.name : ''"
+      test-id="branch-delete-confirm"
+      @confirm="confirmDelete"
+      @cancel="pendingBranch = null"
+    />
   </div>
 </template>
 
@@ -18,11 +29,30 @@
 import { useI18n } from '@/composables/useI18n'
 import { computed, ref } from 'vue'
 import Badge from '../ui-kit/Badge.vue'
+import ConfirmDialog from '../ui-kit/ConfirmDialog.vue'
+import GhostButton from '../ui-kit/GhostButton.vue'
 import Tab from '../ui-kit/Tab.vue'
 
+interface BranchRow {
+  name: string
+  status: string
+  lastCommit: string
+  protected?: boolean
+}
+
 const props = defineProps<{
-  branches: Array<{ name: string; status: string; lastCommit: string }>
+  branches: BranchRow[]
 }>()
+
+const emit = defineEmits<{ delete: [name: string, force: boolean] }>()
+
+const pendingBranch = ref<BranchRow | null>(null)
+
+function confirmDelete(): void {
+  const branch = pendingBranch.value
+  pendingBranch.value = null
+  if (branch) emit('delete', branch.name, Boolean(branch.protected))
+}
 
 const { t } = useI18n()
 const filter = ref('all')

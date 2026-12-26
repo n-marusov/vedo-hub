@@ -13,7 +13,7 @@ import (
 // Implements CLI-OPS-001 stage update: support commands, MFA hooks, emergency placeholders
 
 // ExecuteCommand dispatches and runs a CLI command.
-func ExecuteCommand(input CliInput) CliOutput {
+func ExecuteCommand(input CliInput) (output CliOutput) {
 	if input.ActorType == "" {
 		input.ActorType = ActorUser
 	}
@@ -23,19 +23,28 @@ func ExecuteCommand(input CliInput) CliOutput {
 	traceID := generateTraceID()
 	correlationID := generateCorrelationID()
 	start := time.Now()
+	target := summarizeTarget(input)
 	slog.Info("cli.command.enter",
 		"request_id", input.RequestID,
 		"trace_id", traceID,
 		"entity_id", input.TenantID,
 		"command", input.Command,
+		"target", target,
 		"output_format", input.OutputFormat,
 		"environment", input.TargetEnvironment,
 	)
 	defer func() {
+		exitReason := "ok"
+		if output.Status != "ok" && output.Error != nil {
+			exitReason = output.Error.Code
+		}
 		slog.Info("cli.command.exit",
 			"request_id", input.RequestID,
 			"trace_id", traceID,
+			"command", input.Command,
+			"target", target,
 			"duration_ms", time.Since(start).Milliseconds(),
+			"exit_reason", exitReason,
 		)
 	}()
 
@@ -87,7 +96,6 @@ func ExecuteCommand(input CliInput) CliOutput {
 	}
 
 	// dispatch to command handler
-	var output CliOutput
 	switch input.Command {
 	case CmdSupportTenantInfo:
 		output = executeSupportTenantInfo(input, traceID, correlationID, controls)
@@ -109,8 +117,18 @@ func ExecuteCommand(input CliInput) CliOutput {
 		output = executeSecurityPolicyDisable(input, traceID, correlationID, controls)
 	case CmdStatusLocal:
 		output = executeStatusLocal(input)
+	case CmdDiagnoseTrace:
+		output = executeDiagnoseTrace(input, traceID, correlationID, controls)
 	case CmdDiagnoseCompose:
-		output = executeDiagnoseCompose(input)
+		output = executeDiagnoseCompose(input, traceID, correlationID, controls)
+	case CmdBackupCreate:
+		output = executeBackupCreate(input, traceID, correlationID, controls)
+	case CmdBackupVerify:
+		output = executeBackupVerify(input, traceID, correlationID, controls)
+	case CmdBackupSchedule:
+		output = executeBackupSchedule(input, traceID, correlationID, controls)
+	case CmdRestore:
+		output = executeRestore(input, traceID, correlationID, controls)
 	case CmdDocsOpen:
 		output = executeDocsOpen(input)
 	case CmdAuthResolveCreds:
@@ -143,6 +161,21 @@ func requiresTicket(command Command) bool {
 
 func summarizeInput(input CliInput) string {
 	return fmt.Sprintf("command=%s tenant_id=%s ticket_set=%t actor_type=%s", input.Command, input.TenantID, input.TicketID != "", input.ActorType)
+}
+
+func summarizeTarget(input CliInput) string {
+	switch input.Command {
+	case CmdDiagnoseTrace:
+		return input.TraceID
+	case CmdDiagnoseCompose:
+		return input.ComposeFile
+	case CmdBackupCreate:
+		return input.BackupName
+	case CmdBackupVerify, CmdRestore:
+		return input.BackupID
+	default:
+		return input.TenantID
+	}
 }
 
 func executeSupportTenantInfo(input CliInput, traceID string, correlationID string, controls []string) CliOutput {
@@ -188,20 +221,6 @@ func executeStatusLocal(input CliInput) CliOutput {
 			TraceID:       generateTraceID(),
 			CorrelationID: generateCorrelationID(),
 			Diagnostics:   diagnostics,
-		},
-	}
-}
-
-func executeDiagnoseCompose(input CliInput) CliOutput {
-	slog.Info("cli.diagnose_compose", "environment", input.TargetEnvironment)
-	// collects diagnostic summary from compose services
-	return CliOutput{
-		Status: "ok",
-		Data: &CliData{
-			Command:       string(input.Command),
-			Result:        "compose-diag-ok",
-			TraceID:       generateTraceID(),
-			CorrelationID: generateCorrelationID(),
 		},
 	}
 }

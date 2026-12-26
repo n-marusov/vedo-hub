@@ -6,6 +6,7 @@
     "test": "playwright test",
     "test:ci": "playwright test --reporter=html,json",
     "test:design": "playwright test --config=config/playwright.visual.config.ts",
+    "test:m7-smoke": "playwright test --config=config/playwright.m7.demo.config.ts",
     "test:design:update": "playwright test --config=config/playwright.visual.config.ts --update-snapshots"
   },
   "devDependencies": {

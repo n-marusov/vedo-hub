@@ -40,7 +40,9 @@
           <Folder :size="14" aria-hidden="true" />
           <span>{{ node.label }}</span>
         </button>
-        <div v-if="classTree.length === 0" class="public-tree-row muted">{{ t('public_ontology.no_classes') }}</div>
+        <div v-if="classTree.length === 0" class="public-tree-row muted" role="status" data-testid="public-classes-empty">
+          {{ t('public_ontology.no_classes') }}
+        </div>
       </aside>
 
       <section class="public-graph card-side" :aria-label="t('graph.graph_label')">
@@ -58,7 +60,9 @@
           <span>{{ prop.label }}</span>
           <span class="muted">{{ prop.propertyType }}</span>
         </div>
-        <div v-if="properties.length === 0" class="muted prop-row">{{ t('public_ontology.no_properties') }}</div>
+        <div v-if="properties.length === 0" class="muted prop-row" role="status" data-testid="public-properties-empty">
+          {{ t('public_ontology.no_properties') }}
+        </div>
       </aside>
     </div>
 

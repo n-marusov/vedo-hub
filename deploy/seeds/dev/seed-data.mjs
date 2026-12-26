@@ -516,6 +516,8 @@ export const MEMBERS = {
 }
 
 // Comment threads keyed by project key. Entity IDs match ontology local IDs.
+// Threads are seeded once under the project's canonical ontology_id; the API
+// Gateway resolves project.id and ontology_id queries to the same scope.
 export const COMMENTS = {
   default: [
     {

@@ -32,17 +32,27 @@
       <span class="context-time validation-timestamp">{{ t('validation.last_validation', { date: lastValidatedAt }) }}</span>
     </section>
 
-    <div v-if="error" class="validation-error" role="alert" data-testid="validation-error">
-      <span>{{ error }}</span>
-      <button class="run-btn" type="button" :disabled="loading" @click="runValidation">
-        {{ t('common.retry') }}
-      </button>
+    <div v-if="error" class="validation-error" data-testid="validation-error">
+      <ErrorState
+        :title="t('common.load_error')"
+        :message="error"
+        :retry-label="t('common.retry')"
+        retry-testid="validation-retry"
+        @retry="runValidation"
+      />
     </div>
 
     <section class="validation-card">
-      <p v-if="loading" class="validation-loading" role="status" data-testid="validation-loading">
-        {{ t('validation.running') }}
-      </p>
+      <div
+        v-if="loading"
+        class="validation-loading"
+        role="status"
+        aria-busy="true"
+        data-testid="validation-loading"
+      >
+        <span>{{ t('validation.running') }}</span>
+        <Skeleton :lines="3" :height="12" :width="70" />
+      </div>
       <ValidationReport
         v-else-if="validationResult"
         :summary="summary"
@@ -53,29 +63,30 @@
         :title="t('validation.empty_title')"
         :description="t('validation.empty_hint')"
         data-testid="validation-empty"
-      >
-        <template #actions>
-          <button class="run-btn" type="button" :disabled="loading" @click="runValidation">
-            {{ t('validation.run') }}
-          </button>
-        </template>
-      </EmptyState>
+      />
     </section>
   </PageShell>
 </template>
 
 <script setup lang="ts">
-import { mapApiError } from '@/api/errors'
-import { runValidation as apiRunValidation } from '@/api/validation'
+import {
+  type ValidationHistoryEntry,
+  runValidation as apiRunValidation,
+  getValidationHistory
+} from '@/api/validation'
 import type { ValidationReport as ValidationReportPayload } from '@/api/validation'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import ValidationReport from '@/components/organisms/ValidationReport.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useProjectContext } from '@/composables/useProjectContext'
 import { useVersionContext } from '@/composables/useVersionContext'
+import { formatDateTimeValue } from '@/utils/presentation'
 import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
 import { Calendar, Folder, GitBranch, Loader, Play, Shield } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -98,8 +109,19 @@ const loading = ref(false)
 const error = ref<string | null>(null)
 
 const validationResult = ref<ValidationReportPayload | null>(null)
+const validationHistory = ref<ValidationHistoryEntry[]>([])
+
+async function loadHistory(): Promise<void> {
+  if (!ontologyId.value) return
+  try {
+    validationHistory.value = await getValidationHistory(ontologyId.value)
+  } catch {
+    // History is supplementary; a failed load must not mask the report view.
+  }
+}
 
 onMounted(() => {
+  void loadHistory()
   if (!validationResult.value) {
     logUiEvent('validation.empty', { projectId: ontologyId.value }, 'debug')
   }
@@ -120,15 +142,10 @@ const summary = computed(() => {
 })
 
 const lastValidatedAt = computed(() => {
-  if (!validationResult.value?.validatedAt) return t('validation.never')
-  return new Date(validationResult.value.validatedAt).toLocaleString(locale.value, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit'
-  })
+  const timestamp =
+    validationResult.value?.validatedAt || validationHistory.value[0]?.createdAt || ''
+  if (!timestamp) return t('validation.never')
+  return formatDateTimeValue(timestamp, locale.value)
 })
 
 async function runValidation(): Promise<void> {
@@ -142,10 +159,10 @@ async function runValidation(): Promise<void> {
       violations: [],
       validatedAt: new Date().toISOString()
     }
+    void loadHistory()
   } catch (e) {
-    const mapped = mapApiError(e)
-    error.value = mapped.message
-    logUiEvent('review.action_failed', { action: 'validate', errorKind: mapped.code }, 'warn')
+    error.value = describeApiError(e, t, 'validation')
+    logUiEvent('review.action_failed', { action: 'validate', errorCode: errorCodeOf(e) }, 'debug')
   } finally {
     loading.value = false
   }

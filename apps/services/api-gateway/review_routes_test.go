@@ -47,6 +47,9 @@ func TestMergeRequestRoutes_AreProxiedToVersioning(t *testing.T) {
 		t.Run(r.method+" "+r.path, func(t *testing.T) {
 			req := httptest.NewRequest(r.method, r.path, nil)
 			req.Header.Set("Authorization", auth)
+			if r.method == http.MethodPut && r.path == "/api/v1/projects/p1/merge_requests/1/merge" {
+				req.Header.Set("Idempotency-Key", "test-mr-merge-1")
+			}
 			w := httptest.NewRecorder()
 			env.router.ServeHTTP(w, req)
 			if w.Code != http.StatusOK {

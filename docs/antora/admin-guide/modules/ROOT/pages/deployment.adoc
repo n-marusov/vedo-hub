@@ -1,47 +1,63 @@
 = Deployment
-:description: Docker Compose, Helm, and CI/CD pipeline for VEDO Core.
+:description: Docker Compose, ports, Helm, and CI/CD pipeline for VEDO Core.
 
 == Docker Compose (Development)
 
-The fastest way to run the full stack:
+Run commands from the repository root. The Makefile selects the compose file
+from `ENV`:
+
+* `ENV=dev` (default) → `deploy/docker-compose.dev.yml`
+* `ENV=test` → `deploy/docker-compose.test.yml`
+* `ENV=staging` → `deploy/docker-compose.yml`
 
 [source,bash]
 ----
-cd src && make docker-up     # Start all 28 containers
-cd src && make docker-down   # Stop all containers
-cd src && make docker-logs   # Tail logs from all services
-cd src && make docker-ps     # List running containers
+make docker-up ENV=dev      # Start infra first, then dependent services; runs seed-dev
+make docker-down ENV=dev    # Stop all containers
+make docker-logs ENV=dev    # Tail logs from all services
+make docker-ps ENV=dev      # List running containers
 ----
+
+`make docker-up ENV=dev` starts infrastructure (`neo4j`, `postgres`, `redis`,
+`rabbitmq`, `minio`, `keycloak`) first, then core services, dependent services,
+`api-gateway`, frontends, and `docs-antora`. Startup is gated by Docker
+healthchecks (`condition: service_healthy`). See xref:runbook.adoc[Operator
+Runbook] for the full startup order, health checks, and incident procedures.
 
 === Open a Shell in a Container
 
 [source,bash]
 ----
-make docker-shell SVC=ontology-service
-make docker-shell SVC=api-gateway
+make docker-shell SVC=ontology-service ENV=dev
+make docker-shell SVC=api-gateway ENV=dev
 ----
 
 === Build All Docker Images
 
 [source,bash]
 ----
-cd src && make docker-build
+make docker-build
 ----
 
-Multi-stage Dockerfiles per language in `src/services/*/Dockerfile`:
+Multi-stage Dockerfiles live in `tools/dockerfiles/`:
 
 |===
-|Language |Base → Final
+|Language |Dockerfile |Base → Final
 
-|Go |`golang` → `alpine`
-|Rust |`rust` → `debian-slim`
-|Python |`python-slim`
-|TypeScript |`node` → `nginx`
+|Go |`tools/dockerfiles/Dockerfile.go` |`golang` → `alpine`
+|Rust |`tools/dockerfiles/Dockerfile.rust` |`rust` → `debian-slim`
+|Python |`tools/dockerfiles/Dockerfile.python` |`python-slim`
+|TypeScript |`tools/dockerfiles/Dockerfile.typescript` |`node` → `nginx`
+|Antora docs |`tools/dockerfiles/Dockerfile.antora` |`node:22-alpine` → `nginx:1.25-alpine`
 |===
+
+Service sources are under `apps/services/*` (and `apps/vedo-cli` for the
+operator CLI); build args select `SERVICE_DIR`.
 
 == Port Reference
 
-All host ports are configurable via environment variables in `config/.env.dev`, `config/.env.test`, and `config/.env.staging`.
+All host ports are configurable via environment variables in
+`config/.env.dev`, `config/.env.test`, and `config/.env.staging`.
 
 === Convention
 
@@ -50,8 +66,10 @@ All host ports are configurable via environment variables in `config/.env.dev`, 
 * Dev: default ports (no offset)
 * Test: +10000 to all host ports (RabbitMQ AMQP: +10001)
 * Staging: +20000 to all host ports (RabbitMQ AMQP: +20002)
+* Internal services (gRPC/REST) do not publish host ports; they are reachable
+  only on the `vedo-network` bridge using container ports.
 
-=== Application Services
+=== Public Host Ports
 
 [cols="2,2,2,2,4",options="header"]
 |===
@@ -61,99 +79,19 @@ All host ports are configurable via environment variables in `config/.env.dev`, 
 |3000
 |13000
 |23000
-|Vue 3 SPA with hot-reload
+|Vue 3 SPA
 
 |Publish Browse UI
 |3002
 |13002
 |23002
-|Public ontology viewer (Vue 3)
+|Public ontology viewer
 
 |API Gateway
 |8080
 |18080
 |28080
-|REST/GraphQL entry point
-
-|Auth Service (gRPC)
-|9003
-|19003
-|29003
-|Keycloak integration, RBAC
-
-|Versioning Service (gRPC)
-|9002
-|19002
-|29002
-|Git-like commits, branches, diff
-
-|Metrics Service
-|8084
-|18084
-|28084
-|Analytics and aggregation
-
-|Publisher Service (gRPC)
-|9005
-|19005
-|29005
-|Ontology publishing pipeline
-
-|Public Browse API (gRPC)
-|9011
-|19011
-|29011
-|Public read-only API
-
-|Commenting Service (gRPC)
-|9004
-|19004
-|29004
-|Comments and collaboration
-
-|Ticket API (REST)
-|8088
-|18088
-|28088
-|Ticket management CRUD
-
-|Ticket API (gRPC)
-|9010
-|19010
-|29010
-|Ticket management gRPC
-
-|Ticket Telemetry Listener
-|8090
-|18090
-|28090
-|Telemetry ingestion
-
-|Document Extractor (gRPC)
-|9013
-|19013
-|29013
-|AI document extraction \& NL→OWL
-
-|AI Orchestration (health)
-|8093
-|18093
-|28093
-|LLM orchestration health
-
-|AI Orchestration (gRPC)
-|9014
-|19014
-|29014
-|LLM orchestration gRPC
-
-|===
-
-=== Infrastructure
-
-[cols="2,2,2,2,4",options="header"]
-|===
-|Service |Dev |Test (+10000) |Staging (+20000) |Notes
+|REST/GraphQL entry point; `/health`
 
 |Neo4j (HTTP)
 |7474
@@ -171,7 +109,7 @@ All host ports are configurable via environment variables in `config/.env.dev`, 
 |5432
 |15432
 |25432
-|Version history, org data
+|Version store, org, social, support, comments, queries DBs
 
 |Redis
 |6379
@@ -183,13 +121,13 @@ All host ports are configurable via environment variables in `config/.env.dev`, 
 |5672
 |15673
 |25674
-|Message queue (AMQP offset +10001/+20002)
+|AMQP offset +10001/+20002
 
 |RabbitMQ (Management)
 |15672
 |25672
 |35672
-|RabbitMQ management UI
+|Management UI
 
 |MinIO (API)
 |9000
@@ -208,14 +146,6 @@ All host ports are configurable via environment variables in `config/.env.dev`, 
 |18180
 |28180
 |OIDC/OAuth2 (container: 8080)
-
-|===
-
-=== Observability (profile: `obs`)
-
-[cols="2,2,2,2,4",options="header"]
-|===
-|Service |Dev |Test (+10000) |Staging (+20000) |Notes
 
 |Prometheus
 |9090
@@ -265,53 +195,85 @@ All host ports are configurable via environment variables in `config/.env.dev`, 
 |28889
 |Collector health endpoint
 
-|===
-
-=== LLM (profile: `llm`)
-
-[cols="2,2,2,2,4",options="header"]
-|===
-|Service |Dev |Test (+10000) |Staging (+20000) |Notes
-
-|Ollama
+|Ollama (profile `llm`)
 |11434
 |21434
 |31434
 |Local LLM server
-
 |===
 
-=== Documentation (profile: `documentation`)
+=== Internal Services (container-only)
 
-[cols="2,2,2,2,4",options="header"]
+[cols="2,3,4",options="header"]
 |===
-|Service |Dev |Test (+10000) |Staging (+20000) |Notes
+|Service |Container ports |Protocol / notes
 
-|User Guide
-|5000
-|15000
-|25000
-|Antora user guide site
+|Auth Service |8081 / 9003 |REST / gRPC
+|Ontology Service |8082 / 9001 |REST / gRPC
+|Versioning Service |8083 / 9002 |REST / gRPC
+|Metrics Service |8084 |HTTP
+|Commenting Service |8085 / 9004 |REST / gRPC
+|Publisher Service |8086 / 9005 |REST / gRPC
+|Public Browse API |8087 / 9011 |REST / gRPC
+|Ticket API |8088 / 9010 |HTTP / gRPC
+|Ticket Telemetry Listener |8090 |HTTP
+|Document Extractor |8092 / 9013 |HTTP / gRPC
+|AI Orchestration |8093 / 9014 |HTTP / gRPC
+|Social Service |8094 |HTTP
+|MCP Server |8095 |HTTP / MCP
+|Docs Antora |8080 |HTTP, internal; proxied via API Gateway at `/api/v1/documentation/`
+|===
 
-|Developer Guide
-|5001
-|15001
-|25001
-|Antora developer guide site
+=== Observability profile (`obs`)
 
-|Admin Guide
-|5002
-|15002
-|25002
-|Antora admin guide site
+The observability stack is defined in `deploy/docker-compose.observability.yml`
+and is not included in the default compose file. Start it with:
 
-|Integrator Guide
-|5003
-|15003
-|25003
-|Antora integrator guide site
+[source,bash]
+----
+docker compose --env-file config/.env.dev \
+  -f deploy/docker-compose.yml \
+  -f deploy/docker-compose.observability.yml \
+  --profile obs up -d
+----
+
+See xref:observability.adoc[Observability] for component paths and
+`vedo-cli diagnose` usage.
+
+== Documentation (Antora)
+
+The project includes Antora documentation covering the User, Developer, Admin,
+Integrator, and Ontology Editor guides. The default-profile `docs-antora`
+service in `deploy/docker-compose.docs.yaml` builds the site from `docs/antora`
+with the Lattice-styled UI bundle and serves it internally on port `8080`.
+API Gateway exposes it at `/api/v1/documentation/`.
 
 |===
+|Guide |Local Address
+
+|User Guide |http://localhost:8080/api/v1/documentation/user-guide/
+|Developer Guide |http://localhost:8080/api/v1/documentation/developer-guide/
+|Admin Guide |http://localhost:8080/api/v1/documentation/admin-guide/
+|Integrator Guide |http://localhost:8080/api/v1/documentation/integrator-guide/
+|===
+
+Build locally:
+
+[source,bash]
+----
+cd docs/antora && npx antora antora-playbook.yml
+# Output: docs/antora/build/site/index.html
+----
+
+Or via Docker (included in the default stack):
+
+[source,bash]
+----
+docker compose -f deploy/docker-compose.yml up -d docs-antora
+# Open http://localhost:8080/api/v1/documentation/
+----
+
+The mandatory offline operator runbook is `docs/runbooks/operator-runbook.md`.
 
 == Kubernetes (Helm)
 
@@ -333,13 +295,10 @@ helm install vedo-core deploy/helm/ -f deploy/helm/values.yaml
 
 The pipeline is defined in `deploy/ci/gitlab-ci.yml` and runs on GitLab CI.
 
-=== Pipeline Stages
-
 [source,bash]
 ----
-# Run all CI checks locally
-cd src && make ci
-# Runs: build + lint + test + typecheck
+make ci-fast    # proto + build + lint + test-fast + typecheck
+make ci-full    # full CI: vendor-go + ci-fast + quality + integration + e2e + gates + security
 ----
 
 |===
@@ -347,10 +306,10 @@ cd src && make ci
 
 |Build |`make build` |Compile all services (Rust, Go, Python, TypeScript)
 |Lint |`make lint` |Linters for all languages + YAML
-|Test |`make test` |Unit and integration tests
+|Test |`make test-unit-fast` / `make test-fast` |Unit tests; full test suite
 |Typecheck |`make typecheck` |TypeScript type checking
 |Docker |`make docker-build` |Build Docker images for all services
-|Security |SAST / DAST |Security scanning gates + dependency scanning
+|Security |SAST / DAST / gates |Security scanning gates + dependency scanning
 |Deploy |— |Deploy to target environment
 |===
 
@@ -361,11 +320,12 @@ cd src && make ci
 
 |SAST |Static analysis |Source code vulnerability scanning
 |DAST |Dynamic analysis |Running application vulnerability scanning
-|Dependency scanning |Supply chain |Known CVEs in dependencies
+|Dependency scanning |Supply chain |Known CVEs in Go, Rust, Python, npm dependencies
 |BOLA/BFLA tests |Authorization |Object-level and function-level access control tests
 |===
 
-Security test suites are in `tests/security/`.
+Security test suites are in `tests/security/`; shell/CLI gates are in
+`tests/gates/`.
 
 == Health Checks
 
@@ -380,46 +340,71 @@ healthcheck:
   test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080/health"]
 ----
 
-Compose waits for `condition: service_healthy` before starting dependent services.
+Compose waits for `condition: service_healthy` before starting dependent
+services. Quick checks:
+
+[source,bash]
+----
+make docker-status ENV=dev
+curl -fsS http://localhost:8080/health
+tools/scripts/compose-smoke.sh
+----
 
 == Seed Data: Dev Environment
 
-After starting the dev stack, seed a realistic default ontology and supporting content:
+After starting the dev stack, seed a realistic default ontology and supporting
+content:
 
 [source,bash]
 ----
 make seed-dev
 ----
 
-`make docker-up ENV=dev` runs the same seed automatically after the stack starts.
-The seed is idempotent — safe to run repeatedly.
+`make docker-up ENV=dev` runs the same seed automatically after the stack
+starts. The seed is idempotent — safe to run repeatedly. For the isolated test
+stack use `make seed-test`.
 
-It creates through the public API surface (API Gateway + ontology materialization):
+It creates through the public API surface (API Gateway + ontology
+materialization):
 
 . Groups `VEDO Dev` (with subgroup `Platform`) and public `VEDO Demos`.
-. Default project `VEDO Hub Domain` with the VEDO Hub domain ontology (classes, properties, sample individuals).
-. Five public demo projects in `VEDO Demos` (Organization, Product, Process, Glossary, Event) with TBox and minimal ABox content.
-. `main` branches with three commits per ontology and a `feature/review-notes` branch on the default project.
+. Default project `VEDO Hub Domain` with the VEDO Hub domain ontology (classes,
+  properties, sample individuals).
+. Five public demo projects in `VEDO Demos` (Organization, Product, Process,
+  Glossary, Event) with TBox and minimal ABox content.
+. `main` branches with three commits per ontology and a
+  `feature/review-notes` branch on the default project.
 . Threaded comments on classes, properties and individuals.
 . A `v1.0.0` release and deployment record for each project.
 
-Each demo project is a forkable starting point for users to explore the ontology editor without creating content from scratch. See xref:user-guide:ontology-editing.adoc[Fork Demo Projects] in the User Guide.
+Each demo project is a forkable starting point for users to explore the ontology
+editor without creating content from scratch. See
+xref:user-guide::ontology-editing.adoc[Fork Demo Projects] in the User Guide.
 
 == Organizational Database
 
-The `vedo_org` PostgreSQL database stores group/project hierarchy, role memberships, attribute policies, and audit events. It is created automatically via the init script at `deploy/postgres/init/01-create-org-db.sql`.
+The `vedo_org` PostgreSQL database stores group/project hierarchy, role
+memberships, attribute policies, and audit events. It is created automatically
+via the init script at `deploy/postgres/init/01-create-org-db.sql`. Additional
+per-service databases are created by
+`deploy/postgres/init/03-create-service-dbs.sql` and `make seed-dev`
+(`ensure-dbs.sh`).
 
-The `auth-service` requires the `AUTH_SERVICE_DATABASE_URL` environment variable to connect:
+The `auth-service` requires the `AUTH_SERVICE_DATABASE_URL` environment
+variable to connect:
 
 [source,bash]
 ----
 AUTH_SERVICE_DATABASE_URL=postgres://postgres:password@postgres:5432/vedo_org?sslmode=disable
 ----
 
-Migrations are applied automatically on auth-service startup (see `src/services/auth-service/migrations/`). If PostgreSQL is unavailable, auth-service falls back to an in-memory store for development.
+Migrations are applied automatically on auth-service startup (see
+`apps/services/auth-service/migrations/`). If PostgreSQL is unavailable,
+auth-service falls back to an in-memory store for development.
 
 == See Also
 
+* xref:runbook.adoc[Operator Runbook] — startup order, health checks, diagnosis, backup/restore, escalation
 * xref:observability.adoc[Observability] — tracing, metrics, and logging
 * xref:security.adoc[Security] — Keycloak realm, BOLA/BFLA, security configuration
 * xref:index.adoc[Admin Guide Home]

@@ -105,8 +105,30 @@ func (s *CommentStore) migrate(ctx context.Context) error {
 
 // CountComments returns the total number of comment rows across all ontologies.
 func (s *CommentStore) CountComments(ctx context.Context) (int, error) {
+	return s.CountCommentsFiltered(ctx, "", "")
+}
+
+// CountCommentsFiltered returns the number of comments, optionally scoped to
+// a canonical ontology id and/or entity id. Empty filters match everything.
+func (s *CommentStore) CountCommentsFiltered(ctx context.Context, ontologyID, entityID string) (int, error) {
+	slog.Debug("comment.count",
+		"canonical_ontology_id", ontologyID,
+		"canonical_entity_id", entityID,
+	)
+
+	query := `SELECT COUNT(*) FROM comments WHERE 1 = 1`
+	args := make([]any, 0, 2)
+	if ontologyID != "" {
+		args = append(args, ontologyID)
+		query += fmt.Sprintf(" AND ontology_id = $%d", len(args))
+	}
+	if entityID != "" {
+		args = append(args, entityID)
+		query += fmt.Sprintf(" AND entity_id = $%d", len(args))
+	}
+
 	var total int
-	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM comments`).Scan(&total); err != nil {
+	if err := s.db.QueryRowContext(ctx, query, args...).Scan(&total); err != nil {
 		return 0, fmt.Errorf("failed to count comments: %w", err)
 	}
 	return total, nil
@@ -114,9 +136,9 @@ func (s *CommentStore) CountComments(ctx context.Context) (int, error) {
 
 // CreateComment inserts a new comment and returns it.
 func (s *CommentStore) CreateComment(ctx context.Context, ontologyID string, req CreateCommentRequest, authorID string) (*Comment, error) {
-	slog.Debug("Creating comment",
-		"ontology_id", ontologyID,
-		"entity_id", req.EntityID,
+	slog.Debug("comment.create",
+		"canonical_ontology_id", ontologyID,
+		"canonical_entity_id", req.EntityID,
 		"author_id", authorID,
 	)
 
@@ -235,9 +257,9 @@ func (s *CommentStore) DeleteComment(ctx context.Context, id string) error {
 // ListCommentsByEntity returns paginated comments for a specific entity.
 // Top-level comments include their threaded replies (nested under parent_comment_id).
 func (s *CommentStore) ListCommentsByEntity(ctx context.Context, ontologyID, entityID string, page, pageSize int) ([]Comment, int, error) {
-	slog.Debug("Listing comments by entity",
-		"ontology_id", ontologyID,
-		"entity_id", entityID,
+	slog.Debug("comment.list",
+		"canonical_ontology_id", ontologyID,
+		"canonical_entity_id", entityID,
 		"page", page,
 		"page_size", pageSize,
 	)
@@ -326,8 +348,8 @@ func (s *CommentStore) getReplies(ctx context.Context, ontologyID, parentID stri
 
 // ListCommentFeed returns a project-wide comment feed, optionally filtered by "since" timestamp.
 func (s *CommentStore) ListCommentFeed(ctx context.Context, ontologyID string, since *time.Time, limit int) ([]Comment, int, error) {
-	slog.Debug("Listing comment feed",
-		"ontology_id", ontologyID,
+	slog.Debug("comment.feed.list",
+		"canonical_ontology_id", ontologyID,
 		"since", since,
 		"limit", limit,
 	)

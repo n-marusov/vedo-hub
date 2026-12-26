@@ -172,17 +172,19 @@ export async function installReviewFixtures(page: Page): Promise<void> {
 
     if (path === `/api/v1/projects/${PROJECT_ID}` && method === 'GET') {
       return json(route, {
-        id: PROJECT_ID,
-        name: 'ProductOntology',
-        description: 'Product catalog and taxonomy',
-        visibility: 'internal',
-        ontology_id: PROJECT_ID,
-        branch: 'main',
-        default_branch: 'main',
-        head_commit: 'a1b2c3d4e5f6',
-        commit: 'a1b2c3d4e5f6',
-        dirty: false,
-        updated_at: '2026-12-22T10:00:00Z'
+        data: {
+          id: PROJECT_ID,
+          name: 'ProductOntology',
+          description: 'Product catalog and taxonomy',
+          visibility: 'internal',
+          ontology_id: PROJECT_ID,
+          branch: 'main',
+          default_branch: 'main',
+          head_commit: 'a1b2c3d4e5f6',
+          commit: 'a1b2c3d4e5f6',
+          dirty: false,
+          updated_at: '2026-12-22T10:00:00Z'
+        }
       })
     }
     if (path === '/api/v1/projects') {
@@ -190,6 +192,14 @@ export async function installReviewFixtures(page: Page): Promise<void> {
     }
     if (path === `/api/v1/projects/${PROJECT_ID}/members`) {
       return json(route, { data: MEMBERS })
+    }
+    if (path === `/api/v1/ontologies/${PROJECT_ID}/classes` && method === 'GET') {
+      return json(route, {
+        items: CLASS_TREE,
+        total: CLASS_TREE.length,
+        page: 0,
+        per_page: 100
+      })
     }
     if (path === `/api/v1/metrics/ontologies/${PROJECT_ID}`) {
       return json(route, {
@@ -247,7 +257,11 @@ export async function installReviewFixtures(page: Page): Promise<void> {
       })
     }
 
-    if (path === `/api/v1/projects/${PROJECT_ID}/merge_requests` && method === 'GET') {
+    if (
+      (path === `/api/v1/projects/${PROJECT_ID}/merge_requests` ||
+        path === '/api/v1/merge_requests') &&
+      method === 'GET'
+    ) {
       return json(route, {
         data: [
           {
@@ -499,14 +513,18 @@ export async function installReviewFixtures(page: Page): Promise<void> {
       })
     }
 
-    if (path === '/api/v1/ontologies/ont-123/comments' && method === 'GET') {
+    const commentsPath =
+      path === '/api/v1/ontologies/ont-123/comments' ||
+      path === '/api/v1/projects/ont-123/comments'
+    if (commentsPath && method === 'GET') {
       return json(route, { comments, total: comments.length, page: 1, page_size: 50 })
     }
-    if (path === '/api/v1/ontologies/ont-123/comments' && method === 'POST') {
+    if (commentsPath && method === 'POST') {
       const body = JSON.parse(request.postData() ?? '{}') as {
         entity_id?: string
         entity_type?: string
         body?: string
+        parent_id?: string
         parent_comment_id?: string
       }
       const created = {
@@ -516,7 +534,7 @@ export async function installReviewFixtures(page: Page): Promise<void> {
         body: body.body ?? '',
         entity_id: body.entity_id ?? 'class-compliance',
         entity_type: body.entity_type ?? 'class',
-        parent_comment_id: body.parent_comment_id ?? null,
+        parent_comment_id: body.parent_id ?? body.parent_comment_id ?? null,
         created_at: '2026-12-22T10:00:00Z',
         updated_at: '2026-12-22T10:00:00Z',
         resolved: false

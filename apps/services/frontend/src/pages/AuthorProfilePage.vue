@@ -5,12 +5,28 @@
       <span class="profile-page__public-label">{{ t('social.profile_page_label') }}</span>
       <InfoHint :text="t('social.profile_page_hint')" />
     </div>
-    <p v-if="loading" class="profile-page__state" role="status">{{ t("common.loading") }}</p>
-    <div v-else-if="error" class="profile-page__state profile-page__state--error" role="alert">
-      <span>{{ error }}</span>
-      <button type="button" class="profile-page__retry" @click="loadProfile">
-        {{ t("common.retry") }}
-      </button>
+    <div
+      v-if="loading"
+      class="profile-page__state"
+      role="status"
+      aria-busy="true"
+      data-testid="author-profile-loading"
+    >
+      <span>{{ t("common.loading") }}</span>
+      <Skeleton :lines="4" :height="14" :width="70" />
+    </div>
+    <div
+      v-else-if="error"
+      class="profile-page__state profile-page__state--error"
+      data-testid="author-profile-error"
+    >
+      <ErrorState
+        :title="t('common.load_error')"
+        :message="error"
+        :retry-label="t('common.retry')"
+        retry-testid="author-profile-retry"
+        @retry="loadProfile"
+      />
     </div>
     <template v-else-if="profile">
       <header class="profile-page__header" data-testid="author-profile">
@@ -41,10 +57,22 @@
 
       <section class="profile-page__ontologies">
         <h2 class="profile-page__section-title">{{ t("social.profile_ontologies") }}</h2>
-        <p v-if="ontologies.length === 0" class="profile-page__state">{{ t("social.profile_no_ontologies") }}</p>
+        <div v-if="ontologies.length === 0" data-testid="author-profile-ontologies-empty">
+          <EmptyState :title="t('social.profile_no_ontologies')" />
+        </div>
         <ul v-else class="profile-page__list">
-          <li v-for="onto in ontologies" :key="onto.id" class="profile-page__onto">
-            <span class="profile-page__onto-name">{{ onto.name }}</span>
+          <li
+            v-for="onto in ontologies"
+            :key="onto.project_id || onto.id"
+            class="profile-page__onto-item"
+          >
+            <RouterLink
+              class="profile-page__onto-name"
+              :to="`/project/${onto.project_id || onto.id}/overview`"
+              data-testid="author-ontology-link"
+            >
+              {{ onto.name }}
+            </RouterLink>
             <span class="profile-page__onto-desc">{{ onto.description }}</span>
           </li>
         </ul>
@@ -78,9 +106,14 @@ import {
 } from '@/api/social'
 import PageShell from '@/components/layout/PageShell.vue'
 import SponsorshipPanel from '@/components/organisms/SponsorshipPanel.vue'
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import InfoHint from '@/components/ui-kit/InfoHint.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
-import { describeApiError } from '@/utils/user-facing-error'
+import { sponsorshipStatusLabel } from '@/utils/presentation'
+import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -117,6 +150,7 @@ async function loadProfile(): Promise<void> {
       mapped.code === 'not_found'
         ? t('social.profile_not_found')
         : describeApiError(err, t, 'author-profile')
+    logUiEvent('author_profile.load.failed', { errorCode: errorCodeOf(err) }, 'debug')
   } finally {
     loading.value = false
   }
@@ -129,7 +163,7 @@ async function onSponsor(tierId: string): Promise<void> {
   try {
     const result = await createSponsorship(handle.value, tierId)
     sponsorMessage.value = t('social.profile_sponsored', {
-      status: result.status
+      status: sponsorshipStatusLabel(result.status, t)
     })
   } catch (err) {
     const mapped = mapApiError(err)
@@ -251,7 +285,18 @@ onMounted(loadProfile)
 
 .profile-page__onto-name {
   font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
+  color: var(--primary-text);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+
+.profile-page__onto-name:hover {
+  text-decoration: underline;
+}
+
+.profile-page__onto-name:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 .profile-page__onto-desc {

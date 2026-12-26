@@ -48,7 +48,14 @@
     </section>
 
     <!-- Loading state -->
-    <div v-if="loading" class="gp-list" aria-busy="true">
+    <div
+      v-if="loading"
+      class="gp-list"
+      role="status"
+      aria-busy="true"
+      data-testid="groups-loading"
+    >
+      <span class="sr-only">{{ t('common.loading') }}</span>
       <div v-for="n in 3" :key="n" class="gp-row gp-skeleton-row">
         <div class="gp-row-body">
           <Skeleton :lines="1" :height="14" :width="50" />
@@ -57,21 +64,28 @@
     </div>
 
     <!-- Error state -->
-    <div v-else-if="error" class="gp-error page-state-card">
+    <div v-else-if="error" class="gp-error page-state-card" data-testid="groups-error-state">
       <ErrorState
         :title="t('groups.load_error')"
         :message="error"
         :retry-label="t('groups.retry')"
+        retry-testid="groups-retry"
         @retry="fetchGroups"
       />
     </div>
 
     <!-- Empty state -->
-    <div v-else-if="groupRows.length === 0" class="gp-empty page-state-card">
+    <div v-else-if="groupRows.length === 0" class="gp-empty page-state-card" data-testid="groups-empty-state">
       <EmptyState
         :title="t('groups.no_groups')"
         :description="t('groups.empty_hint')"
-      />
+      >
+        <template #actions>
+          <PrimaryButton data-testid="groups-empty-create" @click="router.push('/dashboard/groups/new')">
+            <Plus :size="14" aria-hidden="true" />{{ t('groups.new_group') }}
+          </PrimaryButton>
+        </template>
+      </EmptyState>
     </div>
 
     <!-- Data state -->
@@ -138,6 +152,8 @@ import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import SearchInput from '@/components/ui-kit/SearchInput.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
+import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
 import {
   ChevronDown,
   ChevronRight,
@@ -211,7 +227,8 @@ async function fetchGroups() {
   try {
     groupsData.value = await listGroups(searchQuery.value || undefined)
   } catch (e: unknown) {
-    error.value = (e as Error).message ?? String(e)
+    error.value = describeApiError(e, t, 'groups')
+    logUiEvent('groups.load.failed', { errorCode: errorCodeOf(e) }, 'debug')
   } finally {
     loading.value = false
   }
@@ -303,14 +320,7 @@ watch(groupRows, (val) => {
 
 watch(error, (err) => {
   if (err) {
-    console.error(
-      JSON.stringify({
-        level: 'error',
-        msg: 'groups.query.error',
-        error: String(err),
-        ts: new Date().toISOString()
-      })
-    )
+    logUiEvent('groups.query.error', { page: 'groups' }, 'debug')
   }
 })
 

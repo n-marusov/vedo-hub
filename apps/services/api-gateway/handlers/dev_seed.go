@@ -1,19 +1,25 @@
 package handlers
 
-import "time"
+import (
+	"log/slog"
+	"time"
+)
 
-// SeedDevInbox populates the in-memory inbox for the development owner so the
-// inbox page, dashboard counters, and attention queue are not empty in dev.
+// SeedDevInbox populates the inbox for the development owner so the inbox
+// page, dashboard counters, and attention queue are not empty in dev.
+// The seed is idempotent (existing item ids are preserved, including read/done
+// state) and works against both the PostgreSQL-backed and in-memory stores.
 // Callers gate this behind VEDO_DEV_SEED=true; production routes never call it.
-func SeedDevInbox(store *InboxStore) {
+// It returns the number of inserted and skipped items for seed-count logging.
+func SeedDevInbox(store *InboxStore) (inserted, skipped int) {
 	if store == nil {
-		return
+		return 0, 0
 	}
 	now := time.Now().UTC()
 	at := func(minutesAgo int) string {
 		return now.Add(-time.Duration(minutesAgo) * time.Minute).Format(time.RFC3339)
 	}
-	store.Seed("user-123", []InboxItem{
+	inserted, skipped = store.Seed("user-123", []InboxItem{
 		{
 			ID:        "dev-inbox-review-1",
 			Kind:      "review_requested",
@@ -55,4 +61,11 @@ func SeedDevInbox(store *InboxStore) {
 			CreatedAt: at(220),
 		},
 	})
+	slog.Info("dev_seed.inbox.applied",
+		"user_id", "user-123",
+		"total", inserted+skipped,
+		"inserted", inserted,
+		"skipped", skipped,
+	)
+	return inserted, skipped
 }

@@ -289,6 +289,11 @@ func (h *DashboardHandler) collectActivity(
 				ontologyID = project.ID
 			}
 			if h.commentingBaseURL != "" {
+				slog.Debug("gateway.dashboard.comment_feed",
+					"project_id", project.ID,
+					"canonical_ontology_id", ontologyID,
+					"request_id", reqID,
+				)
 				var resp commentingFeedResponse
 				u := fmt.Sprintf("%s/api/v1/ontologies/%s/comment-feed?limit=%d",
 					h.commentingBaseURL, url.PathEscape(ontologyID), dashboardActivityPerSourceLimit)

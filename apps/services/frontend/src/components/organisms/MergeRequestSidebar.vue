@@ -95,6 +95,7 @@ import type {
 } from '@/api/merge-requests'
 import ReviewActions from '@/components/organisms/ReviewActions.vue'
 import { useI18n } from '@/composables/useI18n'
+import { formatDateTimeValue } from '@/utils/presentation'
 import { computed } from 'vue'
 
 const props = withDefaults(
@@ -131,7 +132,7 @@ defineEmits<{
   openConflicts: []
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const checksPassed = computed(() => props.checks.filter((c) => c.status === 'passed').length)
 const checksFailed = computed(() => props.checks.filter((c) => c.status === 'failed').length)
@@ -148,9 +149,7 @@ const hasConflicts = computed(
 )
 
 function formatDate(value: string): string {
-  if (!value) return '—'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+  return formatDateTimeValue(value, locale.value)
 }
 </script>
 

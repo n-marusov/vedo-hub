@@ -61,6 +61,8 @@ import IssueForm from '@/components/organisms/IssueForm.vue'
 import IssueList, { type IssueSummary } from '@/components/organisms/IssueList.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useProjectContext } from '@/composables/useProjectContext'
+import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
 import { CircleDot } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -91,7 +93,8 @@ async function fetchIssues(): Promise<void> {
     issues.value = loadedIssues
     templates.value = loadedTemplates
   } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err)
+    error.value = describeApiError(err, t, 'issues')
+    logUiEvent('issues.load.failed', { errorCode: errorCodeOf(err) }, 'debug')
   } finally {
     loading.value = false
   }

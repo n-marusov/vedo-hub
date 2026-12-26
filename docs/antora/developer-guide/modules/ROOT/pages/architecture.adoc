@@ -12,37 +12,47 @@ The architecture was chosen because the project requires polyglot persistence (N
 [source]
 ----
 vedo-core/
-├── src/
+├── apps/
 │   ├── services/
 │   │   ├── api-gateway/           # Go — Entry point, routing, auth proxy
 │   │   ├── auth-service/          # Go — Keycloak integration, RBAC
 │   │   ├── ontology-service/      # Rust — Neo4j CRUD, graph operations
 │   │   ├── versioning-service/    # Rust — Git-like commits, branches, diff
 │   │   ├── metrics-service/       # Python — Analytics, aggregation
-│   │   ├── publisher-service/    # Rust — Ontology publishing pipeline
-│   │   ├── public-browse-api/    # Rust — Public read-only API
-│   │   ├── commenting-service/   # Go — Comments & collaboration
+│   │   ├── publisher-service/     # Rust — Ontology publishing pipeline
+│   │   ├── public-browse-api/     # Rust — Public read-only API
+│   │   ├── commenting-service/    # Go — Comments & collaboration
+│   │   ├── social-service/        # Go — Social profiles and activity
+│   │   ├── mcp-server/            # Go — MCP JSON-RPC server
 │   │   ├── ticket-api/            # Go — Ticket management CRUD
 │   │   ├── ticket-telemetry-listener/ # Go — Telemetry ingestion
-│   │   ├── support-service/      # Go — Support operations
-│   │   ├── frontend/             # Vue 3 — Main web UI (BFF pattern)
-│   │   └── publish-browse-ui/   # Vue 3 — Published ontology viewer
-│   ├── cli/                      # Go — Operator CLI (vedo-cli)
-│   ├── docker/                   # Multi-stage Dockerfile templates
-│   ├── templates/               # Service scaffolds by language
-│   └── build/                   # Makefile includes per language
-├── deploy/                       # Infrastructure-as-Code
-│   ├── docker-compose.yml       # All-services orchestration
-│   ├── ci/gitlab-ci.yml         # CI/CD pipeline
-│   ├── helm/                    # Kubernetes Helm values
-│   ├── keycloak/                # Realm configuration
-│   └── observability/           # OTEL, Grafana, Prometheus, Loki, Tempo
-├── tests/                        # Cross-service test suites
-└── specs/                        # SDD specification corpus (submodule)
+│   │   ├── support-service/       # Go — Support operations
+│   │   ├── frontend/              # Vue 3 — Main web UI
+│   │   └── publish-browse-ui/     # Vue 3 — Published ontology viewer
+│   ├── shared/                    # Shared libraries (Go/Rust/proto)
+│   └── vedo-cli/                  # Go — Operator CLI (vedo-cli)
+├── config/                        # Env files per environment
+├── deploy/                        # Infrastructure-as-Code
+│   ├── docker-compose.yml         # Base compose; includes docs compose
+│   ├── docker-compose.dev.yml     # Dev overlay (self-signed JWT)
+│   ├── docker-compose.test.yml    # Test overlay (JWT dev keys)
+│   ├── docker-compose.observability.yml # obs profile stack
+│   ├── ci/gitlab-ci.yml           # CI/CD pipeline
+│   ├── helm/                      # Kubernetes Helm values
+│   ├── keycloak/                  # Realm configuration
+│   └── observability/             # OTEL, Grafana, Prometheus, Loki, Tempo configs
+├── docs/
+│   ├── antora/                    # Antora site (admin/developer/user guides)
+│   └── runbooks/                  # Offline operator runbooks (.md)
+├── tools/
+│   ├── dockerfiles/               # Multi-stage Dockerfiles per language
+│   └── scripts/                   # Ops and CI scripts
+├── tests/                         # Cross-service test suites and gates
+└── specs/                         # SDD specification corpus (submodule)
     ├── adr/ fun-req/ nonfun-req/ business-rules/
     ├── user-stories/ use-cases/ domain/ c4/ contracts/ qa/
-    ├── traceability.yaml         # typed relations
-    └── index/ manifest.json      # generated and committed
+    ├── traceability.yaml          # typed relations
+    └── index/ manifest.json       # generated and committed
 ----
 
 == Service Inventory
@@ -52,13 +62,15 @@ vedo-core/
 |===
 |Service |Port |Responsibility
 
-|`api-gateway` |8080 |Entry point, routing, auth proxy, BOLA/BFLA enforcement
-|`auth-service` |8084 |Keycloak integration, role-based access control
-|`ai-orchestration-service` |— |LLM orchestration, policy enforcement, audit logging, prompt templates
-|`commenting-service` |— |Comments, node locking, real-time collaboration
-|`ticket-api` |— |Ticket management CRUD
-|`ticket-telemetry-listener` |— |Telemetry ingestion
-|`support-service` |— |Support operations
+|`api-gateway` |8080 (host) |Entry point, routing, auth proxy, BOLA/BFLA enforcement
+|`auth-service` |8081 REST / 9003 gRPC (internal) |Keycloak integration, role-based access control
+|`ai-orchestration-service` |8093 HTTP / 9014 gRPC (internal) |LLM orchestration, policy enforcement, audit logging, prompt templates
+|`commenting-service` |8085 REST / 9004 gRPC (internal) |Comments, node locking, real-time collaboration
+|`social-service` |8094 (internal) |Social profiles and activity
+|`mcp-server` |8095 (internal) |MCP JSON-RPC server
+|`ticket-api` |8088 HTTP / 9010 gRPC (internal) |Ticket management CRUD
+|`ticket-telemetry-listener` |8090 (internal) |Telemetry ingestion
+|`support-service` |— (internal) |Support operations
 |===
 
 === Rust Services
@@ -66,10 +78,10 @@ vedo-core/
 |===
 |Service |Port |Responsibility
 
-|`ontology-service` |8081 |Neo4j CRUD, graph operations, imports/exports
-|`versioning-service` |8082 |Git-like commits, branches, diffs (PostgreSQL)
-|`publisher-service` |— |Ontology publishing pipeline
-|`public-browse-api` |— |Public read-only API for published ontologies
+|`ontology-service` |8082 REST / 9001 gRPC (internal) |Neo4j CRUD, graph operations, imports/exports
+|`versioning-service` |8083 REST / 9002 gRPC (internal) |Git-like commits, branches, diffs (PostgreSQL)
+|`publisher-service` |8086 REST / 9005 gRPC (internal) |Ontology publishing pipeline
+|`public-browse-api` |8087 REST / 9011 gRPC (internal) |Public read-only API for published ontologies
 |===
 
 === Python Services
@@ -77,8 +89,8 @@ vedo-core/
 |===
 |Service |Port |Responsibility
 
-|`document-extractor` |— |AI document extraction, NL to OWL conversion
-|`metrics-service` |8086 |Analytics, aggregation (RabbitMQ consumer)
+|`document-extractor` |8092 HTTP / 9013 gRPC (internal) |AI document extraction, NL to OWL conversion
+|`metrics-service` |8084 (internal) |Analytics, aggregation (RabbitMQ consumer)
 |===
 
 === Frontend Services

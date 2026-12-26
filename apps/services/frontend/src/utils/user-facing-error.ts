@@ -20,8 +20,8 @@ export function describeApiError(error: unknown, t: TranslateFn, page: string): 
   const mapped = mapApiError(error)
   logUiEvent(
     'ui.error.presented',
-    { page, errorCode: mapped.code, status: mapped.status ?? null },
-    'warn'
+    { page, errorCode: mapped.code, domainCode: mapped.domainCode, status: mapped.status ?? null },
+    'debug'
   )
   const key = ERROR_MESSAGE_KEYS[mapped.code] ?? 'errors.unknown'
   return t(key)

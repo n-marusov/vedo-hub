@@ -97,6 +97,11 @@ pub struct MergeBranchesRequest {
     pub message: String,
     pub author_id: String,
     pub author_name: String,
+    /// Internal flag: only the merge-request merge path may merge into a
+    /// protected target branch (BR-integrity.branch-protection). Direct branch
+    /// merge requests deserialize with `false` and are rejected.
+    #[serde(default)]
+    pub allow_protected: bool,
 }
 
 /// Response for a branch merge operation.

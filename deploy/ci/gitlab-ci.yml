@@ -459,6 +459,7 @@ e2e-playwright:
     - npm install -g pnpm@11
   script:
     - docker compose --env-file config/.env.test -f deploy/docker-compose.test.yml up -d --build --wait --wait-timeout 600
+    - make seed-test
     - cd tests/e2e
     - pnpm install --frozen-lockfile
     - bash scripts/run-ci.sh
@@ -469,6 +470,40 @@ e2e-playwright:
     paths:
       - tests/e2e/test-results/
       - tests/e2e/playwright-report/
+    expire_in: 7 days
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "main"
+
+# Security integration gate (M7): strict 403 BOLA/BFLA/RBAC regression suite.
+# Fail-closed: missing Go/stack marks the job failed.
+security-integration:
+  stage: integration
+  image: ubuntu:24.04
+  timeout: 1h
+  services:
+    - name: docker:27-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+    DOCKER_DRIVER: overlay2
+  before_script:
+    - apt-get update -qq
+    - DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl git make docker.io docker-compose-v2 ca-certificates
+    - curl -fsSL https://go.dev/dl/go1.24.2.linux-amd64.tar.gz | tar -C /usr/local -xz
+    - export PATH="/usr/local/go/bin:${PATH}"
+  script:
+    - export PATH="/usr/local/go/bin:${PATH}"
+    - docker compose --env-file config/.env.test -f deploy/docker-compose.test.yml up -d --build --wait --wait-timeout 600
+    - make seed-test
+    - bash tests/gates/test_security_integration.sh
+  after_script:
+    - docker compose --env-file config/.env.test -f deploy/docker-compose.test.yml down -v || true
+  artifacts:
+    when: always
+    paths:
+      - tests/e2e/test-results/
     expire_in: 7 days
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"

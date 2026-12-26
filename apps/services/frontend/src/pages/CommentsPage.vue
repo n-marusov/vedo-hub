@@ -18,13 +18,51 @@
             {{ t('comments.no_project_context') }}
         </div>
         <template v-else>
-            <div v-if="loading" class="cm-loading">{{ t('comments.loading') }}</div>
-            <div v-else-if="error" class="cm-error" role="alert">{{ t('comments.load_error', { error }) }}</div>
-            <div v-else-if="mutationError" class="cm-error" role="alert">{{ t('comments.send_error', { error: mutationError }) }}</div>
+            <div
+                v-if="loading"
+                class="cm-loading"
+                role="status"
+                aria-busy="true"
+                data-testid="comments-loading"
+            >
+                <span>{{ t('comments.loading') }}</span>
+                <Skeleton :lines="3" :height="12" :width="70" />
+            </div>
+            <div v-else-if="error" class="cm-error" data-testid="comments-error">
+                <ErrorState
+                    :title="t('common.load_error')"
+                    :message="error"
+                    :retry-label="t('common.retry')"
+                    retry-testid="comments-retry"
+                    @retry="fetchFeed"
+                />
+            </div>
+            <div v-else-if="mutationError" class="cm-error" role="alert">
+                {{ t('comments.send_error', { error: mutationError }) }}
+            </div>
+            <div
+                v-else-if="commentItems.length === 0"
+                class="cm-empty"
+                data-testid="comments-empty"
+            >
+                <EmptyState :title="t('comments.empty_title')" :description="t('comments.empty_hint')">
+                    <template #actions>
+                        <button
+                            type="button"
+                            class="cm-empty__cta"
+                            data-testid="comments-empty-cta"
+                            @click="focusCommentInput"
+                        >
+                            {{ t('comments.empty_cta') }}
+                        </button>
+                    </template>
+                </EmptyState>
+            </div>
             <Comments v-else :comments="commentItems" class="cm-section" />
 
             <div class="cm-new-comment">
                 <textarea
+                    ref="commentInput"
                     v-model="newCommentText"
                     class="cm-new-comment__input"
                     :placeholder="t('comments.write_placeholder')"
@@ -53,14 +91,19 @@
 import {
   type CommentInfo,
   createComment as apiCreateComment,
-  listComments as apiListComments
+  createProjectComment as apiCreateProjectComment,
+  listComments as apiListComments,
+  listProjectComments as apiListProjectComments
 } from '@/api/comments'
-import { mapApiError } from '@/api/errors'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import Comments from '@/components/organisms/Comments.vue'
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
 import { MessageSquare } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -69,15 +112,24 @@ const { t } = useI18n()
 const route = useRoute()
 // Comments require an explicit project/ontology context. Never fall back to
 // the legacy `default` id — without context the page explains and disables input.
-const ontologyId = computed(() => {
+const explicitOntologyId = computed(() => {
   const raw =
     (route.params.ontologyId as string) ||
     (route.params.id as string) ||
     (route.query.ontologyId as string) ||
-    (route.query.projectId as string) ||
     ''
   return raw === 'default' ? '' : raw
 })
+const explicitProjectId = computed(() => {
+  const raw = (route.params.projectId as string) || (route.query.projectId as string) || ''
+  return raw === 'default' ? '' : raw
+})
+// Prefer an explicit ontology id; fall back to a project id, which the API
+// Gateway resolves to the paired canonical ontology id.
+const ontologyId = computed(() => explicitOntologyId.value || explicitProjectId.value)
+const useProjectScope = computed(
+  () => explicitOntologyId.value.length === 0 && explicitProjectId.value.length > 0
+)
 const hasProjectContext = computed(() => ontologyId.value.length > 0)
 // Entity scoping: the route may carry an optional entity context (e.g.
 // ?entityId=cls-42&entityType=class). When absent, comments are scoped to the
@@ -115,17 +167,18 @@ async function fetchFeed() {
   loading.value = true
   error.value = null
   try {
-    const result = await apiListComments(
-      ontologyId.value,
-      entityId.value || ontologyId.value,
-      1,
-      50
-    )
+    const scopeEntityId = entityId.value || ontologyId.value
+    const result = useProjectScope.value
+      ? await apiListProjectComments(ontologyId.value, scopeEntityId, 1, 50)
+      : await apiListComments(ontologyId.value, scopeEntityId, 1, 50)
     feedData.value = result.comments
   } catch (e: unknown) {
-    const mapped = mapApiError(e)
-    error.value = mapped.message
-    logUiEvent('review.action_failed', { action: 'load_comments', errorKind: mapped.code }, 'warn')
+    error.value = describeApiError(e, t, 'comments')
+    logUiEvent(
+      'review.action_failed',
+      { action: 'load_comments', errorCode: errorCodeOf(e) },
+      'debug'
+    )
   } finally {
     loading.value = false
   }
@@ -155,9 +208,15 @@ const commentItems = computed(() =>
 const mutationError = ref<string | null>(null)
 const commentError = ref<string | null>(null)
 const newCommentText = ref('')
+const commentInput = ref<HTMLTextAreaElement | null>(null)
+
+function focusCommentInput(): void {
+  commentInput.value?.focus()
+}
 
 async function submitComment() {
   const text = newCommentText.value.trim()
+  mutationError.value = null
   // Empty-input validation: inline error, no request is sent.
   if (!text) {
     commentError.value = t('comments.empty_error')
@@ -169,13 +228,21 @@ async function submitComment() {
   }
   commentError.value = null
   try {
-    await apiCreateComment(ontologyId.value, entityId.value || ontologyId.value, text)
+    const scopeEntityId = entityId.value || ontologyId.value
+    if (useProjectScope.value) {
+      await apiCreateProjectComment(ontologyId.value, scopeEntityId, text)
+    } else {
+      await apiCreateComment(ontologyId.value, scopeEntityId, text)
+    }
     newCommentText.value = ''
     await fetchFeed()
   } catch (err: unknown) {
-    const mapped = mapApiError(err)
-    mutationError.value = mapped.message || t('common.unknown_error')
-    logUiEvent('review.action_failed', { action: 'submit_comment', errorKind: mapped.code }, 'warn')
+    mutationError.value = describeApiError(err, t, 'comments')
+    logUiEvent(
+      'review.action_failed',
+      { action: 'submit_comment', errorCode: errorCodeOf(err) },
+      'debug'
+    )
   }
 }
 
@@ -207,14 +274,7 @@ watch(commentItems, (val) => {
 
 watch(error, (err) => {
   if (err) {
-    console.error(
-      JSON.stringify({
-        level: 'error',
-        msg: 'comments.query.error',
-        error: String(err),
-        ts: new Date().toISOString()
-      })
-    )
+    logUiEvent('comments.query.error', { page: 'comments' }, 'debug')
   }
 })
 </script>
@@ -236,7 +296,8 @@ watch(error, (err) => {
 }
 
 .cm-loading,
-.cm-error {
+.cm-error,
+.cm-empty {
   font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
   padding: var(--space-4);
@@ -282,7 +343,8 @@ watch(error, (err) => {
   outline-offset: 2px;
 }
 
-.cm-new-comment__submit {
+.cm-new-comment__submit,
+.cm-empty__cta {
   align-self: flex-end;
   min-height: var(--control-height-md);
   padding: 0 var(--space-4);
@@ -297,11 +359,13 @@ watch(error, (err) => {
   transition: background-color var(--transition-fast);
 }
 
-.cm-new-comment__submit:hover:not(:disabled) {
+.cm-new-comment__submit:hover:not(:disabled),
+.cm-empty__cta:hover:not(:disabled) {
   background: var(--primary-hover);
 }
 
-.cm-new-comment__submit:focus-visible {
+.cm-new-comment__submit:focus-visible,
+.cm-empty__cta:focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }

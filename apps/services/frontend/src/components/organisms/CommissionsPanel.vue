@@ -9,19 +9,31 @@
 			<h2 class="commissions-panel__title">{{ t("social.commissions_panel_title") }}</h2>
 		</header>
 
-		<p v-if="loading" class="commissions-panel__state" role="status">{{ t("social.commissions_loading") }}</p>
-		<div v-else-if="error" class="commissions-panel__state commissions-panel__state--error" role="alert">
-			<span>{{ error }}</span>
-			<button type="button" class="commissions-panel__retry" @click="$emit('retry')">
-				{{ t("common.retry") }}
-			</button>
+		<div v-if="loading" class="commissions-panel__state" role="status" aria-busy="true">
+			<span>{{ t("social.commissions_loading") }}</span>
+			<Skeleton :lines="3" :height="12" :width="65" />
 		</div>
-		<p v-else-if="unavailable" class="commissions-panel__state" role="status" data-testid="commissions-unavailable">
-			{{ t("social.commissions_unavailable") }}
-		</p>
-		<p v-else-if="commissions.length === 0" class="commissions-panel__state" data-testid="commissions-empty">
-			{{ t("social.commissions_empty") }}
-		</p>
+		<div v-else-if="error" class="commissions-panel__state commissions-panel__state--error" data-testid="commissions-error">
+			<ErrorState
+				:title="t('common.load_error')"
+				:message="error"
+				:retry-label="t('common.retry')"
+				retry-testid="commissions-retry"
+				@retry="$emit('retry')"
+			/>
+		</div>
+		<div v-else-if="unavailable" class="commissions-panel__state" data-testid="commissions-unavailable">
+			<EmptyState :title="t('social.commissions_unavailable')" />
+		</div>
+		<div v-else-if="commissions.length === 0" class="commissions-panel__state" data-testid="commissions-empty">
+			<EmptyState :title="t('social.commissions_empty')">
+				<template #actions>
+					<button type="button" class="commissions-panel__retry" @click="$emit('retry')">
+						{{ t('common.refresh') }}
+					</button>
+				</template>
+			</EmptyState>
+		</div>
 		<ul v-else class="commissions-panel__items">
 			<li
 				v-for="item in commissions"
@@ -32,7 +44,7 @@
 				<div class="commissions-panel__info">
 					<span class="commissions-panel__item-title">{{ item.title }}</span>
 					<span class="commissions-panel__meta">
-						{{ item.status }} · {{ item.amount }} · {{ item.date || "—" }}
+						{{ commissionStatusLabel(item.status, t) }} · {{ item.amount }} · {{ formatDateValue(item.date, locale) }}
 					</span>
 				</div>
 				<button
@@ -50,7 +62,11 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
+import { commissionStatusLabel, formatDateValue } from '@/utils/presentation'
 
 export interface CommissionSummary {
   id: string
@@ -82,7 +98,7 @@ defineEmits<{
   retry: []
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 </script>
 
 <style scoped>

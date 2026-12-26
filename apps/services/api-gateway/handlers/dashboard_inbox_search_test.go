@@ -133,6 +133,9 @@ func TestDashboard_WithProjectsAndActivity_ReturnsAggregateEnvelope(t *testing.T
 	}))
 	t.Cleanup(versioning.Close)
 	commenting := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/v1/ontologies/o1/comment-feed" {
+			t.Errorf("comment feed path = %q, want canonical ontology id o1", r.URL.Path)
+		}
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"comments": []map[string]any{{
 				"id": "m1", "body": "Looks good", "author_id": "bob", "created_at": "2026-12-24T11:00:00Z",

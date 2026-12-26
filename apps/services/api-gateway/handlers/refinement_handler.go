@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -18,11 +19,29 @@ import (
 // MaxRefinementRounds is the maximum number of refinement iterations per sequence.
 const MaxRefinementRounds = 5
 
-// sequenceHistoryMu guards the in-memory refinement history store.
+// sequenceHistoryMu guards the in-memory refinement history cache.
+// refinementDBMu guards refinementDB, which persists history rows to
+// vedo_gateway.refinement_history when non-nil (nil keeps memory fallback).
 var (
 	sequenceHistoryMu sync.RWMutex
 	sequenceHistory   = make(map[string]*models.SequenceStepHistory)
+	refinementDBMu    sync.RWMutex
+	refinementDB      *sql.DB
 )
+
+// AttachRefinementDB sets the PostgreSQL pool used for refinement history
+// persistence. Passing nil restores the in-memory-only fallback.
+func AttachRefinementDB(db *sql.DB) {
+	refinementDBMu.Lock()
+	refinementDB = db
+	refinementDBMu.Unlock()
+}
+
+func currentRefinementDB() *sql.DB {
+	refinementDBMu.RLock()
+	defer refinementDBMu.RUnlock()
+	return refinementDB
+}
 
 // RefinementHandler handles iterative refinement of generated ontology sequences.
 type RefinementHandler struct {
@@ -262,6 +281,43 @@ func getOrCreateHistory(sequenceID, ontologyID string) *models.SequenceStepHisto
 		return hist
 	}
 
+	if db := currentRefinementDB(); db != nil {
+		var (
+			storedOntologyID string
+			storedHistory    []byte
+		)
+		err := db.QueryRow(
+			`SELECT ontology_id, history FROM refinement_history WHERE sequence_id = $1`,
+			sequenceID,
+		).Scan(&storedOntologyID, &storedHistory)
+		switch {
+		case err == nil:
+			var loaded models.SequenceStepHistory
+			if unmarshalErr := json.Unmarshal(storedHistory, &loaded); unmarshalErr != nil {
+				slog.Error("refinement.history.load_failed", "sequence_id", sequenceID, "error", unmarshalErr)
+			} else {
+				loaded.SequenceID = sequenceID
+				if loaded.OntologyID == "" {
+					loaded.OntologyID = storedOntologyID
+				}
+				if loaded.FeedbackLog == nil {
+					loaded.FeedbackLog = []models.FeedbackEntry{}
+				}
+				sequenceHistoryMu.Lock()
+				sequenceHistory[sequenceID] = &loaded
+				sequenceHistoryMu.Unlock()
+				slog.Debug("refinement.history.loaded",
+					"sequence_id", sequenceID,
+					"ontology_id", loaded.OntologyID,
+					"iteration", loaded.Iteration,
+				)
+				return &loaded
+			}
+		case err != sql.ErrNoRows:
+			slog.Error("refinement.history.load_failed", "sequence_id", sequenceID, "error", err)
+		}
+	}
+
 	hist = &models.SequenceStepHistory{
 		SequenceID:  sequenceID,
 		OntologyID:  ontologyID,
@@ -278,6 +334,38 @@ func saveHistory(sequenceID string, history *models.SequenceStepHistory) {
 	sequenceHistoryMu.Lock()
 	sequenceHistory[sequenceID] = history
 	sequenceHistoryMu.Unlock()
+	persistRefinementHistory(history)
+}
+
+// persistRefinementHistory upserts one sequence history row into vedo_gateway.
+func persistRefinementHistory(history *models.SequenceStepHistory) {
+	db := currentRefinementDB()
+	if db == nil || history == nil {
+		return
+	}
+	payload, err := json.Marshal(history)
+	if err != nil {
+		slog.Error("refinement.history.write_failed", "sequence_id", history.SequenceID, "error", err)
+		return
+	}
+	_, err = db.Exec(`
+		INSERT INTO refinement_history (sequence_id, ontology_id, iteration, history, updated_at)
+		VALUES ($1,$2,$3,$4::jsonb,NOW())
+		ON CONFLICT (sequence_id) DO UPDATE SET
+			ontology_id = EXCLUDED.ontology_id,
+			iteration = EXCLUDED.iteration,
+			history = EXCLUDED.history,
+			updated_at = NOW()`,
+		history.SequenceID, history.OntologyID, history.Iteration, string(payload))
+	if err != nil {
+		slog.Error("refinement.history.write_failed", "sequence_id", history.SequenceID, "error", err)
+		return
+	}
+	slog.Debug("refinement.history.write",
+		"sequence_id", history.SequenceID,
+		"ontology_id", history.OntologyID,
+		"iteration", history.Iteration,
+	)
 }
 
 func buildCurrentOntologyStr(history *models.SequenceStepHistory) string {

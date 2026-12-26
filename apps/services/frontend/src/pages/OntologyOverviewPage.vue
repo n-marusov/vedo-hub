@@ -1,11 +1,29 @@
 <!-- @ctx: Ontology overview page — description, metrics, validation, recent activity, members, checklist -->
 <template>
   <PageShell class="overview-page" data-testid="overview-page" :aria-label="t('overview.page_label')">
-    <div v-if="loading" class="overview-page__state" role="status">{{ t('overview.loading') }}</div>
+    <div
+      v-if="loading"
+      class="overview-page__state"
+      role="status"
+      aria-busy="true"
+      data-testid="overview-loading"
+    >
+      <span>{{ t('overview.loading') }}</span>
+      <Skeleton :lines="4" :height="14" :width="70" />
+    </div>
 
-    <div v-else-if="error" class="overview-page__state overview-page__state--error" role="alert">
-      <span>{{ error }}</span>
-      <button class="overview-page__btn" type="button" @click="fetchAll">{{ t('common.retry') }}</button>
+    <div
+      v-else-if="error"
+      class="overview-page__state overview-page__state--error"
+      data-testid="overview-error"
+    >
+      <ErrorState
+        :title="t('common.load_error')"
+        :message="error"
+        :retry-label="t('common.retry')"
+        retry-testid="overview-retry"
+        @retry="fetchAll"
+      />
     </div>
 
     <template v-else>
@@ -35,7 +53,7 @@
       <section class="overview-page__stats" :aria-label="t('overview.metrics_title')">
         <article class="overview-stat" data-testid="overview-stat-classes">
           <span class="overview-stat__label">{{ t('overview.classes') }}</span>
-          <span class="overview-stat__value">{{ metrics?.counters.classCount ?? '—' }}</span>
+          <span class="overview-stat__value">{{ effectiveClassCount ?? '—' }}</span>
         </article>
         <article class="overview-stat" data-testid="overview-stat-properties">
           <span class="overview-stat__label">{{ t('overview.properties') }}</span>
@@ -67,7 +85,7 @@
         <section class="overview-card" data-testid="overview-last-validation">
           <h2 class="overview-card__title">{{ t('overview.last_validation_title') }}</h2>
           <p v-if="lastValidation" class="overview-card__line">
-            {{ lastValidation.status }} · {{ formatDate(lastValidation.createdAt) }}
+            {{ validationStatusLabel(lastValidation.status, t) }} · {{ formatDate(lastValidation.createdAt) }}
           </p>
           <p v-else class="overview-card__muted">{{ t('overview.never_validated') }}</p>
           <router-link :to="`/project/${projectId}/validation`" class="overview-card__link">
@@ -97,7 +115,7 @@
             <li v-for="mr in mergeRequests" :key="mr.id" class="overview-card__item">
               <strong>!{{ mr.iid }}</strong>
               <router-link :to="`/project/${projectId}/merge_requests/${mr.iid}`">{{ mr.title }}</router-link>
-              <span class="overview-card__muted">{{ mr.status }}</span>
+              <span class="overview-card__muted">{{ mergeRequestStateLabel(mr.state ?? mr.status, t) }}</span>
             </li>
           </ul>
           <router-link :to="`/project/${projectId}/merge_requests`" class="overview-card__link">
@@ -111,7 +129,7 @@
           <ul v-else class="overview-card__list">
             <li v-for="member in members" :key="member.userId" class="overview-card__item">
               <span>{{ member.username || member.userId }}</span>
-              <span class="overview-card__muted">{{ member.role }}</span>
+              <span class="overview-card__muted">{{ roleLabel(member.role, t) }}</span>
             </li>
           </ul>
           <router-link :to="`/project/${projectId}/members`" class="overview-card__link">
@@ -124,10 +142,9 @@
 </template>
 
 <script setup lang="ts">
-import { mapApiError } from '@/api/errors'
 import { type MergeRequestInfo, listMergeRequests } from '@/api/merge-requests'
 import { type OntologyMetrics, getOntologyMetrics } from '@/api/metrics'
-import { type OntologyOverviewInfo, getOntologyOverview } from '@/api/ontology'
+import { type OntologyOverviewInfo, getOntologyOverview, listOntologyClasses } from '@/api/ontology'
 import { type MemberInfo, listMembers } from '@/api/org'
 import { listReleases } from '@/api/releases'
 import { type ValidationHistoryEntry, getValidationHistory } from '@/api/validation'
@@ -137,14 +154,23 @@ import PageShell from '@/components/layout/PageShell.vue'
 import OnboardingChecklist, {
   type OnboardingItem
 } from '@/components/organisms/OnboardingChecklist.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
+import {
+  formatDateValue,
+  mergeRequestStateLabel,
+  roleLabel,
+  validationStatusLabel
+} from '@/utils/presentation'
 import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
 import { FileText } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
 const route = useRoute()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const routeProjectId = computed(() => String(route.params.id ?? ''))
 const canonicalProjectId = ref<string | null>(null)
 const projectId = computed(() => canonicalProjectId.value || routeProjectId.value)
@@ -158,17 +184,21 @@ const mergeRequests = ref<MergeRequestInfo[]>([])
 const members = ref<MemberInfo[]>([])
 const validationHistory = ref<ValidationHistoryEntry[]>([])
 const releasesCount = ref(0)
+const classCountFallback = ref<number | null>(null)
 const checklistDismissed = ref(false)
 const sectionErrors = ref<Record<string, boolean>>({})
 
 const lastValidation = computed(() => validationHistory.value[0] ?? null)
+const effectiveClassCount = computed(() =>
+  metrics.value ? metrics.value.counters.classCount : classCountFallback.value
+)
 
 const checklistItems = computed<OnboardingItem[]>(() => [
   {
     id: 'create-class',
     label: t('overview.check_create_class'),
     to: `/project/${projectId.value}/workspace`,
-    completed: (metrics.value?.counters.classCount ?? 0) > 0
+    completed: (effectiveClassCount.value ?? 0) > 0
   },
   {
     id: 'run-validation',
@@ -205,9 +235,7 @@ function dismissChecklist(): void {
 }
 
 function formatDate(value: string): string {
-  if (!value) return '—'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString()
+  return formatDateValue(value, locale.value)
 }
 
 async function fetchAll(): Promise<void> {
@@ -221,8 +249,8 @@ async function fetchAll(): Promise<void> {
     try {
       overview = await getOntologyOverview(projectId.value)
     } catch (projectError: unknown) {
-      const mapped = mapApiError(projectError)
-      error.value = mapped.code === 'unavailable' ? t('overview.unavailable') : mapped.message
+      error.value = describeApiError(projectError, t, 'overview')
+      logOverview('load_failed', { errorCode: errorCodeOf(projectError) }, 'debug')
       return
     }
     project.value = overview
@@ -231,6 +259,7 @@ async function fetchAll(): Promise<void> {
 
     const [
       metricsResult,
+      classesResult,
       commitsResult,
       mrsResult,
       membersResult,
@@ -238,14 +267,18 @@ async function fetchAll(): Promise<void> {
       releasesResult
     ] = await Promise.allSettled([
       getOntologyMetrics(resolvedProjectId),
+      listOntologyClasses(resolvedProjectId, { page: 0, perPage: 1 }),
       listCommits(resolvedProjectId, undefined, 0, 5),
-      listMergeRequests({ projectId: resolvedProjectId, perPage: 5 }),
+      listMergeRequests({ projectId: resolvedProjectId, perPage: 100 }),
       listMembers(resolvedProjectId),
       getValidationHistory(resolvedProjectId),
       listReleases(resolvedProjectId)
     ])
     if (metricsResult.status === 'fulfilled') metrics.value = metricsResult.value
     else sectionErrors.value.metrics = true
+    if (classesResult.status === 'fulfilled') {
+      classCountFallback.value = classesResult.value.total || classesResult.value.items.length
+    }
     if (commitsResult.status === 'fulfilled') commits.value = commitsResult.value.items
     if (mrsResult.status === 'fulfilled') mergeRequests.value = mrsResult.value
     if (membersResult.status === 'fulfilled') members.value = membersResult.value
@@ -257,9 +290,8 @@ async function fetchAll(): Promise<void> {
       members: members.value.length
     })
   } catch (err: unknown) {
-    const mapped = mapApiError(err)
-    error.value = mapped.code === 'unavailable' ? t('overview.unavailable') : mapped.message
-    logOverview('load_failed', { errorCode: mapped.code }, 'error')
+    error.value = describeApiError(err, t, 'overview')
+    logOverview('load_failed', { errorCode: errorCodeOf(err) }, 'debug')
   } finally {
     loading.value = false
   }
@@ -451,6 +483,9 @@ onMounted(() => {
 }
 
 .overview-card__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min-size);
   color: var(--primary-text);
   font-size: var(--font-size-xs);
 }

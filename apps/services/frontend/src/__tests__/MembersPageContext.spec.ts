@@ -71,6 +71,15 @@ describe('MembersPage project context and actions', () => {
     wrapper.unmount()
   })
 
+  it('should include Projects and project context in the breadcrumb hierarchy', async () => {
+    const wrapper = await mountPage()
+    const crumbs = wrapper.get('.breadcrumbs').text()
+    expect(crumbs).toContain('Projects')
+    expect(crumbs).toContain('Atlas Onology')
+    expect(crumbs.indexOf('Projects')).toBeLessThan(crumbs.indexOf('Atlas Onology'))
+    wrapper.unmount()
+  })
+
   it('should call updateMemberRole and keep the new role when the API succeeds', async () => {
     updateMemberRoleMock.mockResolvedValue({
       userId: 'user-alice',

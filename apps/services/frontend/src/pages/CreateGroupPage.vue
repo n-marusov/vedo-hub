@@ -32,7 +32,7 @@
           :aria-label="t('groups.group_name')"
           @input="onNameInput"
         />
-        <p v-if="nameError" class="cgp-error-text">{{ nameError }}</p>
+        <p v-if="nameError" class="cgp-error-text" role="alert">{{ nameError }}</p>
         <p class="cgp-help-text">{{ t('groups.name_help') }}</p>
       </div>
 
@@ -84,6 +84,16 @@
         </div>
         </div>
 
+      <div v-if="submitError" class="cgp-inline-error" data-testid="create-group-submit-error">
+        <ErrorState
+          :title="t('groups.create_error')"
+          :message="submitError"
+          :retry-label="t('common.retry')"
+          retry-testid="create-group-submit-retry"
+          @retry="handleCreate"
+        />
+      </div>
+
       <!-- Actions -->
       <div class="cgp-actions">
         <router-link to="/dashboard/groups" class="cgp-btn-cancel">
@@ -108,11 +118,14 @@
 import { createGroup } from '@/api/org'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import InputGroup from '@/components/ui-kit/InputGroup.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useToast } from '@/composables/useToast'
 import { getPublicDomain } from '@/config'
 import { slugify } from '@/utils/slug'
+import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
 import { FolderTree, Globe, Lock, Loader as Spinner, Users, UsersRound } from '@lucide/vue'
 import type { Component } from 'vue'
 import { computed, onMounted, ref } from 'vue'
@@ -127,6 +140,7 @@ const groupName = ref('')
 const slug = ref('')
 const slugTouched = ref(false)
 const nameError = ref('')
+const submitError = ref<string | null>(null)
 const creating = ref(false)
 const parentName = ref('')
 const parentVisibility = ref('private')
@@ -209,6 +223,7 @@ async function handleCreate() {
 
   creating.value = true
   nameError.value = ''
+  submitError.value = null
 
   console.info(
     JSON.stringify({
@@ -240,14 +255,8 @@ async function handleCreate() {
     showToast(t('groups.create_success', { name: trimmed }))
     router.push(`/dashboard/groups/${result.id}`)
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : String(err)
-    console.error(
-      JSON.stringify({
-        event: 'CreateGroupPage.error',
-        error: msg,
-        ts: new Date().toISOString()
-      })
-    )
+    submitError.value = describeApiError(err, t, 'create-group')
+    logUiEvent('groups.create.failed', { errorCode: errorCodeOf(err) }, 'debug')
     showToast(t('groups.create_error'), 'error')
   } finally {
     creating.value = false
@@ -272,6 +281,10 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+}
+
+.cgp-inline-error {
+  width: 100%;
 }
 
 .cgp-parent-info {

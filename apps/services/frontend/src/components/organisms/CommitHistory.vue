@@ -29,17 +29,18 @@
 
 <script setup lang="ts">
 import { useI18n } from '@/composables/useI18n'
+import { formatDateValue } from '@/utils/presentation'
 import Avatar from '../ui-kit/Avatar.vue'
 import Badge from '../ui-kit/Badge.vue'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 defineProps<{
   commits: Array<{ author: string; message: string; sha: string; date: string; branch: string }>
 }>()
 
 function formatDate(date: string): string {
-  return new Date(date).toLocaleDateString()
+  return formatDateValue(date, locale.value)
 }
 </script>
 

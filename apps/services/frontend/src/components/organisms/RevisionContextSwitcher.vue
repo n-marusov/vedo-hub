@@ -17,8 +17,8 @@
       >
         <GitBranch :size="14" aria-hidden="true" />
         <span class="revision-context__label">{{ t('revision_context.current_ref') }}</span>
-        <span class="revision-context__value">{{ currentRef || '—' }}</span>
-        <span v-if="refType" class="revision-context__type">{{ refTypeLabel(refType) }}</span>
+        <span class="revision-context__value" :title="currentRef || ''">{{ currentRefLabel }}</span>
+        <span v-if="refType" class="revision-context__type">· {{ refTypeLabel(refType) }}</span>
         <ChevronDown :size="12" aria-hidden="true" />
       </button>
 
@@ -48,6 +48,7 @@
 
         <div
           :id="listboxId"
+          ref="listRef"
           class="revision-context__list"
           role="listbox"
           data-testid="revision-context-listbox"
@@ -66,8 +67,13 @@
             @mouseenter="activeIndex = index"
             @click="requestSelect(refItem)"
           >
-            <span class="revision-context__option-name">{{ refItem.name }}</span>
-            <span class="revision-context__option-type">{{ refTypeLabel(refItem.type) }}</span>
+            <span class="revision-context__option-main">
+              <span class="revision-context__option-name">{{ optionLabel(refItem) }}</span>
+              <span v-if="commitMeta(refItem)" class="revision-context__option-meta">
+                {{ commitMeta(refItem) }}
+              </span>
+            </span>
+            <span class="revision-context__option-type">· {{ refTypeLabel(refItem.type) }}</span>
             <Lock v-if="refItem.isProtected" :size="12" aria-hidden="true" />
           </button>
           <p v-if="filteredRefs.length === 0" class="revision-context__empty">
@@ -134,6 +140,7 @@
 import type { RefInfo } from '@/api/versioning'
 import { useI18n } from '@/composables/useI18n'
 import type { RefType } from '@/composables/useVersionContext'
+import { formatDateValue } from '@/utils/presentation'
 import { ChevronDown, GitBranch, Lock, Search } from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
@@ -153,7 +160,7 @@ const emit = defineEmits<{
   returnToBranch: []
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const open = ref(false)
 const query = ref('')
@@ -161,13 +168,55 @@ const activeIndex = ref(0)
 const pendingRef = ref<RefInfo | null>(null)
 const triggerRef = ref<HTMLButtonElement | null>(null)
 const searchRef = ref<HTMLInputElement | null>(null)
+const listRef = ref<HTMLElement | null>(null)
 const listboxId = 'revision-context-listbox'
 
 const filteredRefs = computed(() => {
   const term = query.value.trim().toLowerCase()
   if (!term) return props.refs
-  return props.refs.filter((item) => `${item.name} ${item.type}`.toLowerCase().includes(term))
+  return props.refs.filter((item) =>
+    `${item.name} ${item.type} ${item.message ?? ''} ${item.authorName ?? ''}`
+      .toLowerCase()
+      .includes(term)
+  )
 })
+
+const currentRefLabel = computed(() => {
+  const selected = props.refs.find((item) => item.name === props.currentRef)
+  if (selected?.type === 'commit' && selected.message) return selected.message
+  if (selected?.type === 'commit') return props.currentRef?.slice(0, 7) || '—'
+  return props.currentRef || '—'
+})
+
+function optionLabel(item: RefInfo): string {
+  if (item.type === 'commit') {
+    if (item.message) return item.message
+    return item.name.slice(0, 7)
+  }
+  return item.name
+}
+
+function commitMeta(item: RefInfo): string {
+  if (item.type !== 'commit') return ''
+  const parts: string[] = []
+  if (item.authorName) parts.push(item.authorName)
+  if (item.createdAt) parts.push(formatDateValue(item.createdAt, locale.value))
+  if (!parts.length && item.message) parts.push(item.name.slice(0, 7))
+  return parts.join(' · ')
+}
+
+function scrollActiveIntoView(): void {
+  if (!open.value) return
+  void nextTick(() => {
+    const container = listRef.value
+    if (!container) return
+    const id = activeOptionId.value
+    const target = id ? (container.querySelector<HTMLElement>(`[id="${id}"]`) ?? null) : null
+    if (target && typeof target.scrollIntoView === 'function') {
+      target.scrollIntoView({ block: 'nearest' })
+    }
+  })
+}
 
 const activeOptionId = computed(() => {
   const item = filteredRefs.value[activeIndex.value]
@@ -201,7 +250,12 @@ function openList(): void {
     props.refs.findIndex((item) => item.name === props.currentRef)
   )
   void nextTick(() => searchRef.value?.focus())
+  scrollActiveIntoView()
 }
+
+watch(activeIndex, () => {
+  scrollActiveIntoView()
+})
 
 function close(): void {
   open.value = false
@@ -212,6 +266,7 @@ function moveActive(delta: number): void {
   const total = filteredRefs.value.length
   if (total === 0) return
   activeIndex.value = (activeIndex.value + delta + total) % total
+  scrollActiveIntoView()
 }
 
 function selectActive(): void {
@@ -347,8 +402,9 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocumentPointe
 .revision-context__list {
   display: flex;
   flex-direction: column;
-  max-height: 260px;
+  max-height: min(420px, 60vh);
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .revision-context__option {
@@ -367,13 +423,28 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocumentPointe
   cursor: pointer;
 }
 
+.revision-context__option-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.revision-context__option-meta {
+  color: var(--text-muted);
+  font-size: var(--font-size-3xs);
+}
+
 .revision-context__option--active,
 .revision-context__option:hover {
   background: var(--surface-hover);
 }
 
 .revision-context__option-name {
-  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .revision-context__option-type {

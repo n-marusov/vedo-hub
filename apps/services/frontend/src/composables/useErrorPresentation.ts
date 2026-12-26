@@ -1,5 +1,6 @@
 // Error presentation layer — catches unhandled promise rejections, displays user-friendly errors
 
+import { type TranslateFn, describeApiError, errorCodeOf } from '@/utils/user-facing-error'
 import { computed, ref } from 'vue'
 
 interface AppError {
@@ -32,7 +33,7 @@ export function useErrorPresentation() {
     errors.value.push(error)
     isVisible.value = true
 
-    // Structured logging per observability constraint
+    // Structured logging per observability constraint — never log raw server text.
     console.error(
       JSON.stringify({
         level: 'error',
@@ -42,6 +43,13 @@ export function useErrorPresentation() {
         ts: new Date().toISOString()
       })
     )
+  }
+
+  /** Map an API/GraphQL failure to a localized message and register it with its mapped code. */
+  function addApiError(error: unknown, t: TranslateFn, page: string): string {
+    const message = describeApiError(error, t, page)
+    addError(errorCodeOf(error).toUpperCase(), message)
+    return message
   }
 
   function addWarning(message: string) {
@@ -92,6 +100,7 @@ export function useErrorPresentation() {
     criticalErrors,
     isVisible,
     addError,
+    addApiError,
     addWarning,
     dismissError,
     clearAll,

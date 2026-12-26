@@ -175,7 +175,7 @@ describe('Localization and user-facing errors', () => {
     const text = wrapper.text()
     expect(text).toContain('Author not found')
     expect(text).not.toContain('Request failed with status code 404')
-    expect(wrapper.find('.profile-page__retry').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="author-profile-retry"]').exists()).toBe(true)
     wrapper.unmount()
   })
 

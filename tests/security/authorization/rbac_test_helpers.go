@@ -114,9 +114,13 @@ func callMCPTool(t *testing.T, tool string, args map[string]any, jwt string) mcp
 
 // Test user aliases — each maps to a real user in the target environment.
 const (
-	userViewerA     = "u_viewer_A"     // Viewer (Guest=10), tenant_A, member of proj_private_A
+	userViewerA        = "u_viewer_A"         // Viewer (Guest=10), tenant_A, member of proj_private_A
+	userInheritViewerA = "u_inherit_viewer_A" // Viewer on group_parent only (inheritance test)
+	userMaxRoleA       = "u_maxrole_A"        // Owner on group_parent, Viewer on subgroup_child (max-role-wins)
+	userGuestA      = "u_guest_A"      // Guest (10), tenant_A, member of proj_private_A (alias)
 	userReporterA   = "u_reporter_A"   // Reporter (20), tenant_A, member of proj_private_A
 	userEditorA     = "u_editor_A"     // Editor (Developer=30), tenant_A, member of proj_private_A
+	userDeveloperA  = "u_developer_A"  // Developer (30), tenant_A, member of proj_private_A (alias)
 	userMaintainerA = "u_maintainer_A" // Maintainer (40), tenant_A, member of proj_private_A
 	userOwnerA      = "u_owner_A"      // Owner (50), tenant_A, member of proj_private_A
 	userOutsiderA   = "u_outsider_A"   // No role, tenant_A, authenticated but not a member
@@ -312,6 +316,14 @@ func contains(s, substr string) bool {
 	return strings.Contains(s, substr)
 }
 
+// assertBodyContainsStrict fails the test when the response body lacks needle.
+func assertBodyContainsStrict(t *testing.T, body, needle, description string) {
+	t.Helper()
+	if body == "" || !strings.Contains(body, needle) {
+		t.Fatalf("%s — expected body to contain %q, got %q", description, needle, body)
+	}
+}
+
 // requireAPIAvail pings the API Gateway health endpoint and fails the test
 // if it's unreachable.
 func requireAPIAvail(t *testing.T) {
@@ -352,3 +364,60 @@ const (
 	errInsufficientScope          = "FORBIDDEN_INSUFFICIENT_SCOPE"
 	errMFARequired                = "MFA_REQUIRED"
 )
+
+// extractBranchID extracts the id of the named branch from a branches JSON
+// response (supports {"data":[...]} and {"data":{"branches":[...]}} shapes).
+func extractBranchID(raw, name string) string {
+	var parsed struct {
+		Data json.RawMessage `json:"data"`
+	}
+	if json.Unmarshal([]byte(raw), &parsed) != nil {
+		return ""
+	}
+	type branch struct {
+		ID   string `json:"id"`
+		Name string `json:"name"`
+	}
+	var list []branch
+	if json.Unmarshal(parsed.Data, &list) != nil {
+		var wrapped struct {
+			Branches []branch `json:"branches"`
+		}
+		if json.Unmarshal(parsed.Data, &wrapped) != nil {
+			return ""
+		}
+		list = wrapped.Branches
+	}
+	for _, b := range list {
+		if b.Name == name {
+			return b.ID
+		}
+	}
+	return ""
+}
+
+// extractProjectID extracts the canonical project UUID from a GET /projects/{id}
+// response ({"data":{"id":"..."}}).
+func extractProjectID(raw string) string {
+	var parsed struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if json.Unmarshal([]byte(raw), &parsed) != nil {
+		return ""
+	}
+	return parsed.Data.ID
+}
+
+// extractBranchIDFromObject extracts the branch id from a create-branch
+// response ({"id":"..."} or {"data":{"id":"..."}}).
+func extractBranchIDFromObject(raw string) string {
+	var flat struct {
+		ID string `json:"id"`
+	}
+	if json.Unmarshal([]byte(raw), &flat) == nil && flat.ID != "" {
+		return flat.ID
+	}
+	return extractProjectID(raw)
+}

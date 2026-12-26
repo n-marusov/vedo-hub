@@ -18,7 +18,7 @@ const { t } = useI18n()
 const router = useRouter()
 
 function goHome(): void {
-  router.push({ name: 'dashboard' })
+  router.push({ name: 'dashboard-home' })
 }
 </script>
 

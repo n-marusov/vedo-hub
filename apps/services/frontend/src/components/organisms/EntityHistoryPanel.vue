@@ -1,7 +1,7 @@
 <!-- @ctx: Entity History/Blame panel — commit list, semantic diff, copy IRI/permalink -->
 <template>
   <section class="entity-history" data-testid="entity-history-panel" :aria-label="t('entity_history.title')">
-    <header class="entity-history__header">
+    <header v-if="!embedded" class="entity-history__header">
       <h4 class="entity-history__title">{{ entityLabel || entityId }}</h4>
       <div class="entity-history__copy">
         <button class="entity-history__btn" type="button" data-testid="entity-copy-iri" @click="copy(entityIri || entityId, 'iri')">
@@ -13,11 +13,20 @@
       </div>
     </header>
 
+    <div v-if="embedded" class="entity-history__copy entity-history__copy--embedded">
+      <button class="entity-history__btn" type="button" data-testid="entity-copy-iri" @click="copy(entityIri || entityId, 'iri')">
+        {{ t('entity_history.copy_iri') }}
+      </button>
+      <button class="entity-history__btn" type="button" data-testid="entity-copy-permalink" @click="copy(permalink, 'permalink')">
+        {{ t('entity_history.copy_permalink') }}
+      </button>
+    </div>
+
     <p v-if="copied" class="entity-history__status" role="status" data-testid="entity-history-copy-status">
       {{ copied === 'iri' ? t('entity_history.iri_copied') : t('entity_history.permalink_copied') }}
     </p>
 
-    <div class="entity-history__tabs" role="tablist" :aria-label="t('entity_history.tabs_label')">
+    <div v-if="!embedded" class="entity-history__tabs" role="tablist" :aria-label="t('entity_history.tabs_label')">
       <button
         class="entity-history__tab"
         :class="{ 'entity-history__tab--active': activeTab === 'history' }"
@@ -43,9 +52,17 @@
     </div>
 
     <p v-if="loading" class="entity-history__state" role="status">{{ t('entity_history.loading') }}</p>
-    <p v-else-if="error" class="entity-history__state entity-history__state--error" role="alert">
-      {{ error }}
-    </p>
+    <div v-else-if="error" class="entity-history__state entity-history__state--error" role="alert">
+      <span>{{ error }}</span>
+      <button
+        class="entity-history__btn entity-history__retry"
+        type="button"
+        data-testid="entity-history-retry"
+        @click="retryActive"
+      >
+        {{ t('entity_history.retry') }}
+      </button>
+    </div>
 
     <template v-else-if="activeTab === 'history'">
       <p v-if="history.length === 0" class="entity-history__state" data-testid="entity-history-empty">
@@ -79,7 +96,7 @@
 
     <template v-else>
       <p v-if="blame.length === 0" class="entity-history__state" data-testid="entity-blame-empty">
-        {{ t('entity_history.empty') }}
+        {{ t('entity_history.blame_empty') }}
       </p>
       <ul v-else class="entity-history__blame">
         <li
@@ -108,8 +125,10 @@ import {
 import SemanticDiffView from '@/components/organisms/SemanticDiffView.vue'
 import { useI18n } from '@/composables/useI18n'
 import type { SemanticChange } from '@/types/diff'
+import { formatDateValue } from '@/utils/presentation'
 import { logUiEvent } from '@/utils/structured-logger'
-import { computed, onMounted, ref } from 'vue'
+import { describeApiError } from '@/utils/user-facing-error'
+import { computed, onMounted, ref, watch } from 'vue'
 
 const props = withDefaults(
   defineProps<{
@@ -118,12 +137,15 @@ const props = withDefaults(
     entityLabel?: string
     entityIri?: string
     currentRef?: string | null
+    /** Embedded in PropertyPanel: outer chrome owns the header and tabs. */
+    embedded?: boolean
+    tab?: 'history' | 'blame'
   }>(),
-  { entityLabel: '', entityIri: '', currentRef: 'main' }
+  { entityLabel: '', entityIri: '', currentRef: 'main', embedded: false, tab: 'history' }
 )
 
-const { t } = useI18n()
-const activeTab = ref<'history' | 'blame'>('history')
+const { t, locale } = useI18n()
+const activeTab = ref<'history' | 'blame'>(props.tab)
 const loading = ref(false)
 const error = ref<string | null>(null)
 const history = ref<EntityHistoryEntry[]>([])
@@ -164,7 +186,7 @@ async function loadHistory(): Promise<void> {
     }
     logEntity('load_history', { count: history.value.length })
   } catch (err: unknown) {
-    error.value = mapApiError(err).message
+    error.value = describeApiError(err, t, 'entity-history')
     logEntity('load_history_failed', { errorCode: mapApiError(err).code }, 'error')
   } finally {
     loading.value = false
@@ -183,11 +205,16 @@ async function loadBlame(): Promise<void> {
     blameLoaded.value = true
     logEntity('load_blame', { count: blame.value.length })
   } catch (err: unknown) {
-    error.value = mapApiError(err).message
+    error.value = describeApiError(err, t, 'entity-history')
     logEntity('load_blame_failed', { errorCode: mapApiError(err).code }, 'error')
   } finally {
     loading.value = false
   }
+}
+
+function retryActive(): void {
+  if (activeTab.value === 'blame') void loadBlame()
+  else void loadHistory()
 }
 
 function setTab(tab: 'history' | 'blame'): void {
@@ -195,6 +222,15 @@ function setTab(tab: 'history' | 'blame'): void {
   if (tab === 'blame' && !blameLoaded.value) void loadBlame()
   else if (tab === 'history' && history.value.length === 0) void loadHistory()
 }
+
+watch(
+  () => props.tab,
+  (tab) => {
+    activeTab.value = tab
+    if (tab === 'blame' && !blameLoaded.value) void loadBlame()
+    else if (tab === 'history' && history.value.length === 0) void loadHistory()
+  }
+)
 
 function selectCommit(entry: EntityHistoryEntry): void {
   selectedCommitId.value = entry.commitId
@@ -212,9 +248,7 @@ async function copy(value: string, kind: 'iri' | 'permalink'): Promise<void> {
 }
 
 function formatDate(value: string): string {
-  if (!value) return '—'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString()
+  return formatDateValue(value, locale.value)
 }
 
 function logEntity(
@@ -235,7 +269,8 @@ function logEntity(
 }
 
 onMounted(() => {
-  void loadHistory()
+  if (activeTab.value === 'blame') void loadBlame()
+  else void loadHistory()
 })
 </script>
 
@@ -264,6 +299,10 @@ onMounted(() => {
   display: flex;
   gap: var(--space-1);
   flex-wrap: wrap;
+}
+
+.entity-history__copy--embedded {
+  justify-content: flex-end;
 }
 
 .entity-history__btn,
@@ -311,6 +350,15 @@ onMounted(() => {
 
 .entity-history__state--error {
   color: var(--destructive-text);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.entity-history__retry {
+  min-height: var(--target-min-size);
+  font-size: var(--font-size-xs);
 }
 
 .entity-history__commits,

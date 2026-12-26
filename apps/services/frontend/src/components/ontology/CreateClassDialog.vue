@@ -18,31 +18,47 @@
         <div class="dialog-form">
           <!-- Class IRI — readonly, auto-generated -->
           <div class="form-field">
-            <label class="ff-label">{{ t('create_class.class_iri') }}</label>
-            <div class="ff-input ff-input--disabled">
+            <span id="create-class-iri-label" class="ff-label">{{ t('create_class.class_iri') }}</span>
+            <div
+              id="create-class-iri"
+              class="ff-input ff-input--disabled"
+              role="textbox"
+              aria-readonly="true"
+              aria-labelledby="create-class-iri-label"
+              aria-describedby="create-class-iri-hint"
+            >
               <span class="ff-placeholder">{{ classIriPreview || t('create_class.iri_placeholder') }}</span>
             </div>
-            <span class="ff-hint">{{ t('create_class.iri_hint') }}</span>
+            <span id="create-class-iri-hint" class="ff-hint">{{ t('create_class.iri_hint') }}</span>
           </div>
 
           <!-- rdfs:label * -->
           <div class="form-field">
-            <label class="ff-label">rdfs:label *</label>
+            <label class="ff-label" for="create-class-name">rdfs:label *</label>
             <input
+              id="create-class-name"
               v-model="className"
               class="ff-input form-input"
               type="text"
               :placeholder="t('create_class.name_placeholder')"
               :disabled="submitting"
+              :aria-invalid="validationError?.field === 'name' ? 'true' : undefined"
+              :aria-describedby="validationError?.field === 'name' ? 'create-class-name-error' : undefined"
               @keyup.enter="submit"
             />
-            <span v-if="validationError?.field === 'name'" class="ff-error">{{ validationError.message }}</span>
+            <span
+              v-if="validationError?.field === 'name'"
+              id="create-class-name-error"
+              class="ff-error"
+              role="alert"
+            >{{ validationError.message }}</span>
           </div>
 
           <!-- rdfs:comment -->
           <div class="form-field">
-            <label class="ff-label">rdfs:comment</label>
+            <label class="ff-label" for="create-class-comment">rdfs:comment</label>
             <textarea
+              id="create-class-comment"
               v-model="description"
               class="ff-input ff-textarea"
               :placeholder="t('create_class.description_placeholder')"

@@ -663,16 +663,21 @@ gui:
     - Badge
     - BadgeInfo
     - Checkbox
+    - ConfirmDialog
     - Dialog
     - Divider
+    - EmptyState
+    - ErrorState
     - ExpandableSection
     - GhostButton
     - IconButton
     - OAuthButton
     - PrimaryButton
     - Radio
+    - RouteErrorBoundary
     - SearchInput
     - Select
+    - Skeleton
     - Spacer
     - Tab
     - TableColumn

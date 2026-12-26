@@ -21,6 +21,8 @@ include:
 services:
   api-gateway:
     environment:
+      GATEWAY_DATABASE_URL: ${GATEWAY_DATABASE_URL:-postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@postgres:${POSTGRES_CONTAINER_PORT:-5432}/vedo_gateway?sslmode=disable}
+      QUERY_DATABASE_URL: ${QUERY_DATABASE_URL:-postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@postgres:${POSTGRES_CONTAINER_PORT:-5432}/vedo_queries?sslmode=disable}
       VEDO_FEATURE_SOCIAL: "true"
       VEDO_FEATURE_AGENT: "true"
       VEDO_FEATURE_MCP: "true"
@@ -52,12 +54,24 @@ services:
   social-service:
     environment:
       VEDO_FEATURE_SOCIAL: "true"
+      SOCIAL_DATABASE_URL: ${SOCIAL_DATABASE_URL:-postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@postgres:${POSTGRES_CONTAINER_PORT:-5432}/vedo_social?sslmode=disable}
+
+  document-extractor:
+    environment:
+      LLM_PROVIDER: stub
+      DOC_EXTRACTOR_TEST_MODE: "true"
+      LLM_API_KEY: ""
+
+  publisher-service:
+    environment:
+      PUBLISHER_DATABASE_URL: ${PUBLISHER_DATABASE_URL:-postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@postgres:${POSTGRES_CONTAINER_PORT:-5432}/vedo_publisher?sslmode=disable}
 
   mcp-server:
     ports:
       - "${MCP_SERVER_HOST_PORT:-18095}:${MCP_SERVER_CONTAINER_PORT:-8095}"
     environment:
       VEDO_FEATURE_MCP: "true"
+      MCP_DATABASE_URL: ${MCP_DATABASE_URL:-postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@postgres:${POSTGRES_CONTAINER_PORT:-5432}/vedo_mcp?sslmode=disable}
 
   publish-browse-ui:
     environment:
@@ -66,3 +80,40 @@ services:
   public-browse-api:
     ports:
       - "${PUBLIC_BROWSE_PORT:-13003}:${PUBLIC_BROWSE_REST_PORT:-8087}"
+
+  # One-shot seed for the isolated test stack: seeds the five VEDO Demos
+  # projects (plus default ontology, commits, comments, releases, etc.) through
+  # the real API write path. Started explicitly by `make seed-test`.
+  dev-seed:
+    image: node:22-alpine
+    profiles: ["seed"]
+    working_dir: /seeds/dev
+    volumes:
+      - ./seeds:/seeds:ro
+      - ../tests/e2e/scripts/test-jwt-key.pem:/run/secrets/test-jwt-key.pem:ro
+    environment:
+      API_GATEWAY_URL: http://api-gateway:8080
+      ONTOLOGY_SERVICE_URL: http://ontology-service:8082
+      MCP_SERVER_URL: http://mcp-server:8095
+      JWT_PRIVATE_KEY_PATH: /run/secrets/test-jwt-key.pem
+      SEED_ENV: test
+      SEED_WAIT_TIMEOUT_SECONDS: "120"
+    command: ["node", "/seeds/dev/seed.mjs"]
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+      ontology-service:
+        condition: service_healthy
+      versioning-service:
+        condition: service_healthy
+      commenting-service:
+        condition: service_healthy
+      publisher-service:
+        condition: service_healthy
+      social-service:
+        condition: service_healthy
+      mcp-server:
+        condition: service_healthy
+    networks:
+      - vedo-network
+    restart: "no"

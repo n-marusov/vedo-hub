@@ -24,14 +24,14 @@ Every test target has two explicit modes: **fail-fast** (stops at first failure)
 | Test type | Fail-fast | Full statistics | Infrastructure
 | Unit (Rust, Go, Python, TS) | `make test-unit-fast` | `make test-unit-full` | Language toolchains only
 | Integration — Rust (Neo4j) | `make test-integration-rust-fast` | `make test-integration-rust-full` | Docker (Neo4j auto-started)
-| Integration — Go | `make test-integration-go-fast` | `make test-integration-go-full` | Docker (PostgreSQL auto-started) |
+| Integration — Go | `make test-integration-go-fast` | `make test-integration-go-full` | Docker (PostgreSQL auto-started)
 | Versioning (PostgreSQL) | `make test-versioning-fast` | `make test-versioning-full` | Docker (Postgres auto-started)
 | Integration — all | `make test-integration-fast` | `make test-integration-full` | Docker stack
 | E2E — API | `make test-e2e-api-fast` | `make test-e2e-api-full` | Docker test stack
 | E2E — GUI | `make test-e2e-gui-fast` | `make test-e2e-gui-full` | Docker test stack + frontend
 | E2E — all | `make test-e2e-fast` | `make test-e2e-full` | Docker test stack
-| Gates (contract, BOLA/BFLA unit, quality) | `make test-gates-fast` | `make test-gates-full` | Go (fully automated) |
-| Security integration (BOLA/BFLA/RBAC full-stack) | `make test-gates-security-fast` | `make test-gates-security-full` | Docker test stack (auto-started) |
+| Gates (contract, BOLA/BFLA unit, quality) | `make test-gates-fast` | `make test-gates-full` | Go (fully automated)
+| Security integration (BOLA/BFLA/RBAC full-stack) | `make test-gates-security-fast` | `make test-gates-security-full` | Docker test stack (auto-started)
 | All tests | `make test-fast` | `make test-full` | Varies
 | Coverage (Go only) | — | `make coverage` | Language toolchains
 |===

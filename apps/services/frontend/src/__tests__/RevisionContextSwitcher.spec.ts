@@ -111,6 +111,51 @@ describe('RevisionContextSwitcher', () => {
     expect(wrapper.emitted('returnToBranch')).toBeTruthy()
   })
 
+  it('should show commit message, author and date instead of raw commit UUID', async () => {
+    // given: a commit ref with metadata plus branches
+    const commitRefs = [
+      ...refs,
+      {
+        name: 'c3135eef-9530-4ed3-9369-6b16829408a0',
+        type: 'commit' as const,
+        commitId: 'c3135eef-9530-4ed3-9369-6b16829408a0',
+        isProtected: false,
+        message: 'Add DepartmentHead class',
+        authorName: 'Alice Smith',
+        createdAt: '2026-12-25T04:17:56Z'
+      }
+    ]
+    const wrapper = mountSwitcher({
+      refs: commitRefs,
+      currentRef: 'c3135eef-9530-4ed3-9369-6b16829408a0',
+      refType: 'commit'
+    })
+
+    // then: trigger shows the commit message with a type separator
+    const triggerText = wrapper.get('[data-testid="revision-context-trigger"]').text()
+    expect(triggerText).toContain('Add DepartmentHead class')
+    expect(triggerText).toContain('·')
+    expect(triggerText).not.toContain('c3135eef-9530-4ed3-9369-6b16829408a0')
+
+    // when: list opens and user searches by message/author
+    await wrapper.get('[data-testid="revision-context-trigger"]').trigger('click')
+    await nextTick()
+    const option = wrapper.get(
+      '[data-testid="revision-context-option-c3135eef-9530-4ed3-9369-6b16829408a0"]'
+    )
+    expect(option.text()).toContain('Add DepartmentHead class')
+    expect(option.text()).toContain('Alice Smith')
+    expect(option.text()).toContain('2026')
+
+    const search = wrapper.get('[data-testid="revision-context-search"]')
+    await search.setValue('DepartmentHead')
+    expect(
+      wrapper
+        .find('[data-testid="revision-context-option-c3135eef-9530-4ed3-9369-6b16829408a0"]')
+        .exists()
+    ).toBe(true)
+  })
+
   it('should close on Escape and return focus to trigger', async () => {
     // given: switcher is open
     const wrapper = mountSwitcher({}, true)

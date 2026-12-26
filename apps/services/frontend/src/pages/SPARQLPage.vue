@@ -34,7 +34,15 @@
           :disabled="schemaLoading"
           @update:query="onBuilderQuery"
         />
-        <p v-if="schemaError" class="spq-schema-error" role="alert">{{ schemaError }}</p>
+        <div v-if="schemaError" class="spq-schema-error" data-testid="spq-schema-error">
+          <ErrorState
+            :title="t('common.load_error')"
+            :message="schemaError"
+            :retry-label="t('common.retry')"
+            retry-testid="spq-schema-retry"
+            @retry="loadSchema"
+          />
+        </div>
         <SavedQueryLibrary
           :queries="savedQueries"
           :loading="savedLoading"
@@ -43,6 +51,7 @@
           @load="onLoadSavedQuery"
           @save="onSaveQuery"
           @remove="onRemoveSavedQuery"
+          @retry="loadSavedQueries"
         />
       </aside>
 
@@ -61,8 +70,9 @@
       </section>
     </div>
 
-    <div v-if="loading" class="spq-loading" role="status" aria-live="polite">
+    <div v-if="loading" class="spq-loading" role="status" aria-live="polite" aria-busy="true">
       <span class="spq-loading-text">{{ t('sparql.executing') }}</span>
+      <Skeleton :lines="1" :height="12" :width="35" />
     </div>
 
     <div v-if="results" class="query-results-table">
@@ -78,7 +88,15 @@
       />
     </div>
 
-    <p v-if="error && !results" class="spq-error" role="alert" aria-live="assertive">{{ error }}</p>
+    <div v-if="error && !results" class="spq-error" data-testid="spq-error">
+      <ErrorState
+        :title="t('common.load_error')"
+        :message="error"
+        :retry-label="t('common.retry')"
+        retry-testid="spq-retry"
+        @retry="onRunQuery()"
+      />
+    </div>
   </PageShell>
 </template>
 
@@ -103,6 +121,8 @@ import QueryResultView from '@/components/organisms/QueryResultView.vue'
 import SPARQLQueryEditor from '@/components/organisms/SPARQLQueryEditor.vue'
 import SavedQueryLibrary from '@/components/organisms/SavedQueryLibrary.vue'
 import SparqlBuilder from '@/components/organisms/SparqlBuilder.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'
 import { useI18n } from '@/composables/useI18n'
 import { useProjectContext } from '@/composables/useProjectContext'
@@ -140,7 +160,7 @@ const savedLoading = ref(false)
 const savedError = ref<string | null>(null)
 const savedSaving = ref(false)
 
-const { addError } = useErrorPresentation()
+const { addApiError } = useErrorPresentation()
 
 // Transform REST columns/rows format → SPARQL JSON format (head.vars / results.bindings)
 const resultsData = computed(() => {
@@ -285,17 +305,12 @@ async function onRunQuery(q?: string): Promise<void> {
       executionTimeMs: data.executionTimeMs || 0
     }
   } catch (err) {
-    const message = describeApiError(err, t, 'sparql')
+    const message = addApiError(err, t, 'sparql')
     error.value = message
-    addError('SPARQL_EXECUTION_ERROR', message)
-    console.error(
-      JSON.stringify({
-        level: 'error',
-        msg: 'sparql.query.failed',
-        ontologyId: projectId.value,
-        errorCode: errorCodeOf(err),
-        ts: new Date().toISOString()
-      })
+    logUiEvent(
+      'sparql.query.failed',
+      { ontologyId: projectId.value, errorCode: errorCodeOf(err) },
+      'debug'
     )
   } finally {
     loading.value = false
@@ -410,8 +425,6 @@ function onFormatQuery(q: string): void {
 
 .spq-schema-error {
   margin: 0;
-  font-size: var(--font-size-xs);
-  color: var(--destructive-text);
 }
 
 .spq-editor {
@@ -425,9 +438,6 @@ function onFormatQuery(q: string): void {
 
 .spq-error {
   margin: 0;
-  color: var(--destructive-text);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
 }
 
 .card {
@@ -444,6 +454,10 @@ function onFormatQuery(q: string): void {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+.spq-loading :deep(.skeleton) {
+  width: 140px;
 }
 
 .spq-loading-text {

@@ -67,4 +67,4 @@ The service connects to the ontology-service via gRPC for the `ApplySequence` RP
 
 == Configuration
 
-See xref:integrator-guide::api:llm-config.adoc[LLM Provider Configuration] for environment variable reference.
+See xref:integrator-guide:api:llm-config.adoc[LLM Provider Configuration] for environment variable reference.

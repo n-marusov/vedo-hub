@@ -1,7 +1,7 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
 <!-- @ctx: Organism PropertyPanel — tabbed entity properties, relations, and history -->
 <template>
-  <div class="property-panel" role="complementary" :aria-label="t('property_panel.label')">
+  <div class="property-inspector" role="complementary" :aria-label="t('property_panel.label')">
     <div v-if="!entity" class="property-panel__empty">
       <p>{{ t('property_panel.empty') }}</p>
     </div>
@@ -9,7 +9,7 @@
     <template v-else>
       <div class="property-panel__header">
         <h3 class="property-panel__title">{{ entity.label }}</h3>
-        <Badge :text="entity.type" variant="info" />
+        <Badge :text="entityTypeLabel(entity.type, t)" variant="info" />
         <Badge v-if="readonly" :text="t('property_panel.readonly')" variant="warning" />
       </div>
 
@@ -37,7 +37,7 @@
           </div>
           <div class="property-panel__item">
             <dt>{{ t('property_panel.type') }}</dt>
-            <dd class="property-panel__value">{{ entity.type }}</dd>
+            <dd class="property-panel__value">{{ entityTypeLabel(entity.type, t) }}</dd>
           </div>
           <div v-if="entity.description" class="property-panel__item">
             <dt>{{ t('property_panel.description') }}</dt>
@@ -83,6 +83,8 @@
           :entity-label="entity.label"
           :entity-iri="entity.id"
           :current-ref="currentRef"
+          :embedded="true"
+          :tab="activeTab === 'blame' ? 'blame' : 'history'"
         />
         <p v-else class="property-panel__muted">{{ t('entity_history.unavailable') }}</p>
       </div>
@@ -94,6 +96,7 @@
 import EntityHistoryPanel from '@/components/organisms/EntityHistoryPanel.vue'
 import Badge from '@/components/ui-kit/Badge.vue'
 import { useI18n } from '@/composables/useI18n'
+import { entityTypeLabel } from '@/utils/presentation'
 import { computed, ref } from 'vue'
 
 interface EntityProperty {
@@ -127,30 +130,30 @@ withDefaults(
 )
 
 const { t } = useI18n()
-const activeTab = ref<'general' | 'properties' | 'relations' | 'history'>('general')
+const activeTab = ref<'general' | 'properties' | 'relations' | 'history' | 'blame'>('general')
 
 const tabs = computed(() => [
   { id: 'general' as const, label: t('property_panel.tab_general') },
   { id: 'properties' as const, label: t('property_panel.tab_properties') },
   { id: 'relations' as const, label: t('property_panel.tab_relations') },
-  { id: 'history' as const, label: t('property_panel.tab_history') }
+  { id: 'history' as const, label: t('property_panel.tab_history') },
+  { id: 'blame' as const, label: t('property_panel.tab_blame') }
 ])
 </script>
 
 <style scoped>
-.property-panel {
+.property-inspector {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  overflow: auto;
-  background: var(--card);
+  min-height: 0;
+  background: transparent;
 }
 
 .property-panel__empty {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 100%;
+  min-height: 120px;
   color: var(--text-muted);
   font-size: var(--font-size-sm);
 }
@@ -171,22 +174,26 @@ const tabs = computed(() => [
 
 .property-panel__tabs {
   display: flex;
-  gap: var(--space-1);
+  gap: 2px;
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--border-default);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
 
 .property-panel__tab {
+  flex: 0 0 auto;
   min-height: var(--control-height-sm);
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-2);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
   font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
+  white-space: nowrap;
   cursor: pointer;
 }
 

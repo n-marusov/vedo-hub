@@ -18,16 +18,28 @@
 			</button>
 		</header>
 
-		<p v-if="loading" class="agent-sandbox-panel__state" role="status">{{ t("agent.sandbox_loading") }}</p>
-		<div v-else-if="error" class="agent-sandbox-panel__state agent-sandbox-panel__state--error" role="alert">
-			<span>{{ error }}</span>
-			<button type="button" class="agent-sandbox-panel__retry" @click="$emit('retry')">
-				{{ t("common.retry") }}
-			</button>
+		<div v-if="loading" class="agent-sandbox-panel__state" role="status" aria-busy="true">
+			<span>{{ t("agent.sandbox_loading") }}</span>
+			<Skeleton :lines="3" :height="12" :width="65" />
 		</div>
-		<p v-else-if="sandboxes.length === 0" class="agent-sandbox-panel__state" data-testid="agent-sandbox-empty">
-			{{ t("agent.sandbox_empty") }}
-		</p>
+		<div v-else-if="error" class="agent-sandbox-panel__state agent-sandbox-panel__state--error" data-testid="agent-sandbox-error">
+			<ErrorState
+				:title="t('common.load_error')"
+				:message="error"
+				:retry-label="t('common.retry')"
+				retry-testid="agent-sandbox-retry"
+				@retry="$emit('retry')"
+			/>
+		</div>
+		<div v-else-if="sandboxes.length === 0" class="agent-sandbox-panel__state" data-testid="agent-sandbox-empty">
+			<EmptyState :title="t('agent.sandbox_empty')">
+				<template #actions>
+					<button type="button" class="agent-sandbox-panel__create" data-testid="agent-sandbox-empty-create" @click="$emit('create')">
+						{{ t('agent.sandbox_create') }}
+					</button>
+				</template>
+			</EmptyState>
+		</div>
 		<ul v-else class="agent-sandbox-panel__items">
 			<li
 				v-for="sandbox in sandboxes"
@@ -38,7 +50,7 @@
 				<button type="button" class="agent-sandbox-panel__open" @click="$emit('open', sandbox.id)">
 					<span class="agent-sandbox-panel__name">{{ sandbox.name }}</span>
 					<span class="agent-sandbox-panel__meta">
-						{{ sandbox.branch }} · {{ sandbox.status }} · {{ sandbox.updatedAt || "—" }}
+						{{ sandbox.branch }} · {{ sandboxStatusLabel(sandbox.status, t) }} · {{ formatDateValue(sandbox.updatedAt, locale) }}
 					</span>
 				</button>
 			</li>
@@ -47,7 +59,11 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
+import { formatDateValue, sandboxStatusLabel } from '@/utils/presentation'
 
 export interface SandboxSummary {
   id: string
@@ -80,7 +96,7 @@ defineEmits<{
   retry: []
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 </script>
 
 <style scoped>

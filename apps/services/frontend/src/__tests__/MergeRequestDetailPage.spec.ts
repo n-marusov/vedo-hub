@@ -224,6 +224,12 @@ describe('MergeRequestDetailPage', () => {
     // then: merge becomes enabled and calls merge API
     expect(wrapper.get('[data-testid="mr-merge-button"]').attributes('disabled')).toBeUndefined()
     await wrapper.get('[data-testid="mr-merge-button"]').trigger('click')
+    await nextTick()
+    expect(
+      wrapper.get('[data-testid="merge-confirm-dialog-confirm"]').attributes('disabled')
+    ).toBeDefined()
+    await wrapper.get('[data-testid="merge-confirm-dialog-input"]').setValue('merge')
+    await wrapper.get('[data-testid="merge-confirm-dialog-confirm"]').trigger('click')
     await flushPromises()
     expect(mergeMergeRequest).toHaveBeenCalledWith('ont-1', 1)
   })

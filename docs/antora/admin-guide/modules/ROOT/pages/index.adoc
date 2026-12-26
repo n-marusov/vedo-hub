@@ -4,17 +4,19 @@ Operational procedures, observability, security configuration, and deployment gu
 
 == Guides
 
-* xref:deployment.adoc[Deployment] — Docker Compose, Helm, and CI/CD pipeline
-* xref:observability.adoc[Observability] — tracing, metrics, and logging
+* xref:runbook.adoc[Operator Runbook] — startup order, health checks, incident diagnosis, backup/restore, escalation, drill evidence
+* xref:deployment.adoc[Deployment] — Docker Compose, ports, Helm, and CI/CD pipeline
+* xref:observability.adoc[Observability] — Tempo, Loki, Prometheus, Grafana, and `vedo-cli diagnose`
 * xref:security.adoc[Security] — Keycloak, BOLA/BFLA, and OWASP compliance
 
 == Offline Bundle
 
-Ensure static site artifacts are available for disconnected environments by building the Antora site:
+Ensure static site artifacts are available for disconnected environments by building the Antora site from the repository root:
 
 [source,bash]
 ----
-cd src/docs/antora && antora antora-playbook.yml
+cd docs/antora && npx antora antora-playbook.yml
 ----
 
-Output is written to `build/site/`.
+Output is written to `docs/antora/build/site/`. The mandatory offline operator
+runbook is also available as `docs/runbooks/operator-runbook.md`.

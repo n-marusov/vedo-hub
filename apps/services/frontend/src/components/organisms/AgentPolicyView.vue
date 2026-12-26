@@ -39,16 +39,28 @@
 			</div>
 		</div>
 
-		<p v-if="loading" class="agent-policy__state" role="status">{{ t("agent.policy_loading") }}</p>
-		<div v-else-if="error" class="agent-policy__state agent-policy__state--error" role="alert">
-			<span>{{ error }}</span>
-			<button type="button" class="agent-policy__retry" @click="$emit('retry')">
-				{{ t("common.retry") }}
-			</button>
+		<div v-if="loading" class="agent-policy__state" role="status" aria-busy="true">
+			<span>{{ t("agent.policy_loading") }}</span>
+			<Skeleton :lines="3" :height="12" :width="65" />
 		</div>
-		<p v-else-if="audit.length === 0" class="agent-policy__state" data-testid="agent-audit-empty">
-			{{ t("agent.policy_audit_empty") }}
-		</p>
+		<div v-else-if="error" class="agent-policy__state agent-policy__state--error" data-testid="agent-policy-error">
+			<ErrorState
+				:title="t('common.load_error')"
+				:message="error"
+				:retry-label="t('common.retry')"
+				retry-testid="agent-policy-retry"
+				@retry="$emit('retry')"
+			/>
+		</div>
+		<div v-else-if="audit.length === 0" class="agent-policy__state" data-testid="agent-audit-empty">
+			<EmptyState :title="t('agent.policy_audit_empty')">
+				<template #actions>
+					<button type="button" class="agent-policy__retry" @click="$emit('retry')">
+						{{ t('common.refresh') }}
+					</button>
+				</template>
+			</EmptyState>
+		</div>
 		<ul v-else class="agent-policy__audit" data-testid="agent-audit-list" role="list">
 			<li v-for="entry in audit" :key="entry.id" class="agent-policy__audit-item">
 				<span class="agent-policy__audit-action">{{ entry.action }}</span>
@@ -61,6 +73,9 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 
 export interface PolicyAuditEntry {

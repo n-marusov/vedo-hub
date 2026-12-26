@@ -9,24 +9,30 @@
       <span class="sidebar-header-text">{{ t('nav.workspace') }}</span>
     </div>
 
-    <nav class="sidebar-nav" :aria-label="t('nav.main_navigation')">
-      <RouterLink
-        v-for="item in items"
-        :key="item.key"
-        :to="item.to"
-        :class="['sidebar-item', { 'sidebar-item--active': isActive(item.matches) }]"
-        :aria-current="isActive(item.matches) ? 'page' : undefined"
-        :title="collapsed ? item.label : undefined"
-      >
-        <span class="sidebar-item-indicator" aria-hidden="true"></span>
-        <component :is="item.icon" :size="17" class="sidebar-item-icon" aria-hidden="true" />
-        <span class="sidebar-item-label">{{ item.label }}</span>
-        <span
-          v-if="item.badge !== undefined && item.badge !== '0' && item.badge !== ''"
-          class="sidebar-badge"
-          :aria-label="`${item.label}: ${item.badge}`"
-        >{{ item.badge }}</span>
-      </RouterLink>
+    <nav ref="navRef" class="sidebar-nav" :aria-label="t('nav.main_navigation')">
+      <template v-for="(item, index) in items" :key="item.key">
+        <template v-if="showsSection(item, index)">
+          <div class="sidebar-divider" role="separator"></div>
+          <span class="sidebar-section" :class="{ 'sidebar-section--hidden': collapsed }">
+            {{ item.section }}
+          </span>
+        </template>
+        <RouterLink
+          :to="item.to"
+          :class="['sidebar-item', { 'sidebar-item--active': isActive(item.matches) }]"
+          :aria-current="isActive(item.matches) ? 'page' : undefined"
+          :title="item.label"
+        >
+          <span class="sidebar-item-indicator" aria-hidden="true"></span>
+          <component :is="item.icon" :size="17" class="sidebar-item-icon" aria-hidden="true" />
+          <span class="sidebar-item-label">{{ item.label }}</span>
+          <span
+            v-if="item.badge !== undefined && item.badge !== '0' && item.badge !== ''"
+            class="sidebar-badge"
+            :aria-label="`${item.label}: ${item.badge}`"
+          >{{ item.badge }}</span>
+        </RouterLink>
+      </template>
     </nav>
 
     <div class="sidebar-divider" role="separator"></div>
@@ -57,6 +63,7 @@
 <script setup lang="ts">
 import { useI18n } from '@/composables/useI18n'
 import { Info, type LucideIcon, PanelLeftClose, PanelLeftOpen } from '@lucide/vue'
+import { nextTick, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
 export interface SidebarNavItem {
@@ -66,9 +73,10 @@ export interface SidebarNavItem {
   to: string
   matches: string[]
   badge?: string
+  section?: string
 }
 
-defineProps<{
+const props = defineProps<{
   items: SidebarNavItem[]
   collapsed: boolean
 }>()
@@ -80,6 +88,30 @@ defineEmits<{
 
 const { t } = useI18n()
 const route = useRoute()
+const navRef = ref<HTMLElement | null>(null)
+
+function showsSection(item: SidebarNavItem, index: number): boolean {
+  if (!item.section) return false
+  if (index === 0) return true
+  return props.items[index - 1]?.section !== item.section
+}
+
+function scrollActiveIntoView(): void {
+  void nextTick(() => {
+    const active = navRef.value?.querySelector<HTMLElement>('.sidebar-item--active')
+    if (active && typeof active.scrollIntoView === 'function') {
+      active.scrollIntoView({ block: 'nearest' })
+    }
+  })
+}
+
+watch(
+  () => route.path,
+  () => scrollActiveIntoView(),
+  { flush: 'post' }
+)
+
+onMounted(scrollActiveIntoView)
 
 function isActive(matches: string[]): boolean {
   return matches.some((value) => {
@@ -153,18 +185,19 @@ function isActive(matches: string[]): boolean {
   width: 100%;
   min-height: 42px;
   border-radius: 12px;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2);
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   color: var(--text-secondary);
   font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
   line-height: var(--line-height-tight);
   text-align: left;
-  white-space: normal;
+  white-space: nowrap;
   position: relative;
+  scroll-margin-block: var(--space-4);
   background: transparent;
   border: 1px solid transparent;
   cursor: pointer;
@@ -172,6 +205,21 @@ function isActive(matches: string[]): boolean {
     background-color var(--transition-fast),
     border-color var(--transition-fast),
     color var(--transition-fast);
+}
+
+.sidebar-section {
+  padding: 0 var(--space-2);
+  color: var(--text-muted);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-3xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sidebar-section--hidden {
+  display: none;
 }
 
 .sidebar-item:hover {
@@ -217,8 +265,9 @@ function isActive(matches: string[]): boolean {
 .sidebar-item-label {
   flex: 1;
   min-width: 0;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   line-height: var(--line-height-tight);
 }
 

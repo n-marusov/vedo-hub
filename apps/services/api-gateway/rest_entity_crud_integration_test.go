@@ -13,6 +13,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -118,7 +119,7 @@ func TestREST_EntityCRUD_ReachableWithEditorToken(t *testing.T) {
 		{http.MethodPost, "/api/v1/ontologies/ont-1/import", "/api/v1/ontologies/ont-1/import", editorBearer},
 	}
 
-	for _, c := range cases {
+	for i, c := range cases {
 		t.Run(c.method+"_"+c.path, func(t *testing.T) {
 			var body io.Reader
 			if c.method == http.MethodPost || c.method == http.MethodPut {
@@ -129,6 +130,9 @@ func TestREST_EntityCRUD_ReachableWithEditorToken(t *testing.T) {
 				req.Header.Set("Content-Type", "application/json")
 			}
 			req.Header.Set("Authorization", c.bearer)
+			if c.method == http.MethodDelete {
+				req.Header.Set("Idempotency-Key", fmt.Sprintf("test-delete-%d", i))
+			}
 			req.Header.Set("X-Trace-Id", "trace-rest-crud")
 			w := httptest.NewRecorder()
 			env.router.ServeHTTP(w, req)

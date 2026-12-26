@@ -1,9 +1,13 @@
 <!-- @ctx: Release list — tag/version/date/author, immutable public link, changelog, diff link -->
 <template>
   <section class="release-list" data-testid="release-list" :aria-label="t('releases.list_label')">
-    <p v-if="uniqueReleases.length === 0" class="release-list__state" data-testid="releases-empty">
-      {{ t('releases.empty') }}
-    </p>
+    <div v-if="uniqueReleases.length === 0" class="release-list__state" data-testid="releases-empty">
+      <EmptyState :title="t('releases.empty')" :description="t('releases.empty_hint')">
+        <template v-if="$slots.actions" #actions>
+          <slot name="actions" />
+        </template>
+      </EmptyState>
+    </div>
     <ul v-else class="release-list__items">
       <li
         v-for="(release, index) in uniqueReleases"
@@ -15,8 +19,10 @@
           <div>
             <h2 class="release-item__title">{{ release.tagName || release.name }}</h2>
             <p class="release-item__meta">
-              <span>{{ release.authorName || '—' }}</span>
-              <span v-if="release.authorName"> · </span>
+              <template v-if="release.authorName">
+                <span>{{ release.authorName }}</span>
+                <span> · </span>
+              </template>
               <span>{{ formatDate(release.createdAt) }}</span>
             </p>
           </div>
@@ -58,7 +64,9 @@
 
 <script setup lang="ts">
 import type { ReleaseInfo } from '@/api/releases'
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import { useI18n } from '@/composables/useI18n'
+import { formatDateTimeValue } from '@/utils/presentation'
 import { computed } from 'vue'
 
 const props = withDefaults(
@@ -97,12 +105,7 @@ function displayDescription(description: string | null | undefined): string {
 
 function formatDate(value: string): string {
   if (!value) return '—'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '—'
-  return new Intl.DateTimeFormat(locale.value, {
-    dateStyle: 'medium',
-    timeStyle: 'short'
-  }).format(date)
+  return formatDateTimeValue(value, locale.value)
 }
 </script>
 
@@ -164,6 +167,9 @@ function formatDate(value: string): string {
 
 .release-item__link,
 .release-item__diff {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min-size);
   color: var(--primary-text);
   font-size: var(--font-size-xs);
   text-decoration: underline;

@@ -1,11 +1,35 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
 <!-- @ctx: Organism GraphVisualization component — interactive 2D graph with Vue Flow -->
 <template>
-  <div class="graph-viz" role="img" :aria-label="t('graph.label')">
-    <div class="graph-viz__toolbar">
-      <button class="graph-viz__tool" :aria-label="t('graph.zoom_in')" @click="() => zoomIn()">+</button>
-        <button class="graph-viz__tool" :aria-label="t('graph.zoom_out')" @click="() => zoomOut()">−</button>
-        <button class="graph-viz__tool" :aria-label="t('graph.fit_view')" @click="() => fitView()">⊡</button>
+  <div class="graph-viz" role="region" :aria-label="t('graph.region_label')">
+    <div class="graph-viz__toolbar" role="toolbar" :aria-label="t('graph.toolbar_label')">
+      <button
+        class="graph-viz__tool"
+        type="button"
+        :aria-label="t('graph.zoom_in')"
+        :title="t('graph.zoom_in')"
+        @click="zoomIn()"
+      >
+        <ZoomIn :size="16" aria-hidden="true" />
+      </button>
+      <button
+        class="graph-viz__tool"
+        type="button"
+        :aria-label="t('graph.zoom_out')"
+        :title="t('graph.zoom_out')"
+        @click="zoomOut()"
+      >
+        <ZoomOut :size="16" aria-hidden="true" />
+      </button>
+      <button
+        class="graph-viz__tool"
+        type="button"
+        :aria-label="t('graph.fit_view')"
+        :title="t('graph.fit_view')"
+        @click="fitView()"
+      >
+        <Maximize :size="16" aria-hidden="true" />
+      </button>
       <div class="graph-viz__depth-label">
         <span aria-hidden="true">{{ t('graph.depth') }}</span>
         <Select
@@ -59,7 +83,7 @@
       </button>
     </div>
 
-    <div class="graph-viz__canvas" ref="canvasRef">
+    <div class="graph-viz__canvas" ref="canvasRef" role="img" :aria-label="t('graph.visualization_label')">
       <VueFlow
         :nodes="flowNodes"
         :edges="flowEdges"
@@ -100,12 +124,6 @@
           />
         </template>
 
-        <Controls
-          :show-zoom="true"
-          :show-fit-view="true"
-          :show-lock="false"
-          position="bottom-right"
-        />
         <Background :gap="20" variant="dots" />
       </VueFlow>
     </div>
@@ -128,7 +146,7 @@
       <tbody>
         <tr v-for="node in nodes" :key="node.id">
           <td>{{ node.label }}</td>
-          <td>{{ node.type }}</td>
+          <td>{{ entityTypeLabel(node.type, t) }}</td>
           <td>{{ getEdgeCount(node.id) }}</td>
         </tr>
       </tbody>
@@ -139,16 +157,16 @@
 <script setup lang="ts">
 import Select from '@/components/ui-kit/Select.vue'
 import { useI18n } from '@/composables/useI18n'
+import { entityTypeLabel } from '@/utils/presentation'
 import { logUiEvent } from '@/utils/structured-logger'
+import { Maximize, ZoomIn, ZoomOut } from '@lucide/vue'
 import { Background } from '@vue-flow/background'
-import { Controls } from '@vue-flow/controls'
 import { type Edge as FlowEdge, type Node, VueFlow, useVueFlow } from '@vue-flow/core'
 import { computed, ref, watch } from 'vue'
 import CustomEdge from './CustomEdge.vue'
 
 import '@vue-flow/core/dist/style.css'
 import '@vue-flow/core/dist/theme-default.css'
-import '@vue-flow/controls/dist/style.css'
 
 interface GraphNode {
   id: string
@@ -306,23 +324,27 @@ watch(depth, (val) => {
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2);
-  background: var(--surface-primary);
+  background: var(--surface-secondary);
   border-bottom: 1px solid var(--border-default);
   flex-wrap: wrap;
 }
 
 .graph-viz__tool {
-  width: var(--control-height-sm);
+  min-width: var(--control-height-sm);
   height: var(--control-height-sm);
-  display: flex;
+  padding: 0 var(--space-2);
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: 0 0 auto;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  background: transparent;
+  background: var(--card);
   color: var(--text-primary);
   cursor: pointer;
-  font-size: var(--font-size-base);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
   transition: background-color var(--transition-fast);
 }
 
@@ -352,7 +374,7 @@ watch(depth, (val) => {
   border-radius: var(--radius-md);
   font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
-  background: var(--surface-sunken);
+  background: var(--card);
   color: var(--text-primary);
 }
 
@@ -387,7 +409,8 @@ watch(depth, (val) => {
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  background: var(--surface-primary);
+  background: var(--card);
+  color: var(--text-primary);
   border: 2px solid var(--border-default);
   border-radius: var(--radius-lg);
   cursor: pointer;
@@ -441,12 +464,24 @@ watch(depth, (val) => {
 
 .graph-viz__status {
   display: flex;
-  gap: var(--space-4);
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
   padding: var(--space-1) var(--space-3);
   font-size: var(--font-size-xs);
   color: var(--text-muted);
-  background: var(--surface-primary);
+  background: var(--card);
   border-top: 1px solid var(--border-default);
+}
+
+@media (max-width: 640px) {
+  .graph-viz__toolbar {
+    gap: var(--space-1);
+    padding: var(--space-1);
+  }
+
+  .graph-viz__layout {
+    margin-left: 0;
+  }
 }
 
 .graph-viz__table {

@@ -1,7 +1,10 @@
-// @ctx: In-memory inbox store and HTTP handlers for /api/v1/inbox.
+// @ctx: PostgreSQL-backed (with in-memory fallback) inbox store and HTTP
+// handlers for /api/v1/inbox. Persisted in vedo_gateway (KI-044).
 package handlers
 
 import (
+	"database/sql"
+	"log/slog"
 	"net/http"
 	"sort"
 	"strings"
@@ -37,22 +40,97 @@ type InboxCounters struct {
 	WaitingForMe     int `json:"waitingForMe"`
 }
 
-// InboxStore is a concurrency-safe per-user notification store. Until the
-// dedicated notification backend lands, the gateway owns the inbox state.
+// InboxStore is a concurrency-safe per-user notification store owned by the
+// gateway. When db is set, writes persist to vedo_gateway.inbox_items and the
+// store reloads persisted items at startup; nil db keeps the in-memory fallback.
 type InboxStore struct {
 	mu    sync.RWMutex
 	items map[string]map[string]InboxItem
+	db    *sql.DB
 }
 
-// NewInboxStore creates an empty inbox store.
+// NewInboxStore creates an empty in-memory inbox store.
 func NewInboxStore() *InboxStore {
 	return &InboxStore{items: make(map[string]map[string]InboxItem)}
 }
 
-// Seed adds items for a user (used by tests and future ingestion jobs).
-func (s *InboxStore) Seed(userID string, items []InboxItem) {
+// NewInboxStoreWithDB creates an inbox store backed by PostgreSQL when db is
+// non-nil, loading persisted items before returning.
+func NewInboxStoreWithDB(db *sql.DB) *InboxStore {
+	store := NewInboxStore()
+	store.AttachDB(db)
+	return store
+}
+
+// AttachDB attaches a PostgreSQL pool and loads persisted inbox items. A nil
+// pool leaves the in-memory fallback untouched.
+func (s *InboxStore) AttachDB(db *sql.DB) {
+	if db == nil {
+		return
+	}
+	s.db = db
+	rows, err := db.Query(`
+		SELECT user_id, id, kind, title, subtitle, project_id, merge_request_iid,
+		       comment_id, check_id, deep_link, created_at, read, done
+		FROM inbox_items
+		ORDER BY created_at ASC, id ASC`)
+	if err != nil {
+		slog.Error("inbox.load_failed", "error", err)
+		return
+	}
+	defer rows.Close()
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	loaded := 0
+	for rows.Next() {
+		var (
+			userID, id, kind, title, subtitle string
+			projectID, commentID, checkID     string
+			deepLink                          string
+			mergeRequestIID                   sql.NullInt64
+			createdAt                         time.Time
+			item                              InboxItem
+		)
+		if err := rows.Scan(&userID, &id, &kind, &title, &subtitle, &projectID,
+			&mergeRequestIID, &commentID, &checkID, &deepLink, &createdAt, &item.Read, &item.Done); err != nil {
+			slog.Error("inbox.load_failed", "error", err)
+			return
+		}
+		item.ID = id
+		item.Kind = kind
+		item.Title = title
+		item.Subtitle = subtitle
+		item.ProjectID = projectID
+		item.CommentID = commentID
+		item.CheckID = checkID
+		item.DeepLink = deepLink
+		item.CreatedAt = formatPGTime(createdAt)
+		if mergeRequestIID.Valid {
+			iid := int(mergeRequestIID.Int64)
+			item.MergeRequestIid = &iid
+		}
+		if s.items[userID] == nil {
+			s.items[userID] = make(map[string]InboxItem)
+		}
+		s.items[userID][id] = item
+		loaded++
+	}
+	if err := rows.Err(); err != nil {
+		slog.Error("inbox.load_failed", "error", err)
+		return
+	}
+	slog.Info("inbox.loaded", "count", loaded)
+}
+
+// Seed adds items for a user idempotently: existing item ids keep their state
+// (read/done flags) so repeated dev seeds do not reset notifications. It
+// returns the number of inserted and skipped items.
+func (s *InboxStore) Seed(userID string, items []InboxItem) (inserted, skipped int) {
+	now := time.Now().UTC().Format(time.RFC3339)
+	toPersist := make([]InboxItem, 0, len(items))
+
+	s.mu.Lock()
 	bucket := s.items[userID]
 	if bucket == nil {
 		bucket = make(map[string]InboxItem)
@@ -60,10 +138,74 @@ func (s *InboxStore) Seed(userID string, items []InboxItem) {
 	}
 	for _, item := range items {
 		if item.CreatedAt == "" {
-			item.CreatedAt = time.Now().UTC().Format(time.RFC3339)
+			item.CreatedAt = now
+		}
+		if _, exists := bucket[item.ID]; exists {
+			skipped++
+			continue
 		}
 		bucket[item.ID] = item
+		toPersist = append(toPersist, item)
+		inserted++
 	}
+	s.mu.Unlock()
+
+	for _, item := range toPersist {
+		s.persistInboxItem(userID, item, "seed", true)
+	}
+	slog.Debug("inbox.seeded", "user_id", userID, "inserted", inserted, "skipped", skipped)
+	return inserted, skipped
+}
+
+// persistInboxItem writes one item to PostgreSQL. insertOnly uses DO NOTHING
+// for idempotent seeding; state changes upsert the read/done flags.
+func (s *InboxStore) persistInboxItem(userID string, item InboxItem, operation string, insertOnly bool) {
+	if s.db == nil {
+		return
+	}
+	var mergeRequestIID any
+	if item.MergeRequestIid != nil {
+		mergeRequestIID = *item.MergeRequestIid
+	}
+	const insertSQL = `
+		INSERT INTO inbox_items
+			(user_id, id, kind, title, subtitle, project_id, merge_request_iid,
+			 comment_id, check_id, deep_link, created_at, read, done)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+		ON CONFLICT (user_id, id) DO NOTHING`
+	const upsertSQL = `
+		INSERT INTO inbox_items
+			(user_id, id, kind, title, subtitle, project_id, merge_request_iid,
+			 comment_id, check_id, deep_link, created_at, read, done)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+		ON CONFLICT (user_id, id) DO UPDATE SET
+			kind = EXCLUDED.kind,
+			title = EXCLUDED.title,
+			subtitle = EXCLUDED.subtitle,
+			project_id = EXCLUDED.project_id,
+			merge_request_iid = EXCLUDED.merge_request_iid,
+			comment_id = EXCLUDED.comment_id,
+			check_id = EXCLUDED.check_id,
+			deep_link = EXCLUDED.deep_link,
+			read = EXCLUDED.read,
+			done = EXCLUDED.done`
+	query := upsertSQL
+	if insertOnly {
+		query = insertSQL
+	}
+	_, err := s.db.Exec(query, userID, item.ID, item.Kind, item.Title, item.Subtitle,
+		item.ProjectID, mergeRequestIID, item.CommentID, item.CheckID, item.DeepLink,
+		parsePGTime(item.CreatedAt), item.Read, item.Done)
+	if err != nil {
+		slog.Error("inbox.write_failed",
+			"operation", operation,
+			"user_id", userID,
+			"item_id", item.ID,
+			"error", err,
+		)
+		return
+	}
+	slog.Debug("inbox.write", "operation", operation, "user_id", userID, "item_id", item.ID)
 }
 
 // List returns a user's items, optionally filtered by inbox kind, newest first.
@@ -133,27 +275,31 @@ func (s *InboxStore) Counters(userID string) InboxCounters {
 // MarkRead marks an item read for the user. The boolean reports existence.
 func (s *InboxStore) MarkRead(userID, id string) (InboxItem, bool) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	item, ok := s.items[userID][id]
 	if !ok {
+		s.mu.Unlock()
 		return InboxItem{}, false
 	}
 	item.Read = true
 	s.items[userID][id] = item
+	s.mu.Unlock()
+	s.persistInboxItem(userID, item, "mark_read", false)
 	return item, true
 }
 
 // MarkDone marks an item done for the user. The boolean reports existence.
 func (s *InboxStore) MarkDone(userID, id string) (InboxItem, bool) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	item, ok := s.items[userID][id]
 	if !ok {
+		s.mu.Unlock()
 		return InboxItem{}, false
 	}
 	item.Done = true
 	item.Read = true
 	s.items[userID][id] = item
+	s.mu.Unlock()
+	s.persistInboxItem(userID, item, "mark_done", false)
 	return item, true
 }
 

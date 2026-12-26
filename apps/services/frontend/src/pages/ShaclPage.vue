@@ -13,26 +13,54 @@
       ]"
     />
 
+    <p
+      v-if="validationResult"
+      class="shacl-result"
+      role="status"
+      data-testid="shacl-validation-result"
+    >
+      {{
+        validationResult.status === 'ok' && validationResult.violations.length === 0
+          ? t('shacl.validation_passed')
+          : t('shacl.validation_violations', { count: String(validationResult.violations.length) })
+      }}
+    </p>
+
     <!-- Loading state -->
-    <div v-if="loading" class="shacl-loading">
+    <div v-if="loading" class="shacl-loading" role="status" aria-busy="true">
+      <span class="sr-only">{{ t('common.loading') }}</span>
       <div v-for="n in 3" :key="n" class="skeleton-rule">
-        <div class="skeleton-line skeleton-line--title" />
-        <div class="skeleton-line skeleton-line--detail" />
-        <div class="skeleton-line skeleton-line--detail" />
+        <Skeleton :lines="3" :height="12" :width="70" />
       </div>
     </div>
 
     <!-- Error state -->
-    <div v-else-if="error" class="shacl-error">
-      <AlertTriangle :size="24" class="error-icon" />
-      <p class="error-message">{{ error }}</p>
-      <PrimaryButton @click="retry">{{ t('common.retry') }}</PrimaryButton>
+    <div v-else-if="error" class="shacl-error" data-testid="shacl-error">
+      <ErrorState
+        :title="t('shacl.validation_failed')"
+        :message="error"
+        :retry-label="t('common.retry')"
+        retry-testid="shacl-retry"
+        @retry="runValidation"
+      />
     </div>
 
     <!-- Empty state -->
-    <div v-else-if="rules.length === 0" class="shacl-empty">
-      <FileText :size="32" class="empty-icon" />
-      <p class="empty-message">{{ t('shacl.no_rules') }}</p>
+    <div v-else-if="rules.length === 0" class="shacl-empty" data-testid="shacl-empty">
+      <EmptyState :title="t('shacl.no_rules')" :description="t('shacl.no_rules_hint')">
+        <template #icon>
+          <FileText :size="32" class="empty-icon" />
+        </template>
+        <template #actions>
+          <PrimaryButton
+            :loading="validating"
+            data-testid="shacl-empty-run"
+            @click="runValidation"
+          >
+            {{ t('shacl.run_validation') }}
+          </PrimaryButton>
+        </template>
+      </EmptyState>
     </div>
 
     <!-- Data state -->
@@ -48,11 +76,15 @@ import type { ValidationViolation } from '@/api/validation'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import SHACLRuleBuilder from '@/components/organisms/SHACLRuleBuilder.vue'
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'
 import { useI18n } from '@/composables/useI18n'
 import { useProjectContext } from '@/composables/useProjectContext'
-import { AlertTriangle, FileText, Shield } from '@lucide/vue'
+import { logUiEvent } from '@/utils/structured-logger'
+import { FileText, Shield } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -64,7 +96,7 @@ const ontologyName = computed(
   () => projectLabel.value || (route.query.name as string) || ontologyId.value
 )
 
-const { addError } = useErrorPresentation()
+const { addApiError } = useErrorPresentation()
 
 // ── SHACL rules state ───────────────────────────────────────────────────────
 // Real SHACL rule storage is post-M4; the GraphQL `shaclRules` field does not
@@ -84,10 +116,6 @@ const rules = ref<
 const loading = ref(false)
 const error = ref<string | null>(null)
 
-function retry(): void {
-  // No remote source to retry — rules are empty until post-M4 storage lands.
-}
-
 // ── Validation handler ───────────────────────────────────────────────────────
 
 const validationResult = ref<{
@@ -101,6 +129,9 @@ const validating = ref(false)
 async function runValidation(): Promise<void> {
   if (validating.value) return
   validating.value = true
+  loading.value = true
+  error.value = null
+  logUiEvent('shacl.validation.start', { projectId: ontologyId.value }, 'debug')
   try {
     const report = await apiRunValidation(ontologyId.value || 'default')
     const { status, validatedAt, violations } = report
@@ -127,19 +158,13 @@ async function runValidation(): Promise<void> {
         validatedAt: validatedAt ?? new Date().toISOString()
       }
     }
+    logUiEvent('shacl.validation.done', { status: validationResult.value.status }, 'debug')
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e)
-    addError('SHACL-VALIDATION-FAILED', msg)
-    console.error(
-      JSON.stringify({
-        level: 'error',
-        msg: 'Shacl.page.validation_failed',
-        error: msg,
-        ts: new Date().toISOString()
-      })
-    )
+    error.value = addApiError(e, t, 'shacl')
+    logUiEvent('shacl.validation.failed', { errorCode: 'validation_failed' }, 'debug')
   } finally {
     validating.value = false
+    loading.value = false
   }
 }
 </script>
@@ -220,6 +245,17 @@ async function runValidation(): Promise<void> {
 
 .skeleton-line--title { width: 40%; height: 16px; }
 .skeleton-line--detail { width: 70%; }
+
+.shacl-result {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-secondary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+}
 
 .shacl-error,
 .shacl-empty {

@@ -9,15 +9,22 @@
 			<h2 class="saved-queries__title">{{ t("saved_queries.title") }}</h2>
 		</header>
 
-		<p v-if="loading" class="saved-queries__state" role="status">
-			{{ t("saved_queries.loading") }}
-		</p>
-		<p v-else-if="error" class="saved-queries__state saved-queries__state--error" role="alert">
-			{{ error }}
-		</p>
-		<p v-else-if="queries.length === 0" class="saved-queries__state" data-testid="saved-queries-empty">
-			{{ t("saved_queries.empty") }}
-		</p>
+		<div v-if="loading" class="saved-queries__state" role="status" aria-busy="true">
+			<span>{{ t("saved_queries.loading") }}</span>
+			<Skeleton :lines="2" :height="12" :width="60" />
+		</div>
+		<div v-else-if="error" class="saved-queries__state saved-queries__state--error" data-testid="saved-queries-error">
+			<ErrorState
+				:title="t('common.load_error')"
+				:message="error"
+				:retry-label="t('common.retry')"
+				retry-testid="saved-queries-retry"
+				@retry="$emit('retry')"
+			/>
+		</div>
+		<div v-else-if="queries.length === 0" class="saved-queries__state" data-testid="saved-queries-empty">
+			<EmptyState :title="t('saved_queries.empty')" />
+		</div>
 		<ul v-else class="saved-queries__list">
 			<li
 				v-for="item in queries"
@@ -36,7 +43,7 @@
 					type="button"
 					class="saved-queries__remove"
 					:aria-label="t('saved_queries.delete_aria', { name: item.name })"
-					@click="$emit('remove', item.id)"
+					@click="requestRemove(item)"
 				>
 					✕
 				</button>
@@ -62,10 +69,23 @@
 				{{ t("saved_queries.save") }}
 			</button>
 		</form>
+
+		<ConfirmDialog
+			:open="pendingRemove !== null"
+			:title="t('saved_queries.delete_confirm_title')"
+			:description="t('saved_queries.delete_confirm_description', { name: pendingRemove?.name || '' })"
+			test-id="saved-query-delete-confirm"
+			@confirm="confirmRemove"
+			@cancel="pendingRemove = null"
+		/>
 	</section>
 </template>
 
 <script setup lang="ts">
+import ConfirmDialog from '@/components/ui-kit/ConfirmDialog.vue'
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { ref } from 'vue'
 
@@ -98,10 +118,23 @@ const emit = defineEmits<{
   load: [query: SavedQuerySummary]
   save: [name: string]
   remove: [id: string]
+  retry: []
 }>()
 
 const { t } = useI18n()
 const name = ref('')
+
+const pendingRemove = ref<SavedQuerySummary | null>(null)
+
+function requestRemove(item: SavedQuerySummary): void {
+  pendingRemove.value = item
+}
+
+function confirmRemove(): void {
+  const item = pendingRemove.value
+  pendingRemove.value = null
+  if (item) emit('remove', item.id)
+}
 
 function onSave(): void {
   const trimmed = name.value.trim()

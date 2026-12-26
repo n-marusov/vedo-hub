@@ -43,7 +43,7 @@
         <div>
           <h2 class="agent-detail__title">{{ selectedSandbox.name }}</h2>
           <p class="agent-detail__meta">
-            {{ selectedSandbox.branch_name }} · {{ selectedSandbox.status }} · {{ t("agent.sandbox_policy_version", { version: selectedSandbox.policy_version }) }}
+            {{ selectedSandbox.branch_name }} · {{ sandboxStatusLabel(selectedSandbox.status, t) }} · {{ t("agent.sandbox_policy_version", { version: selectedSandbox.policy_version }) }}
           </p>
         </div>
         <PrimaryButton
@@ -71,13 +71,13 @@
           :data-testid="`agent-proposal-${proposal.id}`"
         >
           <div class="agent-proposal__header">
-            <span class="agent-proposal__type">{{ proposal.entity_type }}</span>
-            <Badge :text="proposal.status" :variant="statusVariant(proposal.status)" />
+            <span class="agent-proposal__type">{{ entityTypeLabel(proposal.entity_type, t) }}</span>
+            <Badge :text="sandboxStatusLabel(proposal.status, t)" :variant="statusVariant(proposal.status)" />
             <span class="agent-proposal__branch">{{ proposal.branch_name }}</span>
           </div>
           <pre class="agent-proposal__diff" data-testid="agent-proposal-diff">{{ diffText(proposal) }}</pre>
           <p v-if="proposal.gate_decision" class="agent-proposal__gate">
-            {{ t("agent.gate_result_line", { decision: proposal.gate_decision.decision, actor: proposal.gate_decision.gate_actor }) }}
+            {{ t("agent.gate_result_line", { decision: sandboxStatusLabel(proposal.gate_decision.decision, t), actor: proposal.gate_decision.gate_actor }) }}
           </p>
           <button
             v-if="proposal.status === 'merged' || proposal.status === 'gate_passed'"
@@ -117,6 +117,9 @@ import Badge from '@/components/ui-kit/Badge.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useProjectContext } from '@/composables/useProjectContext'
+import { entityTypeLabel, sandboxStatusLabel } from '@/utils/presentation'
+import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
 import { Bot } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -156,7 +159,8 @@ async function loadSandboxes(): Promise<void> {
       await openSandbox(selectedSandbox.value.id)
     }
   } catch (err) {
-    listError.value = err instanceof Error ? err.message : String(err)
+    listError.value = describeApiError(err, t, 'agent-sandbox')
+    logUiEvent('agent.sandbox.load_failed', { errorCode: errorCodeOf(err) }, 'debug')
   } finally {
     loading.value = false
   }
@@ -167,7 +171,8 @@ async function openSandbox(id: string): Promise<void> {
   try {
     selectedSandbox.value = await getSandbox(projectId.value, id)
   } catch (err) {
-    actionError.value = err instanceof Error ? err.message : String(err)
+    actionError.value = describeApiError(err, t, 'agent-sandbox')
+    logUiEvent('agent.sandbox.open_failed', { errorCode: errorCodeOf(err) }, 'debug')
   }
 }
 
@@ -181,7 +186,8 @@ async function onCreateSandbox(): Promise<void> {
     sandboxes.value = [...sandboxes.value, created]
     await openSandbox(created.id)
   } catch (err) {
-    listError.value = err instanceof Error ? err.message : String(err)
+    listError.value = describeApiError(err, t, 'agent-sandbox')
+    logUiEvent('agent.sandbox.create_failed', { errorCode: errorCodeOf(err) }, 'debug')
   } finally {
     creating.value = false
   }
@@ -201,7 +207,8 @@ async function onRunGate(): Promise<void> {
     })
     await openSandbox(selectedSandbox.value.id)
   } catch (err) {
-    actionError.value = err instanceof Error ? err.message : String(err)
+    actionError.value = describeApiError(err, t, 'agent-sandbox')
+    logUiEvent('agent.sandbox.gate_failed', { errorCode: errorCodeOf(err) }, 'debug')
   } finally {
     gating.value = false
   }
@@ -220,7 +227,8 @@ async function onAccept(proposalId: string): Promise<void> {
       )
     }
   } catch (err) {
-    actionError.value = err instanceof Error ? err.message : String(err)
+    actionError.value = describeApiError(err, t, 'agent-sandbox')
+    logUiEvent('agent.sandbox.accept_failed', { errorCode: errorCodeOf(err) }, 'debug')
   } finally {
     acceptingId.value = null
   }

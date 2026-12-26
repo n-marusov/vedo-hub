@@ -180,7 +180,7 @@ describePage('MetricsPage', () => {
     await waitForQuery()
     await nextTick()
     expect(wrapper.find('.error-state').exists()).toBe(true)
-    expect(wrapper.find('.retry-btn').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="metrics-retry"]').exists()).toBe(true)
     wrapper.unmount()
   })
 })

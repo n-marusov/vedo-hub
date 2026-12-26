@@ -24,6 +24,13 @@ var commandGuardrailLevel = map[Command]GuardrailLevel{
 	CmdSupportEmergencyAccessRevoke: GuardrailG4,
 	CmdSecurityPolicyDisable:        GuardrailG4,
 
+	CmdDiagnoseTrace:   GuardrailG1,
+	CmdDiagnoseCompose: GuardrailG1,
+	CmdBackupCreate:    GuardrailG1,
+	CmdBackupVerify:    GuardrailG1,
+	CmdBackupSchedule:  GuardrailG2,
+	CmdRestore:         GuardrailG3,
+
 	CmdTicketCreate:  GuardrailG1,
 	CmdTicketList:    GuardrailG1,
 	CmdTicketShow:    GuardrailG1,
@@ -66,7 +73,8 @@ func isCategoryAB(command Command) bool {
 		command == CmdEmergencyClear ||
 		command == CmdSupportEmergencyAccessList ||
 		command == CmdSupportEmergencyAccessRevoke ||
-		command == CmdSecurityPolicyDisable
+		command == CmdSecurityPolicyDisable ||
+		command == CmdRestore
 }
 
 // @hlv:sec [AUTH_BOUNDARY] — service account restricted from category A/B operations

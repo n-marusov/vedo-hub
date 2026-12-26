@@ -40,7 +40,14 @@
       @toggle-dir="toggleSortDir"
     />
 
-    <div v-if="loading" class="pp-list" aria-busy="true">
+    <div
+      v-if="loading"
+      class="pp-list"
+      role="status"
+      aria-busy="true"
+      data-testid="projects-loading"
+    >
+      <span class="sr-only">{{ t('common.loading') }}</span>
       <article v-for="n in 3" :key="n" class="pp-row pp-skeleton-row">
         <Skeleton :lines="2" :height="14" :width="50" />
       </article>
@@ -53,7 +60,17 @@
       @retry="fetchProjects"
     />
 
-    <ProjectEmptyState v-else-if="projects.length === 0" @retry="fetchProjects" />
+    <ProjectEmptyState v-else-if="projects.length === 0" @retry="fetchProjects">
+      <template #actions>
+        <PrimaryButton
+          :disabled="!canCreateProjects"
+          data-testid="projects-empty-create"
+          @click="navigateToCreateProject"
+        >
+          <Plus :size="14" aria-hidden="true" />{{ t('projects.new_project') }}
+        </PrimaryButton>
+      </template>
+    </ProjectEmptyState>
 
     <section v-else class="pp-list">
       <ProjectRow
@@ -85,6 +102,7 @@ import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { usePermissions } from '@/composables/usePermissions'
 import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
 import { Folder, GitFork, Plus } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -154,8 +172,8 @@ async function fetchProjects() {
     void loadStarCounts(result.items)
     void loadMergeRequestCounts()
   } catch (e: unknown) {
-    error.value = e instanceof Error ? e.message : String(e)
-    logUiEvent('projects.load.failed', { errorKind: 'projects' }, 'error')
+    error.value = describeApiError(e, t, 'projects')
+    logUiEvent('projects.load.failed', { errorCode: errorCodeOf(e) }, 'debug')
   } finally {
     loading.value = false
   }

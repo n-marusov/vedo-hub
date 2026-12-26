@@ -137,6 +137,7 @@ SUPPORTED_FORMATS = {
 async def extract_document(
     request: Request,
     file: UploadFile = File(...),  # noqa: B008
+    ontology_id_form: str = Form(""),
 ):
     """Extract ontology structure from a single uploaded document.
 
@@ -149,8 +150,10 @@ async def extract_document(
     6. Log LLM usage to ai-orchestration-service
     7. Return the validated sequence as a preview
     """
-    # Extract ontology context from headers
+    # Extract ontology context from headers (form field is the fallback for the
+    # non-ontology-scoped /api/v1/documents/extract route).
     ontology_id, user_id, trace_id = _get_ontology_context(request)
+    ontology_id = ontology_id or ontology_id_form
     if not file.filename:
         raise HTTPException(status_code=400, detail="No file provided")
 

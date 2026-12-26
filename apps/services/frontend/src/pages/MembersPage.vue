@@ -7,6 +7,7 @@
       :hint="t('members.page_hint')"
       :breadcrumbs="[
         { label: t('nav.workspace'), to: '/dashboard/home' },
+        { label: t('nav.projects'), to: '/dashboard/projects' },
         { label: projectLabel, to: { name: 'ontology-workspace', params: { id: projectId } } },
         { label: t('members.title') }
       ]"
@@ -17,19 +18,31 @@
     </PageHeader>
 
     <!-- Loading state -->
-    <div v-if="loading" class="members-loading">
-      <div class="skeleton skeleton--row" v-for="n in 3" :key="n"></div>
+    <div v-if="loading" class="members-loading" role="status" aria-busy="true" data-testid="members-loading">
+      <span class="sr-only">{{ t('common.loading') }}</span>
+      <Skeleton v-for="n in 3" :key="n" :lines="1" :height="16" :width="70" />
     </div>
 
     <!-- Error state -->
-    <div v-else-if="error" class="members-error" role="alert">
-      <span>{{ t('members.load_error') }}</span>
-      <button class="retry-btn" type="button" @click="fetchMembers">{{ t('common.retry') }}</button>
+    <div v-else-if="error" class="members-error" data-testid="members-error-state">
+      <ErrorState
+        :title="t('members.load_error')"
+        :message="error"
+        :retry-label="t('common.retry')"
+        retry-testid="members-retry"
+        @retry="fetchMembers"
+      />
     </div>
 
     <!-- Empty state -->
-    <div v-else-if="members.length === 0" class="members-empty">
-      <span>{{ t('members.no_members') }}</span>
+    <div v-else-if="members.length === 0" class="members-empty" data-testid="members-empty">
+      <EmptyState :title="t('members.no_members')" :description="t('members.empty_hint')">
+        <template #actions>
+          <button type="button" class="retry-btn" data-testid="members-refresh" @click="fetchMembers">
+            {{ t('common.refresh') }}
+          </button>
+        </template>
+      </EmptyState>
     </div>
 
     <!-- Data state -->
@@ -119,9 +132,14 @@ import { type MemberInfo, listMembers, removeMember, updateMemberRole } from '@/
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import Dialog from '@/components/ui-kit/Dialog.vue'
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import Select from '@/components/ui-kit/Select.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useProjectContext } from '@/composables/useProjectContext'
+import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
 import { Folder, Pencil, Shield, Trash2, Users } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -171,7 +189,8 @@ async function fetchMembers() {
   try {
     rawMembers.value = await listMembers(projectId.value)
   } catch (e: unknown) {
-    error.value = e instanceof Error ? e.message : String(e)
+    error.value = describeApiError(e, t, 'members')
+    logUiEvent('members.load.failed', { errorCode: errorCodeOf(e) }, 'debug')
   } finally {
     loading.value = false
   }
@@ -272,14 +291,7 @@ watch(members, (val) => {
 
 watch(error, (err) => {
   if (err) {
-    console.error(
-      JSON.stringify({
-        level: 'error',
-        msg: 'members.query.error',
-        error: String(err),
-        ts: new Date().toISOString()
-      })
-    )
+    logUiEvent('members.query.error', { page: 'members' }, 'debug')
   }
 })
 </script>

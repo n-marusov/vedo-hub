@@ -20,16 +20,24 @@
 
       <div v-if="activeTab === 'config'" class="tab-content">
         <div class="form-group">
-          <label class="form-label">{{ t('create_property.name') }}</label>
+          <label class="form-label" for="create-property-name">{{ t('create_property.name') }}</label>
           <input
+            id="create-property-name"
             v-model="propertyName"
             type="text"
             class="form-input"
             :placeholder="t('create_property.name_placeholder')"
             :disabled="submitting"
+            :aria-invalid="validationError?.field === 'name' ? 'true' : undefined"
+            :aria-describedby="validationError?.field === 'name' ? 'create-property-name-error' : undefined"
             @keyup.enter="submit"
           />
-          <p v-if="validationError?.field === 'name'" class="form-error">{{ validationError.message }}</p>
+          <p
+            v-if="validationError?.field === 'name'"
+            id="create-property-name-error"
+            class="form-error"
+            role="alert"
+          >{{ validationError.message }}</p>
         </div>
 
         <div class="form-group">
@@ -47,8 +55,9 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label">{{ t('create_property.domain') }}</label>
+          <label class="form-label" for="create-property-domain">{{ t('create_property.domain') }}</label>
           <input
+            id="create-property-domain"
             v-model="domain"
             type="text"
             class="form-input"
@@ -58,8 +67,9 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label">{{ t('create_property.range') }}</label>
+          <label class="form-label" for="create-property-range">{{ t('create_property.range') }}</label>
           <input
+            id="create-property-range"
             v-model="range"
             type="text"
             class="form-input"

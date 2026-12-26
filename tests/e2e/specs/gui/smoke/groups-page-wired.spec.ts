@@ -11,7 +11,7 @@ test.describe('Groups Page — Real API', () => {
     const count = await groups.getGroupCount();
     expect(count).toBeGreaterThan(0);
     // Verify no error state is shown
-    await expect(page.locator('.gp-error-state')).toHaveCount(0);
+    await expect(page.getByTestId('groups-error-state')).toHaveCount(0);
   });
 
   test('should filter groups by search query from real API', async ({ page }) => {

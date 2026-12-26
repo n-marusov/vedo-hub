@@ -39,11 +39,16 @@
         <h2 class="landing-title">{{ t('metrics.landing_title') }}</h2>
         <p class="landing-hint">{{ t('metrics.landing_hint') }}</p>
       </header>
-      <div v-if="landingLoading" class="kpi-grid" aria-busy="true">
+      <div
+        v-if="landingLoading"
+        class="kpi-grid"
+        role="status"
+        aria-busy="true"
+        data-testid="metrics-landing-loading"
+      >
+        <span class="sr-only">{{ t('common.loading') }}</span>
         <article v-for="n in 4" :key="n" class="kpi-card skeleton">
-          <div class="skeleton-line skeleton-line--label"></div>
-          <div class="skeleton-line skeleton-line--value"></div>
-          <div class="skeleton-line skeleton-line--sub"></div>
+          <Skeleton :lines="3" :height="12" :width="60" />
         </article>
       </div>
       <ErrorState
@@ -51,13 +56,20 @@
         :title="t('metrics.list_load_error')"
         :message="landingError"
         :retry-label="t('common.retry')"
+        retry-testid="metrics-landing-retry"
         @retry="fetchLanding"
       />
       <EmptyState
         v-else-if="landingMetrics.length === 0"
         :title="t('metrics.landing_empty')"
         :description="t('metrics.landing_hint')"
-      />
+      >
+        <template #actions>
+          <RouterLink class="landing-row__link" :to="{ name: 'projects' }">
+            {{ t('metrics.landing_empty_cta') }}
+          </RouterLink>
+        </template>
+      </EmptyState>
       <ul v-else class="landing-list">
         <li v-for="entry in landingMetrics" :key="entry.ontologyId || entry.name || 'metrics'" class="landing-row">
           <div class="landing-row__info">
@@ -82,22 +94,30 @@
     </section>
 
     <!-- @m4 Loading state -->
-    <section v-else-if="loading" class="metrics-content card">
+    <section
+      v-else-if="loading"
+      class="metrics-content card"
+      role="status"
+      aria-busy="true"
+      data-testid="metrics-loading"
+    >
+      <span class="sr-only">{{ t('common.loading') }}</span>
       <div class="kpi-grid">
         <article v-for="n in 4" :key="n" class="kpi-card skeleton">
-          <div class="skeleton-line skeleton-line--label"></div>
-          <div class="skeleton-line skeleton-line--value"></div>
-          <div class="skeleton-line skeleton-line--sub"></div>
+          <Skeleton :lines="3" :height="12" :width="60" />
         </article>
       </div>
     </section>
 
     <!-- @m4 Error state -->
-    <section v-else-if="error" class="metrics-content card">
-      <div class="error-state">
-        <p>{{ t('metrics.load_error') }}</p>
-        <button class="retry-btn" type="button" @click="fetchMetrics">{{ t('common.retry') }}</button>
-      </div>
+    <section v-else-if="error" class="metrics-content card" data-testid="metrics-error">
+      <ErrorState
+        :title="t('metrics.load_error')"
+        :message="error"
+        :retry-label="t('common.retry')"
+        retry-testid="metrics-retry"
+        @retry="fetchMetrics"
+      />
     </section>
 
     <!-- @m4 Data state — KPI counters from ONTOLOGY_METRICS_QUERY -->
@@ -150,8 +170,10 @@ import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
 import { Calendar, ChartColumn, Folder, GitBranch } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -210,22 +232,20 @@ const landingLoading = ref(false)
 const landingError = ref<string | null>(null)
 const landingMetrics = ref<OntologyMetrics[]>([])
 
-function errorMessage(e: unknown, fallback: string): string {
-  if (e instanceof Error && e.message) return e.message
-  return fallback
-}
-
 async function fetchMetrics() {
   if (!ontologyId.value || hasInvalidContext.value) return
   loading.value = true
   error.value = null
+  logUiEvent('metrics.load.start', { ontologyId: ontologyId.value }, 'debug')
   try {
     const data = await getOntologyMetrics(ontologyId.value)
     metricsData.value = data
     counters.value = data.counters
     trends.value = data.trends
+    logUiEvent('metrics.load.done', { ontologyId: ontologyId.value }, 'debug')
   } catch (e: unknown) {
-    error.value = errorMessage(e, t('metrics.load_error'))
+    error.value = describeApiError(e, t, 'metrics')
+    logUiEvent('metrics.load.failed', { errorCode: errorCodeOf(e) }, 'debug')
   } finally {
     loading.value = false
   }
@@ -238,7 +258,8 @@ async function fetchLanding() {
   try {
     landingMetrics.value = (await listAllMetrics()) ?? []
   } catch (e: unknown) {
-    landingError.value = errorMessage(e, t('metrics.list_load_error'))
+    landingError.value = describeApiError(e, t, 'metrics')
+    logUiEvent('metrics.landing.failed', { errorCode: errorCodeOf(e) }, 'debug')
   } finally {
     landingLoading.value = false
   }
@@ -297,7 +318,7 @@ watch(counters, (val) => {
 
 watch(error, (err) => {
   if (err) {
-    logUiEvent('metrics.query.error', { errorCode: 'load_failed' }, 'error')
+    logUiEvent('metrics.query.error', { errorCode: 'load_failed' }, 'debug')
   }
 })
 </script>

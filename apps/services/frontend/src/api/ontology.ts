@@ -4,7 +4,7 @@
 // they carry Idempotency-Key, pass through API Gateway auth/audit, and use
 // the branch-local ?ref= contract.
 
-import { apiRequest, asString, newIdempotencyKey, withQuery } from '@/api/http'
+import { apiRequest, asNumber, asRecord, asString, newIdempotencyKey, withQuery } from '@/api/http'
 
 export { getEntityBlame, getEntityHistory } from '@/api/versioning'
 
@@ -144,10 +144,11 @@ export async function getOntologyOverview(projectId: string): Promise<OntologyOv
     { method: 'GET', url: `/projects/${encodeURIComponent(projectId)}` },
     { projectId }
   )
+  const unwrapped = asRecord(data)
   const source =
-    data.project && typeof data.project === 'object'
-      ? (data.project as Record<string, unknown>)
-      : data
+    unwrapped.project && typeof unwrapped.project === 'object'
+      ? (unwrapped.project as Record<string, unknown>)
+      : unwrapped
   return {
     id: asString(source.id ?? projectId),
     name: asString(source.name),
@@ -155,5 +156,51 @@ export async function getOntologyOverview(projectId: string): Promise<OntologyOv
     visibility: asString(source.visibility ?? 'private').toLowerCase(),
     updatedAt: (source.updatedAt ?? source.updated_at ?? null) as string | null,
     ontologyId: asString(source.ontologyId ?? source.ontology_id ?? projectId)
+  }
+}
+
+export interface OntologyClassSummary {
+  id: string
+  label: string
+  comment: string | null
+  parents: string[]
+}
+
+export interface OntologyClassList {
+  items: OntologyClassSummary[]
+  total: number
+}
+
+export async function listOntologyClasses(
+  ontologyId: string,
+  options: { page?: number; perPage?: number; q?: string } = {}
+): Promise<OntologyClassList> {
+  const data = await apiRequest<Record<string, unknown>>(
+    'ontology',
+    'listClasses',
+    {
+      method: 'GET',
+      url: withQuery(`/ontologies/${encodeURIComponent(ontologyId)}/classes`, {
+        page: options.page ?? 0,
+        per_page: options.perPage ?? 100,
+        q: options.q
+      })
+    },
+    { ontologyId, ...options }
+  )
+  const unwrapped = asRecord(data)
+  const rawItems = Array.isArray(unwrapped.items) ? unwrapped.items : []
+  const items = rawItems.map((raw) => {
+    const record = (raw ?? {}) as Record<string, unknown>
+    return {
+      id: asString(record.id),
+      label: asString(record.label),
+      comment: (record.comment as string | null) ?? null,
+      parents: Array.isArray(record.parents) ? record.parents.map(String) : []
+    }
+  })
+  return {
+    items,
+    total: asNumber(unwrapped.total, items.length)
   }
 }

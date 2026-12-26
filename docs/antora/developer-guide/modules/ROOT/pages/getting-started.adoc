@@ -8,11 +8,11 @@
 
 |Docker |24+ |All services (containers)
 |Docker Compose |v2+ |Full-stack orchestration
-|Make |any |Build orchestrator (`src/Makefile`)
-|Go |1.21+ |Go services, `vedo-cli`
-|Rust |1.75+ |Rust services (ontology, versioning, publisher)
+|Make |any |Build orchestrator (`Makefile` in repository root)
+|Go |1.22+ |Go services, `vedo-cli`
+|Rust |1.75+ |Rust services (ontology, versioning, publisher, public browse)
 |Python |3.11+ |Python services (metrics, document-extractor)
-|Node.js |20+ |Frontend services
+|Node.js |20+ |Frontend services, Antora docs
 |pnpm |8+ |Frontend package manager
 |===
 
@@ -23,58 +23,79 @@ If you just want to run the stack, Docker + Make is enough — language toolchai
 
 == Quick Start with Docker
 
+Run all commands from the repository root (there is no `src/` directory):
+
 [source,bash]
 ----
 git clone --recurse-submodules <repo-url> vedo-hub
 cd vedo-hub
 
-# Start all services + databases + Keycloak
-cd src && make docker-up
+# Start infrastructure first, then core/dependent services, gateway, frontends, docs
+make docker-up ENV=dev
 ----
 
-The full stack includes 28 containers (14 application services, 4 databases, Keycloak, and build steps). Health checks are configured on every service; `make docker-up` returns once all are healthy.
+`make docker-up ENV=dev` selects `deploy/docker-compose.dev.yml`, starts
+containers in dependency order gated by health checks, and runs `make seed-dev`
+automatically. The full stack includes infrastructure (Neo4j, PostgreSQL, Redis,
+RabbitMQ, MinIO, Keycloak), application services, frontends, and `docs-antora`.
+See xref:deployment.adoc[Deployment] for compose files and ports.
 
 === Verify the Stack
 
 [source,bash]
 ----
-# API Gateway health
+# Health table and API Gateway health
+make docker-status ENV=dev
 curl http://localhost:8080/health
 # {"status":"healthy"}
 
 # Frontend
 curl http://localhost:3000/
 
+# Full smoke check (starts default compose and checks each service)
+tools/scripts/compose-smoke.sh
+
 # Neo4j Browser — http://localhost:7474 (neo4j / password)
 ----
 
-== Default Ports
+== Default Ports (dev)
+
+Only public services publish host ports; internal services use container ports
+on the `vedo-network` bridge.
 
 |===
-|Service |Port
+|Service |Host Port
 
 |Frontend |3000
+|Publish Browse UI |3002
 |API Gateway |8080
-|Ontology Service (Rust) |8081
-|Versioning Service (Rust) |8082
-|Auth Service (Go) |8084
-|Metrics Service (Python) |8086
-|Neo4j (Bolt / Browser) |7687 / 7474
+|Neo4j (HTTP / Bolt) |7474 / 7687
 |PostgreSQL |5432
 |Redis |6379
 |RabbitMQ (AMQP / Management) |5672 / 15672
+|MinIO (API / Console) |9000 / 9001
 |Keycloak (UI) |8180
+|Prometheus / Grafana |9090 / 3001
+|Loki / Tempo |3100 / 3200
 |===
 
-Keycloak default admin credentials: `admin` / `admin`.
+Test and staging stacks offset host ports by +10000 / +20000 (RabbitMQ AMQP
++10001 / +20002). Keycloak default admin credentials: `admin` / `admin`.
 
 == Running Individual Services
+
+Start infrastructure only, then run a service natively:
+
+[source,bash]
+----
+make infra-up ENV=dev
+----
 
 === Frontend
 
 [source,bash]
 ----
-cd src && make dev-frontend
+make dev-frontend
 # Starts Vite dev server with hot-module replacement on :3000
 ----
 
@@ -82,7 +103,7 @@ cd src && make dev-frontend
 
 [source,bash]
 ----
-cd src && make dev-api
+make dev-api
 # Starts Go API Gateway on :8080
 ----
 
@@ -90,7 +111,7 @@ cd src && make dev-api
 
 [source,bash]
 ----
-cd src/services/ontology-service && cargo run
+cd apps/services/ontology-service && cargo run
 ----
 
 See xref:architecture.adoc[Architecture] for all services and their entry points.
@@ -99,27 +120,38 @@ See xref:architecture.adoc[Architecture] for all services and their entry points
 
 [source,bash]
 ----
-# Build all services (Rust, Go, Python, TypeScript)
-cd src && make build
+# Build all services natively (Rust, Go, Python, TypeScript)
+make build
 
 # Build only Docker images
-cd src && make docker-build
+make docker-build
 
 # Lint everything
-cd src && make lint
+make lint
 
-# Run unit tests (fast, no infrastructure needed)
-cd src && make test
+# Unit tests (fast, no infrastructure needed)
+make test-unit-fast
 
-# Run all tests (including integration, requires DB)
-cd src && make test-all
+# Full test suite (unit + integration + e2e + gates)
+make test-fast
 
-# Full CI check (build + lint + test + typecheck)
-cd src && make ci
+# CI checks
+make ci-fast
+----
+
+Operator CLI (`vedo-cli`) is built from `apps/vedo-cli`:
+
+[source,bash]
+----
+cd apps/vedo-cli && go build ./...
+cd apps/vedo-cli && go test ./...
+# Or from the repository root:
+make vedo-cli-build
 ----
 
 == See Also
 
 * xref:architecture.adoc[Architecture] — microservices structure and communication patterns
 * xref:configuration.adoc[Configuration] — environment variables and defaults reference
+* xref:deployment.adoc[Deployment] — compose orchestration, ports, and Antora docs
 * xref:testing.adoc[Testing] — test suites and how to run them

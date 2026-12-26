@@ -8,6 +8,7 @@
 | GhostButton | ui-kit | default, hover, focus-visible, disabled | кнопка/ссылка с доступным именем |
 | Badge | ui-kit | default, info, success, warning, error | цвет дублируется текстом/иконкой |
 | Dialog | ui-kit | closed, open, modal, focus-trapped | `role="dialog"`, `aria-modal`, `aria-labelledby` |
+| ConfirmDialog | ui-kit | closed, open, confirming, typed-mismatch, busy | `role="dialog"`, `aria-modal`, typed-confirm label linked, confirm disabled on mismatch, Esc cancels |
 | Avatar | ui-kit | image, initials, fallback, sm/md/lg | alt/инициалы; декоративный — `aria-hidden` |
 | Select | ui-kit | closed, open, disabled, error | label, `aria-expanded`, error text |
 | Tab | ui-kit | default, active, disabled | `role="tab"`, `aria-selected` |
@@ -42,9 +43,10 @@
 | ReleaseList | organism | loading, empty, published, publishing, error, unavailable | immutable public link, changelog, diff link |
 | PageHeader | layout | default, with-actions, loading, error | один `h1` на страницу, действия с доступными именами |
 | Breadcrumbs | layout | default, loading, invalid-context | `nav aria-label`, текущий пункт `aria-current="page"`, без UUID при доступном имени |
-| EmptyState | ui-kit | default, with-cta | заголовок + пояснение + действие, `role="status"` при появлении |
-| ErrorState | ui-kit | error, retry, offline | текст ошибки из `mapApiError`, кнопка Retry с доступным именем |
-| RouteErrorBoundary | layout | idle, error, retrying | перехват ошибки рендера страницы, Retry/reload, без дублирования toast |
+| Skeleton | ui-kit | loading, lines, circle | `role="status"`, `aria-busy="true"`, `data-testid="ui-kit-skeleton"`, полосы `aria-hidden`; `prefers-reduced-motion` отключает shimmer |
+| EmptyState | ui-kit | default, with-cta | `role="status"`, `data-testid="ui-kit-empty-state"`, `data-state="default\|with-cta"`, заголовок + пояснение + действие |
+| ErrorState | ui-kit | error, retry, offline | `role="alert"`, `data-testid="ui-kit-error-state"`, Retry `data-testid="ui-kit-error-state-retry"`, текст из `describeApiError`, иконка offline |
+| RouteErrorBoundary | layout | idle, error, retrying | `data-testid="layout-route-error-boundary"`, `data-state="error"`, `data-error-kind="render\|chunk"`, Retry/reload, без дублирования toast |
 | RouteProgress | layout | idle, busy | `role="status"`/`aria-busy`, текст для скринридера, отключается при `prefers-reduced-motion` |
 | StarButton | organism | idle, starred, pending, disabled, error | одно доступное имя + счётчик, `aria-pressed` |
 | SponsorshipPanel | organism | available, disabled, submitting, error | disabled-токены, пояснение недоступности |
@@ -67,11 +69,12 @@
 | Select | sm 32px, md 40px, lg 44px | closed, open, hover, focus-visible, error, disabled | label, `aria-expanded`, `aria-controls`, option roles |
 | DropdownMenu | trigger + menu, item 36px min | closed, open, hover, focus-visible, disabled, selected, danger | trigger `aria-haspopup="menu"`, `aria-expanded`, `aria-controls`; `role="menu"`/`menuitem`; ArrowUp/Down/Home/End, Enter/Space, Escape closes with focus return, outside click closes, disabled items skipped |
 | Dialog | max-width 480/640/800px | closed, open, entering, focus-trapped, error | `role="dialog"`, `aria-modal="true"`, `aria-labelledby`/`aria-describedby`, focus inside, Tab trap, Esc close, focus return |
+| ConfirmDialog | max-width 480px | closed, open, typed-mismatch, busy | preview → confirm → execute; typed confirmation for irreversible actions; safe cancel returns focus to trigger; `data-testid="confirm-dialog-*"` |
 | Tabs (Tab / SegmentedControl) | sm/md | default, hover, active/selected, focus-visible, disabled | `role="tablist"`, `role="tab"`, `aria-selected`, arrow-key navigation |
 | DataTable | compact/comfortable | loading, empty, error, populated, sorted, row-hover, row-focused | sortable header `aria-sort`, keyboard row activation, horizontal scroll wrapper на 320px, sticky header |
 | Toast | info/success/warning/error | entering, visible, dismissed, paused-on-hover | `role="status"` (polite) / `role="alert"` (urgent), не перекрывает sticky-контролы, dismiss с accessible name |
 | StatusBadge | sm/md | neutral, info, success, warning, error | цвет дублируется иконкой и текстом; не только цвет |
-| Skeleton / EmptyState / ErrorState | — | loading, empty, error+retry | `aria-busy`, текст сообщения, действие восстановления |
+| Skeleton / EmptyState / ErrorState | ui-kit | loading, empty, error+retry | `aria-busy`, `data-testid="ui-kit-*"`, текст сообщения, действие восстановления |
 
 Общие правила: focus ring `2px solid var(--border-focus)` + offset 2px; pressed/hover не сдвигают layout; motion 120–180ms; `prefers-reduced-motion` отключает переходы.
 

@@ -31,7 +31,7 @@ defineProps<{
 .repo-graph { height: 400px; position: relative; background: var(--surface-secondary); border-radius: var(--radius-lg); }
 .repo-graph__canvas { position: relative; width: 100%; height: 100%; }
 .repo-graph__node { position: absolute; display: flex; align-items: center; }
-.repo-graph__dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--primary); background: var(--surface-primary); }
+.repo-graph__dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--primary); background: var(--card); }
 .repo-graph__node--branch .repo-graph__dot { border-color: var(--status-success); background: var(--status-success-bg); }
 .repo-graph__node--tag .repo-graph__dot { border-color: var(--accent); background: var(--primary-muted); }
 </style>

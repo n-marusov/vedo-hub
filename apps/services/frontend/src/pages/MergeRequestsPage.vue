@@ -8,10 +8,7 @@
             title-class="mr-title"
             :title="t('merge_requests.title')"
             :hint="t('merge_requests.page_hint')"
-            :breadcrumbs="[
-                { label: t('nav.workspace'), to: '/dashboard/home' },
-                { label: t('merge_requests.title') }
-            ]"
+            :breadcrumbs="breadcrumbs"
         >
             <template #actions>
                 <Select
@@ -32,27 +29,48 @@
         <Tab v-model="activeTab" :tabs="tabs" :label="t('merge_requests.tab_label')" />
 
         <!-- @m4 Loading state -->
-        <div v-if="loading" class="mr-section">
+        <div
+            v-if="loading"
+            class="mr-section"
+            role="status"
+            aria-busy="true"
+            data-testid="mr-loading"
+        >
+            <span class="sr-only">{{ t('common.loading') }}</span>
             <div class="skeleton-card" v-for="n in 3" :key="n">
-                <div class="skeleton-line skeleton-line--wide"></div>
-                <div class="skeleton-line skeleton-line--med"></div>
+                <Skeleton :lines="2" :height="14" :width="65" />
             </div>
         </div>
 
         <!-- @m4 Planned state (M10 MR workflow not implemented yet) -->
         <div v-else-if="planned" class="mr-section" data-testid="mr-planned">
-            <div class="error-state" role="status">
-                <p>{{ t('merge_requests.planned_notice') }}</p>
-                <button class="retry-btn" type="button" @click="fetchMRs">{{ t('common.retry') }}</button>
-            </div>
+            <EmptyState :title="t('merge_requests.planned_notice')">
+                <template #actions>
+                    <button class="retry-btn" type="button" @click="fetchMRs">{{ t('common.retry') }}</button>
+                </template>
+            </EmptyState>
         </div>
 
         <!-- @m4 Error state -->
-        <div v-else-if="error" class="mr-section">
-            <div class="error-state" role="alert">
-                <p>{{ t('merge_requests.load_error') }}: {{ error }}</p>
-                <button class="retry-btn" type="button" @click="fetchMRs">{{ t('common.retry') }}</button>
-            </div>
+        <div v-else-if="error" class="mr-section" data-testid="mr-error-state">
+            <ErrorState
+                :title="t('merge_requests.load_error')"
+                :message="error"
+                :retry-label="t('common.retry')"
+                retry-testid="mr-retry"
+                @retry="fetchMRs"
+            />
+        </div>
+
+        <!-- @m4 Empty state -->
+        <div v-else-if="filteredMRs.length === 0" class="mr-section" data-testid="mr-empty">
+            <EmptyState :title="t('merge_requests.empty')">
+                <template #actions>
+                    <button class="retry-btn" type="button" @click="fetchMRs">
+                        {{ t('common.refresh') }}
+                    </button>
+                </template>
+            </EmptyState>
         </div>
 
         <!-- @m4 Data state — pass filtered MRs to organism -->
@@ -73,10 +91,15 @@ import { type ProjectInfo, listProjects } from '@/api/org'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import MergeRequests from '@/components/organisms/MergeRequests.vue'
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import Select from '@/components/ui-kit/Select.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import Tab from '@/components/ui-kit/Tab.vue'
 import { useI18n } from '@/composables/useI18n'
+import { useProjectContext } from '@/composables/useProjectContext'
 import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError } from '@/utils/user-facing-error'
 import { GitMerge } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -91,7 +114,7 @@ const tabs = computed(() => [
   { value: 'all', label: t('merge_requests.tab_all') }
 ])
 
-const activeTab = ref('active')
+const activeTab = ref('all')
 
 const loading = ref(false)
 const error = ref<string | null>(null)
@@ -101,6 +124,22 @@ const projects = ref<ProjectInfo[]>([])
 const selectedProjectId = ref(String(route.params.id || route.query.projectId || ''))
 
 const effectiveProjectId = computed(() => selectedProjectId.value || String(route.params.id || ''))
+const { label: projectLabel } = useProjectContext(effectiveProjectId)
+
+const breadcrumbs = computed(() => {
+  const items: Array<{ label: string; to?: string }> = [
+    { label: t('nav.workspace'), to: '/dashboard/home' },
+    { label: t('nav.projects'), to: '/dashboard/projects' }
+  ]
+  if (effectiveProjectId.value) {
+    items.push({
+      label: projectLabel.value,
+      to: `/project/${effectiveProjectId.value}/overview`
+    })
+  }
+  items.push({ label: t('merge_requests.title') })
+  return items
+})
 
 async function fetchProjects() {
   try {
@@ -116,9 +155,10 @@ async function fetchMRs() {
   error.value = null
   planned.value = false
   try {
+    // Fetch every state once so the Open / Merged / Closed sections agree
+    // with the project Overview; tabs filter client-side.
     mrData.value = await listMergeRequests({
-      projectId: effectiveProjectId.value || undefined,
-      state: activeTab.value === 'all' ? undefined : activeTab.value
+      projectId: effectiveProjectId.value || undefined
     })
   } catch (e: unknown) {
     const mapped = mapApiError(e)
@@ -126,7 +166,7 @@ async function fetchMRs() {
       planned.value = true
       mrData.value = []
     } else {
-      error.value = mapped.message
+      error.value = describeApiError(e, t, 'merge-requests')
     }
     logUiEvent(
       'review.action_failed',
@@ -160,9 +200,7 @@ onMounted(() => {
   void initPage()
 })
 
-watch(activeTab, () => {
-  fetchMRs()
-})
+// Tabs filter the already-loaded project MR list client-side.
 
 const filteredMRs = computed<MergeRequestInfo[]>(() => {
   const mrs = mrData.value
@@ -192,14 +230,7 @@ watch(filteredMRs, (val) => {
 
 watch(error, (err) => {
   if (err) {
-    console.error(
-      JSON.stringify({
-        level: 'error',
-        msg: 'merge_requests.query.error',
-        error: String(err),
-        ts: new Date().toISOString()
-      })
-    )
+    logUiEvent('merge_requests.query.error', { page: 'merge_requests' }, 'debug')
   }
 })
 </script>

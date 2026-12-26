@@ -58,6 +58,24 @@ func TestVersioning_ProjectCommitDiff_ShouldResolve(t *testing.T) {
 	}
 }
 
+// TestVersioning_ProjectEntityHistory_ShouldResolve verifies
+// GET /api/v1/projects/{pid}/repository/entities/{entityId}/history is proxied.
+func TestVersioning_ProjectEntityHistory_ShouldResolve(t *testing.T) {
+	w := issueVersioningRoute(t, http.MethodGet, "/api/v1/projects/p1/repository/entities/Employee/history?ref=main")
+	if w.Code == http.StatusNotFound {
+		t.Error("GET /projects/{pid}/repository/entities/{entityId}/history resolved to 404 — route not registered")
+	}
+}
+
+// TestVersioning_ProjectEntityBlame_ShouldResolve verifies
+// GET /api/v1/projects/{pid}/repository/entities/{entityId}/blame is proxied.
+func TestVersioning_ProjectEntityBlame_ShouldResolve(t *testing.T) {
+	w := issueVersioningRoute(t, http.MethodGet, "/api/v1/projects/p1/repository/entities/Employee/blame?ref=main")
+	if w.Code == http.StatusNotFound {
+		t.Error("GET /projects/{pid}/repository/entities/{entityId}/blame resolved to 404 — route not registered")
+	}
+}
+
 // TestVersioning_ProjectBranchesList_ShouldResolve verifies
 // GET /api/v1/projects/{pid}/repository/branches is proxied.
 func TestVersioning_ProjectBranchesList_ShouldResolve(t *testing.T) {

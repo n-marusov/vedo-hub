@@ -117,6 +117,16 @@ func main() {
 		"DELETE:/api/v1/projects/*/star":      0,
 		"POST:/api/v1/projects/*/issues":      0,
 		"POST:/api/v1/authors/*/sponsorships": 0,
+		// Author ontology link registration is content metadata (Maintainer+).
+		"PUT:/api/v1/authors/*/ontologies": 2,
+		// Forking is allowed for any authenticated role; object-level read
+		// access to the source project is enforced by the org service.
+		"POST:/api/v1/projects/*/fork": 0,
+		// Membership management is Owner-only and enforced by the org service
+		// using effective (inherited) roles, not the realm role claim.
+		"POST:/api/v1/projects/*/members":     0,
+		"PUT:/api/v1/projects/*/members/*":    0,
+		"DELETE:/api/v1/projects/*/members/*": 0,
 	}
 	slog.Info("auth.config.init",
 		"role_override_count", len(requiredRoleLevel),
@@ -146,8 +156,28 @@ func main() {
 		"targets", []string{proxy.GrpcAddrOntology, proxy.GrpcAddrVersioning, proxy.GrpcAddrAuth, proxy.GrpcAddrAIOrch},
 	)
 
+	// Initialize PostgreSQL-backed stores (KI-044). Empty database URLs keep
+	// the in-memory fallback so unit tests and DB-less dev runs keep working.
+	gatewayDSN, queryDSN := resolveDatabaseURLs()
+	gatewayDB := openServiceDatabase(envGatewayDatabaseURL, gatewayDSN, gatewayDatabaseMigrations)
+	if gatewayDB != nil {
+		defer func() {
+			if err := gatewayDB.Close(); err != nil {
+				slog.Error("gateway.db.close_failed", "env", envGatewayDatabaseURL, "error", err)
+			}
+		}()
+	}
+	queryDB := openServiceDatabase(envQueryDatabaseURL, queryDSN, queryDatabaseMigrations)
+	if queryDB != nil {
+		defer func() {
+			if err := queryDB.Close(); err != nil {
+				slog.Error("gateway.db.close_failed", "env", envQueryDatabaseURL, "error", err)
+			}
+		}()
+	}
+
 	// Register API route groups with proxy handlers
-	RegisterRoutes(r, grpcPool)
+	RegisterRoutesWithDatabases(r, grpcPool, gatewayDB, queryDB)
 
 	// Log Swagger UI configuration status (dev-only feature per
 	// ADR-DES.API.swagger-ui-dev-only-strategy).

@@ -45,13 +45,31 @@ test.describe('Metrics Page', () => {
     await expect(page.locator('.metrics-chart').first()).toBeVisible()
   })
 
-  // @skip — Timing-dependent: mocked metrics data responds in ~200ms, so the loading
-  // skeleton is not reliably observable. Loading/empty/error states are part of M7
-  // (Empty/error/loading states) verification. Backlog: ROADMAP M7.
-  test.skip('should show loading skeleton while data is being fetched', async ({ page }) => {
+  test('should show loading skeleton while data is being fetched when the metrics request is pending', async ({ page }) => {
+    const responseGate = Promise.withResolvers<void>()
+    await page.route('**/api/v1/metrics/ontologies/*', async (route) => {
+      if (route.request().method() !== 'GET') {
+        await route.continue()
+        return
+      }
+      await responseGate.promise
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(MOCK_METRICS),
+      })
+    })
+
     const metrics = new MetricsPage(page)
-    // Navigate with a cache-busting param to ensure fresh load triggers skeleton
     await metrics.goto('ont-123')
-    await expect(page.locator('.kpi-card.skeleton').first()).toBeVisible({ timeout: 5000 })
+
+    const loading = page.getByTestId('metrics-loading')
+    await expect(loading).toBeVisible()
+    await expect(loading).toHaveAttribute('role', 'status')
+    await expect(page.locator('.kpi-card.skeleton').first()).toBeVisible()
+
+    responseGate.resolve()
+    await expect(page.getByTestId('metrics-loading')).toHaveCount(0)
+    await expect(page.getByText('156', { exact: true })).toBeVisible()
   })
 })
