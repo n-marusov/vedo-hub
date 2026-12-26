@@ -6,58 +6,17 @@
 // Validates: TC-platform.mvp.demo-chain
 
 import { test, expect, type APIRequestContext } from '@playwright/test';
-import { OWNER_JWT } from '../jwt-tokens';
+import { m7ApiCall as call, m7ExpectOk as expectOk } from '../../fixtures/m7-fixtures';
 
 const API = '/api/v1';
-const AUTH = { Authorization: `Bearer ${OWNER_JWT}` };
 const PUBLISH_URL = process.env.PUBLISH_BROWSE_URL || 'http://localhost:13002';
 
 const stamp = Date.now();
-
-interface ApiResponse {
-  status: number;
-  body: unknown;
-  raw: string;
-}
-
-async function call(
-  request: APIRequestContext,
-  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
-  path: string,
-  options: { data?: unknown; headers?: Record<string, string>; multipart?: Record<string, unknown> } = {},
-): Promise<ApiResponse> {
-  const headers: Record<string, string> = { ...AUTH, ...(options.headers ?? {}) };
-  if (method !== 'GET' && !options.multipart && !headers['Idempotency-Key']) {
-    headers['Idempotency-Key'] = `m7-${stamp}-${Math.random().toString(36).slice(2, 10)}`;
-  }
-  const response = await request.fetch(path, {
-    method,
-    headers,
-    data: options.data,
-    multipart: options.multipart as never,
-  });
-  const raw = await response.text();
-  let body: unknown = null;
-  try {
-    body = raw ? JSON.parse(raw) : null;
-  } catch {
-    body = raw;
-  }
-  return { status: response.status(), body, raw };
-}
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
   return value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : undefined;
-}
-
-function expectOk(res: ApiResponse, label: string, expected: number[] = [200, 201]) {
-  test.info().annotations.push({ type: 'step', description: `${label}: status=${res.status}` });
-  expect(
-    expected,
-    `${label} -> unexpected status ${res.status}; body=${res.raw.slice(0, 500)}`,
-  ).toContain(res.status);
 }
 
 test.describe('M7 MVP demo chain (real stack)', () => {

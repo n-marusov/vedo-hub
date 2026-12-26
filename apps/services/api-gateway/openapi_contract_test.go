@@ -91,6 +91,7 @@ func TestOpenAPIEmbedded_RequiredMVPOperations_Present(t *testing.T) {
 		"GET /ready",
 		"GET /openapi.json",
 		"GET /groups", "POST /groups", "GET /groups/{id}", "PUT /groups/{id}", "DELETE /groups/{id}",
+		"GET /groups/{id}/projects",
 		"GET /projects", "POST /projects", "GET /projects/{id}", "PUT /projects/{id}", "DELETE /projects/{id}",
 		"GET /projects/{id}/members", "POST /projects/{id}/members", "PUT /projects/{id}/members/{userId}", "DELETE /projects/{id}/members/{userId}",
 		"GET /projects/{id}/repository/branches", "POST /projects/{id}/repository/branches",
@@ -162,6 +163,57 @@ func TestOpenAPIEmbedded_RequestSchemas_ContainRequiredFields(t *testing.T) {
 			if _, ok := props[field]; !ok {
 				t.Errorf("schema %s missing property %q", schemaName, field)
 			}
+		}
+	}
+}
+
+// Validates: REQ-FR-api.contract.graphql-sparql
+// Validates: REQ-FR-api.contract.cypher-query-language
+// Validates: REQ-FR-ui.experience.gui-implementation
+// Validates: US-projects.lifecycle.fork
+func TestOpenAPIEmbedded_M7Contracts_MatchRuntimeShapes(t *testing.T) {
+	// given: embedded M7 operations
+	ops := openAPIOperations(loadEmbeddedOpenAPI(t))
+
+	// when/then: SPARQL and CYPHER require an ontology scope
+	for _, opName := range []string{"POST /sparql", "POST /cypher"} {
+		op, ok := ops[opName]
+		if !ok {
+			t.Fatalf("missing operation %s", opName)
+		}
+		raw, _ := json.Marshal(op)
+		for _, want := range []string{"ontologyId", "ontology_id", "anyOf"} {
+			if !strings.Contains(string(raw), want) {
+				t.Errorf("%s request schema must document %s", opName, want)
+			}
+		}
+	}
+
+	// when/then: draft endpoint documents the saved/changeCount response
+	draftJSON, _ := json.Marshal(ops["PUT /ontologies/{id}/draft"])
+	for _, want := range []string{"changes", "fields", "saved", "changeCount"} {
+		if !strings.Contains(string(draftJSON), want) {
+			t.Errorf("PUT /ontologies/{id}/draft must document %q", want)
+		}
+	}
+
+	// when/then: dashboard exposes typed demoProjects and stable widget ids
+	dashJSON, _ := json.Marshal(ops["GET /dashboard"])
+	for _, want := range []string{"demoProjects", "classCount", "propertyCount", "review_requested", "waiting_for_me"} {
+		if !strings.Contains(string(dashJSON), want) {
+			t.Errorf("GET /dashboard must document %q", want)
+		}
+	}
+
+	// when/then: group projects operation returns {projects: [...]}
+	groupProjects, ok := ops["GET /groups/{id}/projects"]
+	if !ok {
+		t.Fatalf("missing operation GET /groups/{id}/projects")
+	}
+	groupJSON, _ := json.Marshal(groupProjects)
+	for _, want := range []string{"listGroupProjects", "projects", "ProjectSummary"} {
+		if !strings.Contains(string(groupJSON), want) {
+			t.Errorf("GET /groups/{id}/projects must document %q", want)
 		}
 	}
 }

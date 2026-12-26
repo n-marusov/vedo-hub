@@ -18,8 +18,8 @@
 | ExpandableSection | ui-kit | collapsed, expanded, disabled | `aria-expanded`, control label |
 | Toast | ui-kit | info, success, warning, error, dismissed | `role="status"`/`alert`, dismiss button |
 | GraphVisualization | organism | loading, empty, graph, table, error | keyboard/table fallback |
-| ClassTree | organism | loading, empty, tree, filtered, error | tree role, keyboard arrows |
-| PropertyPanel | organism | loading, empty, properties, restrictions, usage, annotations, metadata, error | tabs + focus order |
+| ClassTree | organism | loading, empty, tree, filtered, error, moving, move-pending, move-error, move-success | tree role, keyboard arrows; перемещение класса (`move-class`) сохраняет parent через backend, статус перемещения `data-testid="organism-class-tree-move-status"` (`data-state="pending\|success\|error"`), при потере наследуемых свойств — предупреждение в `ConfirmDialog` до применения, циклический/невалидный target показывает доступную ошибку и не меняет дерево |
+| PropertyPanel | organism | loading, empty, properties, restrictions, usage, annotations, metadata, error, viewing, editing, saving, deleting, annotation-open | tabs + focus order; edit/delete actions для класса/свойства/индивида (`data-testid="organism-property-panel-edit"`, `organism-property-panel-delete`), inline save/cancel (`organism-property-panel-save`, `organism-property-panel-cancel`) с обязательной валидацией label/id, удаление через `ConfirmDialog`, редактирование значений свойств индивида (add/remove literal и reference) с `organism-property-panel-value-add`/`organism-property-panel-value-remove`, кнопка аннотации `organism-property-panel-add-annotation`; ошибки только через `useErrorPresentation` |
 | AiSuggestionPanel | organism | idle, loading, suggestions, empty, error | confidence text, accept/reject labels |
 | BatchUploader | organism | idle, dragging, uploading, partial, error | input/file label, progress text |
 | ApplyProgressModal | organism | idle, applying, success, partial, error | modal focus trap, live region |
@@ -42,13 +42,18 @@
 | OnboardingChecklist | organism | incomplete, complete, dismissed, unavailable | checkbox/links, skip action |
 | ReleaseList | organism | loading, empty, published, publishing, error, unavailable | immutable public link, changelog, diff link |
 | PageHeader | layout | default, with-actions, loading, error | один `h1` на страницу, действия с доступными именами |
+| AnnotationDialog | dialog | idle, submitting, success, error | `role="dialog"`, `aria-modal`, props `ontologyId`, `targetId`, `ref`; поля target/property/value, `data-testid="dialog-annotation-target"`, `dialog-annotation-submit`, `dialog-annotation-error`; вызов реального API `POST /ontologies/:id/annotations` и обновление панели сущности после успеха |
 | Breadcrumbs | layout | default, loading, invalid-context | `nav aria-label`, текущий пункт `aria-current="page"`, без UUID при доступном имени |
 | Skeleton | ui-kit | loading, lines, circle | `role="status"`, `aria-busy="true"`, `data-testid="ui-kit-skeleton"`, полосы `aria-hidden`; `prefers-reduced-motion` отключает shimmer |
 | EmptyState | ui-kit | default, with-cta | `role="status"`, `data-testid="ui-kit-empty-state"`, `data-state="default\|with-cta"`, заголовок + пояснение + действие |
 | ErrorState | ui-kit | error, retry, offline | `role="alert"`, `data-testid="ui-kit-error-state"`, Retry `data-testid="ui-kit-error-state-retry"`, текст из `describeApiError`, иконка offline |
 | RouteErrorBoundary | layout | idle, error, retrying | `data-testid="layout-route-error-boundary"`, `data-state="error"`, `data-error-kind="render\|chunk"`, Retry/reload, без дублирования toast |
 | RouteProgress | layout | idle, busy | `role="status"`/`aria-busy`, текст для скринридера, отключается при `prefers-reduced-motion` |
+| ErrorCenter | layout | empty, errors, warning, dismissing, cleared | Глобальный центр ошибок в `AppShell`: монтируется один раз, читает только `useErrorPresentation` (`activeErrors`/`hasErrors`), `role="region"` + `aria-label`, элементы `role="alert"`/`role="status"` по severity, показывает mapped `code` + `message` (никогда raw server text), `data-testid="ui-kit-error-center"`, элемент `data-testid="ui-kit-error-center-item"`, dismiss `data-testid="ui-kit-error-center-dismiss"`, clear all `data-testid="ui-kit-error-center-clear"`; при пустом списке не рендерится и не резервирует место |
 | StarButton | organism | idle, starred, pending, disabled, error | одно доступное имя + счётчик, `aria-pressed` |
+| ForkQuickStart | dashboard | loading, empty, cards, forking, error | карточки используют typed `demoProjects` (`id, name, description, classCount?, propertyCount?, domain?`); каждая карточка содержит actionable кнопку форка `data-testid="dashboard-fork-quick-start-fork"` с доступным именем проекта, состояние `forking` (`aria-busy`) и переход в созданный проект; пустой список не рендерит карточки-заглушки |
+| GroupProjectsList | page | loading, empty, projects, error | строки проектов группы — ссылки на `/project/:id/overview`, участники — ссылки/имена; `data-testid="page-group-detail-projects"`, `page-group-detail-members` |
+| AddMemberForm | page | closed, open, submitting, validation-error, error, success | форма добавления участника на `MembersPage`: user id/username + role select (Owner, Maintainer, Developer, Reporter, Guest), `data-testid="page-members-add"`, `page-members-add-submit`, inline/error только mapped кодами; роли подписаны единообразно на Members и Overview |
 | SponsorshipPanel | organism | available, disabled, submitting, error | disabled-токены, пояснение недоступности |
 
 ## Overlay, scrim и focus contract
@@ -87,3 +92,6 @@
 - Planned components above enter `design/manifest.json` only after their `.vue` file exists and `pnpm manifest:generate` runs; add them to `organisms` in `design/gui-tree.yaml` in the same task.
 - Workspace desktop grid: горизонтальная панель вкладок над панелями, затем `--workspace-tree-width` / `minmax(0, 1fr)` / `--workspace-inspector-width`; ниже `--drawer-breakpoint` дерево и инспектор открываются как drawers; пустой group rail не резервирует ширину.
 - Author profile и public ontology используют standalone-режим (`shell: false`), без навигации авторизованного workspace.
+- Deployments: ровно один фильтр «Показать остановленные» (`data-testid="page-deployments-show-stopped"`) с одним controlled state; строка развёртывания показывает читаемое имя онтологии/проекта (`data-testid="deployments-row-name"`), читаемого автора (`data-testid="deployments-row-author"`) и статус один раз (`data-testid="deployments-row-status"`); UUID/raw user id в пользовательских строках не выводятся.
+- Group navigation: строки групп на `/dashboard/groups` — ссылки на `/dashboard/groups/:id` (`data-testid="page-groups-row-link"`); на `/dashboard/groups/:id` sidebar показывает групповую навигацию, а не project-маршруты с group id; плитки «Проекты»/«Участники» содержат списки и ссылки.
+- Global error center монтируется в `AppShell` один раз; локальные `ErrorState` для ошибок загрузки страниц остаются, один и тот же ошибок не дублируется в ErrorCenter.

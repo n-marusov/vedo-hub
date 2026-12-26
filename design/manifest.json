@@ -492,6 +492,7 @@
       "core": false,
       "props": [
         "title",
+        "titleId",
         "subtitle",
         "hint",
         "eyebrow",

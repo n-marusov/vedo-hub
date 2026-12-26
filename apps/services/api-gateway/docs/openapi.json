@@ -1067,7 +1067,7 @@
     "/sparql": {
       "post": {
         "summary": "Execute SPARQL query",
-        "description": "Execute a read-only SPARQL query against an ontology. Mutation queries (INSERT, DELETE) are rejected.\n\nA mandatory LIMIT of 1000 is enforced if no LIMIT clause is present.",
+        "description": "Execute a read-only SPARQL query against an ontology. Mutation queries (INSERT, DELETE) are rejected.\n\n`ontologyId` is required (legacy `ontology_id` is accepted as an alias); missing scope returns 400 and foreign scope returns 403. A mandatory LIMIT of 1000 is enforced if no LIMIT clause is present.",
         "operationId": "executeSPARQL",
         "tags": [
           "Queries"
@@ -1082,10 +1082,31 @@
                   "query": {
                     "type": "string",
                     "description": "SPARQL 1.1 SELECT query"
+                  },
+                  "ontologyId": {
+                    "type": "string",
+                    "description": "Canonical ontology/project scope for the query (required; legacy `ontology_id` alias accepted)"
+                  },
+                  "ontology_id": {
+                    "type": "string",
+                    "deprecated": true,
+                    "description": "Legacy alias for `ontologyId`"
                   }
                 },
                 "required": [
                   "query"
+                ],
+                "anyOf": [
+                  {
+                    "required": [
+                      "ontologyId"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "ontology_id"
+                    ]
+                  }
                 ]
               }
             }
@@ -1150,7 +1171,7 @@
     "/cypher": {
       "post": {
         "summary": "Execute CYPHER query",
-        "description": "Execute a read-only CYPHER query against an ontology. Mutation queries are rejected.\n\nA mandatory LIMIT of 1000 is enforced if no LIMIT clause is present.",
+        "description": "Execute a read-only CYPHER query against an ontology. Mutation queries are rejected.\n\n`ontologyId` is required (legacy `ontology_id` is accepted as an alias); missing scope returns 400 and foreign scope returns 403. A mandatory LIMIT of 1000 is enforced if no LIMIT clause is present.",
         "operationId": "executeCYPHER",
         "tags": [
           "Queries"
@@ -1165,10 +1186,31 @@
                   "query": {
                     "type": "string",
                     "description": "CYPHER READ query"
+                  },
+                  "ontologyId": {
+                    "type": "string",
+                    "description": "Canonical ontology/project scope for the query (required; legacy `ontology_id` alias accepted)"
+                  },
+                  "ontology_id": {
+                    "type": "string",
+                    "deprecated": true,
+                    "description": "Legacy alias for `ontologyId`"
                   }
                 },
                 "required": [
                   "query"
+                ],
+                "anyOf": [
+                  {
+                    "required": [
+                      "ontologyId"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "ontology_id"
+                    ]
+                  }
                 ]
               }
             }
@@ -5022,6 +5064,64 @@
         ]
       }
     },
+    "/groups/{id}/projects": {
+      "get": {
+        "summary": "List projects in a group",
+        "description": "Returns projects belonging to a group (including descendant subgroups). Accepts a group UUID or slug such as `vedo-demos`.",
+        "operationId": "listGroupProjects",
+        "tags": [
+          "Organization"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Group UUID or slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Group projects",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "projects": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ProjectSummary"
+                      }
+                    }
+                  },
+                  "required": [
+                    "projects"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401Response"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Response"
+          },
+          "404": {
+            "$ref": "#/components/responses/404Response"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/groups/{id}/subgroups": {
       "get": {
         "summary": "List subgroups",
@@ -7718,7 +7818,93 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "widgets": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "enum": [
+                                  "review_requested",
+                                  "mentions",
+                                  "waiting_for_me",
+                                  "projects"
+                                ]
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "count": {
+                                "type": "integer"
+                              },
+                              "icon": {
+                                "type": "string"
+                              },
+                              "subtitle": {
+                                "type": "string"
+                              },
+                              "error": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "demoProjects": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "description": {
+                                "type": "string"
+                              },
+                              "classCount": {
+                                "type": "integer"
+                              },
+                              "propertyCount": {
+                                "type": "integer"
+                              },
+                              "domain": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "description"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "error": {
+                      "type": "object"
+                    },
+                    "metadata": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "$ref": "#/components/responses/401Response"
@@ -11087,7 +11273,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "changes": {
+                    "type": "object",
+                    "properties": {
+                      "fields": {
+                        "type": "array",
+                        "items": {
+                          "type": "object"
+                        }
+                      }
+                    },
+                    "required": [
+                      "fields"
+                    ]
+                  }
+                },
+                "required": [
+                  "changes"
+                ]
               }
             }
           }
@@ -11098,7 +11303,19 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "saved": {
+                      "type": "boolean"
+                    },
+                    "changeCount": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "saved",
+                    "changeCount"
+                  ]
                 }
               }
             }
@@ -11111,6 +11328,9 @@
           },
           "403": {
             "$ref": "#/components/responses/403Response"
+          },
+          "404": {
+            "$ref": "#/components/responses/404Response"
           }
         },
         "security": [
