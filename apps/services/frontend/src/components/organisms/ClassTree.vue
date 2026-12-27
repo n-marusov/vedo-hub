@@ -11,7 +11,13 @@
         @update:model-value="filter = $event"
       />
       <div v-if="lastUndo" class="class-tree__undo">
-        <button class="class-tree__undo-btn" @click="undoDrop" :title="t('class_tree.undo_title')">
+        <button
+          class="class-tree__undo-btn"
+          :disabled="moveStatus?.state === 'pending'"
+          :aria-busy="moveStatus?.state === 'pending'"
+          @click="undoDrop"
+          :title="t('class_tree.undo_title')"
+        >
           {{ t('class_tree.undo') }}
         </button>
       </div>
@@ -158,7 +164,7 @@ interface TreeNode {
 interface UndoState {
   sourceId: string
   targetParentId: string | null
-  oldParentId: string | null
+  oldParentIds: string[]
   sourceNode: TreeNode
 }
 
@@ -178,7 +184,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   select: [node: TreeNode]
-  'move-class': [sourceId: string, newParentId: string | null]
+  'move-class': [sourceId: string, newParentId: string | null, parentIds?: string[]]
 }>()
 
 const filter = ref('')
@@ -293,15 +299,16 @@ function onDrop(_event: DragEvent, targetNode: TreeNode) {
   lastUndo.value = {
     sourceId,
     targetParentId: targetNode.id,
-    oldParentId: findParentId(props.nodes, sourceId),
+    oldParentIds: findParentIds(props.nodes, sourceId),
     sourceNode: findNode(props.nodes, sourceId) ?? { id: sourceId, label: '' }
   }
 }
 
 function undoDrop() {
-  if (!lastUndo.value) return
-  // Re-emit the move with the old parent (null = root level)
-  emit('move-class', lastUndo.value.sourceId, lastUndo.value.oldParentId)
+  if (!lastUndo.value || props.moveStatus?.state === 'pending') return
+  const oldParentIds = lastUndo.value.oldParentIds
+  // Re-emit the move with all original parents ([] = root level).
+  emit('move-class', lastUndo.value.sourceId, oldParentIds[0] ?? null, oldParentIds)
   lastUndo.value = null
 }
 
@@ -315,16 +322,14 @@ function isDescendant(node: TreeNode, targetId: string): boolean {
   return false
 }
 
-/// Finds the parent ID of a node by searching the tree.
-function findParentId(nodes: TreeNode[], targetId: string): string | null {
+/// Finds all parent IDs of a node by searching the tree.
+function findParentIds(nodes: TreeNode[], targetId: string): string[] {
+  const found: string[] = []
   for (const node of nodes) {
-    if (node.children?.some((c) => c.id === targetId)) return node.id
-    if (node.children) {
-      const found = findParentId(node.children, targetId)
-      if (found) return found
-    }
+    if (node.children?.some((c) => c.id === targetId)) found.push(node.id)
+    if (node.children) found.push(...findParentIds(node.children, targetId))
   }
-  return null
+  return found
 }
 
 /// Finds a node by ID anywhere in the tree.

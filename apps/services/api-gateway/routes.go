@@ -343,6 +343,7 @@ func RegisterRoutesWithDatabases(r *gin.Engine, grpcPool *proxy.GrpcClientPool, 
 	api.GET("/projects/:id/releases/:releaseId/citation", gin.WrapH(publisherProxy))
 	api.GET("/deployments", gin.WrapH(publisherProxy))
 	api.GET("/deployments/:deploymentId", gin.WrapH(publisherProxy))
+	api.DELETE("/deployments/:deploymentId", gin.WrapH(publisherProxy))
 	api.GET("/projects/:id/deployments", gin.WrapH(publisherProxy))
 	api.POST("/projects/:id/deployments", gin.WrapH(publisherProxy))
 	slog.Info("api-gateway planned stubs retired",

@@ -177,9 +177,14 @@ func RequireBodyTenantMatch() gin.HandlerFunc {
 			c.Next()
 			return
 		}
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1<<20)
 		raw, err := io.ReadAll(c.Request.Body)
 		if err != nil {
-			c.Next()
+			slog.Warn("request_body.invalid", "path", c.Request.URL.Path, "error", err)
+			c.AbortWithStatusJSON(http.StatusBadRequest, models.ErrorResponse{Error: models.ErrorDetail{
+				Code:    "INVALID_REQUEST",
+				Message: "Request body is invalid or exceeds 1 MiB.",
+			}})
 			return
 		}
 		c.Request.Body = io.NopCloser(strings.NewReader(string(raw)))
@@ -262,6 +267,7 @@ func RequireQueryObjectAccess(orgClient *proxy.OrgServiceClient) gin.HandlerFunc
 			c.Abort()
 			return
 		}
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1<<20)
 		raw, err := io.ReadAll(c.Request.Body)
 		if err != nil {
 			c.JSON(http.StatusBadRequest, models.ErrorResponse{Error: models.ErrorDetail{

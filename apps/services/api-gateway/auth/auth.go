@@ -134,6 +134,7 @@ type AuthClaims struct {
 	jwt.RegisteredClaims
 	UserID            string   `json:"user_id"`
 	TenantID          string   `json:"tenant_id"`
+	OrganizationID    string   `json:"organization_id"`
 	Name              string   `json:"name"`
 	PreferredUsername string   `json:"preferred_username"`
 	Roles             []string `json:"roles"`
@@ -408,6 +409,9 @@ func NewMiddleware(cfg *Config) gin.HandlerFunc {
 			}
 		}
 		tenantID := claims.TenantID
+		if tenantID == "" {
+			tenantID = claims.OrganizationID
+		}
 		roles := claims.Roles
 		if roles == nil {
 			roles = []string{}

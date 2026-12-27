@@ -134,7 +134,7 @@ pub fn build_app(state: Arc<AppState>) -> Router {
         )
         .route(
             "/api/v1/deployments/:deployment_id",
-            get(handlers::get_deployment_handler),
+            get(handlers::get_deployment_handler).delete(handlers::delete_deployment_handler),
         )
         .route(
             "/api/v1/projects/:project_id/deployments",

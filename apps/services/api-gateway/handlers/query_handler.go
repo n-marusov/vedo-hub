@@ -226,7 +226,7 @@ func (h *QueryHandler) forwardViaGRPC(c *gin.Context, queryType, ontologyID, san
 
 	switch queryType {
 	case "sparql":
-		_, err := h.grpcClient.ExecuteSPARQL(c.Request.Context(), &ontologyv1.ExecuteSPARQLRequest{
+		resp, err := h.grpcClient.ExecuteSPARQL(c.Request.Context(), &ontologyv1.ExecuteSPARQLRequest{
 			OntologyId: ontologyID,
 			Query:      sanitizedQuery,
 			MaxResults: int32(h.maxLimit),
@@ -235,8 +235,12 @@ func (h *QueryHandler) forwardViaGRPC(c *gin.Context, queryType, ontologyID, san
 			slog.Debug("query.grpc_sparql_failed", "error", err)
 			return err
 		}
+		if resp.GetError() != nil {
+			return fmt.Errorf("sparql gRPC error: %s", resp.GetError().GetMessage())
+		}
+		return writeGRPCQueryResponse(c, resp.GetResultsJson(), resp.GetResultCount())
 	case "cypher":
-		_, err := h.grpcClient.ExecuteCYPHER(c.Request.Context(), &ontologyv1.ExecuteCYPHERRequest{
+		resp, err := h.grpcClient.ExecuteCYPHER(c.Request.Context(), &ontologyv1.ExecuteCYPHERRequest{
 			OntologyId: ontologyID,
 			Query:      sanitizedQuery,
 			MaxResults: int32(h.maxLimit),
@@ -245,7 +249,26 @@ func (h *QueryHandler) forwardViaGRPC(c *gin.Context, queryType, ontologyID, san
 			slog.Debug("query.grpc_cypher_failed", "error", err)
 			return err
 		}
+		if resp.GetError() != nil {
+			return fmt.Errorf("cypher gRPC error: %s", resp.GetError().GetMessage())
+		}
+		return writeGRPCQueryResponse(c, resp.GetResultsJson(), resp.GetResultCount())
 	}
+	return fmt.Errorf("unsupported query type %q", queryType)
+}
+
+func writeGRPCQueryResponse(c *gin.Context, resultsJSON string, count int32) error {
+	var results any = []any{}
+	if resultsJSON != "" {
+		if err := json.Unmarshal([]byte(resultsJSON), &results); err != nil {
+			slog.Warn("[FIX] query grpc result decode failed", "error", err)
+			return err
+		}
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"results":      results,
+		"triple_count": count,
+	})
 	return nil
 }
 

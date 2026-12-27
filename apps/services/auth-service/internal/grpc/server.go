@@ -5,16 +5,19 @@
 package grpcserver
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
-	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"io"
 	"log"
 	"log/slog"
+	"net/http"
+	"net/url"
+	"os"
 	"strings"
-
-	"google.golang.org/grpc/metadata"
+	"time"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -62,12 +65,86 @@ func (s *AuthGrpcServer) ListPermissions(ctx context.Context, req *authv1.ListPe
 // OrgGrpcServer implements the authv1.OrgServiceServer gRPC interface.
 type OrgGrpcServer struct {
 	authv1.UnimplementedOrgServiceServer
-	svc *org.OrgService
+	svc           *org.OrgService
+	auth          Authenticator
+	versioningURL string
+	httpClient    *http.Client
 }
 
-// NewOrgGrpcServer creates a new OrgGrpcServer with the given OrgService.
+// NewOrgGrpcServer creates a fail-closed OrgGrpcServer for callers that have
+// not configured an authenticator (unit/compile-time checks).
 func NewOrgGrpcServer(svc *org.OrgService) *OrgGrpcServer {
-	return &OrgGrpcServer{svc: svc}
+	return NewOrgGrpcServerWithAuthenticator(svc, DenyAllAuthenticator{})
+}
+
+// NewOrgGrpcServerWithAuthenticator creates an OrgGrpcServer using the given
+// verified-token authenticator.
+func NewOrgGrpcServerWithAuthenticator(svc *org.OrgService, auth Authenticator) *OrgGrpcServer {
+	if auth == nil {
+		auth = DenyAllAuthenticator{}
+	}
+	versioningURL := strings.TrimRight(strings.TrimSpace(os.Getenv("VERSIONING_SERVICE_URL")), "/")
+	if versioningURL == "" {
+		versioningURL = "http://versioning-service:8083"
+	}
+	return &OrgGrpcServer{
+		svc:           svc,
+		auth:          auth,
+		versioningURL: versioningURL,
+		httpClient:    &http.Client{Timeout: 15 * time.Second},
+	}
+}
+
+func (s *OrgGrpcServer) copyOntologyState(ctx context.Context, sourceOntologyID, targetOntologyID string) error {
+	payload, err := json.Marshal(map[string]string{"target_ontology_id": targetOntologyID})
+	if err != nil {
+		return err
+	}
+	endpoint := s.versioningURL + "/api/v1/versioning/ontologies/" + url.PathEscape(sourceOntologyID) + "/fork"
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(payload))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := s.httpClient.Do(req)
+	if err != nil {
+		slog.Error("[FIX] fork ontology copy request failed", "source_ontology_id", sourceOntologyID, "target_ontology_id", targetOntologyID, "error", err)
+		return err
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
+		slog.Error("[FIX] fork ontology copy rejected", "status", resp.StatusCode, "body", string(body))
+		return status.Errorf(codes.Unavailable, "versioning fork returned %s", resp.Status)
+	}
+	slog.Info("[FIX] fork ontology copy completed", "source_ontology_id", sourceOntologyID, "target_ontology_id", targetOntologyID, "status", resp.StatusCode)
+	return nil
+}
+
+func (s *OrgGrpcServer) requester(ctx context.Context) (string, error) {
+	if s.auth == nil {
+		return "", status.Error(codes.Unauthenticated, "AUTH-TOKEN-MISSING: JWT verifier is not configured")
+	}
+	return s.auth.UserID(ctx)
+}
+
+// resolveTenant enforces a non-empty tenant on created scopes. Request values
+// win; otherwise derive from the caller's memberships or the source scope.
+func (s *OrgGrpcServer) resolveTenant(requesterID, requested, fallback string) (string, error) {
+	if tenant := strings.TrimSpace(requested); tenant != "" {
+		return tenant, nil
+	}
+	if tenant := strings.TrimSpace(fallback); tenant != "" {
+		return tenant, nil
+	}
+	if memberships, err := s.svc.Store().GetUserMemberships(requesterID); err == nil {
+		for _, m := range memberships {
+			if scope, _ := s.svc.Store().GetScope(m.Scope); scope != nil && strings.TrimSpace(scope.TenantID) != "" {
+				return scope.TenantID, nil
+			}
+		}
+	}
+	return "", status.Error(codes.InvalidArgument, "ORGANIZATION_ID_REQUIRED: organization_id is required")
 }
 
 // ============================================================================
@@ -75,14 +152,21 @@ func NewOrgGrpcServer(svc *org.OrgService) *OrgGrpcServer {
 // ============================================================================
 
 func (s *OrgGrpcServer) CreateGroup(ctx context.Context, req *authv1.CreateGroupRequest) (*authv1.CreateGroupResponse, error) {
-	requesterID := extractUserID(ctx)
+	requesterID, err := s.requester(ctx)
+	if err != nil {
+		return nil, err
+	}
+	tenantID, err := s.resolveTenant(requesterID, req.OrganizationId, "")
+	if err != nil {
+		return nil, err
+	}
 
 	groupID := newUUID()
 	visibility := normalizeVisibility(req.GetVisibility())
 	scopeNode := org.ScopeNode{
 		ID:          groupID,
 		Type:        org.ScopeGroup,
-		TenantID:    req.OrganizationId,
+		TenantID:    tenantID,
 		Name:        req.Name,
 		Slug:        req.Slug,
 		Description: req.Description,
@@ -134,6 +218,9 @@ func normalizeVisibility(v string) string {
 }
 
 func (s *OrgGrpcServer) GetGroup(ctx context.Context, req *authv1.GetGroupRequest) (*authv1.GetGroupResponse, error) {
+	if _, err := s.requester(ctx); err != nil {
+		return nil, err
+	}
 	scope, err := s.svc.Store().GetScope(req.Id)
 	if err != nil {
 		return nil, mapOrgError(err)
@@ -145,23 +232,34 @@ func (s *OrgGrpcServer) GetGroup(ctx context.Context, req *authv1.GetGroupReques
 }
 
 func (s *OrgGrpcServer) ListGroups(ctx context.Context, req *authv1.ListGroupsRequest) (*authv1.ListGroupsResponse, error) {
+	requesterID, err := s.requester(ctx)
+	if err != nil {
+		return nil, err
+	}
 	scopes, err := s.svc.Store().ListAllScopes()
 	if err != nil {
 		return nil, mapOrgError(err)
 	}
 
-	var groups []*authv1.Scope
+	groups := make([]*authv1.Scope, 0)
 	for i := range scopes {
-		if scopes[i].Type == org.ScopeGroup {
-			groups = append(groups, s.scopeToProto(&scopes[i], scopes))
+		if scopes[i].Type != org.ScopeGroup {
+			continue
 		}
+		if err := s.svc.CheckAccess(requesterID, scopes[i].ID, "read_scope"); err != nil {
+			continue
+		}
+		groups = append(groups, s.scopeToProto(&scopes[i], scopes))
 	}
 
 	return &authv1.ListGroupsResponse{Groups: groups}, nil
 }
 
 func (s *OrgGrpcServer) UpdateGroup(ctx context.Context, req *authv1.UpdateGroupRequest) (*authv1.UpdateGroupResponse, error) {
-	requesterID := extractUserID(ctx)
+	requesterID, err := s.requester(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	if err := s.svc.CheckAccess(requesterID, req.Id, "update_membership"); err != nil {
 		return nil, mapOrgError(err)
@@ -195,7 +293,10 @@ func (s *OrgGrpcServer) UpdateGroup(ctx context.Context, req *authv1.UpdateGroup
 }
 
 func (s *OrgGrpcServer) DeleteGroup(ctx context.Context, req *authv1.DeleteGroupRequest) (*authv1.DeleteGroupResponse, error) {
-	requesterID := extractUserID(ctx)
+	requesterID, err := s.requester(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	if err := s.svc.CheckAccess(requesterID, req.Id, "delete_scope"); err != nil {
 		return nil, mapOrgError(err)
@@ -211,16 +312,24 @@ func (s *OrgGrpcServer) DeleteGroup(ctx context.Context, req *authv1.DeleteGroup
 }
 
 func (s *OrgGrpcServer) ListChildGroups(ctx context.Context, req *authv1.ListChildGroupsRequest) (*authv1.ListChildGroupsResponse, error) {
+	requesterID, err := s.requester(ctx)
+	if err != nil {
+		return nil, err
+	}
 	children, err := s.svc.Store().ListChildScopes(req.ParentId)
 	if err != nil {
 		return nil, mapOrgError(err)
 	}
 
-	var groups []*authv1.Scope
+	groups := make([]*authv1.Scope, 0)
 	for i := range children {
-		if children[i].Type == org.ScopeGroup {
-			groups = append(groups, s.scopeToProto(&children[i], nil))
+		if children[i].Type != org.ScopeGroup {
+			continue
 		}
+		if err := s.svc.CheckAccess(requesterID, children[i].ID, "read_scope"); err != nil {
+			continue
+		}
+		groups = append(groups, s.scopeToProto(&children[i], nil))
 	}
 
 	return &authv1.ListChildGroupsResponse{Groups: groups}, nil
@@ -231,7 +340,14 @@ func (s *OrgGrpcServer) ListChildGroups(ctx context.Context, req *authv1.ListChi
 // ============================================================================
 
 func (s *OrgGrpcServer) CreateProject(ctx context.Context, req *authv1.CreateProjectRequest) (*authv1.CreateProjectResponse, error) {
-	requesterID := extractUserID(ctx)
+	requesterID, err := s.requester(ctx)
+	if err != nil {
+		return nil, err
+	}
+	tenantID, err := s.resolveTenant(requesterID, req.OrganizationId, "")
+	if err != nil {
+		return nil, err
+	}
 
 	// Normalize visibility to canonical PascalCase — same contract as
 	// CreateGroup/UpdateGroup. Without this, lowercase "private"/"public"
@@ -242,7 +358,7 @@ func (s *OrgGrpcServer) CreateProject(ctx context.Context, req *authv1.CreatePro
 	node := org.ScopeNode{
 		ID:          projectID,
 		Type:        org.ScopeProject,
-		TenantID:    req.OrganizationId,
+		TenantID:    tenantID,
 		Name:        req.Name,
 		Slug:        req.Slug,
 		Description: req.Description,
@@ -303,6 +419,9 @@ func (s *OrgGrpcServer) CreateProject(ctx context.Context, req *authv1.CreatePro
 }
 
 func (s *OrgGrpcServer) GetProject(ctx context.Context, req *authv1.GetProjectRequest) (*authv1.GetProjectResponse, error) {
+	if _, err := s.requester(ctx); err != nil {
+		return nil, err
+	}
 	scope, err := s.svc.Store().GetScope(req.Id)
 	if err != nil {
 		return nil, mapOrgError(err)
@@ -321,30 +440,41 @@ func (s *OrgGrpcServer) GetProject(ctx context.Context, req *authv1.GetProjectRe
 }
 
 func (s *OrgGrpcServer) ListProjects(ctx context.Context, req *authv1.ListProjectsRequest) (*authv1.ListProjectsResponse, error) {
+	requesterID, err := s.requester(ctx)
+	if err != nil {
+		return nil, err
+	}
 	scopes, err := s.svc.Store().ListAllScopes()
 	if err != nil {
 		return nil, mapOrgError(err)
 	}
 
-	var projects []*authv1.Scope
+	projects := make([]*authv1.Scope, 0)
 	for i := range scopes {
 		// Accept both 'project' (canonical) and 'ontology' (legacy alias) types.
-		if scopes[i].Type == org.ScopeProject || scopes[i].Type == org.ScopeOntology {
-			proto := s.scopeToProto(&scopes[i], scopes)
-			if proto != nil {
-				if ont, _ := s.svc.Store().GetOntologyByProjectScope(scopes[i].ID); ont != nil {
-					proto.OntologyId = ont.OntologyID
-				}
-			}
-			projects = append(projects, proto)
+		if scopes[i].Type != org.ScopeProject && scopes[i].Type != org.ScopeOntology {
+			continue
 		}
+		if err := s.svc.CheckAccess(requesterID, scopes[i].ID, "read_scope"); err != nil {
+			continue
+		}
+		proto := s.scopeToProto(&scopes[i], scopes)
+		if proto != nil {
+			if ont, _ := s.svc.Store().GetOntologyByProjectScope(scopes[i].ID); ont != nil {
+				proto.OntologyId = ont.OntologyID
+			}
+		}
+		projects = append(projects, proto)
 	}
 
 	return &authv1.ListProjectsResponse{Projects: projects, Total: int32(len(projects))}, nil
 }
 
 func (s *OrgGrpcServer) UpdateProject(ctx context.Context, req *authv1.UpdateProjectRequest) (*authv1.UpdateProjectResponse, error) {
-	requesterID := extractUserID(ctx)
+	requesterID, err := s.requester(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	if err := s.svc.CheckAccess(requesterID, req.Id, "update_membership"); err != nil {
 		return nil, mapOrgError(err)
@@ -360,7 +490,10 @@ func (s *OrgGrpcServer) UpdateProject(ctx context.Context, req *authv1.UpdatePro
 }
 
 func (s *OrgGrpcServer) DeleteProject(ctx context.Context, req *authv1.DeleteProjectRequest) (*authv1.DeleteProjectResponse, error) {
-	requesterID := extractUserID(ctx)
+	requesterID, err := s.requester(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	if err := s.svc.CheckAccess(requesterID, req.Id, "delete_scope"); err != nil {
 		return nil, mapOrgError(err)
@@ -379,7 +512,10 @@ func (s *OrgGrpcServer) DeleteProject(ctx context.Context, req *authv1.DeletePro
 // ============================================================================
 
 func (s *OrgGrpcServer) AddMember(ctx context.Context, req *authv1.AddMemberRequest) (*authv1.AddMemberResponse, error) {
-	requesterID := extractUserID(ctx)
+	requesterID, err := s.requester(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	m, _, err := s.svc.UpdateMembership(requesterID, req.Scope, req.UserId, req.Role)
 	if err != nil {
@@ -391,7 +527,10 @@ func (s *OrgGrpcServer) AddMember(ctx context.Context, req *authv1.AddMemberRequ
 }
 
 func (s *OrgGrpcServer) UpdateMemberRole(ctx context.Context, req *authv1.UpdateMemberRoleRequest) (*authv1.UpdateMemberRoleResponse, error) {
-	requesterID := extractUserID(ctx)
+	requesterID, err := s.requester(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	m, _, err := s.svc.UpdateMembership(requesterID, req.Scope, req.UserId, req.Role)
 	if err != nil {
@@ -403,7 +542,10 @@ func (s *OrgGrpcServer) UpdateMemberRole(ctx context.Context, req *authv1.Update
 }
 
 func (s *OrgGrpcServer) RemoveMember(ctx context.Context, req *authv1.RemoveMemberRequest) (*authv1.RemoveMemberResponse, error) {
-	requesterID := extractUserID(ctx)
+	requesterID, err := s.requester(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	if err := s.svc.CheckAccess(requesterID, req.Scope, "update_membership"); err != nil {
 		return nil, mapOrgError(err)
@@ -419,6 +561,13 @@ func (s *OrgGrpcServer) RemoveMember(ctx context.Context, req *authv1.RemoveMemb
 }
 
 func (s *OrgGrpcServer) ListMembers(ctx context.Context, req *authv1.ListMembersRequest) (*authv1.ListMembersResponse, error) {
+	requesterID, err := s.requester(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.svc.CheckAccess(requesterID, req.Scope, "read_members"); err != nil {
+		return nil, mapOrgError(err)
+	}
 	members, err := s.svc.Store().GetMemberships(req.Scope)
 	if err != nil {
 		return nil, mapOrgError(err)
@@ -437,7 +586,10 @@ func (s *OrgGrpcServer) ListMembers(ctx context.Context, req *authv1.ListMembers
 // ============================================================================
 
 func (s *OrgGrpcServer) SetVisibility(ctx context.Context, req *authv1.SetVisibilityRequest) (*authv1.SetVisibilityResponse, error) {
-	requesterID := extractUserID(ctx)
+	requesterID, err := s.requester(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	vis := org.Visibility(normalizeVisibility(req.Visibility))
 	if err := s.svc.SetVisibility(requesterID, req.Scope, vis); err != nil {
@@ -450,6 +602,13 @@ func (s *OrgGrpcServer) SetVisibility(ctx context.Context, req *authv1.SetVisibi
 }
 
 func (s *OrgGrpcServer) GetVisibility(ctx context.Context, req *authv1.GetVisibilityRequest) (*authv1.GetVisibilityResponse, error) {
+	requesterID, err := s.requester(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.svc.CheckAccess(requesterID, req.Scope, "read_scope"); err != nil {
+		return nil, mapOrgError(err)
+	}
 	vis, err := s.svc.Store().GetVisibility(req.Scope)
 	if err != nil {
 		return nil, mapOrgError(err)
@@ -463,7 +622,10 @@ func (s *OrgGrpcServer) GetVisibility(ctx context.Context, req *authv1.GetVisibi
 // ============================================================================
 
 func (s *OrgGrpcServer) CreatePolicy(ctx context.Context, req *authv1.CreatePolicyRequest) (*authv1.CreatePolicyResponse, error) {
-	requesterID := extractUserID(ctx)
+	requesterID, err := s.requester(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	policy := org.AttributePolicy{
 		Scope:   req.Scope,
@@ -471,7 +633,7 @@ func (s *OrgGrpcServer) CreatePolicy(ctx context.Context, req *authv1.CreatePoli
 		Right:   req.Right,
 	}
 
-	_, err := s.svc.SavePolicy(requesterID, policy)
+	_, err = s.svc.SavePolicy(requesterID, policy)
 	if err != nil {
 		return nil, mapOrgError(err)
 	}
@@ -481,6 +643,13 @@ func (s *OrgGrpcServer) CreatePolicy(ctx context.Context, req *authv1.CreatePoli
 }
 
 func (s *OrgGrpcServer) ListPolicies(ctx context.Context, req *authv1.ListPoliciesRequest) (*authv1.ListPoliciesResponse, error) {
+	requesterID, err := s.requester(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.svc.CheckAccess(requesterID, req.Scope, "read_policies"); err != nil {
+		return nil, mapOrgError(err)
+	}
 	policies, err := s.svc.Store().GetPolicies(req.Scope)
 	if err != nil {
 		return nil, mapOrgError(err)
@@ -495,6 +664,13 @@ func (s *OrgGrpcServer) ListPolicies(ctx context.Context, req *authv1.ListPolici
 }
 
 func (s *OrgGrpcServer) DeletePolicy(ctx context.Context, req *authv1.DeletePolicyRequest) (*authv1.DeletePolicyResponse, error) {
+	requesterID, err := s.requester(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.svc.CheckAccess(requesterID, req.Scope, "save_policy"); err != nil {
+		return nil, mapOrgError(err)
+	}
 	if err := s.svc.Store().DeletePolicy(req.Scope, req.PolicyId); err != nil {
 		return nil, mapOrgError(err)
 	}
@@ -524,7 +700,10 @@ func (s *OrgGrpcServer) CheckAccess(ctx context.Context, req *authv1.CheckAccess
 // ============================================================================
 
 func (s *OrgGrpcServer) ForkProject(ctx context.Context, req *authv1.ForkProjectRequest) (*authv1.ForkProjectResponse, error) {
-	requesterID := extractUserID(ctx)
+	requesterID, err := s.requester(ctx)
+	if err != nil {
+		return nil, err
+	}
 	sourceID := req.SourceProjectId
 
 	// Resolve a source project name/slug alias to its canonical scope id.
@@ -550,6 +729,16 @@ func (s *OrgGrpcServer) ForkProject(ctx context.Context, req *authv1.ForkProject
 		return nil, mapOrgError(err)
 	}
 
+	sourceScope, _ := s.svc.Store().GetScope(sourceID)
+	sourceTenant := ""
+	if sourceScope != nil {
+		sourceTenant = sourceScope.TenantID
+	}
+	tenantID, err := s.resolveTenant(requesterID, req.OrganizationId, sourceTenant)
+	if err != nil {
+		return nil, err
+	}
+
 	// Generate IDs for the new project
 	newProjectID := newUUID()
 	ontologyID := newUUID()
@@ -558,7 +747,7 @@ func (s *OrgGrpcServer) ForkProject(ctx context.Context, req *authv1.ForkProject
 	node := org.ScopeNode{
 		ID:                newProjectID,
 		Type:              org.ScopeProject,
-		TenantID:          req.OrganizationId,
+		TenantID:          tenantID,
 		UpstreamProjectID: sourceID, // link to source
 	}
 
@@ -574,6 +763,15 @@ func (s *OrgGrpcServer) ForkProject(ctx context.Context, req *authv1.ForkProject
 		// Compensating action: delete new scope
 		_ = s.svc.Store().DeleteScope(newProjectID)
 		return nil, status.Errorf(codes.Internal, "FORK_ONTOLOGY_PAIRING_FAILED: %v", err)
+	}
+
+	sourceOntologyID := sourceID
+	if ont, ontErr := s.svc.Store().GetOntologyByProjectScope(sourceID); ontErr == nil && ont != nil && ont.OntologyID != "" {
+		sourceOntologyID = ont.OntologyID
+	}
+	if copyErr := s.copyOntologyState(ctx, sourceOntologyID, ontologyID); copyErr != nil {
+		_ = s.svc.Store().DeleteScope(newProjectID)
+		return nil, status.Errorf(codes.Unavailable, "FORK_COPY_FAILED: %v", copyErr)
 	}
 
 	// Grant caller Owner role
@@ -632,44 +830,6 @@ func mapOrgError(err error) error {
 // ============================================================================
 // Helpers
 // ============================================================================
-
-func extractUserID(ctx context.Context) string {
-	// The API Gateway verifies the JWT and forwards it in gRPC metadata as
-	// `authorization: Bearer <token>`. Decode user_id/sub claims for
-	// authorization decisions; fall back to "system" for direct/in-cluster
-	// calls without metadata.
-	md, ok := metadata.FromIncomingContext(ctx)
-	if !ok {
-		return "system"
-	}
-	values := md.Get("authorization")
-	if len(values) == 0 {
-		return "system"
-	}
-	token := strings.TrimSpace(strings.TrimPrefix(values[0], "Bearer "))
-	parts := strings.Split(token, ".")
-	if len(parts) < 2 {
-		return "system"
-	}
-	payload, err := base64.RawURLEncoding.DecodeString(parts[1])
-	if err != nil {
-		return "system"
-	}
-	var claims struct {
-		UserID string `json:"user_id"`
-		Sub    string `json:"sub"`
-	}
-	if err := json.Unmarshal(payload, &claims); err != nil {
-		return "system"
-	}
-	if claims.UserID != "" {
-		return claims.UserID
-	}
-	if claims.Sub != "" {
-		return claims.Sub
-	}
-	return "system"
-}
 
 // scopeToProto converts a scope and fills the aggregate counters used by the
 // GUI (child_count, project_count, member_count). allScopes may be passed by

@@ -85,7 +85,7 @@
 </template>
 
 <script setup lang="ts">
-import { type DeploymentInfo, listDeployments } from '@/api/deployments'
+import { type DeploymentInfo, deleteDeployment, listDeployments } from '@/api/deployments'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import Deployments from '@/components/organisms/Deployments.vue'
@@ -151,21 +151,18 @@ function handleDelete(deploymentId: string): void {
   pendingDeleteId.value = deploymentId
 }
 
-function confirmDelete(): void {
+async function confirmDelete(): Promise<void> {
   const deploymentId = pendingDeleteId.value
   pendingDeleteId.value = null
   if (!deploymentId) return
-  console.debug(
-    JSON.stringify({
-      level: 'debug',
-      msg: 'deployments.delete',
-      deploymentId,
-      ts: new Date().toISOString()
-    })
-  )
-  // In a full implementation, this would call a DELETE endpoint
-  // For now, refetch the list to reflect the deletion
-  fetchDeployments()
+  try {
+    await deleteDeployment(deploymentId)
+    logUiEvent('deployments.delete.success', { deploymentId }, 'info')
+    await fetchDeployments()
+  } catch (e: unknown) {
+    error.value = describeApiError(e, t, 'deployments')
+    logUiEvent('deployments.delete.failed', { deploymentId, errorCode: errorCodeOf(e) }, 'warn')
+  }
 }
 </script>
 

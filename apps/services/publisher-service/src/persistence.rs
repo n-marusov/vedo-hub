@@ -250,6 +250,26 @@ impl SnapshotStore {
         }
     }
 
+    /// Deletes a persisted deployment row (no-op for the in-memory store).
+    pub(crate) async fn delete_deployment_row(&self, deployment_id: &str) {
+        let Some(pool) = &self.pool else {
+            return;
+        };
+        let result = sqlx::query("DELETE FROM deployments WHERE id = $1")
+            .bind(deployment_id)
+            .execute(pool)
+            .await;
+        match result {
+            Ok(_) => debug!(deployment_id = %deployment_id, "Deployment row deleted"),
+            Err(err) => error!(
+                deployment_id = %deployment_id,
+                operation = "delete_deployment",
+                error = %err,
+                "Publisher persistence delete failed"
+            ),
+        }
+    }
+
     /// Persists a deployment metadata row (no-op for the in-memory store).
     pub(crate) async fn save_deployment(&self, deployment: &Deployment) {
         let Some(pool) = &self.pool else {

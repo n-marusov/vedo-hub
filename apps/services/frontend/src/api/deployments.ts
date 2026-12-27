@@ -71,6 +71,18 @@ export async function getDeploymentCount(): Promise<number> {
   return 0
 }
 
+export async function deleteDeployment(deploymentId: string): Promise<void> {
+  await apiRequest<void>(
+    'deployments',
+    'delete',
+    {
+      method: 'DELETE',
+      url: `/deployments/${encodeURIComponent(deploymentId)}`
+    },
+    { deploymentId }
+  )
+}
+
 export async function listDeployments(includeStopped?: boolean): Promise<DeploymentInfo[]> {
   const data = await apiRequest<unknown>(
     'deployments',

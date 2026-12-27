@@ -120,30 +120,57 @@ test.describe('M7 MVP demo chain (real stack)', () => {
       });
 
       let mainBranchId = '';
-      await test.step('initialize main branch and base commit on fork', async () => {
-        const mainRes = await call(request, 'POST', `${API}/projects/${forkProjectId}/repository/branches`, {
-          data: { name: 'main', ontology_id: forkProjectId },
-        });
-        expectOk(mainRes, 'POST repository/branches (main)', [200, 201]);
-        const mainBranch = asRecord(mainRes.body) ?? {};
-        mainBranchId = String(mainBranch.id ?? '');
+      await test.step('initialize or reuse main branch and base commit on fork', async () => {
+        const branchesRes = await call(
+          request,
+          'GET',
+          `${API}/projects/${forkProjectId}/repository/branches`,
+        );
+        expectOk(branchesRes, 'GET repository/branches (fork)', [200]);
+        const branches =
+          (asRecord(branchesRes.body)?.items as Array<Record<string, unknown>> | undefined) ?? [];
+        const existingMain = branches.find((branch) => branch.name === 'main');
+        let mainHasHead = Boolean(existingMain?.head_commit_id);
+        if (existingMain) {
+          mainBranchId = String(existingMain.id ?? '');
+        } else {
+          const mainRes = await call(
+            request,
+            'POST',
+            `${API}/projects/${forkProjectId}/repository/branches`,
+            {
+              data: { name: 'main', ontology_id: forkProjectId },
+            },
+          );
+          expectOk(mainRes, 'POST repository/branches (main)', [200, 201]);
+          const mainBranch = asRecord(mainRes.body) ?? {};
+          mainBranchId = String(mainBranch.id ?? '');
+          mainHasHead = Boolean(mainBranch.head_commit_id);
+        }
         expect(mainBranchId).not.toBe('');
 
-        const baseCommit = await call(request, 'POST', `${API}/projects/${forkProjectId}/repository/commits`, {
-          data: {
-            branch_id: mainBranchId,
-            message: 'M7 demo chain: base commit',
-            author_id: 'user-123',
-            author_name: 'VEDO Owner',
-            delta: {
-              added_triples: [
-                { s: 'M7ForkBase', p: 'rdf:type', o: 'owl:Class' },
-                { s: 'M7ForkBase', p: 'rdfs:label', o: 'M7 Fork Base' },
-              ],
+        if (!mainHasHead) {
+          const baseCommit = await call(
+            request,
+            'POST',
+            `${API}/projects/${forkProjectId}/repository/commits`,
+            {
+              data: {
+                branch_id: mainBranchId,
+                message: 'M7 demo chain: base commit',
+                author_id: 'user-123',
+                author_name: 'VEDO Owner',
+                delta: {
+                  added_triples: [
+                    { s: 'M7ForkBase', p: 'rdf:type', o: 'owl:Class' },
+                    { s: 'M7ForkBase', p: 'rdfs:label', o: 'M7 Fork Base' },
+                  ],
+                },
+              },
             },
-          },
-        });
-        expectOk(baseCommit, 'POST repository/commits (base)', [200, 201]);
+          );
+          expectOk(baseCommit, 'POST repository/commits (base)', [200, 201]);
+        }
       });
 
       let featureBranchId = '';

@@ -9,7 +9,8 @@ import { nextTick } from 'vue'
 
 // DeploymentsPage uses REST listDeployments() — mock for test control
 vi.mock('@/api/deployments', () => ({
-  listDeployments: vi.fn()
+  listDeployments: vi.fn(),
+  deleteDeployment: vi.fn().mockResolvedValue(undefined)
 }))
 
 const mockDeployments = [
@@ -118,7 +119,7 @@ describePage('DeploymentsPage', () => {
   })
 
   it('should require confirmation before deleting a deployment', async () => {
-    const { listDeployments } = await import('@/api/deployments')
+    const { listDeployments, deleteDeployment } = await import('@/api/deployments')
     vi.mocked(listDeployments).mockResolvedValue(mockDeployments)
     const DeploymentsPage = (await import('@/pages/DeploymentsPage.vue')).default
     const wrapper = mountWithProviders(DeploymentsPage)
@@ -133,6 +134,7 @@ describePage('DeploymentsPage', () => {
     expect(listDeployments).toHaveBeenCalledTimes(1)
     confirmButton?.click()
     await flushPromises()
+    expect(deleteDeployment).toHaveBeenCalledWith('dep-1')
     expect(listDeployments).toHaveBeenCalledTimes(2)
   })
 

@@ -116,7 +116,12 @@ func main() {
 	}
 
 	orgService := org.NewOrgService(orgStore)
-	orgGrpcServer := grpcserver.NewOrgGrpcServer(orgService)
+	jwtVerifier, err := grpcserver.LoadJWTVerifierFromEnv()
+	if err != nil {
+		slog.Error("auth.jwt.verifier.init_failed", "error", err)
+		panic(err)
+	}
+	orgGrpcServer := grpcserver.NewOrgGrpcServerWithAuthenticator(orgService, jwtVerifier)
 
 	slog.Info("org.service.initialized",
 		"store_type", map[bool]string{true: "postgres", false: "memory"}[usePostgres],

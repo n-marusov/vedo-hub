@@ -21,6 +21,7 @@ use crate::handlers::{
     create_project_commit_handler,
     delete_branch_handler,
     delete_project_branch_handler,
+    fork_ontology_handler,
     get_branch_handler,
     get_commit_delta_handler,
     get_commit_handler,
@@ -140,6 +141,10 @@ pub fn build_routes() -> Router<Arc<AppState>> {
         .nest(
             "/api/v1/projects/:pid/repository",
             project_commits_routes.merge(project_branches_routes),
+        )
+        .route(
+            "/api/v1/versioning/ontologies/:source_ontology_id/fork",
+            post(fork_ontology_handler),
         )
         .route(
             "/api/v1/merge_requests",

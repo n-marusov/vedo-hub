@@ -574,6 +574,23 @@ func TestInvariant_TokenMissingTenantID_Denied(t *testing.T) {
 	}
 }
 
+func TestAuthClaims_OrganizationIDFallbackTenant(t *testing.T) {
+	cfg := defaultConfig()
+	token := signTestToken(&AuthClaims{
+		RegisteredClaims: jwt.RegisteredClaims{
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(1 * time.Hour)),
+		},
+		UserID:         "alice-uuid",
+		OrganizationID: "org-001",
+		Roles:          []string{"Owner"},
+	})
+	w := execMiddleware(cfg, "GET", "/api/v1/tenants/org-001/resources", token)
+
+	if w.Code != http.StatusOK {
+		t.Errorf("expected 200 using organization_id fallback, got %d", w.Code)
+	}
+}
+
 // ============================================================
 // Invariant: Ready endpoint exempt
 // ============================================================

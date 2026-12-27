@@ -495,6 +495,34 @@ pub async fn list_deployments_handler(
     Json(serde_json::json!({ "deployments": deployments, "total": total }))
 }
 
+/// `DELETE /api/v1/deployments/{deployment_id}`
+pub async fn delete_deployment_handler(
+    State(state): State<Arc<AppState>>,
+    Path(deployment_id): Path<String>,
+    headers: axum::http::HeaderMap,
+) -> Result<StatusCode, (StatusCode, Json<ApiErrorResponse>)> {
+    if !has_publish_role(&headers) {
+        return Err((
+            StatusCode::FORBIDDEN,
+            Json(ApiErrorResponse {
+                error: "DEPLOY_ROLE_REQUIRED".to_string(),
+                message: "Maintainer role or higher is required to delete deployments".to_string(),
+            }),
+        ));
+    }
+    if state.store.delete_deployment(&deployment_id).await {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err((
+            StatusCode::NOT_FOUND,
+            Json(ApiErrorResponse {
+                error: "DEPLOYMENT_NOT_FOUND".to_string(),
+                message: "Deployment not found".to_string(),
+            }),
+        ))
+    }
+}
+
 /// `GET /api/v1/deployments/{deployment_id}`
 pub async fn get_deployment_handler(
     State(state): State<Arc<AppState>>,

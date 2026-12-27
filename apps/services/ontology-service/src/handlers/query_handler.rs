@@ -779,26 +779,47 @@ fn var_to_ident(var: &str) -> Option<&str> {
 
 /// Scopes a simple read-only CYPHER MATCH query to one ontology by injecting
 /// `<alias>.ontology_id = $vedo_ontology_id` predicates for every node pattern.
-/// Queries already referencing `$vedo_ontology_id` are treated as explicitly
-/// scoped. Any shape that cannot be safely rewritten is rejected fail-closed.
+///
+/// [FIX] Client queries may not reference the reserved `$vedo_ontology_id`
+/// parameter, and existing WHERE predicates are parenthesized so `OR` cannot
+/// escape the injected scope. Shapes that introduce additional unscoped match
+/// scopes (`WITH`, `UNION`, `CALL`, subqueries) are rejected fail-closed.
 fn scope_cypher_query(query: &str) -> Result<String, String> {
     let trimmed = query.trim().trim_end_matches(';').trim();
     if trimmed.is_empty() {
         return Err("empty query".into());
     }
     if trimmed.contains("$vedo_ontology_id") {
-        return Ok(trimmed.to_string());
+        tracing::warn!("[FIX] Rejected CYPHER query referencing reserved scope parameter");
+        return Err("$vedo_ontology_id is reserved for server-side ontology scoping".into());
     }
-    if !trimmed.to_uppercase().starts_with("MATCH") {
-        return Err("only MATCH ... RETURN/WITH queries can be safely scoped".into());
+    let upper = trimmed.to_uppercase();
+    if !upper.starts_with("MATCH") {
+        return Err("only MATCH ... RETURN queries can be safely scoped".into());
+    }
+    for unsupported in ["WITH", "UNION", "CALL", "OPTIONAL"] {
+        if find_top_level_keyword(trimmed, unsupported).is_some() {
+            tracing::warn!(
+                keyword = unsupported,
+                "[FIX] Rejected CYPHER query with unsupported scoping shape"
+            );
+            return Err(format!(
+                "{unsupported} clauses cannot be safely scoped to a single ontology"
+            ));
+        }
+    }
+    if trimmed.contains('{') || trimmed.contains('}') {
+        tracing::warn!("[FIX] Rejected CYPHER query containing a subquery/map block");
+        return Err("subqueries and map blocks cannot be safely scoped".into());
     }
     let split = find_top_level_keyword(trimmed, "RETURN")
-        .or_else(|| find_top_level_keyword(trimmed, "WITH"))
-        .ok_or_else(|| "query must end with a top-level RETURN or WITH clause".to_string())?;
+        .ok_or_else(|| "query must end with a top-level RETURN clause".to_string())?;
     let match_part = trimmed[..split].trim_end();
     let tail = trimmed[split..].trim_start();
     let where_idx = find_top_level_keyword(match_part, "WHERE");
-    let pattern_part = where_idx.map_or(match_part, |i| &match_part[..i]);
+    let pattern_part = where_idx
+        .map_or(match_part, |i| &match_part[..i])
+        .trim_end();
     let aliases = extract_node_aliases(pattern_part)?;
     if aliases.is_empty() {
         return Err("no node patterns found to scope".into());
@@ -808,10 +829,16 @@ fn scope_cypher_query(query: &str) -> Result<String, String> {
         .map(|a| format!("{a}.ontology_id = $vedo_ontology_id"))
         .collect::<Vec<_>>()
         .join(" AND ");
-    let scoped = if where_idx.is_some() {
-        format!("{match_part} AND ({predicate}) {tail}")
+    let scoped = if let Some(idx) = where_idx {
+        let existing_where = match_part[idx + "WHERE".len()..].trim();
+        if existing_where.is_empty() {
+            format!("{pattern_part} WHERE {predicate} {tail}")
+        } else {
+            // Parenthesize the client predicate: `OR` must not outrank the scope.
+            format!("{pattern_part} WHERE ({existing_where}) AND ({predicate}) {tail}")
+        }
     } else {
-        format!("{match_part} WHERE {predicate} {tail}")
+        format!("{pattern_part} WHERE {predicate} {tail}")
     };
     Ok(scoped)
 }
@@ -1048,7 +1075,7 @@ mod tests {
             "MATCH (c:Class) WHERE c.label = 'X' RETURN c.label AS label LIMIT 5",
         )
         .expect("MATCH with WHERE must be scoped");
-        assert!(scoped.contains("WHERE c.label = 'X' AND (c.ontology_id = $vedo_ontology_id)"));
+        assert!(scoped.contains("WHERE (c.label = 'X') AND (c.ontology_id = $vedo_ontology_id)"));
     }
 
     #[test]
@@ -1060,9 +1087,32 @@ mod tests {
     }
 
     #[test]
-    fn test_scope_cypher_query_accepts_explicit_parameter() {
+    fn test_scope_cypher_query_rejects_reserved_parameter() {
         let q = "MATCH (n) WHERE n.ontology_id = $vedo_ontology_id RETURN n";
-        assert_eq!(scope_cypher_query(q).expect("explicit scope allowed"), q);
+        assert!(
+            scope_cypher_query(q).is_err(),
+            "client must not control the reserved ontology scope parameter"
+        );
+    }
+
+    #[test]
+    fn test_scope_cypher_query_parenthesizes_or_predicate() {
+        let scoped =
+            scope_cypher_query("MATCH (n) WHERE n:Class OR n.ontology_id = 'other' RETURN n")
+                .expect("existing OR predicate must be wrapped");
+        assert!(scoped.contains(
+            "WHERE (n:Class OR n.ontology_id = 'other') AND (n.ontology_id = $vedo_ontology_id)"
+        ));
+    }
+
+    #[test]
+    fn test_scope_cypher_query_rejects_with_union_call_and_subqueries() {
+        assert!(scope_cypher_query("MATCH (a) WITH a MATCH (b) RETURN b").is_err());
+        assert!(scope_cypher_query("MATCH (a) RETURN a UNION MATCH (b) RETURN b").is_err());
+        assert!(scope_cypher_query("MATCH (a) CALL db.labels() YIELD label RETURN label").is_err());
+        assert!(
+            scope_cypher_query("MATCH (a) WHERE EXISTS { MATCH (b) RETURN b } RETURN a").is_err()
+        );
     }
 
     #[test]

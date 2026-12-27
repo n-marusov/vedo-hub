@@ -364,6 +364,20 @@ impl SnapshotStore {
         self.deployments.read().await.get(deployment_id).cloned()
     }
 
+    /// Deletes a deployment by ID and removes its persisted row.
+    pub async fn delete_deployment(&self, deployment_id: &str) -> bool {
+        let removed = {
+            let mut guard = self.deployments.write().await;
+            guard.remove(deployment_id).is_some()
+        };
+        if !removed {
+            return false;
+        }
+        self.delete_deployment_row(deployment_id).await;
+        info!(deployment_id = %deployment_id, "[FIX] Deployment deleted");
+        true
+    }
+
     /// Lists releases for a project, newest first.
     pub async fn list_releases(&self, project_id: &str) -> Vec<Release> {
         let guard = self.releases.read().await;

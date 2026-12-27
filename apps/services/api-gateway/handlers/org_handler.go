@@ -113,11 +113,12 @@ func (h *OrgHandler) HandleCreateGroup(c *gin.Context) {
 	)
 
 	resp, err := h.orgClient.CreateGroup(c.Request.Context(), &authv1.CreateGroupRequest{
-		Name:        groupName,
-		Description: req.Description,
-		ParentId:    req.ParentID,
-		Visibility:  req.Visibility,
-		Slug:        req.Slug,
+		Name:           groupName,
+		Description:    req.Description,
+		ParentId:       req.ParentID,
+		OrganizationId: c.GetString(string(auth.CtxKeyTenantID)),
+		Visibility:     req.Visibility,
+		Slug:           req.Slug,
 	}, token)
 	if err != nil {
 		st, ok := status.FromError(err)
@@ -440,11 +441,12 @@ func (h *OrgHandler) HandleCreateProject(c *gin.Context) {
 	)
 
 	resp, err := h.orgClient.CreateProject(c.Request.Context(), &authv1.CreateProjectRequest{
-		Name:        projectName,
-		Description: req.Description,
-		GroupId:     req.GroupID,
-		Visibility:  req.Visibility,
-		Slug:        req.Slug,
+		Name:           projectName,
+		Description:    req.Description,
+		GroupId:        req.GroupID,
+		OrganizationId: c.GetString(string(auth.CtxKeyTenantID)),
+		Visibility:     req.Visibility,
+		Slug:           req.Slug,
 	}, token)
 	if err != nil {
 		st, ok := status.FromError(err)
@@ -584,6 +586,7 @@ func (h *OrgHandler) HandleForkProject(c *gin.Context) {
 
 	resp, err := h.orgClient.ForkProject(c.Request.Context(), &authv1.ForkProjectRequest{
 		SourceProjectId: sourceProjectID,
+		OrganizationId:  c.GetString(string(auth.CtxKeyTenantID)),
 	}, token)
 	if err != nil {
 		slog.Error("fork.endpoint.failed", "source", sourceProjectID, "trace_id", traceID, "error", err)
@@ -639,7 +642,15 @@ func (h *OrgHandler) enforceScopeRead(c *gin.Context, scopeID, token string) boo
 		userID = c.GetHeader("X-User-Id")
 	}
 	if userID == "" {
-		return true
+		slog.Warn("http.org.object_access.missing_identity",
+			"scope", scopeID,
+			"path", c.Request.URL.Path,
+			"trace_id", c.GetHeader("X-Trace-Id"),
+		)
+		c.JSON(http.StatusForbidden, models.ErrorResponse{
+			Error: models.ErrorDetail{Code: "FORBIDDEN_OBJECT_NOT_FOUND_OR_ACCESS_DENIED", Message: "Access to resource denied"},
+		})
+		return false
 	}
 	resp, err := h.orgClient.CheckAccess(c.Request.Context(), &authv1.CheckAccessRequest{
 		UserId: userID,

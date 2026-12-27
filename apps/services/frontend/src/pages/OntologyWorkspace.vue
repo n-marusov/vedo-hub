@@ -1319,6 +1319,7 @@ type ClassMoveStatus = {
 type PendingClassMove = {
   sourceId: string
   newParentId: string | null
+  parentIds: string[]
   label: string
   comment?: string
   lostProperties: string[]
@@ -1338,12 +1339,14 @@ function asStringList(value: unknown): string[] {
 async function executeClassMove(
   sourceId: string,
   newParentId: string | null,
-  confirmed: boolean
+  confirmed: boolean,
+  parentIds?: string[]
 ): Promise<void> {
   if (isReadOnly.value || classMoveInFlight) return
   classMoveInFlight = true
   const ref = currentRef.value || undefined
   let currentLabel = pendingClassMove.value?.label || sourceId
+  const targetParents = parentIds ?? (newParentId ? [newParentId] : [])
   try {
     const current = await getClass(ontologyId.value, sourceId, ref)
     currentLabel = current.label
@@ -1352,7 +1355,7 @@ async function executeClassMove(
       classId: sourceId,
       label: current.label,
       comment: current.comment ?? undefined,
-      parents: newParentId ? [newParentId] : [],
+      parents: targetParents,
       ref
     }
     classMoveStatus.value = {
@@ -1365,6 +1368,7 @@ async function executeClassMove(
         pendingClassMove.value = {
           sourceId,
           newParentId,
+          parentIds: targetParents,
           label: current.label,
           comment: current.comment ?? undefined,
           lostProperties: precheck.lostProperties
@@ -1396,6 +1400,7 @@ async function executeClassMove(
       pendingClassMove.value = {
         sourceId,
         newParentId,
+        parentIds: targetParents,
         label: currentLabel,
         comment: pendingClassMove.value?.comment,
         lostProperties: asStringList(mapped.details?.lost_properties)
@@ -1430,16 +1435,16 @@ async function executeClassMove(
   }
 }
 
-function onClassTreeMove(sourceId: string, newParentId: string | null) {
+function onClassTreeMove(sourceId: string, newParentId: string | null, parentIds?: string[]) {
   if (isReadOnly.value) return
   logUiEvent('workspace.class.move.request', { sourceId, newParentId }, 'debug')
-  void executeClassMove(sourceId, newParentId, false)
+  void executeClassMove(sourceId, newParentId, false, parentIds)
 }
 
 function confirmClassMove() {
   const pending = pendingClassMove.value
   if (!pending) return
-  void executeClassMove(pending.sourceId, pending.newParentId, true)
+  void executeClassMove(pending.sourceId, pending.newParentId, true, pending.parentIds)
 }
 
 function cancelClassMove() {
