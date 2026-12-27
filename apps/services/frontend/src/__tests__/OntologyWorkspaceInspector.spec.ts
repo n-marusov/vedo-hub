@@ -108,6 +108,14 @@ describePage('OntologyWorkspaceInspector', () => {
     })
     await waitForQuery()
     await nextTick()
+    for (
+      let attempt = 0;
+      attempt < 10 && !wrapper.find('.class-tree__label').exists();
+      attempt += 1
+    ) {
+      await waitForQuery()
+      await nextTick()
+    }
     return wrapper
   }
 

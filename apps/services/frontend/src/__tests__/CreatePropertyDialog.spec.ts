@@ -70,6 +70,42 @@ describe('CreatePropertyDialog', () => {
     expect(wrapper.find('.turtle-preview').exists()).toBe(true)
   })
 
+  it('should preselect domain when initialDomain is provided', async () => {
+    const wrapper = mountWithProviders(CreatePropertyDialog, {
+      props: { open: true, ontologyId: 'test-onto-id', initialDomain: 'Person' },
+      global: { stubs: { Teleport: TeleportStub } }
+    })
+    await nextTick()
+    expect((wrapper.find('#create-property-domain').element as HTMLInputElement).value).toBe(
+      'Person'
+    )
+    await wrapper.find('.form-input').setValue('hasName')
+    await wrapper.find('.btn--primary').trigger('click')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(createProperty).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ontologyId: 'test-onto-id',
+        domains: ['Person']
+      })
+    )
+  })
+
+  it('should reset form fields when reopened', async () => {
+    const wrapper = mountWithProviders(CreatePropertyDialog, {
+      props: { open: true, ontologyId: 'test-onto-id', initialDomain: 'Person' },
+      global: { stubs: { Teleport: TeleportStub } }
+    })
+    await nextTick()
+    await wrapper.find('.form-input').setValue('hasName')
+    await wrapper.setProps({ open: false })
+    await wrapper.setProps({ open: true, initialDomain: 'Organization' })
+    await nextTick()
+    expect((wrapper.find('#create-property-name').element as HTMLInputElement).value).toBe('')
+    expect((wrapper.find('#create-property-domain').element as HTMLInputElement).value).toBe(
+      'Organization'
+    )
+  })
+
   it('should validate empty name', async () => {
     const wrapper = mountWithProviders(CreatePropertyDialog, {
       props: { open: true, ontologyId: 'test-onto-id' },

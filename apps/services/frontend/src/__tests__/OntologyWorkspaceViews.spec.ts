@@ -86,6 +86,12 @@ const createClassStub = {
   template: '<div class="create-class-stub" />'
 }
 
+const createPropertyStub = {
+  name: 'CreatePropertyDialog',
+  props: ['open', 'ontologyId', 'initialDomain'],
+  template: '<div class="create-property-stub" />'
+}
+
 describePage('OntologyWorkspaceViews', () => {
   afterEach(() => {
     resetMockResults()
@@ -98,7 +104,7 @@ describePage('OntologyWorkspaceViews', () => {
       global: {
         stubs: {
           CreateClassDialog: createClassStub,
-          CreatePropertyDialog: true,
+          CreatePropertyDialog: createPropertyStub,
           CreateIndividualDialog: true,
           GraphVisualization: graphStub,
           AiSuggestionPanel: true
@@ -216,5 +222,25 @@ describePage('OntologyWorkspaceViews', () => {
     // then: dialog opens with the selected class as parent
     const dialog = wrapper.findComponent({ name: 'CreateClassDialog' })
     expect(dialog.props('open')).toBe(true)
+  })
+
+  it('should pass the selected class as the initial property domain', async () => {
+    // given: Person class selected in the class tree
+    const wrapper = await mountWorkspace()
+    await wrapper.get('.class-tree__toggle').trigger('click')
+    await nextTick()
+    const personLabel = wrapper
+      .findAll('.class-tree__label')
+      .find((item) => item.text() === 'Person')
+    expect(personLabel).toBeTruthy()
+    await personLabel?.trigger('click')
+    await nextTick()
+    // when: property creation is opened from the selected-class entity card
+    await wrapper.get('[data-testid="workspace-create-property"]').trigger('click')
+    await nextTick()
+    // then: CreatePropertyDialog receives the selected class as initialDomain
+    const dialog = wrapper.findComponent({ name: 'CreatePropertyDialog' })
+    expect(dialog.props('open')).toBe(true)
+    expect(dialog.props('initialDomain')).toBe('cls-2')
   })
 })

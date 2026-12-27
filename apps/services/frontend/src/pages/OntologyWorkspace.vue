@@ -624,6 +624,7 @@
       <CreatePropertyDialog
         :open="showCreateProperty"
         :ontology-id="ontologyId"
+        :initial-domain="selectedClassId"
         @close="showCreateProperty = false"
         @created="onPropertyCreated"
       />

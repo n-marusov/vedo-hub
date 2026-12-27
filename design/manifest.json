@@ -361,7 +361,8 @@
       "core": false,
       "props": [
         "open",
-        "ontologyId"
+        "ontologyId",
+        "initialDomain"
       ],
       "slots": [],
       "events": [

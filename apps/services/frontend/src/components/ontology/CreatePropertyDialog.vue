@@ -96,9 +96,13 @@ import Select from '@/components/ui-kit/Select.vue'
 import Tab from '@/components/ui-kit/Tab.vue'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'
 import { useI18n } from '@/composables/useI18n'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
-const props = defineProps<{ open: boolean; ontologyId: string }>()
+const props = defineProps<{
+  open: boolean
+  ontologyId: string
+  initialDomain?: string | null
+}>()
 const emit = defineEmits<{ close: []; created: [propertyName: string] }>()
 
 const { addError } = useErrorPresentation()
@@ -115,6 +119,16 @@ const domain = ref('')
 const range = ref('')
 const submitting = ref(false)
 const validationError = ref<{ field: string; message: string } | null>(null)
+
+watch(
+  [() => props.open, () => props.initialDomain],
+  ([isOpen, initialDomain], previous) => {
+    if (!isOpen) return
+    if (!previous?.[0]) reset()
+    domain.value = initialDomain ?? ''
+  },
+  { immediate: true }
+)
 
 function typeToRdf(type: string): string {
   switch (type) {
