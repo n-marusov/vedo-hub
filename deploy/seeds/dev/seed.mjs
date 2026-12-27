@@ -311,6 +311,128 @@ function loadDemoOntology(projectKey) {
   }
 }
 
+// ── ENVO ontology loader (deploy/seeds/vedo-demos/envo.obo) ─────────────
+
+const ENVO_OBO_PATH = path.resolve(__dirname, '..', 'vedo-demos', 'envo.obo')
+
+function cleanOboTarget(value) {
+  return value
+    .split('!')[0]
+    .replace(/\{[^}]*\}/g, '')
+    .trim()
+}
+
+function cleanOboDefinition(value) {
+  const match = /^"(.*)"(?:\s*\[.*\])?\s*$/.exec(value.trim())
+  return match ? match[1] : value.trim()
+}
+
+function parseOboFile(filePath) {
+  const terms = new Map()
+  const typedefs = new Map()
+  let section = null
+  let current = null
+
+  const flush = () => {
+    if (!current?.id) return
+    if (section === 'Term') terms.set(current.id, current)
+    else if (section === 'Typedef') typedefs.set(current.id, current)
+  }
+
+  for (const rawLine of fs.readFileSync(filePath, 'utf8').split(/\r?\n/)) {
+    const line = rawLine.trim()
+    if (line.startsWith('[') && line.endsWith(']')) {
+      flush()
+      section = line.slice(1, -1)
+      current =
+        section === 'Term' || section === 'Typedef'
+          ? {
+              id: '',
+              name: '',
+              def: '',
+              isA: [],
+              relationships: [],
+              domain: [],
+              range: [],
+              obsolete: false,
+              metadataTag: false
+            }
+          : null
+      continue
+    }
+    if (!current) continue
+    if (line.startsWith('id: ')) current.id = line.slice(4).trim()
+    else if (line.startsWith('name: ')) current.name = line.slice(6).trim()
+    else if (line.startsWith('def: ')) current.def = cleanOboDefinition(line.slice(5))
+    else if (line.startsWith('is_a: ')) current.isA.push(cleanOboTarget(line.slice(6)))
+    else if (line.startsWith('relationship: ')) {
+      const [predicate, ...rest] = line.slice(14).split('!')[0].trim().split(/\s+/)
+      const target = rest.length > 0 ? cleanOboTarget(rest.join(' ')) : ''
+      if (predicate && target) current.relationships.push([predicate, target])
+    } else if (line.startsWith('domain: ')) current.domain.push(cleanOboTarget(line.slice(8)))
+    else if (line.startsWith('range: ')) current.range.push(cleanOboTarget(line.slice(6)))
+    else if (line === 'is_obsolete: true') current.obsolete = true
+    else if (line === 'is_metadata_tag: true') current.metadataTag = true
+  }
+  flush()
+  return { terms, typedefs }
+}
+
+function loadEnvoOntology() {
+  const { terms, typedefs } = parseOboFile(ENVO_OBO_PATH)
+  const envoTerms = new Map()
+  for (const [id, term] of terms) {
+    if (id.startsWith('ENVO:') && !term.obsolete && term.name) envoTerms.set(id, term)
+  }
+
+  // Keep the ENVO hierarchy connected: direct external parents (BFO, RO, PATO,
+  // UBERON, ...) are added as minimal stubs so top-level ENVO classes are not
+  // all roots.
+  const externalParents = new Map()
+  for (const term of envoTerms.values()) {
+    for (const parentId of term.isA) {
+      if (envoTerms.has(parentId) || externalParents.has(parentId)) continue
+      const parent = terms.get(parentId)
+      if (parent && !parent.obsolete && parent.name) externalParents.set(parentId, parent)
+    }
+  }
+
+  const classIds = new Set([...envoTerms.keys(), ...externalParents.keys()])
+  const classes = []
+  for (const [id, term] of [...externalParents, ...envoTerms].sort(([a], [b]) => a.localeCompare(b))) {
+    const parents = [...new Set(term.isA.filter((parentId) => classIds.has(parentId)))]
+    const cls = { id, label: term.name }
+    if (term.def) cls.comment = term.def
+    if (parents.length > 0) cls.parents = parents
+    classes.push(cls)
+  }
+
+  const usedProperties = new Set()
+  for (const term of envoTerms.values()) {
+    for (const [predicate, target] of term.relationships) {
+      if (classIds.has(target) && typedefs.has(predicate) && !typedefs.get(predicate).obsolete) {
+        usedProperties.add(predicate)
+      }
+    }
+  }
+
+  const properties = []
+  for (const id of [...usedProperties].sort()) {
+    const typedef = typedefs.get(id)
+    const prop = {
+      id,
+      label: typedef.name || id,
+      type: typedef.metadataTag ? 'annotation' : 'object',
+      domains: [...new Set(typedef.domain.filter((domain) => classIds.has(domain)))],
+      ranges: [...new Set(typedef.range.filter((range) => classIds.has(range)))]
+    }
+    if (typedef.def) prop.comment = typedef.def
+    properties.push(prop)
+  }
+
+  return { name: 'ENVO', classes, properties, individuals: [] }
+}
+
 // ── Org seeding ──────────────────────────────────────────────────────────
 
 async function listGroups() {
@@ -651,7 +773,7 @@ async function seedMergeRequests(project, mainBranch, definitions) {
 const AUTHOR_ONTOLOGY_LINKS = {
   alice: ['product'],
   bob: ['process'],
-  'user-123': ['organization', 'product', 'process', 'glossary', 'event']
+  'user-123': ['organization', 'product', 'process', 'glossary', 'event', 'envo']
 }
 
 async function seedAuthorOntologies(projectByKey) {
@@ -1327,7 +1449,12 @@ async function main() {
   await seedProject(DEV_PROJECT, DEV_PROJECT.ontology, MEMBERS.default)
 
   for (const demo of DEMO_PROJECTS) {
-    const ontology = loadDemoOntology(demo.key)
+    const ontology = demo.key === 'envo' ? loadEnvoOntology() : loadDemoOntology(demo.key)
+    if (demo.key === 'envo') {
+      console.log(
+        `[seed] ENVO ontology: ${ontology.classes.length} classes, ${ontology.properties.length} properties`
+      )
+    }
     await seedProject(demo, ontology, MEMBERS.demo ?? MEMBERS.demos)
   }
 

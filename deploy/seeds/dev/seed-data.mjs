@@ -2,8 +2,9 @@
 //
 // The default ontology mirrors specs/domain/ontology.ttl (VEDO Hub domain
 // model) and adds a small ABox so the workspace, commits, comments and
-// releases have realistic content. The five demo projects are built from
-// deploy/seeds/vedo-demos/*.json plus a minimal ABox per project.
+// releases have realistic content. The demo projects are built from
+// deploy/seeds/vedo-demos/*.json plus a minimal ABox per project, except
+// ENVO which is parsed from deploy/seeds/vedo-demos/envo.obo.
 
 export const GROUPS = [
   {
@@ -342,6 +343,14 @@ export const DEMO_PROJECTS = [
     name: 'Event',
     slug: 'event',
     description: 'Events: participants, locations and dates',
+    visibility: 'Public',
+    group: 'demos'
+  },
+  {
+    key: 'envo',
+    name: 'ENVO',
+    slug: 'envo',
+    description: 'Environment Ontology (ENVO): environments, materials, biomes, processes and habitats',
     visibility: 'Public',
     group: 'demos'
   }

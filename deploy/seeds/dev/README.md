@@ -7,8 +7,9 @@ APIs:
 - project `VEDO Core Dev` in `VEDO Dev` with a platform-services ontology
 - default project `VEDO Hub Domain` in `Platform` with the VEDO Hub domain
   ontology (`specs/domain/ontology.ttl`) plus sample individuals
-- five public demo projects (`Organization`, `Product`, `Process`, `Glossary`,
-  `Event`) built from `deploy/seeds/vedo-demos/*.json` with sample ABox
+- six public demo projects (`Organization`, `Product`, `Process`, `Glossary`,
+  `Event`, `ENVO`) built from `deploy/seeds/vedo-demos/*.json` and
+  `deploy/seeds/vedo-demos/envo.obo` (real Environment Ontology)
 - three commits per ontology (`main`), plus feature branches and merge
   requests (open, merged and closed states) with notes and approvals
 - threaded comments on classes, properties and individuals (stored once under

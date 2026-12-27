@@ -229,7 +229,7 @@ func (h *DashboardHandler) HandleGetDashboard(c *gin.Context) {
 	logRequestFinished(c, "GET /api/v1/dashboard", start)
 }
 
-// collectDemoProjects resolves the five VEDO Demos projects from the
+// collectDemoProjects resolves the VEDO Demos projects from the
 // caller-visible scopes. Returns a failure flag for partial-degradation metadata.
 func (h *DashboardHandler) collectDemoProjects(
 	ctx context.Context,

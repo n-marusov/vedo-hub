@@ -94,7 +94,7 @@ services:
     ports:
       - "${PUBLIC_BROWSE_PORT:-13003}:${PUBLIC_BROWSE_REST_PORT:-8087}"
 
-  # One-shot seed for the isolated test stack: seeds the five VEDO Demos
+  # One-shot seed for the isolated test stack: seeds the VEDO Demos
   # projects (plus default ontology, commits, comments, releases, etc.) through
   # the real API write path. Started explicitly by `make seed-test`.
   dev-seed:
