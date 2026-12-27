@@ -229,7 +229,7 @@ describe('ontology API contract', () => {
     expect(module).toBe('ontology')
     expect(op).toBe('listProperties')
     expect(config.method).toBe('GET')
-    expect(config.url).toBe('/ontologies/ont-1/properties?page=0&per_page=100')
+    expect(config.url).toBe('/ontologies/ont-1/properties?page=1&per_page=100')
     expect(list.items).toEqual([
       {
         id: 'hasName',

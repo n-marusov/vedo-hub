@@ -1265,6 +1265,7 @@ async function main() {
       await ensureFeatureBranch(project.id, main, FEATURE_BRANCHES.default)
     }
 
+    await materializeOntology(project.id, ontology)
     if (project.ontology_id && project.ontology_id !== project.id) {
       await materializeOntology(project.ontology_id, ontology)
     }

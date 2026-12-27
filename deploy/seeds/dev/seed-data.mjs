@@ -111,6 +111,41 @@ export const DEFAULT_PROJECT = {
         ranges: ['Membership']
       },
       {
+        id: 'hasClass',
+        label: 'содержит класс',
+        type: 'object',
+        domains: ['OntologyArtifact'],
+        ranges: ['Class']
+      },
+      {
+        id: 'hasProperty',
+        label: 'содержит свойство',
+        type: 'object',
+        domains: ['OntologyArtifact'],
+        ranges: ['Property']
+      },
+      {
+        id: 'hasIndividual',
+        label: 'содержит индивид',
+        type: 'object',
+        domains: ['OntologyArtifact'],
+        ranges: ['Individual']
+      },
+      {
+        id: 'hasComment',
+        label: 'имеет комментарий',
+        type: 'object',
+        domains: ['Commit'],
+        ranges: ['Comment']
+      },
+      {
+        id: 'hasSupportTicket',
+        label: 'имеет тикет поддержки',
+        type: 'object',
+        domains: ['Project'],
+        ranges: ['SupportTicket']
+      },
+      {
         id: 'role',
         label: 'роль',
         type: 'datatype',
@@ -152,7 +187,10 @@ export const DEFAULT_PROJECT = {
         label: 'VEDO Hub',
         comment: 'Демонстрационный проект онтологии домена VEDO Hub.',
         literals: [{ propertyId: 'visibility', value: 'Public', xsdType: 'string' }],
-        refs: [{ propertyId: 'hasMember', targetId: 'aliceMembership' }]
+        refs: [
+          { propertyId: 'hasMember', targetId: 'aliceMembership' },
+          { propertyId: 'hasSupportTicket', targetId: 'supportTicket1' }
+        ]
       },
       {
         id: 'vedoHubOntology',
@@ -177,7 +215,10 @@ export const DEFAULT_PROJECT = {
         classId: 'Commit',
         label: 'Initial ontology',
         comment: 'Первый коммит с классами, свойствами и примерами индивидов.',
-        refs: [{ propertyId: 'publishedAs', targetId: 'release1' }]
+        refs: [
+          { propertyId: 'publishedAs', targetId: 'release1' },
+          { propertyId: 'hasComment', targetId: 'demoComment' }
+        ]
       },
       {
         id: 'release1',

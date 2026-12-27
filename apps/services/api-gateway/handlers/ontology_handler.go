@@ -68,6 +68,7 @@ func (h *OntologyHandler) HandleListOntologies(c *gin.Context) {
 
 	// Try gRPC first; fallback to HTTP proxy
 	if err := h.forwardViaGRPC(c, "list_ontologies"); err != nil {
+		translateOntologyPagination(c, page, perPage)
 		h.ontologyProxy.ServeHTTP(c.Writer, c.Request)
 	}
 
@@ -162,6 +163,7 @@ func (h *OntologyHandler) HandleListClasses(c *gin.Context) {
 
 	// Try gRPC first; fallback to HTTP proxy
 	if err := h.forwardViaGRPC(c, "list_classes"); err != nil {
+		translateOntologyPagination(c, page, perPage)
 		h.ontologyProxy.ServeHTTP(c.Writer, c.Request)
 	}
 
@@ -276,6 +278,7 @@ func (h *OntologyHandler) HandleListProperties(c *gin.Context) {
 
 	// Try gRPC first; fallback to HTTP proxy
 	if err := h.forwardViaGRPC(c, "list_properties"); err != nil {
+		translateOntologyPagination(c, page, perPage)
 		h.ontologyProxy.ServeHTTP(c.Writer, c.Request)
 	}
 
@@ -333,6 +336,7 @@ func (h *OntologyHandler) HandleListIndividuals(c *gin.Context) {
 
 	// Try gRPC first; fallback to HTTP proxy
 	if err := h.forwardViaGRPC(c, "list_individuals"); err != nil {
+		translateOntologyPagination(c, page, perPage)
 		h.ontologyProxy.ServeHTTP(c.Writer, c.Request)
 	}
 
@@ -366,6 +370,15 @@ type grpcNotAvailableError struct{}
 
 func (e *grpcNotAvailableError) Error() string {
 	return "gRPC not available, falling back to HTTP proxy"
+}
+
+// translateOntologyPagination converts the gateway's 1-based public page
+// contract into the ontology-service 0-based page parameter before proxying.
+func translateOntologyPagination(c *gin.Context, page, perPage int) {
+	query := c.Request.URL.Query()
+	query.Set("page", strconv.Itoa(page-1))
+	query.Set("per_page", strconv.Itoa(perPage))
+	c.Request.URL.RawQuery = query.Encode()
 }
 
 // parsePagination extracts and validates page and per_page query parameters.

@@ -230,7 +230,7 @@ export const GET_INDIVIDUAL_QUERY = gql`
 export const LIST_INDIVIDUALS_QUERY = gql`
   query ListIndividuals(
     $ontologyId: String!
-    $classId: String!
+    $classId: String
     $q: String
     $page: Int
     $perPage: Int

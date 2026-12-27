@@ -352,7 +352,7 @@ type QueryRoot {
 		"""
 		Filter by class ID
 		"""
-		classId: String!,
+		classId: String,
 		"""
 		Text search
 		"""

@@ -1224,18 +1224,30 @@ const aboxGraphNodes = computed(() => {
     y: number
   }> = []
 
-  // Selected class as a parent node (top center)
+  // Class nodes for the selected class and every class represented by the
+  // listed individuals, so rdf:type edges always have a visible target.
+  const classNodes = new Map<string, string>()
   if (selectedClass.value) {
+    classNodes.set(selectedClass.value.id, selectedClass.value.label)
+  }
+  for (const ind of individuals.value) {
+    if (ind.classId && !classNodes.has(ind.classId)) {
+      classNodes.set(ind.classId, ind.classLabel || ind.classId)
+    }
+  }
+  let classIndex = 0
+  classNodes.forEach((label, id) => {
     nodes.push({
-      id: selectedClass.value.id,
-      label: selectedClass.value.label,
+      id,
+      label,
       type: 'class',
-      x: 350,
+      x: 50 + classIndex * 220,
       y: 30
     })
-  }
+    classIndex += 1
+  })
 
-  // Individual nodes arranged in a grid below the class node
+  // Individual nodes arranged in a grid below the class nodes
   individuals.value.forEach((ind, idx) => {
     nodes.push({
       id: ind.id,
@@ -1688,14 +1700,14 @@ const {
   LIST_INDIVIDUALS_QUERY,
   () => ({
     ontologyId: ontologyId.value,
-    classId: selectedClassId.value || '',
+    classId: selectedClassId.value || undefined,
     q: individualSearch.value.trim() || undefined,
     page: 0,
     perPage: 50
   }),
   {
     fetchPolicy: 'cache-and-network',
-    enabled: computed(() => !!selectedClassId.value)
+    enabled: computed(() => !!ontologyId.value)
   }
 )
 

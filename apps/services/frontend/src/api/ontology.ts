@@ -345,7 +345,7 @@ export async function listProperties(
     {
       method: 'GET',
       url: withQuery(`/ontologies/${encodeURIComponent(ontologyId)}/properties`, {
-        page: options.page ?? 0,
+        page: options.page ?? 1,
         per_page: options.perPage ?? 100,
         q: options.q
       })
@@ -618,7 +618,7 @@ export async function listOntologyClasses(
     {
       method: 'GET',
       url: withQuery(`/ontologies/${encodeURIComponent(ontologyId)}/classes`, {
-        page: options.page ?? 0,
+        page: options.page ?? 1,
         per_page: options.perPage ?? 100,
         q: options.q
       })

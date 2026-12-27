@@ -372,7 +372,7 @@ impl QueryRoot {
         &self,
         ctx: &Context<'_>,
         #[graphql(desc = "Ontology ID")] ontology_id: String,
-        #[graphql(desc = "Filter by class ID")] class_id: String,
+        #[graphql(desc = "Filter by class ID")] class_id: Option<String>,
         #[graphql(desc = "Text search", default)] q: Option<String>,
         #[graphql(default = 0)] page: u64,
         #[graphql(default = 20)] per_page: u64,
@@ -380,7 +380,7 @@ impl QueryRoot {
         let pool = pool_from_ctx(ctx)?;
         let repo = IndividualRepository::new(pool);
         let params = ListIndividualsParams {
-            class_id,
+            class_id: class_id.unwrap_or_default(),
             q: q.unwrap_or_default(),
             property_filter: String::new(),
             page,
@@ -414,7 +414,7 @@ impl QueryRoot {
 mod tests {
     use super::*;
     use crate::classes::OwlClass;
-    use crate::individuals::{IndividualSummary, LiteralValue, ReferenceValue};
+    use crate::individuals::{LiteralValue, ReferenceValue};
     use crate::properties::{
         Annotation as DomainAnnotation, Property, PropertyCharacteristics, PropertyType,
     };
