@@ -41,18 +41,21 @@
       </header>
 
       <section class="profile-page__stats" :aria-label="t('social.profile_stats_label')">
-        <div class="profile-page__stat">
-          <span class="profile-page__stat-value">{{ profile.rating }}</span>
-          <span class="profile-page__stat-label">{{ t("social.profile_rating") }}</span>
-        </div>
-        <div class="profile-page__stat">
-          <span class="profile-page__stat-value">{{ profile.contribution_count }}</span>
-          <span class="profile-page__stat-label">{{ t("social.profile_contributions") }}</span>
-        </div>
-        <div class="profile-page__stat">
-          <span class="profile-page__stat-value">{{ profile.fork_count }}</span>
-          <span class="profile-page__stat-label">{{ t("social.profile_forks") }}</span>
-        </div>
+        <StatCard
+          class="profile-page__stat"
+          :label="t('social.profile_rating')"
+          :value="profile.rating"
+        />
+        <StatCard
+          class="profile-page__stat"
+          :label="t('social.profile_contributions')"
+          :value="profile.contribution_count"
+        />
+        <StatCard
+          class="profile-page__stat"
+          :label="t('social.profile_forks')"
+          :value="profile.fork_count"
+        />
       </section>
 
       <section class="profile-page__ontologies">
@@ -110,6 +113,7 @@ import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import InfoHint from '@/components/ui-kit/InfoHint.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
+import StatCard from '@/components/ui-kit/StatCard.vue'
 import { useI18n } from '@/composables/useI18n'
 import { sponsorshipStatusLabel } from '@/utils/presentation'
 import { logUiEvent } from '@/utils/structured-logger'
@@ -233,27 +237,7 @@ onMounted(loadProfile)
 }
 
 .profile-page__stat {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
   min-width: 128px;
-}
-
-.profile-page__stat-value {
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-semibold);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-primary);
-}
-
-.profile-page__stat-label {
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
 }
 
 .profile-page__section-title {

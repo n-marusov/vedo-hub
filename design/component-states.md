@@ -8,7 +8,7 @@
 | GhostButton | ui-kit | default, hover, focus-visible, disabled, danger | кнопка/ссылка с доступным именем; `variant="danger"` для деструктивных действий |
 | LinkButton | ui-kit | default, hover, focus-visible | `RouterLink` с shared `.ui-btn-*` стилями; навигация без raw `<router-link class="ui-btn-*">` |
 | Panel | ui-kit | default, titled, flush, with-actions | плоская workspace-поверхность: `header`/`actions`/default slots, `flush` для списков/таблиц |
-| StatCard | ui-kit | default, placeholder | неинтерактивная метрика label/value; `aria-label` допускается для контекста |
+| StatCard | ui-kit | default, placeholder, with-sub | неинтерактивная метрика label/value и опциональным `sub`; `aria-label` допускается для контекста |
 | Badge | ui-kit | default, info, success, warning, error | цвет дублируется текстом/иконкой |
 | Dialog | ui-kit | closed, open, modal, focus-trapped | `role="dialog"`, `aria-modal`, `aria-labelledby` |
 | ConfirmDialog | ui-kit | closed, open, confirming, typed-mismatch, busy | `role="dialog"`, `aria-modal`, typed-confirm label linked, confirm disabled on mismatch, Esc cancels |

@@ -10,6 +10,7 @@ describe('StatCard', () => {
     })
     expect(wrapper.get('.ui-stat-card__label').text()).toBe('Classes')
     expect(wrapper.get('.ui-stat-card__value').text()).toBe('42')
+    expect(wrapper.find('.ui-stat-card__sub').exists()).toBe(false)
     expect(wrapper.attributes('role')).toBeUndefined()
     expect(wrapper.attributes('tabindex')).toBeUndefined()
   })
@@ -19,5 +20,12 @@ describe('StatCard', () => {
       props: { label: 'Properties', value: '—' }
     })
     expect(wrapper.get('.ui-stat-card__value').text()).toBe('—')
+  })
+
+  it('should render an optional trend subtitle', () => {
+    const wrapper = mount(StatCard, {
+      props: { label: 'Classes', value: 42, sub: '+3 this week' }
+    })
+    expect(wrapper.get('.ui-stat-card__sub').text()).toBe('+3 this week')
   })
 })

@@ -12,17 +12,17 @@
     <ProjectContextBar class="metrics-context" :items="contextItems" />
 
     <!-- Invalid project context -->
-    <section v-if="hasInvalidContext" class="metrics-content card" data-testid="metrics-invalid-context">
+    <Panel v-if="hasInvalidContext" class="metrics-content" data-testid="metrics-invalid-context">
       <ErrorState
         :title="t('metrics.invalid_context')"
         :message="t('metrics.invalid_context_hint')"
         :retry-label="t('common.retry')"
         @retry="resetContext"
       />
-    </section>
+    </Panel>
 
     <!-- Landing / list state: no project context -->
-    <section v-else-if="!ontologyId" class="metrics-content card" data-testid="metrics-landing">
+    <Panel v-else-if="!ontologyId" class="metrics-content" data-testid="metrics-landing">
       <header class="landing-header">
         <h2 class="landing-title">{{ t('metrics.landing_title') }}</h2>
         <p class="landing-hint">{{ t('metrics.landing_hint') }}</p>
@@ -35,7 +35,7 @@
         data-testid="metrics-landing-loading"
       >
         <span class="sr-only">{{ t('common.loading') }}</span>
-        <article v-for="n in 4" :key="n" class="kpi-card skeleton">
+        <article v-for="n in 4" :key="n" class="kpi-card skeleton ui-card">
           <Skeleton :lines="3" :height="12" :width="60" />
         </article>
       </div>
@@ -79,26 +79,26 @@
           </RouterLink>
         </li>
       </ul>
-    </section>
+    </Panel>
 
     <!-- @m4 Loading state -->
-    <section
+    <Panel
       v-else-if="loading"
-      class="metrics-content card"
+      class="metrics-content"
       role="status"
       aria-busy="true"
       data-testid="metrics-loading"
     >
       <span class="sr-only">{{ t('common.loading') }}</span>
       <div class="kpi-grid">
-        <article v-for="n in 4" :key="n" class="kpi-card skeleton">
+        <article v-for="n in 4" :key="n" class="kpi-card skeleton ui-card">
           <Skeleton :lines="3" :height="12" :width="60" />
         </article>
       </div>
-    </section>
+    </Panel>
 
     <!-- @m4 Error state -->
-    <section v-else-if="error" class="metrics-content card" data-testid="metrics-error">
+    <Panel v-else-if="error" class="metrics-content" data-testid="metrics-error">
       <ErrorState
         :title="t('metrics.load_error')"
         :message="error"
@@ -106,44 +106,46 @@
         retry-testid="metrics-retry"
         @retry="fetchMetrics"
       />
-    </section>
+    </Panel>
 
     <!-- @m4 Data state — KPI counters from ONTOLOGY_METRICS_QUERY -->
-    <section v-else class="metrics-content card">
+    <Panel v-else class="metrics-content">
       <div class="kpi-grid">
-        <article class="kpi-card">
-          <span class="kpi-label">{{ t('metrics.kpi_classes') }}</span>
-          <strong class="kpi-value">{{ counters.classCount }}</strong>
-          <span class="kpi-sub">{{ trendSummary.classCount }}</span>
-        </article>
-        <article class="kpi-card">
-          <span class="kpi-label">{{ t('metrics.kpi_properties') }}</span>
-          <strong class="kpi-value">{{ counters.propertyCount }}</strong>
-          <span class="kpi-sub">{{ trendSummary.propertyCount }}</span>
-        </article>
-        <article class="kpi-card">
-          <span class="kpi-label">{{ t('metrics.kpi_individuals') }}</span>
-          <strong class="kpi-value">{{ counters.individualCount }}</strong>
-          <span class="kpi-sub">{{ trendSummary.individualCount }}</span>
-        </article>
-        <article class="kpi-card">
-          <span class="kpi-label">{{ t('metrics.kpi_axioms') }}</span>
-          <strong class="kpi-value">{{ counters.axiomCount }}</strong>
-          <span class="kpi-sub">{{ t('metrics.axioms_sub') }}</span>
-        </article>
+        <StatCard
+          class="kpi-card"
+          :label="t('metrics.kpi_classes')"
+          :value="counters.classCount"
+          :sub="trendSummary.classCount"
+        />
+        <StatCard
+          class="kpi-card"
+          :label="t('metrics.kpi_properties')"
+          :value="counters.propertyCount"
+          :sub="trendSummary.propertyCount"
+        />
+        <StatCard
+          class="kpi-card"
+          :label="t('metrics.kpi_individuals')"
+          :value="counters.individualCount"
+          :sub="trendSummary.individualCount"
+        />
+        <StatCard
+          class="kpi-card"
+          :label="t('metrics.kpi_axioms')"
+          :value="counters.axiomCount"
+          :sub="t('metrics.axioms_sub')"
+        />
       </div>
 
       <div class="charts-grid">
-        <article class="chart-card">
-          <h2>{{ t('metrics.trend_overview') }}</h2>
+        <Panel class="chart-card" :title="t('metrics.trend_overview')">
           <div class="chart-placeholder metrics-chart">{{ t('metrics.activity_chart_placeholder') }}</div>
-        </article>
-        <article class="chart-card">
-          <h2>{{ t('metrics.validation_distribution') }}</h2>
+        </Panel>
+        <Panel class="chart-card" :title="t('metrics.validation_distribution')">
           <div class="chart-placeholder metrics-chart">{{ t('metrics.distribution_chart') }}</div>
-        </article>
+        </Panel>
       </div>
-    </section>
+    </Panel>
   </PageShell>
 </template>
 
@@ -159,7 +161,9 @@ import PageShell from '@/components/layout/PageShell.vue'
 import ProjectContextBar, { type ContextBarItem } from '@/components/layout/ProjectContextBar.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
+import StatCard from '@/components/ui-kit/StatCard.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
 import { logUiEvent } from '@/utils/structured-logger'
@@ -323,14 +327,13 @@ watch(error, (err) => {
 
 <style scoped>
 .metrics-content {
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  padding: var(--space-6);
+  min-width: 0;
+}
+
+.metrics-content :deep(.ui-panel__body) {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
-  box-shadow: var(--shadow-sm);
 }
 
 .landing-header {
@@ -416,56 +419,14 @@ watch(error, (err) => {
   gap: var(--space-4);
 }
 
-.kpi-card {
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-default);
-  background: var(--surface-secondary);
+.kpi-card.skeleton {
   padding: var(--space-4);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.kpi-label {
-  color: var(--text-secondary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-}
-
-.kpi-value {
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-3xl);
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--line-height-tight);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-primary);
-}
-
-.kpi-sub {
-  color: var(--text-muted);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
 }
 
 .charts-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
-}
-
-.chart-card {
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-default);
-  background: var(--surface-secondary);
-  padding: var(--space-4);
-}
-
-.chart-card h2 {
-  margin: 0 0 var(--space-3);
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-semibold);
 }
 
 .chart-placeholder {
@@ -492,36 +453,6 @@ watch(error, (err) => {
 @keyframes pulse {
   0%, 100% { opacity: 0.45; }
   50% { opacity: 0.8; }
-}
-
-.error-state {
-  grid-column: 1 / -1;
-  padding: var(--space-8);
-  text-align: center;
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  color: var(--text-secondary);
-}
-
-.retry-btn {
-  margin-top: var(--space-3);
-  min-height: var(--control-height-md);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  padding: 0 var(--space-4);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  background: var(--card);
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-.retry-btn:hover { background: var(--surface-hover); }
-
-.retry-btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
 }
 
 @media (max-width: 1100px) {

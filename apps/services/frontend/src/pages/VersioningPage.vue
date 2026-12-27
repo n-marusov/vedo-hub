@@ -46,7 +46,7 @@
     </div>
 
     <!-- Empty states per view -->
-    <div v-else-if="view === 'commits' && commits.length === 0" class="version-empty" data-testid="versioning-commits-empty">
+    <Panel v-else-if="view === 'commits' && commits.length === 0" class="version-empty" flush data-testid="versioning-commits-empty">
       <EmptyState :title="t('commits.no_commits')" :description="t('versioning.no_commits_hint')">
         <template #actions>
           <router-link
@@ -57,29 +57,29 @@
           </router-link>
         </template>
       </EmptyState>
-    </div>
-    <div v-else-if="view === 'branches' && branches.length === 0" class="version-empty" data-testid="versioning-branches-empty">
+    </Panel>
+    <Panel v-else-if="view === 'branches' && branches.length === 0" class="version-empty" flush data-testid="versioning-branches-empty">
       <EmptyState :title="t('versioning.empty_branches')" :description="t('versioning.empty_branches_hint')">
         <template #actions>
           <GhostButton size="sm" type="button" @click="refetchAll">{{ t('common.refresh') }}</GhostButton>
         </template>
       </EmptyState>
-    </div>
-    <div v-else-if="view === 'tags' && tags.length === 0" class="version-empty" data-testid="versioning-tags-empty">
+    </Panel>
+    <Panel v-else-if="view === 'tags' && tags.length === 0" class="version-empty" flush data-testid="versioning-tags-empty">
       <EmptyState :title="t('versioning.empty_tags')" :description="t('versioning.empty_tags_hint')">
         <template #actions>
           <GhostButton size="sm" type="button" @click="refetchAll">{{ t('common.refresh') }}</GhostButton>
         </template>
       </EmptyState>
-    </div>
-    <div v-else-if="view === 'graph' && graphNodes.length === 0" class="version-empty" data-testid="versioning-graph-empty">
+    </Panel>
+    <Panel v-else-if="view === 'graph' && graphNodes.length === 0" class="version-empty" flush data-testid="versioning-graph-empty">
       <EmptyState :title="t('versioning.empty_graph')" :description="t('versioning.empty_graph_hint')">
         <template #actions>
           <GhostButton size="sm" type="button" @click="refetchAll">{{ t('common.refresh') }}</GhostButton>
         </template>
       </EmptyState>
-    </div>
-    <div v-else-if="view === 'merge_requests' && mrData.length === 0" class="version-empty" data-testid="versioning-mr-empty">
+    </Panel>
+    <Panel v-else-if="view === 'merge_requests' && mrData.length === 0" class="version-empty" flush data-testid="versioning-mr-empty">
       <EmptyState
         :title="t('versioning.empty_merge_requests')"
         :description="t('versioning.empty_merge_requests_hint')"
@@ -88,7 +88,7 @@
           <GhostButton size="sm" type="button" @click="refetchAll">{{ t('common.refresh') }}</GhostButton>
         </template>
       </EmptyState>
-    </div>
+    </Panel>
 
     <!-- Data state -->
     <template v-else>
@@ -672,11 +672,6 @@ watch(error, (err) => {
   margin-bottom: 0;
 }
 
-.version-empty {
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--card);
-}
 
 @media (max-width: 1000px) {
   .filter-row {

@@ -59,6 +59,7 @@ const REQUIRED_PRIMITIVES = [
 
 const SHARED_STYLE_PREFIXES = [
   'ui-',
+  'card',
   'btn',
   'tab',
   'badge',

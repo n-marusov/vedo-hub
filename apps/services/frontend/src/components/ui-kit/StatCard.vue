@@ -4,14 +4,19 @@
   <article class="ui-stat-card">
     <span class="ui-stat-card__label">{{ label }}</span>
     <span class="ui-stat-card__value">{{ value }}</span>
+    <span v-if="sub" class="ui-stat-card__sub">{{ sub }}</span>
   </article>
 </template>
 
 <script setup lang="ts">
-defineProps<{
-  label: string
-  value: string | number
-}>()
+withDefaults(
+  defineProps<{
+    label: string
+    value: string | number
+    sub?: string
+  }>(),
+  { sub: undefined }
+)
 </script>
 
 <style scoped>
@@ -38,5 +43,11 @@ defineProps<{
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
+}
+
+.ui-stat-card__sub {
+  color: var(--text-muted);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
 }
 </style>

@@ -1,7 +1,7 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-dash-001 -->
 <!-- @ctx: Attention queue widget with severity icon/text (not color alone) -->
 <template>
-  <article class="card attention-card">
+  <article class="card attention-card ui-card">
     <header class="attention-header">
       <h2>{{ title }}</h2>
       <button class="filter-btn" type="button" @click="$emit('toggle-filter')">
@@ -54,12 +54,8 @@ function toneFor(severity: string): 'neutral' | 'info' | 'success' | 'warning' |
 </script>
 
 <style scoped>
-.card {
-  background: var(--card);
-  border: 1px solid var(--border-subtle);
-  border-radius: 16px;
+.attention-card {
   padding: var(--space-4);
-  box-shadow: var(--shadow-sm);
 }
 .attention-header {
   display: flex;

@@ -1,7 +1,7 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-dash-001 -->
 <!-- @ctx: Activity feed widget grouped by period with semantic tone classes -->
 <template>
-  <article class="card activity-card">
+  <article class="card activity-card ui-card">
     <header class="activity-header">
       <h2>{{ title }}</h2>
       <SegmentedControl
@@ -65,10 +65,7 @@ defineEmits<{ 'update:filter': [value: string] }>()
 </script>
 
 <style scoped>
-.card {
-  background: var(--card);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
+.activity-card {
   padding: var(--space-4);
 }
 .activity-header {

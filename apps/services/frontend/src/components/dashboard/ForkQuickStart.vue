@@ -1,7 +1,7 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-dash-001 -->
 <!-- @ctx: Fork quick-start demo project cards with actionable fork controls -->
 <template>
-  <section class="dash-fork card">
+  <section class="dash-fork card ui-card">
     <div class="fork-header">
       <GitFork :size="24" class="fork-head-icon" aria-hidden="true" />
       <div>
@@ -97,12 +97,6 @@ async function handleFork(project: DemoProject): Promise<void> {
 </script>
 
 <style scoped>
-.card {
-  background: var(--card);
-  border: 1px solid var(--border-subtle);
-  border-radius: 16px;
-  box-shadow: var(--shadow-sm);
-}
 .dash-fork {
   padding: var(--space-4);
   display: flex;

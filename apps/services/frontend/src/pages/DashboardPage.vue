@@ -13,7 +13,7 @@
       ]"
     />
 
-    <section class="dash-greeting card">
+    <section class="dash-greeting ui-card">
       <div class="dash-avatar" aria-hidden="true">
         <span v-if="displayInitials !== '?'" class="avatar-initials">{{ displayInitials }}</span>
         <User v-else :size="24" />
@@ -279,13 +279,6 @@ function formatTimeAgo(timestamp: string): string {
 </script>
 
 <style scoped>
-.card {
-  background: var(--card);
-  border: 1px solid var(--border-subtle);
-  border-radius: 16px;
-  box-shadow: var(--shadow-sm);
-}
-
 .dash-greeting {
   position: relative;
   overflow: hidden;
@@ -343,40 +336,6 @@ function formatTimeAgo(timestamp: string): string {
   margin: var(--space-1) 0 0;
   color: var(--text-secondary);
   font-size: var(--font-size-sm);
-}
-
-.status-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.status-btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.status-btn:hover {
-  background: var(--surface-hover);
-  color: var(--text-primary);
-}
-
-.status-btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
 }
 
 .dash-columns {
