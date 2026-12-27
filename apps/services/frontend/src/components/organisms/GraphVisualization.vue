@@ -96,19 +96,34 @@
         :aria-label="t('graph.graph_label')"
       >
         <template #node-ontology-class="nodeProps">
-          <div class="graph-viz__flow-node graph-viz__flow-node--class" :title="nodeProps.data.label">
+          <div
+            class="graph-viz__flow-node graph-viz__flow-node--class"
+            @mouseenter="onNodeHover($event, nodeProps.data.label)"
+            @mousemove="onNodeHover($event, nodeProps.data.label)"
+            @mouseleave="hideTooltip"
+          >
             <span class="graph-viz__flow-node-icon">◆</span>
             <span class="graph-viz__flow-node-label">{{ nodeProps.data.label }}</span>
           </div>
         </template>
         <template #node-ontology-property="nodeProps">
-          <div class="graph-viz__flow-node graph-viz__flow-node--property" :title="nodeProps.data.label">
+          <div
+            class="graph-viz__flow-node graph-viz__flow-node--property"
+            @mouseenter="onNodeHover($event, nodeProps.data.label)"
+            @mousemove="onNodeHover($event, nodeProps.data.label)"
+            @mouseleave="hideTooltip"
+          >
             <span class="graph-viz__flow-node-icon">◇</span>
             <span class="graph-viz__flow-node-label">{{ nodeProps.data.label }}</span>
           </div>
         </template>
         <template #node-ontology-individual="nodeProps">
-          <div class="graph-viz__flow-node graph-viz__flow-node--individual" :title="nodeProps.data.label">
+          <div
+            class="graph-viz__flow-node graph-viz__flow-node--individual"
+            @mouseenter="onNodeHover($event, nodeProps.data.label)"
+            @mousemove="onNodeHover($event, nodeProps.data.label)"
+            @mouseleave="hideTooltip"
+          >
             <span class="graph-viz__flow-node-icon">○</span>
             <span class="graph-viz__flow-node-label">{{ nodeProps.data.label }}</span>
           </div>
@@ -120,12 +135,23 @@
             :source-y="edgeProps.sourceY"
             :target-x="edgeProps.targetX"
             :target-y="edgeProps.targetY"
+            :label="edgeProps.data?.label"
             :style="getEdgeStyle(edgeProps.data?.type)"
+            @hover="onEdgeHover"
+            @leave="onEdgeLeave"
           />
         </template>
 
         <Background :gap="20" variant="dots" />
       </VueFlow>
+      <div
+        v-if="graphTooltip"
+        class="graph-viz__tooltip"
+        role="tooltip"
+        :style="{ left: `${graphTooltip.x}px`, top: `${graphTooltip.y}px` }"
+      >
+        {{ graphTooltip.label }}
+      </div>
     </div>
 
     <!-- Status bar -->
@@ -181,6 +207,7 @@ interface GraphEdge {
   source: string
   target: string
   type: 'subclass_of' | 'object_property' | 'datatype_property'
+  label?: string
 }
 
 const { t } = useI18n()
@@ -203,6 +230,8 @@ const layout = ref('dagre')
 const depth = ref(props.maxDepth ?? 3)
 const nodeTypeFilter = ref('all')
 const tableFallbackOpen = ref(Boolean(props.showTableFallback))
+const canvasRef = ref<HTMLElement | null>(null)
+const graphTooltip = ref<{ label: string; x: number; y: number } | null>(null)
 
 function toggleTableFallback(): void {
   tableFallbackOpen.value = !tableFallbackOpen.value
@@ -285,9 +314,39 @@ const flowEdges = computed<FlowEdge[]>(() => {
     source: e.source,
     target: e.target,
     type: 'custom',
-    data: { type: e.type }
+    data: { type: e.type, label: e.label }
   }))
 })
+
+function showTooltip(event: MouseEvent, label: string) {
+  const canvas = canvasRef.value
+  if (!canvas) return
+  const rect = canvas.getBoundingClientRect()
+  const rawX = event.clientX - rect.left
+  const halfTooltip = Math.min(170, rect.width / 2)
+  const x = Math.min(Math.max(rawX, halfTooltip), Math.max(halfTooltip, rect.width - halfTooltip))
+  graphTooltip.value = {
+    label,
+    x,
+    y: event.clientY - rect.top
+  }
+}
+
+function hideTooltip() {
+  graphTooltip.value = null
+}
+
+function onEdgeHover(payload: { event: MouseEvent; label: string }) {
+  showTooltip(payload.event, payload.label)
+}
+
+function onEdgeLeave() {
+  hideTooltip()
+}
+
+function onNodeHover(event: MouseEvent, label: string) {
+  if (label) showTooltip(event, label)
+}
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -401,6 +460,22 @@ watch(depth, (val) => {
 .graph-viz__flow {
   width: 100%;
   height: 100%;
+}
+
+.graph-viz__tooltip {
+  position: absolute;
+  z-index: 20;
+  max-width: 340px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--surface-overlay);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-md);
+  font-size: var(--font-size-xs);
+  line-height: 1.35;
+  pointer-events: none;
+  transform: translate(-50%, 12px);
 }
 
 /* Custom node styles for Vue Flow */

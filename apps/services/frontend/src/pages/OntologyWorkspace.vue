@@ -1194,19 +1194,35 @@ const tboxGraphEdges = computed(() => {
     source: string
     target: string
     type: 'subclass_of' | 'object_property' | 'datatype_property'
+    label?: string
   }> = []
-  const classIds = new Set(flatClasses.value.map((cls) => cls.id))
+  const classLabels = new Map(flatClasses.value.map((cls) => [cls.id, cls.label]))
+  const classIds = new Set(classLabels.keys())
   for (const cls of flatClasses.value) {
     if (cls.parentId) {
-      edges.push({ source: cls.id, target: cls.parentId, type: 'subclass_of' })
+      const parentLabel = classLabels.get(cls.parentId) ?? cls.parentId
+      edges.push({
+        source: cls.id,
+        target: cls.parentId,
+        type: 'subclass_of',
+        label: `${t('graph.edge_subclass')}: ${cls.label} → ${parentLabel}`
+      })
     }
   }
   for (const property of ontologyProperties.value) {
     if (property.propertyType !== 'object') continue
+    const propertyLabel = property.label || property.id
     for (const domain of property.domains ?? []) {
       for (const range of property.ranges ?? []) {
         if (!classIds.has(domain) || !classIds.has(range)) continue
-        edges.push({ source: domain, target: range, type: 'object_property' })
+        const domainLabel = classLabels.get(domain) ?? domain
+        const rangeLabel = classLabels.get(range) ?? range
+        edges.push({
+          source: domain,
+          target: range,
+          type: 'object_property',
+          label: `${t('graph.edge_object_property')} «${propertyLabel}»: ${domainLabel} → ${rangeLabel}`
+        })
       }
     }
   }
@@ -1289,6 +1305,7 @@ const aboxGraphEdges = computed(() => {
     source: string
     target: string
     type: 'subclass_of' | 'object_property' | 'datatype_property'
+    label?: string
   }> = []
 
   for (const ind of individuals.value) {
@@ -1297,16 +1314,19 @@ const aboxGraphEdges = computed(() => {
       edges.push({
         source: ind.id,
         target: ind.classId,
-        type: 'subclass_of'
+        type: 'subclass_of',
+        label: `${t('graph.edge_rdf_type')}: ${ind.label} → ${ind.classLabel || ind.classId}`
       })
     }
     // Object property edges from referenceValues
     if (ind.referenceValues) {
       for (const ref of ind.referenceValues) {
+        const propertyLabel = ref.propertyLabel || ref.propertyId || 'object property'
         edges.push({
           source: ind.id,
           target: ref.targetId,
-          type: 'object_property'
+          type: 'object_property',
+          label: `${t('graph.edge_object_property')} «${propertyLabel}»: ${ind.label} → ${ref.targetLabel || ref.targetId}`
         })
       }
     }
