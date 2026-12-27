@@ -981,6 +981,12 @@
         "clear"
       ],
       "states": [
+        "hidden-at-zero",
+        "visible",
+        "edit",
+        "export",
+        "delete",
+        "clear",
         "disabled"
       ],
       "testids": [
@@ -1130,6 +1136,11 @@
         "empty",
         "tree",
         "filtered",
+        "selected",
+        "favorites",
+        "list",
+        "expanded",
+        "collapsed",
         "error"
       ],
       "testids": [
@@ -1587,7 +1598,15 @@
         "empty",
         "graph",
         "table",
-        "error"
+        "error",
+        "2d",
+        "3d",
+        "tbox",
+        "abox",
+        "neighborhood",
+        "legend",
+        "expanded",
+        "webgl-unavailable"
       ],
       "testids": []
     },
@@ -1979,12 +1998,17 @@
       "states": [
         "loading",
         "empty",
+        "general",
         "properties",
-        "restrictions",
-        "usage",
-        "annotations",
-        "metadata",
-        "error"
+        "relations",
+        "history",
+        "blame",
+        "error",
+        "viewing",
+        "editing",
+        "saving",
+        "deleting",
+        "annotation-open"
       ],
       "testids": [
         "`property-panel-tab-${tab.id}`",
