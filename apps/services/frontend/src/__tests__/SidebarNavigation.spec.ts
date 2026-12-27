@@ -79,4 +79,21 @@ describe('WorkspaceSidebar navigation', () => {
     rectSpy.mockRestore()
     wrapper.unmount()
   })
+
+  it('should use the project section as the sidebar heading without repeating it', async () => {
+    // given: only project-scoped navigation items are supplied
+    routeState.path = '/project/p1/versioning/commits'
+    const projectItems = items.filter((item) => item.section === 'Project')
+    const wrapper = mountWithProviders(WorkspaceSidebar, {
+      props: { items: projectItems, collapsed: false }
+    })
+    await nextTick()
+
+    // then: the project section is the heading and no duplicate section label is rendered
+    expect(wrapper.get('.sidebar-header-text').text()).toBe('Project')
+    expect(wrapper.find('.sidebar-section').exists()).toBe(false)
+    expect(wrapper.findAll('.sidebar-nav .sidebar-item')).toHaveLength(projectItems.length)
+
+    wrapper.unmount()
+  })
 })

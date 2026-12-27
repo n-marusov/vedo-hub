@@ -6,7 +6,7 @@
     :aria-label="t('nav.main_navigation')"
   >
     <div class="sidebar-header">
-      <span class="sidebar-header-text">{{ t('nav.workspace') }}</span>
+      <span class="sidebar-header-text">{{ heading }}</span>
     </div>
 
     <nav ref="navRef" class="sidebar-nav" :aria-label="t('nav.main_navigation')">
@@ -63,7 +63,7 @@
 <script setup lang="ts">
 import { useI18n } from '@/composables/useI18n'
 import { Info, type LucideIcon, PanelLeftClose, PanelLeftOpen } from '@lucide/vue'
-import { nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
 export interface SidebarNavItem {
@@ -89,9 +89,11 @@ defineEmits<{
 const { t } = useI18n()
 const route = useRoute()
 const navRef = ref<HTMLElement | null>(null)
+const heading = computed(() => props.items[0]?.section || t('nav.workspace'))
 
 function showsSection(item: SidebarNavItem, index: number): boolean {
   if (!item.section) return false
+  if (props.items.every((entry) => entry.section === item.section)) return false
   if (index === 0) return true
   return props.items[index - 1]?.section !== item.section
 }

@@ -18,7 +18,7 @@
         @keydown="onKeydown"
       >
         <div class="drawer__header">
-          <span class="drawer__title">{{ t('nav.workspace') }}</span>
+          <span class="drawer__title">{{ heading }}</span>
           <button
             type="button"
             class="drawer__close"
@@ -51,7 +51,7 @@
 import type { SidebarNavItem } from '@/components/layout/WorkspaceSidebar.vue'
 import { useI18n } from '@/composables/useI18n'
 import { X } from '@lucide/vue'
-import { nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 const props = defineProps<{
@@ -67,6 +67,7 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const route = useRoute()
 const drawerRef = ref<HTMLElement | null>(null)
+const heading = computed(() => props.items[0]?.section || t('nav.workspace'))
 let previousFocus: HTMLElement | null = null
 
 function isActive(matches: string[]): boolean {

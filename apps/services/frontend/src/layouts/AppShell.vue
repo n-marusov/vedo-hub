@@ -377,11 +377,10 @@ const projectNavItems = computed<SidebarNavItem[]>(() => {
   ].map((item) => ({ ...item, section: projectSection }))
 })
 
-const sidebarItems = computed<SidebarNavItem[]>(() => [
-  ...mainItems.value,
-  ...groupNavItems.value,
-  ...projectNavItems.value
-])
+const sidebarItems = computed<SidebarNavItem[]>(() => {
+  if (projectNavItems.value.length > 0) return projectNavItems.value
+  return [...mainItems.value, ...groupNavItems.value]
+})
 
 function navigate(to: string): void {
   const resolved = router.resolve(to)
