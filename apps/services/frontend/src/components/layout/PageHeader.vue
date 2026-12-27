@@ -11,7 +11,13 @@
       <p v-if="eyebrow" class="page-header__eyebrow">{{ eyebrow }}</p>
       <div class="page-header__title-row">
         <h1 :id="titleId" :class="['page-header__title', titleClass]">
-          <component :is="icon" v-if="icon" :size="22" class="page-header__title-icon" aria-hidden="true" />
+          <component
+            :is="icon"
+            v-if="icon"
+            :size="22"
+            class="page-header__title-icon"
+            aria-hidden="true"
+          />
           <span>{{ title }}</span>
         </h1>
         <InfoHint v-if="hint" :text="hint" />
@@ -107,4 +113,5 @@ defineProps<{
   gap: var(--space-2);
   flex-wrap: wrap;
 }
+
 </style>

@@ -9,19 +9,7 @@
       :breadcrumbs="breadcrumbs"
     />
 
-    <section class="metrics-context">
-      <Folder :size="14" class="muted" />
-      <span class="context-label">{{ t('metrics.analyzing_ontology') }}</span>
-      <span class="context-badge context-badge--primary">{{
-        ontologyId || t('metrics.landing_title')
-      }}</span>
-      <template v-if="ontologyId">
-        <GitBranch :size="14" class="muted" />
-        <span class="context-badge">main</span>
-        <Calendar :size="14" class="muted" />
-        <span class="context-time">{{ t('metrics.last_updated', { date: lastUpdated }) }}</span>
-      </template>
-    </section>
+    <ProjectContextBar class="metrics-context" :items="contextItems" />
 
     <!-- Invalid project context -->
     <section v-if="hasInvalidContext" class="metrics-content card" data-testid="metrics-invalid-context">
@@ -168,6 +156,7 @@ import {
 } from '@/api/metrics'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
+import ProjectContextBar, { type ContextBarItem } from '@/components/layout/ProjectContextBar.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
@@ -309,6 +298,21 @@ const lastUpdated = computed(() => {
     year: 'numeric'
   })
 })
+const contextItems = computed<ContextBarItem[]>(() => {
+  const items: ContextBarItem[] = [
+    { icon: Folder, text: t('metrics.analyzing_ontology') },
+    { badge: ontologyId.value || t('metrics.landing_title'), primary: true }
+  ]
+  if (ontologyId.value) {
+    items.push({ icon: GitBranch, badge: 'main' })
+    items.push({
+      icon: Calendar,
+      text: t('metrics.last_updated', { date: lastUpdated.value }),
+      muted: true
+    })
+  }
+  return items
+})
 
 // ── Logging ─────────────────────────────────────────────────────────────────
 
@@ -324,40 +328,6 @@ watch(error, (err) => {
 </script>
 
 <style scoped>
-.metrics-context {
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  background: var(--surface-secondary);
-  padding: var(--space-3) var(--space-4);
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.context-label,
-.context-time {
-  color: var(--text-secondary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-}
-
-.context-badge {
-  border-radius: var(--radius-full);
-  border: 1px solid var(--border-default);
-  background: var(--surface-sunken);
-  padding: 2px var(--space-2);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
-}
-
-.context-badge--primary {
-  border-color: var(--primary-border);
-  color: var(--primary-text);
-}
-
 .metrics-content {
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);

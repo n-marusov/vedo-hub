@@ -1,6 +1,26 @@
 <!-- @ctx: Ontology overview page — description, metrics, validation, recent activity, members, checklist -->
 <template>
-  <PageShell class="overview-page" data-testid="overview-page" :aria-label="t('overview.page_label')">
+  <ProjectPage
+    class="overview-page"
+    data-testid="overview-page"
+    :aria-label="t('overview.page_label')"
+    :icon="FileText"
+    :eyebrow="t('overview.eyebrow')"
+    :title="overviewTitle"
+    :hint="t('overview.page_hint')"
+    :subtitle="project?.description ?? undefined"
+    :breadcrumbs="overviewBreadcrumbs"
+  >
+    <template v-if="!loading && !error" #actions>
+      <router-link
+        class="ui-btn-secondary"
+        :to="`/project/${projectId}/workspace`"
+        data-testid="overview-open-workspace"
+      >
+        {{ t('overview.open_workspace') }}
+      </router-link>
+    </template>
+
     <div
       v-if="loading"
       class="overview-page__state"
@@ -27,46 +47,27 @@
     </div>
 
     <template v-else>
-      <PageHeader
-        :icon="FileText"
-        :eyebrow="t('overview.eyebrow')"
-        :title="project?.name || projectId"
-        :hint="t('overview.page_hint')"
-        :subtitle="project?.description ?? undefined"
-        :breadcrumbs="[
-          { label: t('nav.workspace'), to: '/dashboard/home' },
-          { label: t('nav.projects'), to: '/dashboard/projects' },
-          { label: project?.name || projectId }
-        ]"
-      >
-        <template #actions>
-          <router-link
-            class="overview-page__btn"
-            :to="`/project/${projectId}/workspace`"
-            data-testid="overview-open-workspace"
-          >
-            {{ t('overview.open_workspace') }}
-          </router-link>
-        </template>
-      </PageHeader>
-
       <section class="overview-page__stats" :aria-label="t('overview.metrics_title')">
-        <article class="overview-stat" data-testid="overview-stat-classes">
-          <span class="overview-stat__label">{{ t('overview.classes') }}</span>
-          <span class="overview-stat__value">{{ effectiveClassCount ?? '—' }}</span>
-        </article>
-        <article class="overview-stat" data-testid="overview-stat-properties">
-          <span class="overview-stat__label">{{ t('overview.properties') }}</span>
-          <span class="overview-stat__value">{{ metrics?.counters.propertyCount ?? '—' }}</span>
-        </article>
-        <article class="overview-stat" data-testid="overview-stat-individuals">
-          <span class="overview-stat__label">{{ t('overview.individuals') }}</span>
-          <span class="overview-stat__value">{{ metrics?.counters.individualCount ?? '—' }}</span>
-        </article>
-        <article class="overview-stat" data-testid="overview-stat-axioms">
-          <span class="overview-stat__label">{{ t('overview.axioms') }}</span>
-          <span class="overview-stat__value">{{ metrics?.counters.axiomCount ?? '—' }}</span>
-        </article>
+        <StatCard
+          data-testid="overview-stat-classes"
+          :label="t('overview.classes')"
+          :value="effectiveClassCount ?? '—'"
+        />
+        <StatCard
+          data-testid="overview-stat-properties"
+          :label="t('overview.properties')"
+          :value="metrics?.counters.propertyCount ?? '—'"
+        />
+        <StatCard
+          data-testid="overview-stat-individuals"
+          :label="t('overview.individuals')"
+          :value="metrics?.counters.individualCount ?? '—'"
+        />
+        <StatCard
+          data-testid="overview-stat-axioms"
+          :label="t('overview.axioms')"
+          :value="metrics?.counters.axiomCount ?? '—'"
+        />
       </section>
       <p v-if="sectionErrors.metrics" class="overview-page__unavailable" role="status">
         {{ t('overview.metrics_unavailable') }}
@@ -82,8 +83,11 @@
       </p>
 
       <div class="overview-page__columns">
-        <section class="overview-card" data-testid="overview-last-validation">
-          <h2 class="overview-card__title">{{ t('overview.last_validation_title') }}</h2>
+        <Panel
+          class="overview-card"
+          data-testid="overview-last-validation"
+          :title="t('overview.last_validation_title')"
+        >
           <p v-if="lastValidation" class="overview-card__line">
             {{ validationStatusLabel(lastValidation.status, t) }} · {{ formatDate(lastValidation.createdAt) }}
           </p>
@@ -91,10 +95,13 @@
           <router-link :to="`/project/${projectId}/validation`" class="overview-card__link">
             {{ t('overview.open_validation') }}
           </router-link>
-        </section>
+        </Panel>
 
-        <section class="overview-card" data-testid="overview-recent-commits">
-          <h2 class="overview-card__title">{{ t('overview.recent_commits_title') }}</h2>
+        <Panel
+          class="overview-card"
+          data-testid="overview-recent-commits"
+          :title="t('overview.recent_commits_title')"
+        >
           <p v-if="commits.length === 0" class="overview-card__muted">{{ t('overview.no_commits') }}</p>
           <ul v-else class="overview-card__list">
             <li v-for="commit in commits" :key="commit.id" class="overview-card__item">
@@ -106,10 +113,13 @@
           <router-link :to="`/project/${projectId}/versioning/commits`" class="overview-card__link">
             {{ t('overview.open_commits') }}
           </router-link>
-        </section>
+        </Panel>
 
-        <section class="overview-card" data-testid="overview-recent-mrs">
-          <h2 class="overview-card__title">{{ t('overview.recent_mrs_title') }}</h2>
+        <Panel
+          class="overview-card"
+          data-testid="overview-recent-mrs"
+          :title="t('overview.recent_mrs_title')"
+        >
           <p v-if="mergeRequests.length === 0" class="overview-card__muted">{{ t('overview.no_mrs') }}</p>
           <ul v-else class="overview-card__list">
             <li v-for="mr in mergeRequests" :key="mr.id" class="overview-card__item">
@@ -121,10 +131,13 @@
           <router-link :to="`/project/${projectId}/merge_requests`" class="overview-card__link">
             {{ t('overview.open_mrs') }}
           </router-link>
-        </section>
+        </Panel>
 
-        <section class="overview-card" data-testid="overview-members">
-          <h2 class="overview-card__title">{{ t('overview.members_title') }}</h2>
+        <Panel
+          class="overview-card"
+          data-testid="overview-members"
+          :title="t('overview.members_title')"
+        >
           <p v-if="members.length === 0" class="overview-card__muted">{{ t('overview.no_members') }}</p>
           <ul v-else class="overview-card__list">
             <li v-for="member in members" :key="member.userId" class="overview-card__item">
@@ -135,10 +148,10 @@
           <router-link :to="`/project/${projectId}/members`" class="overview-card__link">
             {{ t('overview.open_members') }}
           </router-link>
-        </section>
+        </Panel>
       </div>
     </template>
-  </PageShell>
+  </ProjectPage>
 </template>
 
 <script setup lang="ts">
@@ -149,13 +162,14 @@ import { type MemberInfo, listMembers } from '@/api/org'
 import { listReleases } from '@/api/releases'
 import { type ValidationHistoryEntry, getValidationHistory } from '@/api/validation'
 import { type CommitSummary, listCommits } from '@/api/versioning'
-import PageHeader from '@/components/layout/PageHeader.vue'
-import PageShell from '@/components/layout/PageShell.vue'
+import ProjectPage from '@/components/layout/ProjectPage.vue'
 import OnboardingChecklist, {
   type OnboardingItem
 } from '@/components/organisms/OnboardingChecklist.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
+import StatCard from '@/components/ui-kit/StatCard.vue'
 import { useI18n } from '@/composables/useI18n'
 import {
   formatDateValue,
@@ -188,6 +202,12 @@ const classCountFallback = ref<number | null>(null)
 const checklistDismissed = ref(false)
 const sectionErrors = ref<Record<string, boolean>>({})
 
+const overviewTitle = computed(() => project.value?.name || t('overview.page_label'))
+const overviewBreadcrumbs = computed(() => [
+  { label: t('nav.workspace'), to: '/dashboard/home' },
+  { label: t('nav.projects'), to: '/dashboard/projects' },
+  { label: project.value?.name || t('overview.page_label') }
+])
 const lastValidation = computed(() => validationHistory.value[0] ?? null)
 const effectiveClassCount = computed(() =>
   metrics.value ? metrics.value.counters.classCount : classCountFallback.value
@@ -365,57 +385,10 @@ onMounted(() => {
   font-size: var(--font-size-sm);
 }
 
-.overview-page__btn {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-primary);
-  text-decoration: none;
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition: background-color var(--transition-fast);
-}
-
-.overview-page__btn:hover {
-  background: var(--surface-hover);
-  text-decoration: none;
-}
-
-.overview-page__btn:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
 .overview-page__stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-3);
-}
-
-.overview-stat {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-}
-
-.overview-stat__label {
-  color: var(--text-muted);
-  font-size: var(--font-size-xs);
-}
-
-.overview-stat__value {
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-semibold);
 }
 
 .overview-page__unavailable,
@@ -434,20 +407,10 @@ onMounted(() => {
   gap: var(--space-3);
 }
 
-.overview-card {
+.overview-card :deep(.ui-panel__body) {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-}
-
-.overview-card__title {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
 }
 
 .overview-card__line {

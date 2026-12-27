@@ -73,6 +73,27 @@ describe('session.ts — initSession (SKIP_AUTH dev overlay)', () => {
     expect(JSON.parse(sessionStorage.getItem(SESSION_KEY) as string).roles).toEqual(['Viewer'])
   })
 
+  it('should replace a stale OIDC JWT session with the dev JWT in SKIP_AUTH mode', async () => {
+    sessionStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify({
+        accessToken: 'eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJrZXljbG9hay11c2VyIn0.signature',
+        refreshToken: 'oidc-refresh',
+        userId: 'keycloak-user',
+        tenantId: '',
+        roles: ['owner'],
+        expiresAt: 9999999999999
+      })
+    )
+    const { initSession } = await import('@/auth/session')
+    initSession()
+
+    expect(localStorage.getItem(TOKEN_KEY)).toBe(DEV_TOKEN)
+    const session = JSON.parse(sessionStorage.getItem(SESSION_KEY) as string)
+    expect(session.userId).toBe('dev-user')
+    expect(session.roles).toContain('Owner')
+  })
+
   it('is idempotent — repeated calls keep the first session', async () => {
     const { initSession } = await import('@/auth/session')
     initSession()

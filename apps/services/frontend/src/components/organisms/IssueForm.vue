@@ -46,28 +46,28 @@
 		<p v-if="error" class="issue-form__error ui-error-text" role="alert">{{ error }}</p>
 
 		<div class="issue-form__actions ui-form-actions">
-			<button
-				type="button"
-				class="issue-form__btn ui-btn-secondary"
+			<GhostButton
 				data-testid="issue-cancel"
 				:disabled="submitting"
 				@click="$emit('cancel')"
 			>
 				{{ t("common.cancel") }}
-			</button>
-			<button
+			</GhostButton>
+			<PrimaryButton
 				type="submit"
-				class="issue-form__btn issue-form__btn--primary ui-btn-primary"
 				data-testid="issue-submit"
+				:loading="submitting"
 				:disabled="submitting || !title.trim()"
 			>
 				{{ submitting ? t("social.issue_submitting") : t("social.issue_submit") }}
-			</button>
+			</PrimaryButton>
 		</div>
 	</form>
 </template>
 
 <script setup lang="ts">
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Select from '@/components/ui-kit/Select.vue'
 import { useI18n } from '@/composables/useI18n'
 import { ref } from 'vue'

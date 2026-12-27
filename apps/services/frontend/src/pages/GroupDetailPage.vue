@@ -45,44 +45,44 @@
 
       <!-- Summary metrics: labeled non-interactive values (not tabs) -->
       <div class="gdp-stats">
-        <div
+        <StatCard
           class="gdp-stat"
           :aria-label="t('groups.counter_subgroups', { count: String(group.childCount ?? group.childGroups?.length ?? 0) })"
-        >
-          <FolderTree :size="14" aria-hidden="true" />
-          <span>{{ group.childCount ?? group.childGroups?.length ?? 0 }} {{ t('groups.subgroups') }}</span>
-        </div>
-        <div
+          :label="t('groups.subgroups')"
+          :value="group.childCount ?? group.childGroups?.length ?? 0"
+        />
+        <StatCard
           class="gdp-stat"
           :aria-label="t('groups.counter_projects', { count: String(group.projectCount ?? 0) })"
-        >
-          <Folder :size="14" aria-hidden="true" />
-          <span>{{ group.projectCount ?? 0 }} {{ t('groups.projects') }}</span>
-        </div>
-        <div
+          :label="t('groups.projects')"
+          :value="group.projectCount ?? 0"
+        />
+        <StatCard
           class="gdp-stat"
           :aria-label="t('groups.counter_members', { count: String(group.memberCount ?? 0) })"
-        >
-          <Users :size="14" aria-hidden="true" />
-          <span>{{ group.memberCount ?? 0 }} {{ t('groups.members') }}</span>
-        </div>
+          :label="t('groups.members')"
+          :value="group.memberCount ?? 0"
+        />
       </div>
 
-      <section class="gdp-section" aria-labelledby="gdp-projects-heading" data-testid="gdp-projects-section">
-        <h2 id="gdp-projects-heading" class="gdp-section__title">{{ t('groups.projects') }}</h2>
+      <Panel
+        :title="t('groups.projects')"
+        :aria-label="t('groups.projects')"
+        data-testid="gdp-projects-section"
+      >
         <EmptyState
           v-if="projects.length === 0"
           :title="t('groups.no_projects')"
           data-testid="gdp-projects-empty"
         >
           <template #actions>
-            <RouterLink
+            <LinkButton
               class="gdp-cta"
               data-testid="gdp-create-project-cta"
               :to="{ name: 'project-create', query: { group: group.id } }"
             >
               {{ t('projects.new_project') }}
-            </RouterLink>
+            </LinkButton>
           </template>
         </EmptyState>
         <ul v-else class="gdp-list" data-testid="page-group-detail-projects">
@@ -97,24 +97,26 @@
             <span v-if="project.description" class="gdp-list__meta">{{ project.description }}</span>
           </li>
         </ul>
-      </section>
+      </Panel>
 
-      <section class="gdp-section" aria-labelledby="gdp-members-heading" data-testid="gdp-members-section">
-        <h2 id="gdp-members-heading" class="gdp-section__title">{{ t('groups.members') }}</h2>
+      <Panel
+        :title="t('groups.members')"
+        :aria-label="t('groups.members')"
+        data-testid="gdp-members-section"
+      >
         <EmptyState
           v-if="members.length === 0"
           :title="t('groups.no_members')"
           data-testid="gdp-members-empty"
         >
           <template #actions>
-            <button
-              type="button"
+            <PrimaryButton
               class="gdp-cta"
               data-testid="gdp-invite-member-cta"
               @click="inviteMember"
             >
               {{ t('groups.invite_member') }}
-            </button>
+            </PrimaryButton>
           </template>
         </EmptyState>
         <ul v-else class="gdp-list" data-testid="page-group-detail-members">
@@ -123,59 +125,13 @@
             <span class="gdp-list__meta">{{ roleLabel(member.role, t) }}</span>
           </li>
         </ul>
-      </section>
+      </Panel>
       <p v-if="inviteMessage" class="gdp-notice" role="status">{{ inviteMessage }}</p>
     </template>
   </PageShell>
 </template>
 
 <style scoped>
-.gdp-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-  padding: var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-}
-
-.gdp-section__title {
-  margin: 0;
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-primary);
-}
-
-.gdp-section__count {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--font-size-sm);
-}
-
-.gdp-cta {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--primary-border);
-  border-radius: var(--radius-md);
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.gdp-cta:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
 .gdp-list {
   margin: 0;
   padding: 0;
@@ -232,12 +188,16 @@ import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import LinkButton from '@/components/ui-kit/LinkButton.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
+import StatCard from '@/components/ui-kit/StatCard.vue'
 import { useI18n } from '@/composables/useI18n'
 import { roleLabel } from '@/utils/presentation'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
-import { Folder, FolderTree, Globe, Lock, Shield, Users } from '@lucide/vue'
+import { FolderTree, Globe, Lock, Shield } from '@lucide/vue'
 import type { Component } from 'vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -324,63 +284,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.gdp-breadcrumbs {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  flex-wrap: wrap;
-}
-
-.gdp-breadcrumb-link {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
-  text-decoration: none;
-}
-
-.gdp-breadcrumb-link:hover {
-  color: var(--text-primary);
-  text-decoration: none;
-}
-
-.gdp-breadcrumb-current {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
-}
-
-.gdp-breadcrumb-sep {
-  color: var(--text-muted);
-  flex-shrink: 0;
-}
-
-.gdp-header {
-  margin: 0;
-}
-
-.gdp-name-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.gdp-folder-icon {
-  color: var(--text-muted);
-  flex-shrink: 0;
-}
-
-.gdp-title {
-  margin: 0;
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-3xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
-}
-
 .gdp-vis-badge {
   display: inline-flex;
   align-items: center;
@@ -417,48 +320,9 @@ onMounted(() => {
 }
 
 .gdp-stats {
-  display: flex;
-  gap: var(--space-6);
-  flex-wrap: wrap;
-  padding: var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  border: 1px solid var(--border-default);
-  box-shadow: var(--shadow-sm);
-}
-
-.gdp-stat {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  color: var(--text-secondary);
-}
-
-.gdp-stat svg {
-  color: var(--text-muted);
-}
-
-.gdp-back-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: var(--control-height-md);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--primary-text);
-  text-decoration: none;
-}
-
-.gdp-back-btn:hover {
-  text-decoration: underline;
-}
-
-.gdp-back-btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-3);
 }
 
 .gdp-state {
@@ -475,36 +339,4 @@ onMounted(() => {
 .gdp-state--error {
   color: var(--destructive-text);
 }
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-.gdp-spinner {
-  animation: spin 1s linear infinite;
-  color: var(--text-muted);
-}
-
-.gdp-retry-btn {
-  min-height: var(--control-height-md);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  background: var(--card);
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  padding: 0 var(--space-4);
-  cursor: pointer;
-}
-
-.gdp-retry-btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .gdp-spinner { animation: none; }
-}
-
 </style>

@@ -1,38 +1,37 @@
 <!-- @ctx: Releases page — list, maintainer-gated publish, error/retry/unavailable states -->
 <template>
-  <PageShell class="releases-page" data-testid="releases-page" :aria-label="t('releases.page_label')">
-    <PageHeader
-      :icon="Tag"
-      :eyebrow="t('releases.eyebrow')"
-      :title="t('releases.title')"
-      :hint="t('releases.page_hint')"
-      :breadcrumbs="[
-        { label: t('nav.workspace'), to: '/dashboard/home' },
-        { label: t('nav.projects'), to: '/dashboard/projects' },
-        { label: projectLabel, to: `/project/${projectId}/overview` },
-        { label: t('releases.title') }
-      ]"
-    >
-      <template #actions>
-        <StarButton
-          :starred="starState.starred"
-          :count="starState.count"
-          :loading="starBusy"
-          :disabled="!projectId"
-          @toggle="onToggleStar"
-        />
-        <button
-          class="releases-page__btn releases-page__btn--primary"
-          type="button"
-          data-testid="release-publish-button"
-          :disabled="!canPublish"
-          :title="!canPublish ? t('releases.role_denied') : undefined"
-          @click="showPublishDialog = true"
-        >
-          {{ t('releases.publish_button') }}
-        </button>
-      </template>
-    </PageHeader>
+  <ProjectPage
+    class="releases-page"
+    data-testid="releases-page"
+    :aria-label="t('releases.page_label')"
+    :icon="Tag"
+    :eyebrow="t('releases.eyebrow')"
+    :title="t('releases.title')"
+    :hint="t('releases.page_hint')"
+    :breadcrumbs="[
+      { label: t('nav.workspace'), to: '/dashboard/home' },
+      { label: t('nav.projects'), to: '/dashboard/projects' },
+      { label: projectLabel, to: `/project/${projectId}/overview` },
+      { label: t('releases.title') }
+    ]"
+  >
+    <template #actions>
+      <StarButton
+        :starred="starState.starred"
+        :count="starState.count"
+        :loading="starBusy"
+        :disabled="!projectId"
+        @toggle="onToggleStar"
+      />
+      <PrimaryButton
+        data-testid="release-publish-button"
+        :disabled="!canPublish"
+        :title="!canPublish ? t('releases.role_denied') : undefined"
+        @click="showPublishDialog = true"
+      >
+        {{ t('releases.publish_button') }}
+      </PrimaryButton>
+    </template>
 
     <p v-if="roleExplanation" class="releases-page__explanation" data-testid="release-role-explanation" role="status">
       {{ roleExplanation }}
@@ -63,15 +62,13 @@
       </p>
       <ReleaseList :releases="releases" :project-id="projectId">
         <template #actions>
-          <button
+          <PrimaryButton
             v-if="canPublish"
-            class="releases-page__btn releases-page__btn--primary"
-            type="button"
             data-testid="release-empty-publish"
             @click="showPublishDialog = true"
           >
             {{ t('releases.publish_button') }}
-          </button>
+          </PrimaryButton>
         </template>
       </ReleaseList>
       <DoiCitationCard
@@ -95,7 +92,7 @@
       @close="showPublishDialog = false"
       @published="handlePublished"
     />
-  </PageShell>
+  </ProjectPage>
 </template>
 
 <script setup lang="ts">
@@ -109,13 +106,13 @@ import {
 } from '@/api/releases'
 import { type StarState, getStarState, starProject, unstarProject } from '@/api/social'
 import { getSession, getUserRole } from '@/auth/session'
-import PageHeader from '@/components/layout/PageHeader.vue'
-import PageShell from '@/components/layout/PageShell.vue'
+import ProjectPage from '@/components/layout/ProjectPage.vue'
 import PublishSnapshotDialog from '@/components/ontology/PublishSnapshotDialog.vue'
 import DoiCitationCard from '@/components/organisms/DoiCitationCard.vue'
 import ReleaseList from '@/components/organisms/ReleaseList.vue'
 import StarButton from '@/components/organisms/StarButton.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useProjectContext } from '@/composables/useProjectContext'
@@ -266,47 +263,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.releases-page__btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition: background-color var(--transition-fast);
-}
-
-.releases-page__btn:hover:not(:disabled) {
-  background: var(--surface-hover);
-}
-
-.releases-page__btn--primary {
-  background: var(--primary);
-  border-color: var(--primary-border);
-  color: var(--primary-foreground);
-}
-
-.releases-page__btn--primary:hover:not(:disabled) {
-  background: var(--primary-hover);
-}
-
-.releases-page__btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.releases-page__btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
 .releases-page__explanation {
   margin: 0;
   padding: var(--space-3) var(--space-4);

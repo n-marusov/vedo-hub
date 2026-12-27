@@ -178,12 +178,6 @@ function reset(): void {
   gap: var(--space-4);
 }
 
-.form-input--sm {
-  flex: 1;
-  min-height: var(--control-height-sm);
-  font-size: var(--font-size-sm);
-}
-
 .pv-row {
   display: flex;
   gap: var(--space-2);

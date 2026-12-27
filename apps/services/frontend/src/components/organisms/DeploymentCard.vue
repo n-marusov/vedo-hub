@@ -33,19 +33,20 @@
                 <span class="dc-meta">{{ previousVersion ? t('deployments.previous_version', { version: previousVersion }) : t('deployments.previous_available') }}</span>
             </template>
             <span class="dc-footer-spacer"></span>
-            <button
+            <IconButton
                 class="dc-delete-btn"
-                type="button"
-                :aria-label="t('deployments.delete_label', { url })"
+                size="sm"
+                :label="t('deployments.delete_label', { url })"
                 @click="$emit('delete')"
             >
-                <Trash2 :size="14" />
-            </button>
+                <Trash2 :size="14" aria-hidden="true" />
+            </IconButton>
         </div>
     </div>
 </template>
 
 <script setup lang="ts">
+import IconButton from '@/components/ui-kit/IconButton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { Trash2 } from '@lucide/vue'
 
@@ -164,24 +165,11 @@ defineEmits<{
 }
 
 .dc-delete-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    border: none;
-    background: transparent;
     color: var(--muted-foreground);
-    cursor: pointer;
-    border-radius: 4px;
-    transition:
-        color 0.15s,
-        background 0.15s;
     flex-shrink: 0;
 }
 
-.dc-delete-btn:hover {
+.dc-delete-btn:hover:not(:disabled) {
     color: var(--destructive);
-    background: var(--muted);
 }
 </style>

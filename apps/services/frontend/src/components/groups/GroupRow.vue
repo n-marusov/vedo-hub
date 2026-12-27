@@ -8,16 +8,16 @@
     <div class="gp-row-main">
       <div class="gp-row-top">
         <span class="gp-row-indent" :style="{ width: row.indent + 'px' }" aria-hidden="true"></span>
-        <button
+        <IconButton
           v-if="row.subgroups"
           class="gp-row-chevron-btn"
-          type="button"
+          size="sm"
           :aria-expanded="row.expanded"
-          :aria-label="row.expanded ? t('groups.collapse_group') : t('groups.expand_group')"
+          :label="row.expanded ? t('groups.collapse_group') : t('groups.expand_group')"
           @click="$emit('toggle', row.slug)"
         >
           <component :is="row.chevronIcon" :size="14" class="gp-row-chevron" aria-hidden="true" />
-        </button>
+        </IconButton>
         <span v-else class="gp-row-chevron-spacer" aria-hidden="true"></span>
         <FolderTree :size="18" class="gp-row-folder-icon" aria-hidden="true" />
         <span class="gp-row-logo" aria-hidden="true">{{ row.logoLetter }}</span>
@@ -234,24 +234,7 @@ function onActionSelect(item: DropdownMenuItem): void {
 }
 
 .gp-row-chevron-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-sm);
   color: var(--text-muted);
-  transition:
-    background-color var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.gp-row-chevron-btn:hover {
-  background: var(--surface-hover);
-  color: var(--text-primary);
-}
-
-.gp-row-chevron-btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
 }
 
 .gp-row-chevron-spacer {

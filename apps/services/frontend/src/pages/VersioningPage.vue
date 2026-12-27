@@ -1,37 +1,31 @@
 <!-- @ctx: Versioning page per design/gui-tree.yaml VersioningPage (Commits/Branches/Compare/Tags/Repository Graph/Merge Requests) -->
 <template>
-  <PageShell class="version-page" :aria-label="t('versioning.page_label')">
-    <PageHeader
-      :icon="GitBranch"
-      :title="titles[view] || t('versioning.title_commits')"
-      :hint="t('versioning.page_hint')"
-      :breadcrumbs="[
-        { label: t('nav.workspace'), to: '/dashboard/home' },
-        { label: t('nav.projects'), to: '/dashboard/projects' },
-        { label: projectLabel, to: { name: 'ontology-workspace', params: { id: ontologyId } } },
-        { label: titles[view] || t('versioning.title_commits') }
-      ]"
-    >
-      <template v-if="view === 'commits'" #actions>
-        <span class="branch-badge">{{ currentBranch }}</span>
-      </template>
-    </PageHeader>
+  <ProjectPage
+    class="version-page"
+    :aria-label="t('versioning.page_label')"
+    :icon="GitBranch"
+    :title="titles[view] || t('versioning.title_commits')"
+    :hint="t('versioning.page_hint')"
+    :breadcrumbs="[
+      { label: t('nav.workspace'), to: '/dashboard/home' },
+      { label: t('nav.projects'), to: '/dashboard/projects' },
+      { label: projectLabel, to: { name: 'ontology-workspace', params: { id: ontologyId } } },
+      { label: titles[view] || t('versioning.title_commits') }
+    ]"
+  >
+    <template v-if="view === 'commits'" #actions>
+      <Badge :text="currentBranch" variant="info" />
+    </template>
 
-    <section class="version-tabs ver-tabs" role="tablist" :aria-label="t('versioning.tabs_label')">
-      <button
-        v-for="tab in tabs"
-        :key="tab.id"
-        :class="['tab', { 'tab--active': tab.id === view }]"
-        type="button"
-        role="tab"
-        :aria-selected="tab.id === view"
-        @click="go(tab.id)"
-        @keydown.left.prevent="onArrowLeft($event)"
-        @keydown.right.prevent="onArrowRight($event)"
-      >
-        {{ tab.label }}
-        </button>
-      </section>
+    <template #tabs>
+      <Tab
+        class="version-tabs ver-tabs"
+        :model-value="view"
+        :tabs="tabItems"
+        :label="t('versioning.tabs_label')"
+        @update:model-value="go"
+      />
+    </template>
 
       <!-- Loading state -->
     <div
@@ -61,7 +55,7 @@
       <EmptyState :title="t('commits.no_commits')" :description="t('versioning.no_commits_hint')">
         <template #actions>
           <router-link
-            class="version-empty__link"
+            class="ui-btn-primary"
             :to="{ name: 'ontology-workspace', params: { id: ontologyId } }"
           >
             {{ t('overview.open_workspace') }}
@@ -72,21 +66,21 @@
     <div v-else-if="view === 'branches' && branches.length === 0" class="version-empty" data-testid="versioning-branches-empty">
       <EmptyState :title="t('versioning.empty_branches')" :description="t('versioning.empty_branches_hint')">
         <template #actions>
-          <button class="retry-btn" type="button" @click="refetchAll">{{ t('common.refresh') }}</button>
+          <GhostButton size="sm" type="button" @click="refetchAll">{{ t('common.refresh') }}</GhostButton>
         </template>
       </EmptyState>
     </div>
     <div v-else-if="view === 'tags' && tags.length === 0" class="version-empty" data-testid="versioning-tags-empty">
       <EmptyState :title="t('versioning.empty_tags')" :description="t('versioning.empty_tags_hint')">
         <template #actions>
-          <button class="retry-btn" type="button" @click="refetchAll">{{ t('common.refresh') }}</button>
+          <GhostButton size="sm" type="button" @click="refetchAll">{{ t('common.refresh') }}</GhostButton>
         </template>
       </EmptyState>
     </div>
     <div v-else-if="view === 'graph' && graphNodes.length === 0" class="version-empty" data-testid="versioning-graph-empty">
       <EmptyState :title="t('versioning.empty_graph')" :description="t('versioning.empty_graph_hint')">
         <template #actions>
-          <button class="retry-btn" type="button" @click="refetchAll">{{ t('common.refresh') }}</button>
+          <GhostButton size="sm" type="button" @click="refetchAll">{{ t('common.refresh') }}</GhostButton>
         </template>
       </EmptyState>
     </div>
@@ -96,7 +90,7 @@
         :description="t('versioning.empty_merge_requests_hint')"
       >
         <template #actions>
-          <button class="retry-btn" type="button" @click="refetchAll">{{ t('common.refresh') }}</button>
+          <GhostButton size="sm" type="button" @click="refetchAll">{{ t('common.refresh') }}</GhostButton>
         </template>
       </EmptyState>
     </div>
@@ -135,7 +129,7 @@
           <Search :size="14" class="muted" aria-hidden="true" />
           <input
             v-model="commitSearch"
-            class="filter-input"
+            class="filter-input ui-input"
             type="search"
             :placeholder="t('versioning.search_message')"
             :aria-label="t('versioning.search_message')"
@@ -143,7 +137,7 @@
         </div>
       </section>
 
-      <section class="version-card ui-card">
+      <Panel class="version-card" flush>
         <CommitHistory v-if="view === 'commits'" :commits="commits" />
         <BranchList v-else-if="view === 'branches'" :branches="branches" />
         <SemanticDiffView
@@ -163,9 +157,9 @@
         <TagList v-else-if="view === 'tags'" :tags="tags" />
         <RepositoryGraph v-else-if="view === 'graph'" :nodes="graphNodes" />
         <MergeRequests v-else :merge-requests="mrData" />
-      </section>
+      </Panel>
     </template>
-  </PageShell>
+  </ProjectPage>
 </template>
 
 <script setup lang="ts">
@@ -181,18 +175,21 @@ import {
   listTags
 } from '@/api/versioning'
 import { GRAPH_NEIGHBORHOOD_QUERY } from '@/apollo/queries'
-import PageHeader from '@/components/layout/PageHeader.vue'
-import PageShell from '@/components/layout/PageShell.vue'
+import ProjectPage from '@/components/layout/ProjectPage.vue'
 import BranchList from '@/components/organisms/BranchList.vue'
 import CommitHistory from '@/components/organisms/CommitHistory.vue'
 import MergeRequests from '@/components/organisms/MergeRequests.vue'
 import RepositoryGraph from '@/components/organisms/RepositoryGraph.vue'
 import SemanticDiffView from '@/components/organisms/SemanticDiffView.vue'
 import TagList from '@/components/organisms/TagList.vue'
+import Badge from '@/components/ui-kit/Badge.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
 import Select from '@/components/ui-kit/Select.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
+import Tab from '@/components/ui-kit/Tab.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useProjectContext } from '@/composables/useProjectContext'
 import type { SemanticChange } from '@/types/diff'
@@ -219,24 +216,7 @@ const tabs = [
   { id: 'graph', label: t('versioning.tab_graph') },
   { id: 'merge_requests', label: t('versioning.tab_merge_requests') }
 ]
-
-function onArrowRight(e: KeyboardEvent) {
-  const target = e.target as HTMLElement
-  const parent = target?.closest('.ver-tabs')
-  if (!parent) return
-  const buttons = Array.from(parent.querySelectorAll('button'))
-  const idx = buttons.indexOf(target as HTMLButtonElement)
-  if (idx < buttons.length - 1) buttons[idx + 1]?.focus()
-}
-
-function onArrowLeft(e: KeyboardEvent) {
-  const target = e.target as HTMLElement
-  const parent = target?.closest('.ver-tabs')
-  if (!parent) return
-  const buttons = Array.from(parent.querySelectorAll('button'))
-  const idx = buttons.indexOf(target as HTMLButtonElement)
-  if (idx > 0) buttons[idx - 1]?.focus()
-}
+const tabItems = computed(() => tabs.map((tab) => ({ value: tab.id, label: tab.label })))
 
 const titles: Record<string, string> = {
   commits: t('versioning.title_commits'),
@@ -616,78 +596,6 @@ watch(error, (err) => {
   font-size: var(--font-size-sm);
 }
 
-.retry-btn {
-  min-height: var(--control-height-sm);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  background: var(--card);
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  padding: 0 var(--space-3);
-  cursor: pointer;
-  transition: background-color var(--transition-fast);
-}
-
-.retry-btn:hover {
-  background: var(--surface-hover);
-}
-
-.retry-btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.branch-badge {
-  border-radius: var(--radius-full);
-  border: 1px solid var(--primary-border);
-  color: var(--primary-text);
-  padding: 2px var(--space-2);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-}
-
-.version-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.tab {
-  min-height: var(--control-height-sm);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  padding: 0 var(--space-3);
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition:
-    border-color var(--transition-fast),
-    background-color var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.tab:hover {
-  background: var(--surface-hover);
-  color: var(--text-primary);
-}
-
-.tab:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.tab--active {
-  border-color: var(--primary-border);
-  color: var(--primary-text);
-  background: var(--primary-muted);
-}
-
 .filter-row {
   gap: 20px;
   min-width: 0;
@@ -766,25 +674,9 @@ watch(error, (err) => {
 }
 
 .version-empty {
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  padding: var(--space-4);
-}
-
-.version-empty__link {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--primary-border);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  text-decoration: none;
+  background: var(--card);
 }
 
 @media (max-width: 1000px) {

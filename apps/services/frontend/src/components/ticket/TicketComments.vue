@@ -32,30 +32,31 @@
     <!-- Add comment form -->
     <!-- @ctx: users can add comments to any of their open tickets -->
     <!-- @hlv atomicity — comment addition to open ticket -->
-    <form v-if="canComment" class="ticket-comments__form" @submit.prevent="onSubmit">
+    <form v-if="canComment" class="ticket-comments__form ui-form" @submit.prevent="onSubmit">
       <label for="comment-text" class="sr-only">{{ t('tickets.comments_add_label') }}</label>
       <textarea
         id="comment-text"
         v-model="newComment"
-        class="ticket-comments__textarea"
+        class="ticket-comments__textarea ui-textarea"
         rows="3"
         :placeholder="t('tickets.comments_placeholder')"
         :aria-invalid="!!commentError"
         aria-describedby="comment-error"
       />
-      <div class="ticket-comments__form-actions">
+      <div class="ticket-comments__form-actions ui-form-actions">
         <span v-if="commentError" id="comment-error" class="ticket-comments__error" role="alert">
           {{ commentError }}
         </span>
-        <button type="submit" class="btn btn--sm btn--primary" :disabled="!newComment.trim()">
+        <PrimaryButton size="sm" type="submit" :disabled="!newComment.trim()">
           {{ t('tickets.comments_add') }}
-        </button>
+        </PrimaryButton>
       </div>
     </form>
   </div>
 </template>
 
 <script setup lang="ts">
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { computed, ref } from 'vue'
 
@@ -205,41 +206,4 @@ function formatDate(iso: string): string {
   color: var(--destructive-text);
 }
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-md);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  border: 1px solid transparent;
-}
-
-.btn--primary {
-  background: var(--primary);
-  border-color: var(--primary-border);
-  color: var(--primary-foreground);
-}
-
-.btn--primary:hover:not(:disabled) { background: var(--primary-hover); }
-
-.btn--primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.btn--sm {
-  min-height: var(--control-height-sm);
-  padding: 0 var(--space-3);
-  font-size: var(--font-size-sm);
-}
 </style>

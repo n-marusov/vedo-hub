@@ -1,17 +1,19 @@
 <!-- @m4 — SHACL Rule Builder page -->
 <!-- @hlv:artifact shacl-page implements GUI-OW-001 -->
 <template>
-  <PageShell class="shacl-page" :aria-label="t('shacl.title')">
-    <PageHeader
-      :icon="Shield"
-      :title="t('shacl.title')"
-      :hint="t('shacl.page_hint')"
-      :breadcrumbs="[
-        { label: t('nav.workspace'), to: { name: 'ontology-workspace', params: { id: ontologyId } } },
-        { label: ontologyName || ontologyId, to: { name: 'ontology-workspace', params: { id: ontologyId } } },
-        { label: t('shacl.title') }
-      ]"
-    />
+  <ProjectPage
+    class="shacl-page"
+    :aria-label="t('shacl.title')"
+    :icon="Shield"
+    :title="t('shacl.title')"
+    :hint="t('shacl.page_hint')"
+    :breadcrumbs="[
+      { label: t('nav.workspace'), to: '/dashboard/home' },
+      { label: t('nav.projects'), to: '/dashboard/projects' },
+      { label: ontologyName || ontologyId, to: { name: 'ontology-workspace', params: { id: ontologyId } } },
+      { label: t('shacl.title') }
+    ]"
+  >
 
     <p
       v-if="validationResult"
@@ -64,20 +66,20 @@
     </div>
 
     <!-- Data state -->
-    <div v-else class="shacl-content">
+    <Panel v-else class="shacl-content" flush>
       <SHACLRuleBuilder :rules="rules" @run-validation="runValidation" />
-    </div>
-  </PageShell>
+    </Panel>
+  </ProjectPage>
 </template>
 
 <script setup lang="ts">
 import { runValidation as apiRunValidation } from '@/api/validation'
 import type { ValidationViolation } from '@/api/validation'
-import PageHeader from '@/components/layout/PageHeader.vue'
-import PageShell from '@/components/layout/PageShell.vue'
+import ProjectPage from '@/components/layout/ProjectPage.vue'
 import SHACLRuleBuilder from '@/components/organisms/SHACLRuleBuilder.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
@@ -168,56 +170,6 @@ async function runValidation(): Promise<void> {
 </script>
 
 <style scoped>
-.shacl-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.shacl-title-wrap {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.shacl-title {
-  margin: 0;
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.02em;
-}
-
-.shacl-breadcrumbs {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  flex-wrap: wrap;
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
-}
-
-.breadcrumb-link {
-  color: var(--primary-text);
-  text-decoration: none;
-}
-
-.breadcrumb-link:hover {
-  text-decoration: underline;
-}
-
-.breadcrumb-sep {
-  color: var(--text-muted);
-}
-
-.breadcrumb-current {
-  color: var(--text-primary);
-  font-weight: var(--font-weight-medium);
-}
-
 .shacl-loading {
   display: flex;
   flex-direction: column;
@@ -277,14 +229,6 @@ async function runValidation(): Promise<void> {
   font-size: var(--font-size-base);
   color: var(--text-secondary);
   max-width: 48ch;
-}
-
-.shacl-content {
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  overflow: hidden;
-  box-shadow: var(--shadow-sm);
 }
 
 @keyframes pulse {

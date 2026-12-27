@@ -1,14 +1,12 @@
 <!-- @ctx: Saved SPARQL query library — list, load, save, delete saved queries -->
 <template>
-	<section
+	<Panel
 		class="saved-queries"
 		data-testid="saved-query-library"
 		:aria-label="t('saved_queries.label')"
+		:title="t('saved_queries.title')"
 	>
-		<header class="saved-queries__header">
-			<h2 class="saved-queries__title">{{ t("saved_queries.title") }}</h2>
-		</header>
-
+		<div class="saved-queries__body">
 		<div v-if="loading" class="saved-queries__state" role="status" aria-busy="true">
 			<span>{{ t("saved_queries.loading") }}</span>
 			<Skeleton :lines="2" :height="12" :width="60" />
@@ -32,42 +30,42 @@
 				class="saved-queries__item"
 				:data-testid="`saved-query-${item.id}`"
 			>
-				<button
-					type="button"
+				<GhostButton
+					size="sm"
 					class="saved-queries__load"
 					@click="$emit('load', item)"
 				>
 					{{ item.name }}
-				</button>
-				<button
-					type="button"
-					class="saved-queries__remove"
-					:aria-label="t('saved_queries.delete_aria', { name: item.name })"
+				</GhostButton>
+				<IconButton
+					size="sm"
+					:label="t('saved_queries.delete_aria', { name: item.name })"
 					@click="requestRemove(item)"
 				>
-					✕
-				</button>
+					<X :size="14" aria-hidden="true" />
+				</IconButton>
 			</li>
 		</ul>
 
-		<form class="saved-queries__form" @submit.prevent="onSave">
+		<form class="saved-queries__form ui-form-inline" @submit.prevent="onSave">
 			<input
 				v-model="name"
-				class="saved-queries__input"
+				class="saved-queries__input ui-input"
 				type="text"
 				:placeholder="t('saved_queries.name_placeholder')"
 				:aria-label="t('saved_queries.name_label')"
 				data-testid="saved-query-name"
 				:disabled="disabled || saving"
 			/>
-			<button
+			<PrimaryButton
 				type="submit"
 				class="saved-queries__save"
 				data-testid="saved-query-save"
+				:loading="saving"
 				:disabled="disabled || saving || !name.trim()"
 			>
 				{{ t("saved_queries.save") }}
-			</button>
+			</PrimaryButton>
 		</form>
 
 		<ConfirmDialog
@@ -78,15 +76,21 @@
 			@confirm="confirmRemove"
 			@cancel="pendingRemove = null"
 		/>
-	</section>
+		</div>
+	</Panel>
 </template>
 
 <script setup lang="ts">
 import ConfirmDialog from '@/components/ui-kit/ConfirmDialog.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
+import IconButton from '@/components/ui-kit/IconButton.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
+import { X } from '@lucide/vue'
 import { ref } from 'vue'
 
 export interface SavedQuerySummary {
@@ -145,22 +149,10 @@ function onSave(): void {
 </script>
 
 <style scoped>
-.saved-queries {
+.saved-queries__body {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background-color: var(--surface-secondary);
-}
-
-.saved-queries__title {
-  margin: 0;
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-primary);
 }
 
 .saved-queries__state {
@@ -187,45 +179,20 @@ function onSave(): void {
   gap: var(--space-2);
 }
 
-.saved-queries__load {
+.saved-queries__load.btn {
   flex: 1;
-  min-height: var(--control-height-sm);
-  text-align: left;
+  justify-content: flex-start;
   padding: 0 var(--space-2);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
+  border-color: transparent;
+  background: transparent;
   color: var(--primary-text);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  cursor: pointer;
+  text-align: left;
 }
 
-.saved-queries__load:hover { background: var(--surface-hover); }
-
-.saved-queries__load:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.saved-queries__remove {
-  width: var(--control-height-sm);
-  height: var(--control-height-sm);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.saved-queries__remove:hover {
+.saved-queries__load.btn:hover:not(.btn--disabled) {
   background: var(--surface-hover);
-  color: var(--text-primary);
-}
-
-.saved-queries__remove:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
+  border-color: transparent;
+  box-shadow: none;
 }
 
 .saved-queries__form {
@@ -251,29 +218,4 @@ function onSave(): void {
   outline-offset: 2px;
 }
 
-.saved-queries__save {
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--primary-border);
-  border-radius: var(--radius-md);
-  background-color: var(--primary);
-  color: var(--primary-foreground);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition: background-color var(--transition-fast);
-}
-
-.saved-queries__save:hover:not(:disabled) { background: var(--primary-hover); }
-
-.saved-queries__save:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.saved-queries__save:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
 </style>

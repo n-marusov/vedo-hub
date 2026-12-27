@@ -2,21 +2,13 @@
 <!-- @hlv:artifact create-property-dialog implements GUI-OW-001 -->
 <template>
   <Dialog :open="open" :title="t('create_property.title')" size="md" :modal="true" @close="$emit('close')">
-    <div class="create-property-form">
-      <div class="form-tabs">
-        <button
-          :class="['tab', { 'tab--active': activeTab === 'config' }]"
-          @click="activeTab = 'config'"
-        >
-          {{ t('create_property.config') }}
-        </button>
-        <button
-          :class="['tab', { 'tab--active': activeTab === 'preview' }]"
-          @click="activeTab = 'preview'"
-        >
-          {{ t('create_property.preview') }}
-        </button>
-      </div>
+    <div class="create-property-form ui-form">
+      <Tab
+        :model-value="activeTab"
+        :tabs="tabItems"
+        :label="t('create_property.title')"
+        @update:model-value="activeTab = $event as 'config' | 'preview'"
+      />
 
       <div v-if="activeTab === 'config'" class="tab-content">
         <div class="form-group">
@@ -101,9 +93,10 @@ import Dialog from '@/components/ui-kit/Dialog.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Select from '@/components/ui-kit/Select.vue'
+import Tab from '@/components/ui-kit/Tab.vue'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'
 import { useI18n } from '@/composables/useI18n'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 const props = defineProps<{ open: boolean; ontologyId: string }>()
 const emit = defineEmits<{ close: []; created: [propertyName: string] }>()
@@ -112,6 +105,10 @@ const { addError } = useErrorPresentation()
 const { t } = useI18n()
 
 const activeTab = ref<'config' | 'preview'>('config')
+const tabItems = computed(() => [
+  { value: 'config', label: t('create_property.config') },
+  { value: 'preview', label: t('create_property.preview') }
+])
 const propertyName = ref('')
 const propertyType = ref<PropertyType>('object')
 const domain = ref('')
@@ -211,42 +208,6 @@ function reset(): void {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-}
-
-.form-tabs {
-  display: flex;
-  gap: var(--space-1);
-  border-bottom: 1px solid var(--border-default);
-}
-
-.tab {
-  padding: var(--space-2) var(--space-3);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  background: none;
-  border: none;
-  color: var(--text-secondary);
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  transition:
-    color var(--transition-fast),
-    border-color var(--transition-fast);
-}
-
-.tab:hover {
-  color: var(--text-primary);
-}
-
-.tab:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.tab--active {
-  color: var(--text-primary);
-  border-bottom-color: var(--primary);
 }
 
 .tab-content {

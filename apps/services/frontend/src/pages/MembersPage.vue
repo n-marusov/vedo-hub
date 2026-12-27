@@ -1,33 +1,33 @@
 <!-- @ctx: Members page per design/gui-tree.yaml MembersPage -->
 <template>
-  <PageShell class="members-page" :aria-label="t('members.page_label')">
-    <PageHeader
-      :icon="Users"
-      :title="t('members.title')"
-      :hint="t('members.page_hint')"
-      :breadcrumbs="[
-        { label: t('nav.workspace'), to: '/dashboard/home' },
-        { label: t('nav.projects'), to: '/dashboard/projects' },
-        { label: projectLabel, to: { name: 'ontology-workspace', params: { id: projectId } } },
-        { label: t('members.title') }
-      ]"
-    >
-      <template #actions>
-        <span class="members-count">{{ members.length }}</span>
-      </template>
-    </PageHeader>
+  <ProjectPage
+    class="members-page"
+    :aria-label="t('members.page_label')"
+    :icon="Users"
+    :title="t('members.title')"
+    :hint="t('members.page_hint')"
+    :breadcrumbs="[
+      { label: t('nav.workspace'), to: '/dashboard/home' },
+      { label: t('nav.projects'), to: '/dashboard/projects' },
+      { label: projectLabel, to: { name: 'ontology-workspace', params: { id: projectId } } },
+      { label: t('members.title') }
+    ]"
+  >
+    <template #actions>
+      <Badge class="members-count" :text="String(members.length)" />
+    </template>
 
     <section class="members-add">
-      <button
+      <GhostButton
         type="button"
-        class="retry-btn ui-btn-secondary"
+        class="retry-btn"
         data-testid="page-members-add"
         :aria-expanded="showAddForm"
         @click="toggleAddForm"
       >
         <Plus :size="14" aria-hidden="true" />
         {{ t('members.add_member') }}
-      </button>
+      </GhostButton>
       <form
         v-if="showAddForm"
         class="members-add-form ui-form-inline"
@@ -54,17 +54,17 @@
         />
         <p v-if="addMemberError" class="members-add-error ui-error-text" role="alert">{{ addMemberError }}</p>
         <div class="members-add-actions ui-form-actions">
-          <button
+          <PrimaryButton
             type="submit"
-            class="dialog-confirm-btn ui-btn-primary"
             data-testid="page-members-add-submit"
-            :disabled="addMemberBusy || !newMemberUserId.trim()"
+            :loading="addMemberBusy"
+            :disabled="!newMemberUserId.trim()"
           >
             {{ addMemberBusy ? t('members.adding') : t('members.add_submit') }}
-          </button>
-          <button type="button" class="dialog-cancel-btn ui-btn-secondary" @click="cancelAddMember">
+          </PrimaryButton>
+          <GhostButton type="button" @click="cancelAddMember">
             {{ t('common.cancel') }}
-          </button>
+          </GhostButton>
         </div>
       </form>
     </section>
@@ -90,24 +90,23 @@
     <div v-else-if="members.length === 0" class="members-empty" data-testid="members-empty">
       <EmptyState :title="t('members.no_members')" :description="t('members.empty_hint')">
         <template #actions>
-          <button type="button" class="retry-btn ui-btn-secondary" data-testid="members-refresh" @click="fetchMembers">
+          <GhostButton type="button" data-testid="members-refresh" @click="fetchMembers">
             {{ t('common.refresh') }}
-          </button>
+          </GhostButton>
         </template>
       </EmptyState>
     </div>
 
     <!-- Data state -->
     <template v-else>
-      <section class="members-context">
-        <Folder :size="14" class="muted" />
-        <span class="context-label">{{ t('members.managing_access_for') }}</span>
-        <span class="context-badge context-badge--primary" data-testid="members-project-name">{{ projectLabel }}</span>
-        <Shield :size="14" class="muted" />
-        <span class="context-note">{{ t('members.only_owners_note') }}</span>
-      </section>
+      <ProjectContextBar
+        class="members-context"
+        :items="contextItems"
+        :hint="t('members.only_owners_note')"
+        :hint-icon="Shield"
+      />
 
-      <section class="members-card ui-card">
+      <Panel class="members-card">
         <div class="table-head">
           <span class="member-col">{{ t('members.col_member') }}</span>
           <span class="role-col">{{ t('members.col_role') }}</span>
@@ -134,26 +133,29 @@
               @update:model-value="onRoleChange(member, $event)"
               @blur="onRoleBlur(member)"
             />
-            <span v-else class="role-pill">{{ roleLabel(member.role, t) }}</span>
+            <Badge v-else class="role-pill" :text="roleLabel(member.role, t)" />
           </span>
           <span class="actions-col row-actions">
-            <button
-              class="icon-btn"
-              type="button"
-              :aria-label="t('members.edit_member')"
+            <IconButton
+              size="sm"
+              :label="t('members.edit_member')"
               @click="startEdit(member)"
-            ><Pencil :size="14" /></button>
-            <button
-              class="icon-btn danger"
-              type="button"
-              :aria-label="t('members.remove_member')"
+            >
+              <Pencil :size="14" />
+            </IconButton>
+            <IconButton
+              class="member-remove"
+              size="sm"
+              :label="t('members.remove_member')"
               :disabled="isLastOwner(member.userId)"
               :title="isLastOwner(member.userId) ? t('members.cannot_remove_last_owner') : ''"
               @click="confirmRemove(member)"
-            ><Trash2 :size="14" /></button>
+            >
+              <Trash2 :size="14" />
+            </IconButton>
           </span>
         </div>
-      </section>
+      </Panel>
     </template>
 
     <!-- @m4 Remove confirmation dialog -->
@@ -165,23 +167,28 @@
     >
       <p>{{ t('members.confirm_remove', { name: removingMemberName }) }}</p>
       <template #footer>
-        <button class="dialog-cancel-btn ui-btn-secondary" type="button" @click="removeDialogOpen = false">{{ t('common.cancel') }}</button>
-        <button class="dialog-confirm-btn ui-btn-danger" type="button" @click="doRemoveMember">{{ t('common.confirm') }}</button>
+        <GhostButton type="button" @click="removeDialogOpen = false">{{ t('common.cancel') }}</GhostButton>
+        <PrimaryButton type="button" class="dialog-confirm-btn" @click="doRemoveMember">{{ t('common.confirm') }}</PrimaryButton>
       </template>
     </Dialog>
 
     <!-- @m4 Notification toast -->
     <div v-if="notifyMessage" class="members-notify" role="status">{{ notifyMessage }}</div>
-  </PageShell>
+  </ProjectPage>
 </template>
 
 <script setup lang="ts">
 import { type MemberInfo, addMember, listMembers, removeMember, updateMemberRole } from '@/api/org'
-import PageHeader from '@/components/layout/PageHeader.vue'
-import PageShell from '@/components/layout/PageShell.vue'
+import ProjectContextBar, { type ContextBarItem } from '@/components/layout/ProjectContextBar.vue'
+import ProjectPage from '@/components/layout/ProjectPage.vue'
+import Badge from '@/components/ui-kit/Badge.vue'
 import Dialog from '@/components/ui-kit/Dialog.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
+import IconButton from '@/components/ui-kit/IconButton.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Select from '@/components/ui-kit/Select.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
@@ -197,6 +204,10 @@ const { t } = useI18n()
 const route = useRoute()
 const projectId = computed(() => String(route.params.id || ''))
 const { label: projectLabel } = useProjectContext(projectId)
+const contextItems = computed<ContextBarItem[]>(() => [
+  { icon: Folder, text: t('members.managing_access_for') },
+  { badge: projectLabel.value, primary: true, testid: 'members-project-name' }
+])
 
 interface MemberRow {
   userId: string
@@ -407,62 +418,8 @@ watch(error, (err) => {
 <style scoped>
 .members-count {
   min-width: 28px;
-  height: 24px;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--border-default);
-  background: var(--muted);
-  display: inline-flex;
-  align-items: center;
   justify-content: center;
-  padding: 0 var(--space-2);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
   font-variant-numeric: tabular-nums;
-  color: var(--text-secondary);
-}
-
-.members-context {
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  background: var(--surface-secondary);
-  padding: var(--space-3) var(--space-4);
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.context-label,
-.context-note {
-  color: var(--text-secondary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-}
-
-.context-note {
-  color: var(--text-muted);
-  font-size: var(--font-size-xs);
-}
-
-.context-badge {
-  border-radius: var(--radius-full);
-  border: 1px solid var(--border-default);
-  background: var(--surface-sunken);
-  padding: 2px var(--space-2);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
-}
-
-.context-badge--primary {
-  border-color: var(--primary-border);
-  color: var(--primary-text);
-}
-
-.members-card {
-  padding: var(--space-4);
 }
 
 .table-head,
@@ -508,67 +465,14 @@ watch(error, (err) => {
   font-weight: var(--font-weight-medium);
 }
 
-.role-pill {
-  display: inline-flex;
-  align-items: center;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--border-default);
-  background: var(--muted);
-  padding: 2px var(--space-3);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-secondary);
-}
-
 .row-actions {
   display: flex;
   align-items: center;
   gap: var(--space-1);
 }
 
-.icon-btn {
-  width: var(--control-height-sm);
-  height: var(--control-height-sm);
-  border-radius: var(--radius-md);
-  color: var(--text-muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition:
-    background-color var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.icon-btn:hover:not(:disabled) {
-  background: var(--surface-hover);
-  color: var(--text-primary);
-}
-
-.icon-btn.danger {
+.member-remove {
   color: var(--destructive-text);
-}
-
-.icon-btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.icon-btn {
-  min-width: var(--target-min-size);
-  min-height: var(--target-min-size);
-}
-.icon-btn:disabled {
-  background-color: var(--disabled-bg);
-  color: var(--disabled-fg);
-  border-color: var(--disabled-border);
-  opacity: 1;
-  cursor: not-allowed;
-}
-@media (max-width: 1023px) {
-  .icon-btn {
-    min-width: var(--touch-target);
-    min-height: var(--touch-target);
-  }
 }
 
 .sep {

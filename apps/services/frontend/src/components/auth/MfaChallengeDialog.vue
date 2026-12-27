@@ -162,14 +162,6 @@ function reset(): void {
   margin: 0;
 }
 
-.form-input--code {
-  min-height: 52px;
-  font-size: var(--font-size-2xl);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.35em;
-  text-align: center;
-}
-
 .resend-link {
   align-self: flex-start;
   min-height: var(--control-height-sm);

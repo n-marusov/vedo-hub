@@ -1,23 +1,24 @@
 <!-- @ctx: Agent sandbox list — sandboxes, branch namespace, create/open actions -->
 <template>
-	<section
+	<Panel
 		class="agent-sandbox-panel"
 		data-testid="agent-sandbox-panel"
 		:aria-label="t('agent.sandbox_label')"
+		:title="t('agent.sandbox_panel_title')"
 	>
-		<header class="agent-sandbox-panel__header">
-			<h2 class="agent-sandbox-panel__title">{{ t("agent.sandbox_panel_title") }}</h2>
-			<button
-				type="button"
-				class="agent-sandbox-panel__create"
+		<template #actions>
+			<PrimaryButton
+				size="sm"
 				data-testid="agent-sandbox-create"
+				:loading="creating"
 				:disabled="disabled || creating"
 				@click="$emit('create')"
 			>
 				{{ creating ? t("agent.sandbox_creating") : t("agent.sandbox_create") }}
-			</button>
-		</header>
+			</PrimaryButton>
+		</template>
 
+		<div class="agent-sandbox-panel__body">
 		<div v-if="loading" class="agent-sandbox-panel__state" role="status" aria-busy="true">
 			<span>{{ t("agent.sandbox_loading") }}</span>
 			<Skeleton :lines="3" :height="12" :width="65" />
@@ -34,9 +35,9 @@
 		<div v-else-if="sandboxes.length === 0" class="agent-sandbox-panel__state" data-testid="agent-sandbox-empty">
 			<EmptyState :title="t('agent.sandbox_empty')">
 				<template #actions>
-					<button type="button" class="agent-sandbox-panel__create" data-testid="agent-sandbox-empty-create" @click="$emit('create')">
+					<PrimaryButton size="sm" data-testid="agent-sandbox-empty-create" @click="$emit('create')">
 						{{ t('agent.sandbox_create') }}
-					</button>
+					</PrimaryButton>
 				</template>
 			</EmptyState>
 		</div>
@@ -55,12 +56,15 @@
 				</button>
 			</li>
 		</ul>
-	</section>
+		</div>
+	</Panel>
 </template>
 
 <script setup lang="ts">
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { formatDateValue, sandboxStatusLabel } from '@/utils/presentation'
@@ -100,56 +104,10 @@ const { t, locale } = useI18n()
 </script>
 
 <style scoped>
-.agent-sandbox-panel {
+.agent-sandbox-panel__body {
 	display: flex;
 	flex-direction: column;
 	gap: var(--space-2);
-	padding: var(--space-3);
-	border: 1px solid var(--border-default);
-	border-radius: var(--radius-md);
-}
-
-.agent-sandbox-panel__header {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-}
-
-.agent-sandbox-panel__title {
-	margin: 0;
-	font-size: var(--font-size-base);
-	font-weight: var(--font-weight-semibold);
-}
-
-.agent-sandbox-panel__create,
-.agent-sandbox-panel__retry {
-	min-height: var(--control-height-sm);
-	padding: 0 var(--space-3);
-	border: 1px solid var(--primary-border);
-	border-radius: var(--radius-md);
-	background-color: var(--primary);
-	color: var(--primary-foreground);
-	font-family: var(--font-family-sans);
-	font-size: var(--font-size-sm);
-	font-weight: var(--font-weight-medium);
-	cursor: pointer;
-	transition: background-color var(--transition-fast);
-}
-
-.agent-sandbox-panel__create:hover:not(:disabled),
-.agent-sandbox-panel__retry:hover:not(:disabled) {
-	background-color: var(--primary-hover);
-}
-
-.agent-sandbox-panel__create:focus-visible,
-.agent-sandbox-panel__retry:focus-visible {
-	outline: 2px solid var(--border-focus);
-	outline-offset: 2px;
-}
-
-.agent-sandbox-panel__create:disabled {
-	opacity: 0.5;
-	cursor: not-allowed;
 }
 
 .agent-sandbox-panel__state {
@@ -178,9 +136,9 @@ const { t, locale } = useI18n()
 	gap: var(--space-1);
 	width: 100%;
 	padding: var(--space-3);
-	border: 1px solid var(--border-default);
+	border: 1px solid var(--border-subtle);
 	border-radius: var(--radius-md);
-	background-color: var(--card);
+	background-color: var(--surface-sunken);
 	color: var(--text-primary);
 	text-align: left;
 	font-family: var(--font-family-sans);

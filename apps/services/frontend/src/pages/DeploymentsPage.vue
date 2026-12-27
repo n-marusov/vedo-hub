@@ -15,35 +15,33 @@
             ]"
         >
             <template #actions>
-                <label class="dp-stopped-filter">
-                    <input
-                        v-model="includeStopped"
-                        type="checkbox"
-                        class="dp-show-stopped"
-                        data-testid="page-deployments-show-stopped"
-                        @change="fetchDeployments"
-                    />
-                    <span>{{ t('deployments.show_stopped') }}</span>
-                </label>
+                <Checkbox
+                    v-model="includeStopped"
+                    :label="t('deployments.show_stopped')"
+                    input-class="dp-show-stopped"
+                    testid="page-deployments-show-stopped"
+                    @update:model-value="fetchDeployments"
+                />
             </template>
         </PageHeader>
 
         <!-- @m4 Loading state -->
-        <div
+        <Panel
             v-if="loading"
             class="dp-section"
+            flush
             role="status"
             aria-busy="true"
             data-testid="deployments-loading"
         >
             <span class="sr-only">{{ t('common.loading') }}</span>
-            <div class="skeleton-card" v-for="n in 3" :key="n">
+            <div class="dp-skeleton-row" v-for="n in 3" :key="n">
                 <Skeleton :lines="2" :height="14" :width="65" />
             </div>
-        </div>
+        </Panel>
 
         <!-- @m4 Error state -->
-        <div v-else-if="error" class="dp-section" data-testid="deployments-error-state">
+        <Panel v-else-if="error" class="dp-section" data-testid="deployments-error-state">
             <ErrorState
                 :title="t('deployments.load_error')"
                 :message="error"
@@ -51,18 +49,18 @@
                 retry-testid="deployments-retry"
                 @retry="fetchDeployments()"
             />
-        </div>
+        </Panel>
 
         <!-- @m4 Empty state -->
-        <div v-else-if="resolvedDeployments.length === 0" class="dp-section" data-testid="deployments-empty">
+        <Panel v-else-if="resolvedDeployments.length === 0" class="dp-section" data-testid="deployments-empty">
             <EmptyState :title="t('deployments.empty')" :description="t('deployments.empty_hint')">
                 <template #actions>
-                    <button class="retry-btn" type="button" data-testid="deployments-refresh" @click="fetchDeployments()">
+                    <GhostButton size="sm" data-testid="deployments-refresh" @click="fetchDeployments()">
                         {{ t('common.refresh') }}
-                    </button>
+                    </GhostButton>
                 </template>
             </EmptyState>
-        </div>
+        </Panel>
 
         <!-- @m4 Data state — pass API deployments to organism -->
         <Deployments
@@ -89,9 +87,12 @@ import { type DeploymentInfo, deleteDeployment, listDeployments } from '@/api/de
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import Deployments from '@/components/organisms/Deployments.vue'
+import Checkbox from '@/components/ui-kit/Checkbox.vue'
 import ConfirmDialog from '@/components/ui-kit/ConfirmDialog.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
@@ -167,80 +168,16 @@ async function confirmDelete(): Promise<void> {
 </script>
 
 <style scoped>
-.dp-show-stopped,
-.dp-checkbox {
-  width: var(--target-min-size);
-  height: var(--target-min-size);
-  accent-color: var(--primary);
-}
-
-.dp-stopped-filter {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
-  font-size: var(--font-size-sm);
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-
 .dp-section {
   width: 100%;
 }
 
-.skeleton-card {
+.dp-skeleton-row {
   padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--border-default);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  animation: pulse 1.5s ease-in-out infinite;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
-.skeleton-line {
-  height: 12px;
-  border-radius: var(--radius-sm);
-  background: var(--muted);
+.dp-skeleton-row:last-child {
+  border-bottom: none;
 }
-.skeleton-line--wide { width: 70%; }
-.skeleton-line--med { width: 40%; }
-
-@keyframes pulse {
-  0%, 100% { opacity: 0.45; }
-  50% { opacity: 0.8; }
-}
-
-.error-state {
-  padding: var(--space-8);
-  text-align: center;
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  color: var(--text-secondary);
-}
-
-.retry-btn {
-  margin-top: var(--space-3);
-  min-height: var(--control-height-sm);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  padding: 0 var(--space-3);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  background: var(--card);
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-.retry-btn:hover { background: var(--surface-hover); }
-
-.retry-btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
 </style>

@@ -2,31 +2,33 @@
 <!-- @ctx: Merge Requests page — aligned to design/gui-tree.yaml MergeRequestsPage -->
 <!-- @m4 — Wired to LIST_MERGE_REQUESTS_QUERY via Apollo GraphQL, filtered by tab -->
 <template>
-    <PageShell class="mr-page" :aria-label="t('merge_requests.page_label')">
-        <PageHeader
-            :icon="GitMerge"
-            title-class="mr-title"
-            :title="t('merge_requests.title')"
-            :hint="t('merge_requests.page_hint')"
-            :breadcrumbs="breadcrumbs"
-        >
-            <template #actions>
-                <Select
-                    v-model="selectedProjectId"
-                    class="mr-project-select"
-                    data-testid="mr-project-select"
-                    :label="t('merge_requests.select_project')"
-                    hide-label
-                    :options="[
-                        { value: '', label: t('merge_requests.all_projects') },
-                        ...projects.map((project) => ({ value: project.id, label: project.name }))
-                    ]"
-                    @update:model-value="handleProjectChange"
-                />
-            </template>
-        </PageHeader>
+  <ProjectPage
+    class="mr-page"
+    :aria-label="t('merge_requests.page_label')"
+    :icon="GitMerge"
+    title-class="mr-title"
+    :title="t('merge_requests.title')"
+    :hint="t('merge_requests.page_hint')"
+    :breadcrumbs="breadcrumbs"
+  >
+    <template #actions>
+      <Select
+        v-model="selectedProjectId"
+        class="mr-project-select"
+        data-testid="mr-project-select"
+        :label="t('merge_requests.select_project')"
+        hide-label
+        :options="[
+          { value: '', label: t('merge_requests.all_projects') },
+          ...projects.map((project) => ({ value: project.id, label: project.name }))
+        ]"
+        @update:model-value="handleProjectChange"
+      />
+    </template>
 
-        <Tab v-model="activeTab" :tabs="tabs" :label="t('merge_requests.tab_label')" />
+    <template #tabs>
+      <Tab v-model="activeTab" :tabs="tabs" :label="t('merge_requests.tab_label')" />
+    </template>
 
         <!-- @m4 Loading state -->
         <div
@@ -46,7 +48,7 @@
         <div v-else-if="planned" class="mr-section" data-testid="mr-planned">
             <EmptyState :title="t('merge_requests.planned_notice')">
                 <template #actions>
-                    <button class="retry-btn" type="button" @click="fetchMRs">{{ t('common.retry') }}</button>
+                    <GhostButton size="sm" type="button" @click="fetchMRs">{{ t('common.retry') }}</GhostButton>
                 </template>
             </EmptyState>
         </div>
@@ -66,9 +68,9 @@
         <div v-else-if="filteredMRs.length === 0" class="mr-section" data-testid="mr-empty">
             <EmptyState :title="t('merge_requests.empty')">
                 <template #actions>
-                    <button class="retry-btn" type="button" @click="fetchMRs">
+                    <GhostButton size="sm" type="button" @click="fetchMRs">
                         {{ t('common.refresh') }}
-                    </button>
+                    </GhostButton>
                 </template>
             </EmptyState>
         </div>
@@ -80,7 +82,7 @@
             :merge-requests="filteredMRs"
             :project-id="effectiveProjectId"
         />
-    </PageShell>
+  </ProjectPage>
 </template>
 
 <script setup lang="ts">
@@ -88,11 +90,11 @@ import { mapApiError } from '@/api/errors'
 import { listMergeRequests } from '@/api/merge-requests'
 import type { MergeRequestInfo } from '@/api/merge-requests'
 import { type ProjectInfo, listProjects } from '@/api/org'
-import PageHeader from '@/components/layout/PageHeader.vue'
-import PageShell from '@/components/layout/PageShell.vue'
+import ProjectPage from '@/components/layout/ProjectPage.vue'
 import MergeRequests from '@/components/organisms/MergeRequests.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import Select from '@/components/ui-kit/Select.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import Tab from '@/components/ui-kit/Tab.vue'
@@ -279,35 +281,6 @@ watch(error, (err) => {
 @keyframes pulse {
   0%, 100% { opacity: 0.45; }
   50% { opacity: 0.8; }
-}
-
-.error-state {
-  padding: var(--space-8);
-  text-align: center;
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  color: var(--text-secondary);
-}
-
-.retry-btn {
-  margin-top: var(--space-3);
-  min-height: var(--control-height-sm);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  padding: 0 var(--space-3);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  background: var(--card);
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-.retry-btn:hover { background: var(--surface-hover); }
-
-.retry-btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
 }
 
 </style>

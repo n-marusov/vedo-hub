@@ -70,26 +70,13 @@
               </div>
 
               <!-- Tab bar: Document Import / NL→OWL -->
-              <div class="ai-panel__tabs">
-                <button
-                  :class="['ai-panel__tab', { 'ai-panel__tab--active': aiTab === 'document' }]"
-                  type="button"
-                  data-testid="ai-tab-document"
-                  @click="switchAiTab('document')"
-                >
-                  <FileText :size="14" />
-                  {{ t('ontology_workspace.document_import') }}
-                </button>
-                <button
-                  :class="['ai-panel__tab', { 'ai-panel__tab--active': aiTab === 'nl-to-owl' }]"
-                  type="button"
-                  data-testid="ai-tab-nl-to-owl"
-                  @click="switchAiTab('nl-to-owl')"
-                >
-                  <MessageSquare :size="14" />
-                  NL→OWL
-                </button>
-              </div>
+              <Tab
+                class="ai-panel__tabs"
+                :model-value="aiTab"
+                :tabs="aiTabItems"
+                :label="t('ontology_workspace.ai_import_title')"
+                @update:model-value="onAiTabChange"
+              />
 
               <!-- ── Document Import Tab ── -->
               <template v-if="aiTab === 'document'">
@@ -113,20 +100,12 @@
 
                 <!-- Upload mode toggle -->
                 <div class="ai-panel__mode-toggle">
-                  <button
-                    :class="['ai-panel__mode-btn', { 'ai-panel__mode-btn--active': uploadMode === 'single' }]"
-                    type="button"
-                    @click="uploadMode = 'single'"
-                  >
-                    {{ t('ontology_workspace.single_file') }}
-                  </button>
-                  <button
-                    :class="['ai-panel__mode-btn', { 'ai-panel__mode-btn--active': uploadMode === 'batch' }]"
-                    type="button"
-                    @click="uploadMode = 'batch'"
-                  >
-                    {{ t('ontology_workspace.batch_upload') }}
-                  </button>
+                  <SegmentedControl
+                    :model-value="uploadMode"
+                    :options="uploadModeOptions"
+                    :label="t('ontology_workspace.ai_import_title')"
+                    @update:model-value="uploadMode = $event as 'single' | 'batch'"
+                  />
                 </div>
               </template>
 
@@ -141,7 +120,7 @@
                     <textarea
                       id="nl-to-owl-input"
                       v-model="nlPrompt"
-                      class="nl-prompt__textarea"
+                      class="nl-prompt__textarea ui-textarea"
                       data-testid="nl-to-owl-input"
                       :placeholder="t('ontology_workspace.nl_placeholder')"
                       :disabled="isGenerating"
@@ -149,16 +128,14 @@
                     ></textarea>
                     <div class="nl-prompt__actions">
                       <span class="nl-prompt__hint">{{ t('ontology_workspace.nl_hint') }}</span>
-                      <button
-                        class="nl-prompt__generate-btn"
-                        type="button"
+                      <PrimaryButton
                         data-testid="nl-to-owl-generate"
+                        :loading="isGenerating"
                         :disabled="!nlPrompt.trim() || isGenerating"
                         @click="handleGenerateFromText"
                       >
-                        <span v-if="isGenerating" class="btn-spinner"></span>
                         {{ isGenerating ? t('ontology_workspace.generating') : t('ontology_workspace.generate') }}
-                      </button>
+                      </PrimaryButton>
                     </div>
                   </div>
                 </div>
@@ -168,7 +145,7 @@
                   <div class="nl-error">
                     <span class="nl-error__icon">!</span>
                     <span>{{ generationError }}</span>
-                    <button class="nl-error__retry" type="button" @click="handleGenerateFromText">{{ t('common.retry') }}</button>
+                    <GhostButton size="sm" class="nl-error__retry" @click="handleGenerateFromText">{{ t('common.retry') }}</GhostButton>
                   </div>
                 </div>
 
@@ -182,22 +159,20 @@
                       <input
                         id="refinement-input"
                         v-model="refinementFeedback"
-                        class="nl-refinement__input"
+                        class="nl-refinement__input ui-input"
                         data-testid="refinement-input"
                         type="text"
                         :placeholder="t('ontology_workspace.refine_placeholder')"
                         :disabled="isRefining"
                       />
-                      <button
-                        class="nl-refinement__btn"
-                        type="button"
+                      <PrimaryButton
                         data-testid="refinement-submit"
+                        :loading="isRefining"
                         :disabled="!refinementFeedback.trim() || isRefining || refinementLimitReached"
                         @click="handleRefine"
                       >
-                        <span v-if="isRefining" class="btn-spinner"></span>
                         {{ isRefining ? t('ontology_workspace.refining') : t('ontology_workspace.refine') }}
-                      </button>
+                      </PrimaryButton>
                     </div>
                     <span v-if="refinementRound > 0" class="nl-refinement__round">
                       {{ t('ontology_workspace.refinement_round', { round: String(refinementRound), max: String(maxRefinementRounds) }) }}
@@ -236,65 +211,36 @@
             <div v-if="!showAiPanel" class="workspace-view">
               <!-- Navigation view switcher: Class Hierarchy / TBox Graph / ABox Graph -->
               <div class="nav-switcher">
-                <div
+                <Tab
                   class="nav-switcher__tabs"
-                  role="tablist"
-                  :aria-label="t('ontology_workspace.views_label')"
-                >
-                  <button
-                    class="nav-switcher__btn"
-                    :class="{ 'nav-switcher__btn--active': navView === 'hierarchy' }"
-                    type="button"
-                    role="tab"
-                    :aria-selected="navView === 'hierarchy'"
-                    @click="switchNavView('hierarchy')"
-                  >
-                    {{ t('ontology_workspace.view_hierarchy') }}
-                  </button>
-                  <button
-                    class="nav-switcher__btn"
-                    :class="{ 'nav-switcher__btn--active': navView === 'tbox' }"
-                    type="button"
-                    role="tab"
-                    :aria-selected="navView === 'tbox'"
-                    @click="switchNavView('tbox')"
-                  >
-                    {{ t('ontology_workspace.view_tbox') }}
-                  </button>
-                  <button
-                    class="nav-switcher__btn"
-                    :class="{ 'nav-switcher__btn--active': navView === 'abox' }"
-                    type="button"
-                    role="tab"
-                    :aria-selected="navView === 'abox'"
-                    @click="switchNavView('abox')"
-                  >
-                    {{ t('ontology_workspace.view_abox') }}
-                  </button>
-                </div>
+                  :model-value="navView"
+                  :tabs="navViewTabs"
+                  :label="t('ontology_workspace.views_label')"
+                  @update:model-value="onNavTabChange"
+                />
                 <span class="nav-switcher__spacer"></span>
-                <button
+                <GhostButton
                   ref="treeToggleRef"
+                  size="sm"
                   class="nav-switcher__drawer-btn"
-                  type="button"
                   aria-controls="workspace-class-drawer"
                   :aria-expanded="leftDrawerOpen"
                   :aria-label="t('ontology_workspace.class_tree_panel')"
                   @click="togglePanel('tree')"
                 >
                   {{ t('ontology_workspace.class_tree_panel') }}
-                </button>
-                <button
+                </GhostButton>
+                <GhostButton
                   ref="inspectorToggleRef"
+                  size="sm"
                   class="nav-switcher__drawer-btn"
-                  type="button"
                   aria-controls="workspace-inspector-drawer"
                   :aria-expanded="rightDrawerOpen"
                   :aria-label="t('ontology_workspace.inspector_panel')"
                   @click="togglePanel('inspector')"
                 >
                   {{ t('ontology_workspace.inspector_panel') }}
-                </button>
+                </GhostButton>
               </div>
 
               <div class="workspace-row">
@@ -312,14 +258,14 @@
                 id="workspace-class-drawer"
                 :class="['class-panel', 'card-side', { 'class-panel--drawer-open': leftDrawerOpen }]"
               >
-                <button
-                  type="button"
+                <GhostButton
+                  size="sm"
                   class="drawer-close-btn"
                   :aria-label="t('common.close')"
                   @click="closeDrawers('tree')"
                 >
                   {{ t('common.close') }}
-                </button>
+                </GhostButton>
                 <ClassTree
                   :nodes="classTreeNodes"
                   :selected-id="selectedClassId || undefined"
@@ -377,14 +323,14 @@
                 id="workspace-inspector-drawer"
                 :class="['property-panel', 'card-side', 'panel-right', { 'property-panel--drawer-open': rightDrawerOpen }]"
               >
-                <button
-                  type="button"
+                <GhostButton
+                  size="sm"
                   class="drawer-close-btn"
                   :aria-label="t('common.close')"
                   @click="closeDrawers('inspector')"
                 >
                   {{ t('common.close') }}
-                </button>
+                </GhostButton>
                 <PropertyPanel
                   v-if="inspectorEntity"
                   :entity="inspectorEntity"
@@ -402,7 +348,7 @@
                   <Search :size="14" class="muted" />
                   <input
                     v-model="individualSearch"
-                    class="panel-search"
+                    class="panel-search ui-input"
                     data-testid="abox-search-input"
                     :placeholder="t('ontology_workspace.filter_individuals')"
                     :aria-label="t('ontology_workspace.filter_individuals')"
@@ -417,13 +363,13 @@
                   data-testid="abox-autocomplete"
                 >
                   <li v-for="item in individuals" :key="`sugg-${item.id}`" role="option">
-                    <button
-                      type="button"
+                    <GhostButton
+                      size="sm"
                       class="abox-suggestions__item"
                       @mousedown.prevent="onSelectSuggestion(item)"
                     >
                       {{ item.label }}
-                    </button>
+                    </GhostButton>
                   </li>
                 </ul>
                 <AboxBulkToolbar
@@ -461,14 +407,14 @@
                       data-testid="abox-row-checkbox"
                       @click.stop
                     />
-                    <button
-                      type="button"
+                    <GhostButton
+                      size="sm"
                       class="i-name indiv-row__open"
                       data-testid="abox-row-open"
                       @click.stop="openIndividual(item.id)"
                     >
                       {{ item.label }}
-                    </button>
+                    </GhostButton>
                     <span class="i-type i-type--active">{{ item.classLabel }}</span>
                   </div>
                 </template>
@@ -589,11 +535,11 @@
         <div class="bulk-dialog" data-testid="abox-bulk-edit-dialog">
           <label class="bulk-dialog__field">
             <span>{{ t('ontology_workspace.col_name') }}</span>
-            <input v-model="bulkEditLabel" type="text" data-testid="abox-bulk-edit-label" />
+            <input v-model="bulkEditLabel" class="ui-input" type="text" data-testid="abox-bulk-edit-label" />
           </label>
           <label class="bulk-dialog__field">
             <span>{{ t('ontology_workspace.col_type') }}</span>
-            <input v-model="bulkEditComment" type="text" data-testid="abox-bulk-edit-comment" />
+            <input v-model="bulkEditComment" class="ui-input" type="text" data-testid="abox-bulk-edit-comment" />
           </label>
           <p v-if="bulkError" class="panel-state panel-state--error" role="alert">{{ bulkError }}</p>
         </div>
@@ -657,6 +603,7 @@ import {
   updateClass,
   updateProperty
 } from '@/api/ontology'
+import SegmentedControl from '@/components/layout/SegmentedControl.vue'
 import AiSuggestionPanel from '@/components/ontology/AiSuggestionPanel.vue'
 import AnnotationDialog from '@/components/ontology/AnnotationDialog.vue'
 import ApplySequenceButton from '@/components/ontology/ApplySequenceButton.vue'
@@ -681,6 +628,7 @@ import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
+import Tab from '@/components/ui-kit/Tab.vue'
 import { useDraftState } from '@/composables/useDraftState'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'
 import { useI18n } from '@/composables/useI18n'
@@ -798,6 +746,47 @@ const saving = ref(false)
 const showAiPanel = ref(false)
 const aiTab = ref<'document' | 'nl-to-owl'>('document')
 const uploadMode = ref<'single' | 'batch'>('single')
+
+const aiTabItems = computed(() => [
+  {
+    value: 'document',
+    label: t('ontology_workspace.document_import'),
+    icon: FileText,
+    testid: 'ai-tab-document'
+  },
+  {
+    value: 'nl-to-owl',
+    label: 'NL→OWL',
+    icon: MessageSquare,
+    testid: 'ai-tab-nl-to-owl'
+  }
+])
+
+const uploadModeOptions = computed(() => [
+  { value: 'single', label: t('ontology_workspace.single_file') },
+  { value: 'batch', label: t('ontology_workspace.batch_upload') }
+])
+
+const navViewTabs = computed(() => [
+  {
+    value: 'hierarchy',
+    label: t('ontology_workspace.view_hierarchy'),
+    class: 'nav-switcher__btn',
+    activeClass: 'nav-switcher__btn--active'
+  },
+  {
+    value: 'tbox',
+    label: t('ontology_workspace.view_tbox'),
+    class: 'nav-switcher__btn',
+    activeClass: 'nav-switcher__btn--active'
+  },
+  {
+    value: 'abox',
+    label: t('ontology_workspace.view_abox'),
+    class: 'nav-switcher__btn',
+    activeClass: 'nav-switcher__btn--active'
+  }
+])
 
 // ── NL→OWL Generation state ────────────────────────────────────────────────
 
@@ -960,6 +949,10 @@ function switchAiTab(tab: 'document' | 'nl-to-owl') {
   if (tab === 'nl-to-owl') {
     uploadMode.value = 'single' // reset document mode when switching away
   }
+}
+
+function onAiTabChange(value: string): void {
+  switchAiTab(value === 'nl-to-owl' ? 'nl-to-owl' : 'document')
 }
 
 // ── NL→OWL Generation ───────────────────────────────────────────────────────
@@ -1280,7 +1273,11 @@ const aboxGraphNodes = computed(() => {
   const referencedTargets = new Map<string, string>()
   for (const ind of individuals.value) {
     for (const ref of ind.referenceValues ?? []) {
-      if (ref.targetId && !individualIds.has(ref.targetId) && !referencedTargets.has(ref.targetId)) {
+      if (
+        ref.targetId &&
+        !individualIds.has(ref.targetId) &&
+        !referencedTargets.has(ref.targetId)
+      ) {
         referencedTargets.set(ref.targetId, ref.targetLabel || ref.targetId)
       }
     }
@@ -1369,6 +1366,12 @@ function switchNavView(view: NavigationView) {
   // Selecting a class in the tree should surface in the ABox view too.
   if (view === 'abox' && selectedClassId.value) {
     refetchIndividuals()
+  }
+}
+
+function onNavTabChange(value: string): void {
+  if (value === 'hierarchy' || value === 'tbox' || value === 'abox') {
+    switchNavView(value)
   }
 }
 
@@ -1531,8 +1534,8 @@ async function fetchOntologyMeta() {
   await loadOntologyProperties()
 }
 
-const treeToggleRef = ref<HTMLButtonElement | null>(null)
-const inspectorToggleRef = ref<HTMLButtonElement | null>(null)
+const treeToggleRef = ref<{ focus: () => void } | null>(null)
+const inspectorToggleRef = ref<{ focus: () => void } | null>(null)
 
 function closeDrawers(origin: 'tree' | 'inspector' | 'escape' = 'escape'): void {
   if (!leftDrawerOpen.value && !rightDrawerOpen.value) return
@@ -2237,43 +2240,6 @@ watch(currentRef, () => {
   color: var(--warning);
 }
 
-.toolbar-spacer { flex: 1; }
-
-.toolbar-btn--active {
-  background: var(--primary);
-  color: var(--primary-foreground);
-}
-
-.toolbar-btn {
-  min-height: var(--control-height-sm);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  padding: 0 var(--space-3);
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast);
-}
-
-.toolbar-btn:hover:not(:disabled) {
-  background: var(--surface-hover);
-}
-
-.toolbar-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.toolbar-btn--primary {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--primary-foreground);
-}
-
 .workspace-view {
   flex: 1;
   min-height: 0;
@@ -2290,7 +2256,7 @@ watch(currentRef, () => {
   overflow: hidden;
 }
 
-.drawer-close-btn {
+.drawer-close-btn.btn {
   display: none;
 }
 
@@ -2313,37 +2279,7 @@ watch(currentRef, () => {
 }
 
 .nav-switcher__tabs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px;
   min-width: 0;
-}
-
-.nav-switcher__btn {
-  min-height: var(--control-height-sm);
-  padding: 0 var(--space-3);
-  border: none;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.nav-switcher__btn:hover:not(.nav-switcher__btn--active) {
-  color: var(--text-primary);
-}
-
-.nav-switcher__btn--active,
-.nav-switcher__btn--active:hover {
-  background: var(--primary);
-  color: var(--primary-foreground);
 }
 
 .graph-panel__title {
@@ -2651,90 +2587,9 @@ watch(currentRef, () => {
   gap: var(--space-2, 8px);
 }
 
-.ai-panel__mode-btn {
-  min-height: var(--control-height-sm);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.ai-panel__mode-btn:hover {
-  border-color: var(--primary-border);
-  color: var(--text-primary);
-}
-
-.ai-panel__mode-btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.ai-panel__mode-btn--active {
-  background: var(--primary);
-  border-color: var(--primary-border);
-  color: var(--primary-foreground);
-}
-
 .ai-panel__apply {
   display: flex;
   justify-content: flex-start;
-}
-
-/* ── Toolbar Create Dropdown ────────────────────────── */
-
-.toolbar-create-group {
-  position: relative;
-  display: inline-flex;
-}
-
-.toolbar-create-btn {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.toolbar-create-group:hover .toolbar-create-dropdown {
-  display: flex;
-}
-
-.toolbar-create-dropdown {
-  display: none;
-  position: absolute;
-  top: 100%;
-  left: 0;
-  flex-direction: column;
-  background: var(--surface-secondary);
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
-  padding: 4px;
-  z-index: 100;
-  min-width: 140px;
-  margin-top: 2px;
-}
-
-.toolbar-create-dropdown button {
-  padding: 6px 12px;
-  border: none;
-  background: transparent;
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: 12px;
-  text-align: left;
-  cursor: pointer;
-  border-radius: 4px;
-}
-
-.toolbar-create-dropdown button:hover {
-  background: var(--surface-tertiary);
 }
 
 /* ── Tab bar ─────────────────────────────────────────── */
@@ -2743,41 +2598,8 @@ watch(currentRef, () => {
   display: flex;
   gap: var(--space-1);
   border-bottom: 1px solid var(--border-default);
+  padding-bottom: var(--space-2);
   margin-bottom: var(--space-3);
-}
-
-.ai-panel__tab {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  border: none;
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  transition:
-    color var(--transition-fast),
-    border-color var(--transition-fast);
-}
-
-.ai-panel__tab:hover {
-  color: var(--text-primary);
-}
-
-.ai-panel__tab:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: -2px;
-}
-
-.ai-panel__tab--active {
-  color: var(--primary-text);
-  border-bottom-color: var(--primary);
 }
 
 /* ── NL Prompt (NL→OWL tab) ─────────────────────────── */
@@ -2828,32 +2650,6 @@ watch(currentRef, () => {
   color: var(--text-muted);
 }
 
-.nl-prompt__generate-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--primary-border);
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition: background-color var(--transition-fast);
-}
-
-.nl-prompt__generate-btn:hover:not(:disabled) {
-  background: var(--primary-hover);
-}
-
-.nl-prompt__generate-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 /* ── Generation Error ───────────────────────────────── */
 
 .nl-error {
@@ -2885,25 +2681,6 @@ watch(currentRef, () => {
 
 .nl-error__retry {
   margin-left: auto;
-  min-height: var(--control-height-sm);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  background: transparent;
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-}
-
-.nl-error__retry:hover {
-  background: var(--surface-hover);
-}
-
-.nl-error__retry:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
 }
 
 /* ── Refinement section ─────────────────────────────── */
@@ -2950,33 +2727,6 @@ watch(currentRef, () => {
   opacity: 0.5;
 }
 
-.nl-refinement__btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--primary-border);
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color var(--transition-fast);
-}
-
-.nl-refinement__btn:hover:not(:disabled) {
-  background: var(--primary-hover);
-}
-
-.nl-refinement__btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 .nl-refinement__round {
   font-size: var(--font-size-xs, 12px);
   color: var(--text-muted);
@@ -2986,20 +2736,6 @@ watch(currentRef, () => {
   font-size: var(--font-size-xs, 12px);
   color: var(--color-danger);
   margin-top: 4px;
-}
-
-.btn-spinner {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: spin 0.6s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
 }
 
 .panel-search {
@@ -3044,40 +2780,42 @@ watch(currentRef, () => {
   overflow: auto;
 }
 
-.abox-suggestions__item {
+.abox-suggestions__item.btn {
   width: 100%;
+  justify-content: flex-start;
   padding: var(--space-2) var(--space-3);
-  border: 0;
-  border-radius: var(--radius-sm);
+  border-color: transparent;
   background: transparent;
   color: var(--text-primary);
   text-align: left;
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  cursor: pointer;
 }
 
-.abox-suggestions__item:hover,
-.abox-suggestions__item:focus-visible {
+.abox-suggestions__item.btn:hover:not(.btn--disabled),
+.abox-suggestions__item.btn:focus-visible {
   background: var(--surface-secondary);
+  border-color: transparent;
+  box-shadow: none;
 }
 
 .indiv-row--selected {
   background: var(--surface-secondary);
 }
 
-.indiv-row__open {
+.indiv-row__open.btn {
+  min-height: auto;
+  justify-content: flex-start;
   padding: 0;
   border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
   text-align: left;
-  cursor: pointer;
 }
 
-.indiv-row__open:hover,
-.indiv-row__open:focus-visible {
+.indiv-row__open.btn:hover:not(.btn--disabled),
+.indiv-row__open.btn:focus-visible {
+  background: transparent;
+  box-shadow: none;
   color: var(--primary);
   text-decoration: underline;
 }
@@ -3196,7 +2934,7 @@ watch(currentRef, () => {
   font-size: var(--font-size-xs);
 }
 .nav-switcher__spacer { flex: 1; }
-.nav-switcher__drawer-btn { display: none; }
+.nav-switcher__drawer-btn.btn { display: none; }
 .class-panel { width: var(--workspace-tree-width); }
 .property-panel { width: var(--workspace-inspector-width); }
 .workspace-row { min-width: 0; }
@@ -3210,31 +2948,12 @@ watch(currentRef, () => {
     z-index: var(--z-overlay);
     background: var(--overlay-scrim);
   }
-  .drawer-close-btn {
+  .drawer-close-btn.btn {
     display: inline-flex;
-    align-items: center;
     align-self: flex-end;
-    min-height: var(--target-min-size);
-    padding: 0 var(--space-2);
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm);
-    background: var(--card);
-    color: var(--text-primary);
-    font-family: var(--font-family-sans);
-    font-size: var(--font-size-xs);
-    cursor: pointer;
   }
-  .nav-switcher__drawer-btn {
+  .nav-switcher__drawer-btn.btn {
     display: inline-flex;
-    align-items: center;
-    min-height: 32px;
-    padding: 0 var(--space-2);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-sm);
-    background: var(--card);
-    color: var(--text-primary);
-    font-family: var(--font-family-sans);
-    font-size: var(--font-size-xs);
   }
   .class-panel,
   .property-panel {

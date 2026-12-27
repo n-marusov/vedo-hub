@@ -5,6 +5,8 @@
     <input
       :id="checkboxId"
       type="checkbox"
+      :class="inputClass"
+      :data-testid="testid"
       :checked="modelValue"
       :disabled="disabled"
       :aria-checked="modelValue"
@@ -22,13 +24,18 @@ const props = defineProps<{
   modelValue?: boolean
   label: string
   disabled?: boolean
+  id?: string
+  testid?: string
+  inputClass?: string
 }>()
 
 defineEmits<{
   'update:modelValue': [value: boolean]
 }>()
 
-const checkboxId = computed(() => `checkbox-${props.label.toLowerCase().replace(/\s+/g, '-')}`)
+const checkboxId = computed(
+  () => props.id ?? `checkbox-${props.label.toLowerCase().replace(/\s+/g, '-')}`
+)
 </script>
 
 <style scoped>

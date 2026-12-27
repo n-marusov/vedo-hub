@@ -47,42 +47,47 @@
             >
                 <EmptyState :title="t('comments.empty_title')" :description="t('comments.empty_hint')">
                     <template #actions>
-                        <button
-                            type="button"
-                            class="cm-empty__cta ui-btn-primary"
+                        <PrimaryButton
+                            class="cm-empty__cta"
                             data-testid="comments-empty-cta"
                             @click="focusCommentInput"
                         >
                             {{ t('comments.empty_cta') }}
-                        </button>
+                        </PrimaryButton>
                     </template>
                 </EmptyState>
             </div>
             <Comments v-else :comments="commentItems" class="cm-section" />
 
-            <div class="cm-new-comment ui-card">
-                <textarea
-                    ref="commentInput"
-                    v-model="newCommentText"
-                    class="cm-new-comment__input ui-textarea"
-                    :placeholder="t('comments.write_placeholder')"
-                    rows="3"
-                    :aria-label="t('comments.new_comment_label')"
-                    :disabled="loading"
-                    @keydown.enter.exact.prevent="submitComment"
-                />
-                <div v-if="commentError" class="validation-error ui-error-text" role="alert">
-                    {{ commentError }}
+            <Panel class="cm-new-comment">
+                <div class="cm-new-comment__body">
+                    <textarea
+                        ref="commentInput"
+                        v-model="newCommentText"
+                        class="cm-new-comment__input ui-textarea"
+                        :placeholder="t('comments.write_placeholder')"
+                        rows="3"
+                        :aria-label="t('comments.new_comment_label')"
+                        :disabled="loading"
+                        @keydown.enter.exact.prevent="submitComment"
+                    />
+                    <div v-if="commentError" class="validation-error ui-error-text" role="alert">
+                        {{ commentError }}
+                    </div>
+                    <div class="cm-new-comment__footer">
+                        <span class="cm-scope">
+                            {{ t('comments.scope_label') }}: {{ entityScopeLabel }}
+                        </span>
+                        <PrimaryButton
+                            class="cm-new-comment__submit"
+                            :loading="loading"
+                            @click="submitComment"
+                        >
+                            {{ t('comments.send') }}
+                        </PrimaryButton>
+                    </div>
                 </div>
-                <div class="cm-new-comment__footer">
-                    <span class="cm-scope">
-                        {{ t('comments.scope_label') }}: {{ entityScopeLabel }}
-                    </span>
-                    <button class="cm-new-comment__submit ui-btn-primary" :disabled="loading" @click="submitComment">
-                        {{ t('comments.send') }}
-                    </button>
-                </div>
-            </div>
+            </Panel>
         </template>
     </PageShell>
 </template>
@@ -100,6 +105,8 @@ import PageShell from '@/components/layout/PageShell.vue'
 import Comments from '@/components/organisms/Comments.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
@@ -312,15 +319,13 @@ watch(error, (err) => {
   width: 100%;
 }
 
-.cm-new-comment {
+.cm-new-comment__body {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-4);
 }
 
-.cm-new-comment__submit,
-.cm-empty__cta {
+.cm-new-comment__submit {
   align-self: flex-end;
 }
 
@@ -339,11 +344,5 @@ watch(error, (err) => {
 
 .validation-error {
   padding: var(--space-1) 0;
-}
-
-@media (max-width: 768px) {
-  .comments-page {
-    padding: var(--space-4);
-  }
 }
 </style>

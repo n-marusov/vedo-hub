@@ -164,19 +164,17 @@
 
       <!-- Actions -->
       <div class="cpp-actions ui-form-actions">
-        <router-link to="/dashboard/projects" class="cpp-btn-cancel ui-btn-secondary">
+        <LinkButton to="/dashboard/projects" class="cpp-btn-cancel">
           {{ t('projects.cancel') }}
-        </router-link>
-        <button
-          class="cpp-btn-create ui-btn-primary"
-          type="button"
+        </LinkButton>
+        <PrimaryButton
+          class="cpp-btn-create"
+          :loading="creating"
           :disabled="creating"
-          :aria-busy="creating"
           @click="handleCreate"
         >
-          <Spinner v-if="creating" :size="14" />
           {{ creating ? t('projects.creating') : t('projects.create_button') }}
-        </button>
+        </PrimaryButton>
       </div>
       </div>
     </div>
@@ -190,6 +188,8 @@ import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import InputGroup from '@/components/ui-kit/InputGroup.vue'
+import LinkButton from '@/components/ui-kit/LinkButton.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Select from '@/components/ui-kit/Select.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
@@ -198,7 +198,7 @@ import { getPublicDomain } from '@/config'
 import { slugify } from '@/utils/slug'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
-import { FolderPlus, Globe, Lock, Shield, Loader as Spinner } from '@lucide/vue'
+import { FolderPlus, Globe, Lock, Shield } from '@lucide/vue'
 import type { Component } from 'vue'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'

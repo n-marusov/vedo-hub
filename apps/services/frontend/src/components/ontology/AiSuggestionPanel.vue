@@ -46,7 +46,7 @@
 
     <!-- Loading state -->
     <div v-if="loading" class="ai-suggestions__loading">
-      <span class="btn-spinner"></span>
+      <span class="ai-suggestions__spinner"></span>
       <span class="ai-suggestions__loading-text">{{ t('ai_suggestions.generating') }}</span>
     </div>
 
@@ -95,7 +95,7 @@
             :disabled="acceptingId === suggestion.id"
             @click="acceptSuggestion(suggestion)"
           >
-            <span v-if="acceptingId === suggestion.id" class="btn-spinner"></span>
+            <span v-if="acceptingId === suggestion.id" class="ai-suggestions__spinner"></span>
             {{ acceptingId === suggestion.id ? t('ai_suggestions.applying') : t('ai_suggestions.accept') }}
           </button>
           <button
@@ -584,7 +584,7 @@ function retry(): void {
   cursor: not-allowed;
 }
 
-.btn-spinner {
+.ai-suggestions__spinner {
   display: inline-block;
   width: 12px;
   height: 12px;

@@ -73,9 +73,11 @@
 
     <!-- Duplicate warning badge -->
     <div v-if="step.isDuplicate" class="preview-row__duplicate" role="gridcell">
-      <span class="badge badge--warning" :title="t('sequence_preview.duplicate_title', { label: step.label }) + (step.duplicateOf ? ` (${step.duplicateOf})` : '')">
-        ⚠ {{ t('sequence_preview.duplicate') }}
-      </span>
+      <Badge
+        :text="`⚠ ${t('sequence_preview.duplicate')}`"
+        variant="warning"
+        :title="t('sequence_preview.duplicate_title', { label: step.label }) + (step.duplicateOf ? ` (${step.duplicateOf})` : '')"
+      />
     </div>
 
     <!-- Source file (batch mode) -->
@@ -86,6 +88,7 @@
 </template>
 
 <script setup lang="ts">
+import Badge from '@/components/ui-kit/Badge.vue'
 import { useI18n } from '@/composables/useI18n'
 import { Pencil } from '@lucide/vue'
 import { computed, nextTick, ref } from 'vue'
@@ -364,16 +367,6 @@ const operationColor = computed(() => operationColors[props.step.operation] || '
 }
 
 .preview-row__duplicate { width: 90px; flex-shrink: 0; }
-
-.badge--warning {
-  display: inline-block;
-  padding: 1px var(--space-2);
-  border-radius: var(--radius-full);
-  font-size: var(--font-size-xs);
-  background: var(--status-warning-bg);
-  color: var(--warning);
-  white-space: nowrap;
-}
 
 .preview-row__source { width: 100px; flex-shrink: 0; }
 

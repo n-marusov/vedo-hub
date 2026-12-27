@@ -12,51 +12,54 @@
       <li
         v-for="(release, index) in uniqueReleases"
         :key="release.id"
-        class="release-item"
         :data-testid="`release-item-${release.id}`"
       >
-        <header class="release-item__header">
-          <div>
-            <h2 class="release-item__title">{{ release.tagName || release.name }}</h2>
-            <p class="release-item__meta">
-              <template v-if="release.authorName">
-                <span>{{ release.authorName }}</span>
-                <span> · </span>
-              </template>
-              <span>{{ formatDate(release.createdAt) }}</span>
-            </p>
-          </div>
-          <a
-            v-if="release.publicUrl"
-            class="release-item__link"
-            :href="release.publicUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="release-public-link"
+        <Panel class="release-item">
+          <template #header>
+            <div>
+              <h2 class="release-item__title">{{ release.tagName || release.name }}</h2>
+              <p class="release-item__meta">
+                <template v-if="release.authorName">
+                  <span>{{ release.authorName }}</span>
+                  <span> · </span>
+                </template>
+                <span>{{ formatDate(release.createdAt) }}</span>
+              </p>
+            </div>
+          </template>
+          <template #actions>
+            <a
+              v-if="release.publicUrl"
+              class="release-item__link"
+              :href="release.publicUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="release-public-link"
+            >
+              {{ t('releases.public_link') }}
+            </a>
+            <span v-else class="release-item__muted">{{ t('releases.no_public_url') }}</span>
+          </template>
+
+          <p v-if="displayDescription(release.description)" class="release-item__description">
+            {{ displayDescription(release.description) }}
+          </p>
+
+          <ul v-if="release.changelog.length" class="release-item__changelog">
+            <li v-for="(entry, changelogIndex) in release.changelog" :key="changelogIndex">
+              {{ entry }}
+            </li>
+          </ul>
+
+          <router-link
+            v-if="previousRelease(releases, index)"
+            class="release-item__diff"
+            :to="`/project/${projectId}/versioning/compare?from=${encodeURIComponent(previousRelease(releases, index)?.commitId ?? '')}&to=${encodeURIComponent(release.commitId ?? '')}`"
+            data-testid="release-diff-link"
           >
-            {{ t('releases.public_link') }}
-          </a>
-          <span v-else class="release-item__muted">{{ t('releases.no_public_url') }}</span>
-        </header>
-
-        <p v-if="displayDescription(release.description)" class="release-item__description">
-          {{ displayDescription(release.description) }}
-        </p>
-
-        <ul v-if="release.changelog.length" class="release-item__changelog">
-          <li v-for="(entry, changelogIndex) in release.changelog" :key="changelogIndex">
-            {{ entry }}
-          </li>
-        </ul>
-
-        <router-link
-          v-if="previousRelease(releases, index)"
-          class="release-item__diff"
-          :to="`/project/${projectId}/versioning/compare?from=${encodeURIComponent(previousRelease(releases, index)?.commitId ?? '')}&to=${encodeURIComponent(release.commitId ?? '')}`"
-          data-testid="release-diff-link"
-        >
-          {{ t('releases.diff_link') }}
-        </router-link>
+            {{ t('releases.diff_link') }}
+          </router-link>
+        </Panel>
       </li>
     </ul>
   </section>
@@ -65,6 +68,7 @@
 <script setup lang="ts">
 import type { ReleaseInfo } from '@/api/releases'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
 import { useI18n } from '@/composables/useI18n'
 import { formatDateTimeValue } from '@/utils/presentation'
 import { computed } from 'vue'
@@ -133,22 +137,10 @@ function formatDate(value: string): string {
   gap: var(--space-3);
 }
 
-.release-item {
+.release-item :deep(.ui-panel__body) {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-}
-
-.release-item__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
 }
 
 .release-item__title {

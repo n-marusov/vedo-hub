@@ -1,36 +1,36 @@
 <!-- @ctx: Validation page per design/gui-tree.yaml ValidationPage -->
 <!-- @m4 — Wired to RUN_VALIDATION_MUTATION via Apollo GraphQL -->
 <template>
-  <PageShell class="validation-page" :aria-label="t('validation.page_label')">
-    <PageHeader
-      :icon="Shield"
-      :title="t('validation.title')"
-      :hint="t('validation.page_hint')"
-      :breadcrumbs="[
-        { label: t('nav.workspace'), to: '/dashboard/home' },
-        { label: t('nav.projects'), to: '/dashboard/projects' },
-        { label: projectLabel, to: { name: 'ontology-workspace', params: { id: ontologyId } } },
-        { label: t('validation.title') }
-      ]"
-    >
-      <template #actions>
-        <button class="run-btn" type="button" :disabled="loading" @click="runValidation">
-          <Loader v-if="loading" :size="14" class="spinning spinner" />
-          <Play v-else :size="14" aria-hidden="true" />
-          {{ loading ? t('validation.running') : t('validation.run') }}
-        </button>
-      </template>
-    </PageHeader>
+  <ProjectPage
+    class="validation-page"
+    :aria-label="t('validation.page_label')"
+    :icon="Shield"
+    :title="t('validation.title')"
+    :hint="t('validation.page_hint')"
+    :breadcrumbs="[
+      { label: t('nav.workspace'), to: '/dashboard/home' },
+      { label: t('nav.projects'), to: '/dashboard/projects' },
+      { label: projectLabel, to: { name: 'ontology-workspace', params: { id: ontologyId } } },
+      { label: t('validation.title') }
+    ]"
+  >
+    <template #actions>
+      <PrimaryButton
+        class="run-btn"
+        type="button"
+        :loading="loading"
+        :disabled="loading"
+        @click="runValidation"
+      >
+        <Play v-if="!loading" :size="14" aria-hidden="true" />
+        {{ loading ? t('validation.running') : t('validation.run') }}
+      </PrimaryButton>
+    </template>
 
-    <section class="validation-context">
-      <Folder :size="14" class="muted" />
-      <span class="context-label">{{ t('validation.validating_ontology') }}</span>
-      <span class="context-badge context-badge--primary">{{ projectLabel }}</span>
-      <GitBranch :size="14" class="muted" aria-hidden="true" />
-      <span class="context-badge" data-testid="validation-branch">{{ branchLabel }}</span>
-      <Calendar :size="14" class="muted" />
-      <span class="context-time validation-timestamp">{{ t('validation.last_validation', { date: lastValidatedAt }) }}</span>
-    </section>
+    <ProjectContextBar
+      class="validation-context"
+      :items="contextItems"
+    />
 
     <div v-if="error" class="validation-error" data-testid="validation-error">
       <ErrorState
@@ -42,7 +42,7 @@
       />
     </div>
 
-    <section class="validation-card">
+    <Panel class="validation-card" flush>
       <div
         v-if="loading"
         class="validation-loading"
@@ -64,8 +64,8 @@
         :description="t('validation.empty_hint')"
         data-testid="validation-empty"
       />
-    </section>
-  </PageShell>
+    </Panel>
+  </ProjectPage>
 </template>
 
 <script setup lang="ts">
@@ -75,11 +75,13 @@ import {
   getValidationHistory
 } from '@/api/validation'
 import type { ValidationReport as ValidationReportPayload } from '@/api/validation'
-import PageHeader from '@/components/layout/PageHeader.vue'
-import PageShell from '@/components/layout/PageShell.vue'
+import ProjectContextBar, { type ContextBarItem } from '@/components/layout/ProjectContextBar.vue'
+import ProjectPage from '@/components/layout/ProjectPage.vue'
 import ValidationReport from '@/components/organisms/ValidationReport.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useProjectContext } from '@/composables/useProjectContext'
@@ -87,7 +89,7 @@ import { useVersionContext } from '@/composables/useVersionContext'
 import { formatDateTimeValue } from '@/utils/presentation'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
-import { Calendar, Folder, GitBranch, Loader, Play, Shield } from '@lucide/vue'
+import { Calendar, Folder, GitBranch, Play, Shield } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -103,6 +105,16 @@ const ontologyId = computed(
 )
 const { label: projectLabel } = useProjectContext(ontologyId)
 const branchLabel = computed(() => currentRef.value || workingBranch.value || 'main')
+const contextItems = computed<ContextBarItem[]>(() => [
+  { icon: Folder, text: t('validation.validating_ontology') },
+  { badge: projectLabel.value, primary: true },
+  { icon: GitBranch, badge: branchLabel.value, testid: 'validation-branch' },
+  {
+    icon: Calendar,
+    text: t('validation.last_validation', { date: lastValidatedAt.value }),
+    muted: true
+  }
+])
 
 // @m4 — Validation migrated from GraphQL to REST
 const loading = ref(false)
@@ -170,77 +182,6 @@ async function runValidation(): Promise<void> {
 </script>
 
 <style scoped>
-.validation-context {
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  background: var(--surface-secondary);
-  padding: var(--space-3) var(--space-4);
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.context-label,
-.context-time {
-  color: var(--text-secondary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-}
-
-.context-badge {
-  border-radius: var(--radius-full);
-  border: 1px solid var(--border-default);
-  background: var(--surface-sunken);
-  padding: 2px var(--space-2);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
-}
-
-.context-badge--primary {
-  border-color: var(--primary-border);
-  color: var(--primary-text);
-}
-
-.validation-actions {
-  display: flex;
-  justify-content: flex-end;
-  padding-right: var(--space-2);
-}
-
-.run-btn {
-  min-height: var(--control-height-md);
-  border-radius: var(--radius-md);
-  background: var(--primary);
-  color: var(--primary-foreground);
-  border: 1px solid var(--primary-border);
-  padding: 0 var(--space-4);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition: background-color var(--transition-fast);
-}
-
-.run-btn:hover:not(:disabled) {
-  background: var(--primary-hover);
-}
-
-.run-btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.run-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 .validation-error {
   display: flex;
   align-items: center;
@@ -253,28 +194,12 @@ async function runValidation(): Promise<void> {
   background: var(--status-error-bg);
 }
 
-.validation-card {
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  overflow: hidden;
-  box-shadow: var(--shadow-sm);
-}
-
-.spinning {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+.validation-loading {
+  padding: var(--space-4);
 }
 
 .warning { color: var(--warning); }
 .muted { color: var(--text-muted); }
 
-@media (prefers-reduced-motion: reduce) {
-  .spinning { animation: none; }
-}
 
 </style>

@@ -13,13 +13,15 @@
     />
 
     <div class="help-grid">
-      <article class="help-card">
-        <header class="help-card__header">
-          <span class="help-card__icon" aria-hidden="true">
-            <BookOpen :size="18" />
-          </span>
-          <h2 class="help-card-title">{{ t('help.guides_title') }}</h2>
-        </header>
+      <Panel class="help-card">
+        <template #header>
+          <div class="help-card__header">
+            <span class="help-card__icon" aria-hidden="true">
+              <BookOpen :size="18" />
+            </span>
+            <h2 class="help-card-title">{{ t('help.guides_title') }}</h2>
+          </div>
+        </template>
         <ul class="help-list">
           <li>
             <a
@@ -44,15 +46,17 @@
             </a>
           </li>
         </ul>
-      </article>
+      </Panel>
 
-      <article class="help-card">
-        <header class="help-card__header">
-          <span class="help-card__icon" aria-hidden="true">
-            <Keyboard :size="18" />
-          </span>
-          <h2 class="help-card-title">{{ t('help.shortcuts_title') }}</h2>
-        </header>
+      <Panel class="help-card">
+        <template #header>
+          <div class="help-card__header">
+            <span class="help-card__icon" aria-hidden="true">
+              <Keyboard :size="18" />
+            </span>
+            <h2 class="help-card-title">{{ t('help.shortcuts_title') }}</h2>
+          </div>
+        </template>
         <dl class="help-shortcuts">
           <div class="help-shortcut">
             <dt><kbd>/</kbd> <kbd>Ctrl</kbd>+<kbd>K</kbd></dt>
@@ -67,7 +71,7 @@
             <dd>{{ t('help.shortcut_close') }}</dd>
           </div>
         </dl>
-      </article>
+      </Panel>
     </div>
   </PageShell>
 </template>
@@ -75,6 +79,7 @@
 <script setup lang="ts">
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
 import { useI18n } from '@/composables/useI18n'
 import { BookOpen, CircleHelp, ExternalLink, Keyboard } from '@lucide/vue'
 import { computed } from 'vue'
@@ -98,17 +103,6 @@ const developerGuideUrl = computed(() => `${docsBaseUrl.value}/developer-guide/`
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: var(--space-4);
   align-items: start;
-}
-
-.help-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-6);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  box-shadow: var(--shadow-sm);
 }
 
 .help-card__header {
@@ -242,10 +236,6 @@ kbd {
 }
 
 @media (max-width: 640px) {
-  .help-card {
-    padding: var(--space-4);
-  }
-
   .help-shortcut {
     flex-direction: column;
     align-items: flex-start;

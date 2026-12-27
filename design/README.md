@@ -29,6 +29,7 @@
    pnpm token-contrast
    pnpm token-lint
    pnpm manifest:check
+   pnpm style:unification
    pnpm gui-tree:validate
    ```
 3. Проверьте UI в браузере (dark/light, 375px, reduced-motion) и приложите доказательства в MR.

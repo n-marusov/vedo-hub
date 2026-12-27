@@ -1,10 +1,12 @@
 <!-- @ctx: Issue list for ontology social hub — loading/empty/error/retry states -->
 <template>
-	<section class="issue-list" data-testid="issue-list" :aria-label="t('social.issues_label')">
-		<header class="issue-list__header">
-			<h2 class="issue-list__title">{{ t("social.issue_list_title") }}</h2>
-		</header>
-
+	<Panel
+		class="issue-list"
+		data-testid="issue-list"
+		:aria-label="t('social.issues_label')"
+		:title="t('social.issue_list_title')"
+	>
+		<div class="issue-list__body">
 		<div v-if="loading" class="issue-list__state" role="status" aria-busy="true">
 			<span>{{ t("social.issues_loading") }}</span>
 			<Skeleton :lines="3" :height="12" :width="65" />
@@ -21,9 +23,9 @@
 		<div v-else-if="issues.length === 0" class="issue-list__state" data-testid="issues-empty">
 			<EmptyState :title="t('social.issues_empty')">
 				<template #actions>
-					<button type="button" class="issue-list__create" data-testid="issues-empty-create" @click="$emit('create')">
+					<PrimaryButton size="sm" data-testid="issues-empty-create" @click="$emit('create')">
 						{{ t('issues.empty_cta') }}
-					</button>
+					</PrimaryButton>
 				</template>
 			</EmptyState>
 		</div>
@@ -42,12 +44,15 @@
 				</button>
 			</li>
 		</ul>
-	</section>
+		</div>
+	</Panel>
 </template>
 
 <script setup lang="ts">
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { formatDateValue, issueStatusLabel } from '@/utils/presentation'
@@ -84,51 +89,10 @@ const { t, locale } = useI18n()
 </script>
 
 <style scoped>
-.issue-list {
+.issue-list__body {
 	display: flex;
 	flex-direction: column;
 	gap: var(--space-2);
-	padding: var(--space-3);
-	border: 1px solid var(--border-default);
-	border-radius: var(--radius-md);
-}
-
-.issue-list__header {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-}
-
-.issue-list__title {
-	margin: 0;
-	font-size: var(--font-size-base);
-	font-weight: var(--font-weight-semibold);
-}
-
-.issue-list__create,
-.issue-list__retry {
-	min-height: var(--control-height-sm);
-	padding: 0 var(--space-3);
-	border: 1px solid var(--primary-border);
-	border-radius: var(--radius-md);
-	background-color: var(--primary);
-	color: var(--primary-foreground);
-	font-family: var(--font-family-sans);
-	font-size: var(--font-size-sm);
-	font-weight: var(--font-weight-medium);
-	cursor: pointer;
-	transition: background-color var(--transition-fast);
-}
-
-.issue-list__create:hover,
-.issue-list__retry:hover {
-	background-color: var(--primary-hover);
-}
-
-.issue-list__create:focus-visible,
-.issue-list__retry:focus-visible {
-	outline: 2px solid var(--border-focus);
-	outline-offset: 2px;
 }
 
 .issue-list__state {
@@ -157,9 +121,9 @@ const { t, locale } = useI18n()
 	gap: var(--space-1);
 	width: 100%;
 	padding: var(--space-3);
-	border: 1px solid var(--border-default);
+	border: 1px solid var(--border-subtle);
 	border-radius: var(--radius-md);
-	background-color: var(--card);
+	background-color: var(--surface-sunken);
 	color: var(--text-primary);
 	text-align: left;
 	font-family: var(--font-family-sans);

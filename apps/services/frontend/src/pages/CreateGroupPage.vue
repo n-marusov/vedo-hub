@@ -101,18 +101,17 @@
 
       <!-- Actions -->
       <div class="cgp-actions ui-form-actions">
-        <router-link to="/dashboard/groups" class="cgp-btn-cancel ui-btn-secondary">
+        <LinkButton to="/dashboard/groups" class="cgp-btn-cancel">
           {{ t('groups.cancel') }}
-        </router-link>
-        <button
-          class="cgp-btn-create ui-btn-primary"
-          type="button"
+        </LinkButton>
+        <PrimaryButton
+          class="cgp-btn-create"
+          :loading="creating"
           :disabled="creating"
           @click="handleCreate"
         >
-          <Spinner v-if="creating" :size="14" />
           {{ creating ? t('groups.creating') : t('groups.create_button') }}
-        </button>
+        </PrimaryButton>
       </div>
       </div>
     </div>
@@ -125,13 +124,15 @@ import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import InputGroup from '@/components/ui-kit/InputGroup.vue'
+import LinkButton from '@/components/ui-kit/LinkButton.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useToast } from '@/composables/useToast'
 import { getPublicDomain } from '@/config'
 import { slugify } from '@/utils/slug'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
-import { FolderTree, Globe, Lock, Loader as Spinner, Users, UsersRound } from '@lucide/vue'
+import { FolderTree, Globe, Lock, Users, UsersRound } from '@lucide/vue'
 import type { Component } from 'vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

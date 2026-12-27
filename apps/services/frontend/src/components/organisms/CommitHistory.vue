@@ -1,6 +1,6 @@
 <!-- CommitHistory.vue -->
 <template>
-  <div class="commit-history" role="region" :aria-label="t('versioning.commit_history_label')">
+  <Panel class="commit-history" role="region" :aria-label="t('versioning.commit_history_label')">
     <table class="commit-history__table">
       <thead>
         <tr>
@@ -24,10 +24,11 @@
     <div v-if="!commits.length" class="commit-history__empty">
       {{ t('versioning.no_commits_hint') }}
     </div>
-  </div>
+  </Panel>
 </template>
 
 <script setup lang="ts">
+import Panel from '@/components/ui-kit/Panel.vue'
 import { useI18n } from '@/composables/useI18n'
 import { formatDateValue } from '@/utils/presentation'
 import Avatar from '../ui-kit/Avatar.vue'
@@ -45,9 +46,8 @@ function formatDate(date: string): string {
 </script>
 
 <style scoped>
-.commit-history { padding: var(--space-4); }
-.commit-history__table { font-size: var(--font-size-sm); }
+.commit-history__table { width: 100%; font-size: var(--font-size-sm); }
 .commit-history__table th, .commit-history__table td { padding: var(--space-2); border-bottom: 1px solid var(--border-default); text-align: left; }
 .commit-history__sha { font-family: var(--font-family-mono); font-size: var(--font-size-xs); background: var(--surface-secondary); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); }
-.commit-history__empty { padding: var(--space-8); text-align: center; color: var(--text-muted); }
+.commit-history__empty { padding: var(--space-8) 0; text-align: center; color: var(--text-muted); }
 </style>

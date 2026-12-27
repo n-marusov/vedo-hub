@@ -17,36 +17,14 @@
       </template>
     </PageHeader>
 
-    <section class="gp-panel" data-testid="groups-panel">
-      <div class="gp-tabs" role="tablist" :aria-label="t('groups.tabs_label')">
-        <button
-          id="gp-tab-member"
-          class="gp-tab"
-          :class="{ 'gp-tab--active': activeTab === 'member' }"
-          type="button"
-          role="tab"
-          :aria-selected="activeTab === 'member'"
-          aria-controls="gp-groups-list"
-          data-testid="groups-tab-member"
-          @click="activeTab = 'member'"
-        >
-          {{ t('groups.tab_member') }}
-          <span class="gp-tab-count">{{ groupsData.length }}</span>
-        </button>
-        <button
-          id="gp-tab-inactive"
-          class="gp-tab"
-          :class="{ 'gp-tab--active': activeTab === 'inactive' }"
-          type="button"
-          role="tab"
-          :aria-selected="activeTab === 'inactive'"
-          aria-controls="gp-groups-list"
-          data-testid="groups-tab-inactive"
-          @click="activeTab = 'inactive'"
-        >
-          {{ t('groups.tab_inactive') }}
-          <span class="gp-tab-count">0</span>
-        </button>
+    <Panel class="gp-panel" flush data-testid="groups-panel">
+      <div class="gp-tabs">
+        <Tab
+          :model-value="activeTab"
+          :tabs="tabItems"
+          :label="t('groups.tabs_label')"
+          @update:model-value="setActiveTab"
+        />
       </div>
 
       <div class="gp-toolbar">
@@ -58,16 +36,15 @@
           clearable
           :clear-label="t('common.clear')"
         />
-        <button
+        <GhostButton
           class="gp-sort-btn"
-          type="button"
           :aria-label="t('groups.sort_by_name')"
           data-testid="groups-sort-field"
           @click="toggleSortField"
         >
           <span class="gp-sort-label">{{ sortFieldLabel }}</span>
           <ChevronDown :size="14" class="gp-sort-chevron" aria-hidden="true" />
-        </button>
+        </GhostButton>
         <IconButton
           class="gp-sort-dir"
           :label="sortDir === 'ASC' ? t('groups.sort_ascending') : t('groups.sort_descending')"
@@ -137,7 +114,7 @@
           />
         </div>
       </div>
-    </section>
+    </Panel>
   </PageShell>
 </template>
 
@@ -148,10 +125,13 @@ import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import IconButton from '@/components/ui-kit/IconButton.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import SearchInput from '@/components/ui-kit/SearchInput.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
+import Tab from '@/components/ui-kit/Tab.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useToast } from '@/composables/useToast'
 import { logUiEvent } from '@/utils/structured-logger'
@@ -172,6 +152,29 @@ const sortDir = ref<'ASC' | 'DESC'>('ASC')
 const sortFieldLabel = computed(() =>
   sortField.value === 'name' ? t('groups.sort_name') : t('groups.sort_created')
 )
+
+const tabItems = computed(() => [
+  {
+    value: 'member',
+    label: t('groups.tab_member'),
+    count: groupsData.value.length,
+    id: 'gp-tab-member',
+    ariaControls: 'gp-groups-list',
+    testid: 'groups-tab-member'
+  },
+  {
+    value: 'inactive',
+    label: t('groups.tab_inactive'),
+    count: 0,
+    id: 'gp-tab-inactive',
+    ariaControls: 'gp-groups-list',
+    testid: 'groups-tab-inactive'
+  }
+])
+
+function setActiveTab(value: string): void {
+  activeTab.value = value === 'inactive' ? 'inactive' : 'member'
+}
 
 function toggleSortField(): void {
   sortField.value = sortField.value === 'name' ? 'created' : 'name'
@@ -362,69 +365,12 @@ function formatCreated(createdAt: string | null | undefined): string {
 }
 
 .gp-panel {
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  box-shadow: var(--shadow-sm);
   overflow: visible;
 }
 
 .gp-tabs {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: 0 var(--space-4);
+  padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--border-subtle);
-}
-
-.gp-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3) 0;
-  border: none;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition:
-    color var(--transition-fast),
-    border-color var(--transition-fast);
-}
-
-.gp-tab:hover {
-  color: var(--text-primary);
-}
-
-.gp-tab:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.gp-tab--active {
-  color: var(--text-primary);
-  border-bottom-color: var(--primary);
-}
-
-.gp-tab-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  padding: 1px var(--space-2);
-  border-radius: var(--radius-full);
-  background: var(--surface-tertiary);
-  color: var(--text-secondary);
-  font-size: var(--font-size-xs);
-  font-variant-numeric: tabular-nums;
-}
-
-.gp-tab--active .gp-tab-count {
-  background: var(--primary-muted);
-  color: var(--primary-text);
 }
 
 .gp-toolbar {
@@ -441,37 +387,7 @@ function formatCreated(createdAt: string | null | undefined): string {
   min-width: 220px;
 }
 
-.gp-sort-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
-  background: color-mix(in srgb, var(--surface-sunken) 62%, var(--card));
-  color: var(--text-primary);
-  font: inherit;
-  cursor: pointer;
-  transition:
-    border-color var(--transition-fast),
-    background-color var(--transition-fast);
-}
-
-.gp-sort-btn:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-hover);
-}
-
-.gp-sort-btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
 .gp-sort-label {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  color: var(--text-primary);
   white-space: nowrap;
 }
 

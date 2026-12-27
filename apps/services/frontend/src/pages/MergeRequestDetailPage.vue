@@ -1,13 +1,14 @@
 <!-- @ctx: Merge request detail page — header, tabs, timeline, semantic diff, checks, merge box -->
 <template>
-  <PageShell class="mr-detail-page" :aria-label="t('merge_requests.detail_page_label')">
-    <Breadcrumbs
-      :items="[
-        { label: t('nav.workspace'), to: '/dashboard/home' },
-        { label: t('merge_requests.title'), to: '/dashboard/merge_requests' },
-        { label: `!${iid}` }
-      ]"
-    />
+  <ProjectPage
+    class="mr-detail-page"
+    :aria-label="t('merge_requests.detail_page_label')"
+    :breadcrumbs="[
+      { label: t('nav.workspace'), to: '/dashboard/home' },
+      { label: t('merge_requests.title'), to: '/dashboard/merge_requests' },
+      { label: `!${iid}` }
+    ]"
+  >
 
     <div
       v-if="loading"
@@ -54,7 +55,7 @@
                 <EmptyState :title="t('merge_requests.no_commits')">
                   <template #actions>
                     <router-link
-                      class="mr-detail-page__btn"
+                      class="ui-btn-secondary"
                       :to="`/project/${projectId}/versioning/commits`"
                     >
                       {{ t('overview.open_commits') }}
@@ -135,7 +136,7 @@
         @cancel="showMergeConfirm = false"
       />
     </template>
-  </PageShell>
+  </ProjectPage>
 </template>
 
 <script setup lang="ts">
@@ -164,14 +165,13 @@ import { listMembers } from '@/api/org'
 import { type ValidationHistoryEntry, getValidationHistory } from '@/api/validation'
 import { type CommitSummary, type RevisionChange, listCommits } from '@/api/versioning'
 import { getSession, getUserRole } from '@/auth/session'
-import PageShell from '@/components/layout/PageShell.vue'
+import ProjectPage from '@/components/layout/ProjectPage.vue'
 import ConflictResolver from '@/components/ontology/ConflictResolver.vue'
 import ChecksList from '@/components/organisms/ChecksList.vue'
 import MergeRequestHeader from '@/components/organisms/MergeRequestHeader.vue'
 import MergeRequestSidebar from '@/components/organisms/MergeRequestSidebar.vue'
 import MergeRequestTimeline from '@/components/organisms/MergeRequestTimeline.vue'
 import SemanticDiffView from '@/components/organisms/SemanticDiffView.vue'
-import Breadcrumbs from '@/components/ui-kit/Breadcrumbs.vue'
 import ConfirmDialog from '@/components/ui-kit/ConfirmDialog.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
@@ -696,30 +696,6 @@ onMounted(() => {
 
 .mr-detail-page__check-status--warning {
   color: var(--status-warning);
-}
-
-.mr-detail-page__btn {
-  align-self: flex-start;
-  min-height: var(--control-height-sm);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--card);
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-}
-
-.mr-detail-page__btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.mr-detail-page__btn:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
 }
 
 @media (max-width: 900px) {

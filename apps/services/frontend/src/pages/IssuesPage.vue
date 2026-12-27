@@ -1,33 +1,36 @@
 <!-- @ctx: Project issues page — issue list and creation with templates (US-social.issues.create-issue) -->
 <template>
-  <PageShell class="issues-page" width="narrow" :aria-label="t('social.issues_page_label')">
-    <PageHeader
-      :icon="CircleDot"
-      :title="t('social.issues_title')"
-      :hint="t('social.issues_page_hint')"
-      :breadcrumbs="[
-        { label: t('nav.workspace'), to: '/dashboard/home' },
-        { label: t('nav.projects'), to: '/dashboard/projects' },
-        { label: projectLabel, to: `/project/${projectId}/overview` },
-        { label: t('social.issues_title') }
-      ]"
-    >
-      <template #actions>
-        <button
-          v-if="!showForm"
-          type="button"
-          class="issues-page__create ui-btn-primary"
-          data-testid="issues-new-button"
-          :disabled="loading"
-          @click="showForm = true"
-        >
-          {{ t("social.issue_create") }}
-        </button>
-      </template>
-    </PageHeader>
+  <ProjectPage
+    class="issues-page"
+    width="narrow"
+    :aria-label="t('social.issues_page_label')"
+    :icon="CircleDot"
+    :title="t('social.issues_title')"
+    :hint="t('social.issues_page_hint')"
+    :breadcrumbs="[
+      { label: t('nav.workspace'), to: '/dashboard/home' },
+      { label: t('nav.projects'), to: '/dashboard/projects' },
+      { label: projectLabel, to: `/project/${projectId}/overview` },
+      { label: t('social.issues_title') }
+    ]"
+  >
+    <template #actions>
+      <PrimaryButton
+        v-if="!showForm"
+        data-testid="issues-new-button"
+        :disabled="loading"
+        @click="showForm = true"
+      >
+        {{ t("social.issue_create") }}
+      </PrimaryButton>
+    </template>
 
-    <section v-if="showForm" class="issues-page__form-card ui-card" data-testid="issue-form-card">
-      <h2 class="issues-page__form-title">{{ t('social.issue_create') }}</h2>
+    <Panel
+      v-if="showForm"
+      class="issues-page__form-card"
+      data-testid="issue-form-card"
+      :title="t('social.issue_create')"
+    >
       <IssueForm
         :templates="templates"
         :submitting="submitting"
@@ -35,7 +38,7 @@
         @submit="onCreateIssue"
         @cancel="showForm = false"
       />
-    </section>
+    </Panel>
 
     <IssueList
       :issues="issues"
@@ -46,19 +49,24 @@
       @retry="fetchIssues"
     />
 
-    <section v-if="selectedIssue" class="issues-page__detail ui-card" data-testid="issue-detail">
-      <h2 class="issues-page__detail-title">{{ selectedIssue.title }}</h2>
+    <Panel
+      v-if="selectedIssue"
+      class="issues-page__detail"
+      data-testid="issue-detail"
+      :title="selectedIssue.title"
+    >
       <p class="issues-page__detail-body">{{ selectedIssue.body }}</p>
-    </section>
-  </PageShell>
+    </Panel>
+  </ProjectPage>
 </template>
 
 <script setup lang="ts">
 import { type IssueTemplate, createIssue, listIssueTemplates, listIssues } from '@/api/social'
-import PageHeader from '@/components/layout/PageHeader.vue'
-import PageShell from '@/components/layout/PageShell.vue'
+import ProjectPage from '@/components/layout/ProjectPage.vue'
 import IssueForm from '@/components/organisms/IssueForm.vue'
 import IssueList, { type IssueSummary } from '@/components/organisms/IssueList.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useProjectContext } from '@/composables/useProjectContext'
 import { logUiEvent } from '@/utils/structured-logger'
@@ -130,30 +138,6 @@ onMounted(fetchIssues)
 </script>
 
 <style scoped>
-.issues-page__form-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-}
-
-.issues-page__form-title {
-  margin: 0;
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-primary);
-}
-.issues-page__detail {
-  padding: var(--space-4);
-}
-
-.issues-page__detail-title {
-  margin: 0 0 var(--space-2);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-semibold);
-}
-
 .issues-page__detail-body {
   margin: 0;
   font-size: var(--font-size-sm);

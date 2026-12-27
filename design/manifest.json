@@ -35,7 +35,7 @@
     "OnboardingChecklist",
     "ReleaseList"
   ],
-  "componentCount": 167,
+  "componentCount": 173,
   "components": [
     {
       "name": "App",
@@ -462,6 +462,28 @@
       ]
     },
     {
+      "name": "ListPagePanel",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/layout/ListPagePanel.vue",
+      "core": false,
+      "props": [
+        "ariaLabel",
+        "tabsLabel",
+        "testid",
+        "showToolbar"
+      ],
+      "slots": [
+        "tabs",
+        "toolbar",
+        "default"
+      ],
+      "events": [],
+      "states": [],
+      "testids": [
+        "testid"
+      ]
+    },
+    {
       "name": "MetadataPreview",
       "layer": "feature",
       "source": "apps/services/frontend/src/components/ticket/MetadataPreview.vue",
@@ -553,6 +575,24 @@
       "testids": []
     },
     {
+      "name": "ProjectContextBar",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/layout/ProjectContextBar.vue",
+      "core": false,
+      "props": [
+        "items",
+        "hint",
+        "hintIcon",
+        "ariaLabel"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": [
+        "item.testid"
+      ]
+    },
+    {
       "name": "ProjectEmptyState",
       "layer": "feature",
       "source": "apps/services/frontend/src/components/projects/ProjectEmptyState.vue",
@@ -573,6 +613,31 @@
         "projects-empty-state",
         "projects-error-state"
       ]
+    },
+    {
+      "name": "ProjectPage",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/layout/ProjectPage.vue",
+      "core": false,
+      "props": [
+        "title",
+        "titleId",
+        "titleClass",
+        "subtitle",
+        "hint",
+        "eyebrow",
+        "icon",
+        "breadcrumbs",
+        "width"
+      ],
+      "slots": [
+        "actions",
+        "tabs",
+        "default"
+      ],
+      "events": [],
+      "states": [],
+      "testids": []
     },
     {
       "name": "ProjectRow",
@@ -1279,10 +1344,14 @@
         "sourceY",
         "targetX",
         "targetY",
+        "label",
         "style"
       ],
       "slots": [],
-      "events": [],
+      "events": [
+        "hover",
+        "leave"
+      ],
       "states": [],
       "testids": []
     },
@@ -2488,8 +2557,7 @@
         "deployments-empty",
         "deployments-error-state",
         "deployments-loading",
-        "deployments-refresh",
-        "page-deployments-show-stopped"
+        "deployments-refresh"
       ]
     },
     {
@@ -2532,9 +2600,7 @@
         "groups-loading",
         "groups-panel",
         "groups-sort-dir",
-        "groups-sort-field",
-        "groups-tab-inactive",
-        "groups-tab-member"
+        "groups-sort-field"
       ]
     },
     {
@@ -2558,7 +2624,6 @@
       "events": [],
       "states": [],
       "testids": [
-        "`inbox-filter-${filter.value}`",
         "inbox-page",
         "inbox-result-count",
         "inbox-unread-count"
@@ -2605,7 +2670,6 @@
         "members-empty",
         "members-error-state",
         "members-loading",
-        "members-project-name",
         "members-refresh",
         "page-members-add",
         "page-members-add-form",
@@ -2730,8 +2794,6 @@
         "abox-row-checkbox",
         "abox-row-open",
         "abox-search-input",
-        "ai-tab-document",
-        "ai-tab-nl-to-owl",
         "nl-to-owl-generate",
         "nl-to-owl-input",
         "refinement-input",
@@ -2844,10 +2906,7 @@
       "events": [],
       "states": [],
       "testids": [
-        "spq-branch",
-        "spq-commit",
         "spq-error",
-        "spq-project-id",
         "spq-schema-error"
       ]
     },
@@ -2861,7 +2920,6 @@
       "events": [],
       "states": [],
       "testids": [
-        "validation-branch",
         "validation-empty",
         "validation-error",
         "validation-loading"
@@ -2966,14 +3024,19 @@
       "props": [
         "modelValue",
         "label",
-        "disabled"
+        "disabled",
+        "id",
+        "testid",
+        "inputClass"
       ],
       "slots": [],
       "events": [],
       "states": [
         "disabled"
       ],
-      "testids": []
+      "testids": [
+        "testid"
+      ]
     },
     {
       "name": "ConfirmDialog",
@@ -3199,7 +3262,8 @@
       "props": [
         "disabled",
         "size",
-        "type"
+        "type",
+        "variant"
       ],
       "slots": [
         "default"
@@ -3281,6 +3345,24 @@
       "testids": []
     },
     {
+      "name": "LinkButton",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/LinkButton.vue",
+      "core": false,
+      "props": [
+        "to",
+        "variant"
+      ],
+      "slots": [
+        "default"
+      ],
+      "events": [],
+      "states": [
+        "variant"
+      ],
+      "testids": []
+    },
+    {
       "name": "OAuthButton",
       "layer": "ui-kit",
       "source": "apps/services/frontend/src/components/ui-kit/OAuthButton.vue",
@@ -3301,6 +3383,24 @@
       "states": [
         "disabled"
       ],
+      "testids": []
+    },
+    {
+      "name": "Panel",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/Panel.vue",
+      "core": false,
+      "props": [
+        "title",
+        "flush"
+      ],
+      "slots": [
+        "header",
+        "actions",
+        "default"
+      ],
+      "events": [],
+      "states": [],
       "testids": []
     },
     {
@@ -3454,6 +3554,20 @@
       "testids": []
     },
     {
+      "name": "StatCard",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/StatCard.vue",
+      "core": false,
+      "props": [
+        "label",
+        "value"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": []
+    },
+    {
       "name": "StatusBadge",
       "layer": "ui-kit",
       "source": "apps/services/frontend/src/components/ui-kit/StatusBadge.vue",
@@ -3484,7 +3598,9 @@
         "active",
         "disabled"
       ],
-      "testids": []
+      "testids": [
+        "tab.testid"
+      ]
     },
     {
       "name": "TableColumn",

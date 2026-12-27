@@ -1,20 +1,19 @@
 <!-- @ctx: Agent autonomy policy view — allowed/denied scopes, deterministic gate status, audit trail -->
 <template>
-	<section
+	<Panel
 		class="agent-policy"
 		data-testid="agent-policy-view"
 		:aria-label="t('agent.policy_label')"
+		:title="t('agent.policy_panel_title')"
 	>
-		<header class="agent-policy__header">
-			<h2 class="agent-policy__title">{{ t("agent.policy_panel_title") }}</h2>
+		<template v-if="gateStatus" #actions>
 			<span
-				v-if="gateStatus"
 				class="agent-policy__gate"
 				data-testid="agent-gate-status"
 			>
 				{{ t("agent.policy_gate_status", { status: gateStatus }) }}
 			</span>
-		</header>
+		</template>
 
 		<p class="agent-policy__boundary" data-testid="agent-policy-boundary">
 			{{ t("agent.policy_boundary") }}
@@ -55,9 +54,9 @@
 		<div v-else-if="audit.length === 0" class="agent-policy__state" data-testid="agent-audit-empty">
 			<EmptyState :title="t('agent.policy_audit_empty')">
 				<template #actions>
-					<button type="button" class="agent-policy__retry" @click="$emit('retry')">
+					<GhostButton size="sm" @click="$emit('retry')">
 						{{ t('common.refresh') }}
-					</button>
+					</GhostButton>
 				</template>
 			</EmptyState>
 		</div>
@@ -69,12 +68,14 @@
 				</span>
 			</li>
 		</ul>
-	</section>
+	</Panel>
 </template>
 
 <script setup lang="ts">
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 
@@ -113,26 +114,10 @@ const { t } = useI18n()
 </script>
 
 <style scoped>
-.agent-policy {
+.agent-policy :deep(.ui-panel__body) {
 	display: flex;
 	flex-direction: column;
 	gap: var(--space-3);
-	padding: var(--space-3);
-	border: 1px solid var(--border-default);
-	border-radius: var(--radius-md);
-}
-
-.agent-policy__header {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: var(--space-2);
-}
-
-.agent-policy__title {
-	margin: 0;
-	font-size: var(--font-size-base);
-	font-weight: var(--font-weight-semibold);
 }
 
 .agent-policy__gate {
@@ -216,27 +201,5 @@ const { t } = useI18n()
 
 .agent-policy__audit-meta {
 	color: var(--text-muted);
-}
-
-.agent-policy__retry {
-	min-height: var(--control-height-sm);
-	padding: 0 var(--space-3);
-	border: 1px solid var(--border-default);
-	border-radius: var(--radius-md);
-	background-color: var(--card);
-	color: var(--text-primary);
-	font-family: var(--font-family-sans);
-	font-size: var(--font-size-sm);
-	font-weight: var(--font-weight-medium);
-	cursor: pointer;
-}
-
-.agent-policy__retry:hover {
-	background: var(--surface-hover);
-}
-
-.agent-policy__retry:focus-visible {
-	outline: 2px solid var(--border-focus);
-	outline-offset: 2px;
 }
 </style>

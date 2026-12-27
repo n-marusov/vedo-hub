@@ -8,9 +8,9 @@
     <div class="ticket-detail__header">
       <h2 id="ticket-detail-title" class="ticket-detail__title">{{ ticket.title }}</h2>
       <div class="ticket-detail__badges">
-        <span class="badge" :class="`badge--${ticket.status}`">{{ statusLabel(ticket.status) }}</span>
-        <span class="badge badge--priority">{{ ticket.system_priority?.toUpperCase() }}</span>
-        <span class="badge badge--category">{{ catLabel(ticket.category) }}</span>
+        <Badge :text="statusLabel(ticket.status)" :variant="statusVariant(ticket.status)" />
+        <Badge :text="ticket.system_priority?.toUpperCase() || ''" variant="error" />
+        <Badge :text="catLabel(ticket.category)" />
       </div>
     </div>
 
@@ -61,21 +61,20 @@
     <!-- @hlv atomicity — close own ticket -->
     <!-- @ctx: users can reopen their own closed tickets -->
     <!-- @hlv atomicity — reopen closed ticket -->
-    <div class="ticket-detail__actions">
-      <button
+    <div class="ticket-detail__actions ui-form-actions">
+      <GhostButton
         v-if="ticket.status !== 'closed' && ticket.status !== 'resolved'"
-        class="btn btn--ghost btn--danger"
+        variant="danger"
         @click="onClose"
       >
         {{ t('tickets.detail_close') }}
-      </button>
-      <button
+      </GhostButton>
+      <PrimaryButton
         v-if="ticket.status === 'closed'"
-        class="btn btn--primary"
         @click="onReopen"
       >
         {{ t('tickets.detail_reopen') }}
-      </button>
+      </PrimaryButton>
     </div>
 
     <!-- Confirmation dialog for close -->
@@ -87,9 +86,9 @@
       @close="showCloseConfirm = false"
     >
       <p>{{ t('tickets.detail_confirm_close_text') }}</p>
-      <div class="ticket-detail__dialog-actions">
-        <button class="btn btn--ghost" @click="showCloseConfirm = false">{{ t('common.cancel') }}</button>
-        <button class="btn btn--primary" @click="confirmClose">{{ t('tickets.detail_confirm_close') }}</button>
+      <div class="ticket-detail__dialog-actions ui-form-actions">
+        <GhostButton @click="showCloseConfirm = false">{{ t('common.cancel') }}</GhostButton>
+        <PrimaryButton @click="confirmClose">{{ t('tickets.detail_confirm_close') }}</PrimaryButton>
       </div>
     </Dialog>
 
@@ -105,9 +104,9 @@
         {{ t('tickets.detail_reopen_p0_text') }}
       </p>
       <p v-else>{{ t('tickets.detail_confirm_reopen_text') }}</p>
-      <div class="ticket-detail__dialog-actions">
-        <button class="btn btn--ghost" @click="showReopenConfirm = false">{{ t('common.cancel') }}</button>
-        <button class="btn btn--primary" @click="confirmReopen">{{ t('tickets.detail_confirm_reopen') }}</button>
+      <div class="ticket-detail__dialog-actions ui-form-actions">
+        <GhostButton @click="showReopenConfirm = false">{{ t('common.cancel') }}</GhostButton>
+        <PrimaryButton @click="confirmReopen">{{ t('tickets.detail_confirm_reopen') }}</PrimaryButton>
       </div>
     </Dialog>
   </div>
@@ -116,7 +115,10 @@
 <script setup lang="ts">
 import { useI18n } from '@/composables/useI18n'
 import { computed, ref } from 'vue'
+import Badge from '../ui-kit/Badge.vue'
 import Dialog from '../ui-kit/Dialog.vue'
+import GhostButton from '../ui-kit/GhostButton.vue'
+import PrimaryButton from '../ui-kit/PrimaryButton.vue'
 import MetadataPreview from './MetadataPreview.vue'
 import TicketComments from './TicketComments.vue'
 
@@ -180,6 +182,20 @@ function statusLabel(status: string): string {
   return statusLabels.value[status] || status
 }
 
+function statusVariant(status: string): 'default' | 'info' | 'warning' | 'success' | 'error' {
+  switch (status) {
+    case 'new':
+      return 'info'
+    case 'in_progress':
+    case 'reopened':
+      return 'warning'
+    case 'resolved':
+      return 'success'
+    default:
+      return 'default'
+  }
+}
+
 function catLabel(category: string): string {
   return catLabels.value[category] || category
 }
@@ -220,14 +236,6 @@ function onComment(text: string) {
 .ticket-detail__header { display: flex; flex-direction: column; gap: var(--space-2); }
 .ticket-detail__title { font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); margin: 0; }
 .ticket-detail__badges { display: flex; gap: var(--space-2); }
-.badge { font-family: var(--font-family-sans); font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); padding: 2px var(--space-2); border-radius: var(--radius-full); border: 1px solid transparent; }
-.badge--new { background: var(--status-info-bg); color: var(--info); }
-.badge--in_progress { background: var(--status-warning-bg); color: var(--warning); }
-.badge--resolved { background: var(--status-success-bg); color: var(--success); }
-.badge--closed { background: var(--muted); color: var(--text-secondary); }
-.badge--reopened { background: var(--status-warning-bg); color: var(--warning); }
-.badge--priority { background: var(--status-error-bg); color: var(--destructive-text); }
-.badge--category { background: var(--muted); color: var(--text-secondary); }
 .ticket-detail__meta { display: flex; justify-content: space-between; font-size: var(--font-size-xs); color: var(--text-muted); }
 .ticket-detail__section { display: flex; flex-direction: column; gap: var(--space-1); }
 .ticket-detail__section-title { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); margin: 0; }
@@ -235,25 +243,4 @@ function onComment(text: string) {
 .ticket-detail__pre { font-size: var(--font-size-sm); background: var(--surface-secondary); padding: var(--space-3); border-radius: var(--radius-md); white-space: pre-wrap; font-family: var(--font-family-mono); }
 .ticket-detail__actions { display: flex; gap: var(--space-2); justify-content: flex-end; padding-top: var(--space-2); }
 .ticket-detail__dialog-actions { display: flex; gap: var(--space-2); justify-content: flex-end; padding-top: var(--space-3); }
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-md);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast);
-}
-.btn--primary { background: var(--primary); border-color: var(--primary-border); color: var(--primary-foreground); }
-.btn--primary:hover:not(:disabled) { background: var(--primary-hover); }
-.btn--ghost { background: transparent; color: var(--text-primary); border: 1px solid var(--border-default); }
-.btn--ghost:hover:not(:disabled) { background: var(--surface-hover); }
-.btn--danger { color: var(--destructive-text); border-color: var(--border-error); background: transparent; }
-.btn--danger:hover:not(:disabled) { background: var(--status-error-bg); }
-.btn:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
 </style>

@@ -35,9 +35,8 @@
         @select="onCreateSelect"
       >
         <template #trigger="{ attrs }">
-          <button
-            class="toolbar-btn toolbar-create-btn"
-            type="button"
+          <GhostButton
+            size="sm"
             data-testid="workspace-create"
             :disabled="isReadOnly"
             :title="isReadOnly ? t('ontology_workspace.readonly_disabled') : t('ontology_workspace.create_entity')"
@@ -45,13 +44,13 @@
           >
             <Plus :size="14" aria-hidden="true" />
             {{ t('ontology_workspace.create') }}
-          </button>
+          </GhostButton>
         </template>
       </DropdownMenu>
 
-      <button
-        :class="['toolbar-btn', { 'toolbar-btn--active': aiOpen }]"
-        type="button"
+      <GhostButton
+        size="sm"
+        :class="{ 'ui-btn-active': aiOpen }"
         data-testid="workspace-ai-import"
         :disabled="isReadOnly"
         :title="isReadOnly ? t('ontology_workspace.readonly_disabled') : t('ontology_workspace.ai_import')"
@@ -59,41 +58,39 @@
       >
         <Zap :size="14" aria-hidden="true" />
         {{ t('ontology_workspace.ai_import') }}
-      </button>
+      </GhostButton>
 
-      <button
-        class="toolbar-btn"
-        type="button"
+      <GhostButton
+        size="sm"
         data-testid="workspace-publish"
         :disabled="isReadOnly"
         :title="isReadOnly ? t('ontology_workspace.readonly_disabled') : t('ontology_workspace.publish')"
         @click="$emit('publish')"
       >
         {{ t('ontology_workspace.publish') }}
-      </button>
+      </GhostButton>
 
-      <button
-        class="toolbar-btn"
-        type="button"
+      <GhostButton
+        size="sm"
         data-testid="workspace-commit"
         :disabled="isReadOnly"
         :title="isReadOnly ? t('ontology_workspace.readonly_disabled') : t('ontology_workspace.commit_changes')"
         @click="$emit('commit')"
       >
         {{ t('ontology_workspace.commit') }}
-      </button>
+      </GhostButton>
 
-      <button
-        class="toolbar-btn toolbar-btn--primary"
-        type="button"
+      <PrimaryButton
+        size="sm"
+        class="toolbar-btn--primary"
         data-testid="workspace-save"
+        :loading="saving"
         :disabled="isReadOnly || !dirty || saving"
         :title="isReadOnly ? t('ontology_workspace.readonly_disabled') : t('common.save')"
         @click="$emit('save')"
       >
-        <span v-if="saving" class="btn-spinner" aria-hidden="true"></span>
         {{ saving ? t('ontology_workspace.saving') : t('common.save') }}
-      </button>
+      </PrimaryButton>
     </div>
   </div>
 </template>
@@ -105,6 +102,8 @@ import DropdownMenu, {
   type DropdownMenuEntry,
   type DropdownMenuItem
 } from '@/components/ui-kit/DropdownMenu.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import { useI18n } from '@/composables/useI18n'
 import type { RefType } from '@/composables/useVersionContext'
 import { FolderTree, Plus, Zap } from '@lucide/vue'
@@ -228,112 +227,6 @@ function onCreateSelect(item: DropdownMenuItem): void {
   outline-offset: 2px;
 }
 
-.ontology-toolbar__create {
-  position: relative;
-}
-
-.toolbar-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: var(--control-height-sm);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--card);
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast);
-}
-
-.toolbar-btn:hover:not(:disabled) {
-  background: var(--surface-hover);
-}
-
-.toolbar-btn:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.toolbar-btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.toolbar-btn--primary {
-  border-color: var(--primary-border);
-  background: var(--primary);
-  color: var(--primary-foreground);
-}
-
-.toolbar-btn--primary:hover:not(:disabled) {
-  background: var(--primary-hover);
-}
-
-.toolbar-btn--active {
-  border-color: var(--primary-border);
-  color: var(--primary-text);
-}
-
-.toolbar-create-dropdown {
-  position: absolute;
-  top: calc(100% + var(--space-1));
-  right: 0;
-  z-index: var(--z-dropdown);
-  min-width: 190px;
-  padding: var(--space-1);
-  display: flex;
-  flex-direction: column;
-  background: var(--card);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
-}
-
-.toolbar-create-dropdown button {
-  padding: var(--space-2) var(--space-3);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-primary);
-  text-align: left;
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  cursor: pointer;
-}
-
-.toolbar-create-dropdown button:hover,
-.toolbar-create-dropdown button:focus-visible {
-  background: var(--surface-hover);
-  outline: none;
-}
-
-.btn-spinner {
-  width: 12px;
-  height: 12px;
-  border: 2px solid var(--primary-foreground);
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .btn-spinner {
-    animation: none;
-  }
-}
-
 @media (max-width: 640px) {
   .ontology-toolbar {
     gap: var(--space-2);
@@ -348,11 +241,6 @@ function onCreateSelect(item: DropdownMenuItem): void {
 
   .ontology-toolbar__right {
     justify-content: flex-start;
-  }
-
-  .toolbar-btn {
-    padding: 0 var(--space-2);
-    font-size: var(--font-size-xs);
   }
 }
 </style>

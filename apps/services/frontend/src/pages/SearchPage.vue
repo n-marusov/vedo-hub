@@ -11,8 +11,8 @@
       ]"
     />
 
-    <section v-if="showInline" class="search-inline ui-card" data-testid="search-inline">
-      <form class="search-inline__form" role="search" @submit.prevent="submitInline">
+    <Panel v-if="showInline" class="search-inline" data-testid="search-inline">
+      <form class="search-inline__form ui-form-inline" role="search" @submit.prevent="submitInline">
         <input
           v-model="inlineQuery"
           class="search-inline__input ui-input"
@@ -51,9 +51,9 @@
       >
         <EmptyState :title="t('palette.empty')">
           <template #actions>
-            <button type="button" class="search-inline__retry ui-btn-secondary" @click="clearInlineSearch">
+            <GhostButton size="sm" @click="clearInlineSearch">
               {{ t('common.clear') }}
-            </button>
+            </GhostButton>
           </template>
         </EmptyState>
       </div>
@@ -63,7 +63,7 @@
           <span class="search-inline__subtitle">{{ item.subtitle }}</span>
         </li>
       </ul>
-    </section>
+    </Panel>
   </PageShell>
 </template>
 
@@ -74,6 +74,8 @@ import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useCommandPalette } from '@/composables/useCommandPalette'

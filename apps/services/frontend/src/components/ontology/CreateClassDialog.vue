@@ -5,11 +5,9 @@
     <div v-if="open" class="dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="create-class-dialog-title" @click.self="onOverlayClick">
       <div ref="modalRef" class="dialog-card" tabindex="-1">
         <!-- Close button — absolute top-right -->
-        <button class="dialog-close" :aria-label="t('common.close')" @click="$emit('close')">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M4 4l8 8M12 4l-8 8" />
-          </svg>
-        </button>
+        <IconButton class="dialog-close" :label="t('common.close')" @click="$emit('close')">
+          <X :size="16" aria-hidden="true" />
+        </IconButton>
 
         <!-- Header -->
         <h2 id="create-class-dialog-title" class="dialog-header">{{ t('create_class.title') }}</h2>
@@ -18,27 +16,27 @@
         <div class="dialog-form">
           <!-- Class IRI — readonly, auto-generated -->
           <div class="form-field">
-            <span id="create-class-iri-label" class="ff-label">{{ t('create_class.class_iri') }}</span>
+            <span id="create-class-iri-label" class="form-label ui-label">{{ t('create_class.class_iri') }}</span>
             <div
               id="create-class-iri"
-              class="ff-input ff-input--disabled"
+              class="ui-input ui-input--readonly"
               role="textbox"
               aria-readonly="true"
               aria-labelledby="create-class-iri-label"
               aria-describedby="create-class-iri-hint"
             >
-              <span class="ff-placeholder">{{ classIriPreview || t('create_class.iri_placeholder') }}</span>
+              <span class="ui-help">{{ classIriPreview || t('create_class.iri_placeholder') }}</span>
             </div>
-            <span id="create-class-iri-hint" class="ff-hint">{{ t('create_class.iri_hint') }}</span>
+            <span id="create-class-iri-hint" class="ui-help">{{ t('create_class.iri_hint') }}</span>
           </div>
 
           <!-- rdfs:label * -->
           <div class="form-field">
-            <label class="ff-label" for="create-class-name">rdfs:label *</label>
+            <label class="form-label ui-label" for="create-class-name">rdfs:label *</label>
             <input
               id="create-class-name"
               v-model="className"
-              class="ff-input form-input"
+              class="form-input ui-input"
               type="text"
               :placeholder="t('create_class.name_placeholder')"
               :disabled="submitting"
@@ -49,18 +47,18 @@
             <span
               v-if="validationError?.field === 'name'"
               id="create-class-name-error"
-              class="ff-error"
+              class="ui-error-text"
               role="alert"
             >{{ validationError.message }}</span>
           </div>
 
           <!-- rdfs:comment -->
           <div class="form-field">
-            <label class="ff-label" for="create-class-comment">rdfs:comment</label>
+            <label class="form-label ui-label" for="create-class-comment">rdfs:comment</label>
             <textarea
               id="create-class-comment"
               v-model="description"
-              class="ff-input ff-textarea"
+              class="form-textarea form-input ui-textarea"
               :placeholder="t('create_class.description_placeholder')"
               :disabled="submitting"
             ></textarea>
@@ -68,11 +66,11 @@
 
           <!-- Subclass of (multiple inheritance) -->
           <div class="form-field">
-            <label class="ff-label" for="create-class-parents">{{ t('create_class.subclass_of') }}</label>
+            <label class="form-label ui-label" for="create-class-parents">{{ t('create_class.subclass_of') }}</label>
             <select
               id="create-class-parents"
               v-model="selectedParents"
-              class="ff-input ff-multiselect"
+              class="form-select form-input ui-select"
               multiple
               :disabled="submitting"
               :aria-describedby="'create-class-parents-hint'"
@@ -81,39 +79,22 @@
                 {{ option.label }}
               </option>
             </select>
-            <span id="create-class-parents-hint" class="ff-hint">{{ t('create_class.parents_hint') }}</span>
+            <span id="create-class-parents-hint" class="ui-help">{{ t('create_class.parents_hint') }}</span>
           </div>
 
           <!-- Flags -->
           <div class="form-checks">
-            <label class="check-item" :class="{ 'check-item--disabled': submitting }">
-              <span class="check-box" aria-hidden="true">
-                <svg v-if="isAbstract" width="10" height="10" viewBox="0 0 10 10" fill="none">
-                  <path d="M2 5l2 2 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              </span>
-              <input v-model="isAbstract" type="checkbox" class="check-input" :disabled="submitting" />
-              <span class="check-label">{{ t('create_class.abstract') }}</span>
-            </label>
-            <label class="check-item" :class="{ 'check-item--disabled': submitting }">
-              <span class="check-box" aria-hidden="true">
-                <svg v-if="isDeprecated" width="10" height="10" viewBox="0 0 10 10" fill="none">
-                  <path d="M2 5l2 2 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              </span>
-              <input v-model="isDeprecated" type="checkbox" class="check-input" :disabled="submitting" />
-              <span class="check-label">{{ t('create_class.deprecated') }}</span>
-            </label>
+            <Checkbox v-model="isAbstract" :label="t('create_class.abstract')" :disabled="submitting" />
+            <Checkbox v-model="isDeprecated" :label="t('create_class.deprecated')" :disabled="submitting" />
           </div>
         </div>
 
         <!-- Footer actions -->
-        <div class="dialog-actions">
-          <button class="btn btn--ghost" :disabled="submitting" @click="$emit('close')">{{ t('common.cancel') }}</button>
-          <button class="btn btn--primary" :disabled="submitting" @click="submit">
-            <span v-if="submitting" class="btn-spinner"></span>
+        <div class="ui-form-actions">
+          <GhostButton :disabled="submitting" @click="$emit('close')">{{ t('common.cancel') }}</GhostButton>
+          <PrimaryButton :loading="submitting" :disabled="submitting" @click="submit">
             {{ submitting ? t('common.creating') : t('common.create') }}
-          </button>
+          </PrimaryButton>
         </div>
       </div>
     </div>
@@ -124,9 +105,14 @@
 // @aif — Migrated from Apollo GraphQL `CREATE_CLASS_MUTATION` to REST
 // `POST /api/v1/ontologies/:id/classes` per ADR-DES.API.rest-graphql-mutation-boundary.md.
 import { createClass } from '@/api/ontology'
+import Checkbox from '@/components/ui-kit/Checkbox.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
+import IconButton from '@/components/ui-kit/IconButton.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'
 import { useI18n } from '@/composables/useI18n'
 import { useModalFocus } from '@/composables/useModalFocus'
+import { X } from '@lucide/vue'
 import { computed, ref } from 'vue'
 
 const props = defineProps<{
@@ -280,29 +266,6 @@ function reset(): void {
   position: absolute;
   top: var(--space-3);
   right: var(--space-3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--control-height-md);
-  height: var(--control-height-md);
-  border: none;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.dialog-close:hover {
-  background: var(--surface-hover);
-  color: var(--text-primary);
-}
-
-.dialog-close:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
 }
 
 .dialog-header {
@@ -322,299 +285,10 @@ function reset(): void {
   gap: var(--space-4);
 }
 
-.form-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.ff-label {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
-}
-
-.ff-input {
-  display: flex;
-  align-items: center;
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background-color: color-mix(in srgb, var(--surface-sunken) 62%, var(--card));
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  line-height: var(--line-height-normal);
-  outline: none;
-  transition:
-    border-color var(--transition-fast),
-    box-shadow var(--transition-fast);
-}
-
-.ff-input::placeholder,
-.ff-placeholder {
-  color: var(--text-muted);
-  font-size: var(--font-size-base);
-}
-
-.ff-input:hover:not(:disabled) {
-  border-color: var(--border-strong);
-}
-
-.ff-input:focus {
-  outline: none;
-  border-color: var(--border-focus);
-  box-shadow: var(--focus-ring);
-}
-
-.ff-input:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.ff-input:disabled,
-.ff-input--disabled {
-  background-color: var(--disabled-bg);
-  color: var(--disabled-fg);
-  border-color: var(--disabled-border);
-  opacity: 1;
-  cursor: not-allowed;
-}
-
-.ff-placeholder {
-  font-size: var(--font-size-base);
-}
-
-.ff-textarea {
-  min-height: 96px;
-  padding: var(--space-3);
-  resize: vertical;
-  align-items: flex-start;
-}
-
-.ff-multiselect {
-  min-height: 96px;
-  padding: var(--space-2);
-  align-items: flex-start;
-}
-
-.ff-hint {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
-  line-height: var(--line-height-normal);
-}
-
-.ff-error {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  color: var(--destructive-text);
-  line-height: var(--line-height-normal);
-}
-
-.ff-select-wrapper {
-  position: relative;
-  display: flex;
-}
-
-.ff-select {
-  width: 100%;
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-8) 0 var(--space-3);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background-color: color-mix(in srgb, var(--surface-sunken) 62%, var(--card));
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  outline: none;
-  appearance: none;
-  cursor: pointer;
-  transition:
-    border-color var(--transition-fast),
-    box-shadow var(--transition-fast);
-}
-
-.ff-select:hover:not(:disabled) {
-  border-color: var(--border-strong);
-}
-
-.ff-select:focus {
-  outline: none;
-  border-color: var(--border-focus);
-  box-shadow: var(--focus-ring);
-}
-
-.ff-select:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.ff-select:disabled {
-  background-color: var(--disabled-bg);
-  color: var(--disabled-fg);
-  border-color: var(--disabled-border);
-  opacity: 1;
-  cursor: not-allowed;
-}
-
-.ff-select-chevron {
-  position: absolute;
-  right: var(--space-3);
-  top: 50%;
-  transform: translateY(-50%);
-  pointer-events: none;
-  color: var(--text-muted);
-}
-
 .form-checks {
   display: flex;
   gap: var(--space-6);
   flex-wrap: wrap;
-}
-
-.check-item {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control-height-sm);
-  cursor: pointer;
-  user-select: none;
-}
-
-.check-item--disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.check-input {
-  position: absolute;
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-.check-box {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
-  background: var(--surface-sunken);
-  color: var(--primary-foreground);
-  flex-shrink: 0;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast);
-}
-
-.check-input:focus-visible + .check-box {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.check-input:checked + .check-box,
-.check-item:has(.check-input:checked) .check-box {
-  background: var(--primary);
-  border-color: var(--primary);
-}
-
-.check-box::after {
-  content: "";
-  width: 5px;
-  height: 9px;
-  border-right: 2px solid var(--primary-foreground);
-  border-bottom: 2px solid var(--primary-foreground);
-  transform: rotate(45deg) translate(-1px, -1px) scale(0);
-}
-
-.check-input:checked + .check-box::after,
-.check-item:has(.check-input:checked) .check-box::after {
-  transform: rotate(45deg) translate(-1px, -1px) scale(1);
-}
-
-.check-label {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-normal);
-  color: var(--text-primary);
-}
-
-.dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  padding-top: var(--space-4);
-}
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-md);
-  border: 1px solid transparent;
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: -0.005em;
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast);
-}
-
-.btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btn--primary {
-  background: var(--primary);
-  border-color: var(--primary-border);
-  color: var(--primary-foreground);
-}
-
-.btn--primary:hover:not(:disabled) {
-  background: var(--primary-hover);
-}
-
-.btn--ghost {
-  background: transparent;
-  border-color: var(--border-default);
-  color: var(--text-primary);
-}
-
-.btn--ghost:hover:not(:disabled) {
-  background: var(--surface-hover);
-}
-
-.btn-spinner {
-  width: 14px;
-  height: 14px;
-  border: 2px solid currentColor;
-  border-top-color: transparent;
-  border-radius: 50%;
-  animation: spin 0.6s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .btn-spinner { animation: none; }
 }
 
 @media (max-width: 640px) {
