@@ -27,5 +27,9 @@ class Settings(BaseSettings):
     REDIS_URL: str = "redis://redis:6379/0"
     """Redis connection URL for storing aggregated metrics."""
 
+    # ─── Ontology ───────────────────────────────────────────────────────────
+    ONTOLOGY_SERVICE_URL: str = "http://ontology-service:8082"
+    """Base URL of ontology-service REST API for live ontology counters."""
+
 
 settings = Settings()

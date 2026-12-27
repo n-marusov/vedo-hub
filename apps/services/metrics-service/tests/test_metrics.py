@@ -69,3 +69,33 @@ def test_metrics_payload_contains_metric_families() -> None:
     assert "vedo_requests_total" in payload
     assert "vedo_events_consumed_total" in payload
     assert "vedo_active_connections" in payload
+
+
+@pytest.mark.asyncio
+async def test_ontology_metrics_computes_counters_from_ontology_totals(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """[OntologyMetricsReturned]_[CountersFromOntologyService]_[WhenRequested]."""
+    totals = {"classes": 4, "properties": 7, "individuals": 11}
+
+    def fake_fetch(url: str, timeout: float = 5.0) -> dict[str, object]:
+        del timeout
+        for resource, total in totals.items():
+            if f"/{resource}?" in url:
+                return {"total": total}
+        return {}
+
+    monkeypatch.setattr(main, "_fetch_json", fake_fetch)
+
+    result = await main.ontology_metrics("ont-1")
+
+    assert result["ontology_id"] == "ont-1"
+    assert result["counters"] == {
+        "class_count": 4,
+        "property_count": 7,
+        "individual_count": 11,
+        "axiom_count": 22,
+        "comment_count": 0,
+        "merge_request_count": 0,
+    }
+    assert result["trends"] == []
