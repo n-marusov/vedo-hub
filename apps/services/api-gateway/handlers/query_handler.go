@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -20,7 +21,16 @@ import (
 
 // QueryRequest is the expected JSON body for SPARQL/CYPHER queries.
 type QueryRequest struct {
-	Query string `json:"query"`
+	Query           string `json:"query"`
+	OntologyID      string `json:"ontologyId,omitempty"`
+	OntologyIDSnake string `json:"ontology_id,omitempty"`
+}
+
+func (r QueryRequest) requestedOntologyID() string {
+	if id := strings.TrimSpace(r.OntologyID); id != "" {
+		return id
+	}
+	return strings.TrimSpace(r.OntologyIDSnake)
 }
 
 // QueryHandler handles SPARQL and CYPHER query endpoints with read-only
@@ -72,7 +82,30 @@ func (h *QueryHandler) handleQuery(c *gin.Context, queryType string) {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"error": gin.H{
 				"code":    "GATEWAY-QUERY-INVALID-BODY",
-				"message": "Invalid request body. Expected {\"query\": \"...\"}.",
+				"message": "Invalid request body. Expected {\"query\": \"...\", \"ontologyId\": \"...\"}.",
+			},
+		})
+		return
+	}
+
+	// Require an ontology scope. The object-auth middleware resolves the
+	// canonical ontology id into context; when the handler is invoked directly
+	// (unit tests/internal callers) fall back to the request body value.
+	ontologyID := strings.TrimSpace(c.GetString(ctxKeyResolvedOntologyID))
+	if ontologyID == "" {
+		ontologyID = req.requestedOntologyID()
+	}
+	if ontologyID == "" {
+		slog.Warn("query.ontology_scope_missing",
+			"type", queryType,
+			"trace_id", traceID,
+			"user_id", userID,
+			"error_code", QueryOntologyRequiredCode,
+		)
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": gin.H{
+				"code":    QueryOntologyRequiredCode,
+				"message": "ontologyId is required for query execution.",
 			},
 		})
 		return
@@ -135,6 +168,7 @@ func (h *QueryHandler) handleQuery(c *gin.Context, queryType string) {
 	queryHash := sha256Hash(req.Query)
 	slog.Info("query.executing",
 		"type", queryType,
+		"ontology_id", ontologyID,
 		"trace_id", traceID,
 		"user_id", userID,
 		"source_ip", sourceIP,
@@ -144,10 +178,11 @@ func (h *QueryHandler) handleQuery(c *gin.Context, queryType string) {
 
 	// Try gRPC first; fallback to HTTP proxy
 	if h.grpcClient != nil {
-		if err := h.forwardViaGRPC(c, queryType, validation.SanitizedQuery); err == nil {
+		if err := h.forwardViaGRPC(c, queryType, ontologyID, validation.SanitizedQuery); err == nil {
 			duration := time.Since(start).Milliseconds()
 			slog.Debug("query.completed.via_grpc",
 				"type", queryType,
+				"ontology_id", ontologyID,
 				"trace_id", traceID,
 				"duration_ms", duration,
 			)
@@ -155,12 +190,17 @@ func (h *QueryHandler) handleQuery(c *gin.Context, queryType string) {
 		}
 		slog.Debug("query.grpc_fallback_to_http",
 			"type", queryType,
+			"ontology_id", ontologyID,
 			"trace_id", traceID,
 		)
 	}
 
-	// Fallback: Replace the request body with the sanitized query and forward to proxy
-	sanitizedBody, _ := json.Marshal(QueryRequest{Query: validation.SanitizedQuery})
+	// Fallback: Replace the request body with the sanitized query and preserve
+	// the canonical ontology scope for ontology-service node scoping.
+	sanitizedBody, _ := json.Marshal(QueryRequest{
+		Query:      validation.SanitizedQuery,
+		OntologyID: ontologyID,
+	})
 	c.Request.Body = io.NopCloser(bytes.NewReader(sanitizedBody))
 	c.Request.ContentLength = int64(len(sanitizedBody))
 
@@ -171,23 +211,22 @@ func (h *QueryHandler) handleQuery(c *gin.Context, queryType string) {
 	duration := time.Since(start).Milliseconds()
 	slog.Debug("query.completed",
 		"type", queryType,
+		"ontology_id", ontologyID,
 		"trace_id", traceID,
 		"duration_ms", duration,
 	)
 }
 
-// forwardViaGRPC attempts to execute the query via gRPC.
-// Currently falls back to HTTP since server-side gRPC stubs are still
-// being implemented. Will be activated when server-side migration is complete.
-func (h *QueryHandler) forwardViaGRPC(c *gin.Context, queryType, sanitizedQuery string) error {
-	ontologyID := c.Param("id")
+// forwardViaGRPC attempts to execute the query via gRPC with the resolved
+// canonical ontology scope. Falls back to HTTP when gRPC is unavailable.
+func (h *QueryHandler) forwardViaGRPC(c *gin.Context, queryType, ontologyID, sanitizedQuery string) error {
 	if ontologyID == "" {
 		return errGRPCNotAvailable
 	}
 
 	switch queryType {
 	case "sparql":
-		_, err := h.grpcClient.ExecuteSPARQL(c.Request.Context(), &ontologyv1.ExecuteSPARQLRequest{
+		resp, err := h.grpcClient.ExecuteSPARQL(c.Request.Context(), &ontologyv1.ExecuteSPARQLRequest{
 			OntologyId: ontologyID,
 			Query:      sanitizedQuery,
 			MaxResults: int32(h.maxLimit),
@@ -196,8 +235,12 @@ func (h *QueryHandler) forwardViaGRPC(c *gin.Context, queryType, sanitizedQuery 
 			slog.Debug("query.grpc_sparql_failed", "error", err)
 			return err
 		}
+		if resp.GetError() != nil {
+			return fmt.Errorf("sparql gRPC error: %s", resp.GetError().GetMessage())
+		}
+		return writeGRPCQueryResponse(c, resp.GetResultsJson(), resp.GetResultCount())
 	case "cypher":
-		_, err := h.grpcClient.ExecuteCYPHER(c.Request.Context(), &ontologyv1.ExecuteCYPHERRequest{
+		resp, err := h.grpcClient.ExecuteCYPHER(c.Request.Context(), &ontologyv1.ExecuteCYPHERRequest{
 			OntologyId: ontologyID,
 			Query:      sanitizedQuery,
 			MaxResults: int32(h.maxLimit),
@@ -206,7 +249,26 @@ func (h *QueryHandler) forwardViaGRPC(c *gin.Context, queryType, sanitizedQuery 
 			slog.Debug("query.grpc_cypher_failed", "error", err)
 			return err
 		}
+		if resp.GetError() != nil {
+			return fmt.Errorf("cypher gRPC error: %s", resp.GetError().GetMessage())
+		}
+		return writeGRPCQueryResponse(c, resp.GetResultsJson(), resp.GetResultCount())
 	}
+	return fmt.Errorf("unsupported query type %q", queryType)
+}
+
+func writeGRPCQueryResponse(c *gin.Context, resultsJSON string, count int32) error {
+	var results any = []any{}
+	if resultsJSON != "" {
+		if err := json.Unmarshal([]byte(resultsJSON), &results); err != nil {
+			slog.Warn("[FIX] query grpc result decode failed", "error", err)
+			return err
+		}
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"results":      results,
+		"triple_count": count,
+	})
 	return nil
 }
 

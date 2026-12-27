@@ -1,7 +1,13 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
 <!-- @ctx: Shared empty state primitive with optional action slot -->
 <template>
-  <div class="empty-state" role="status">
+  <div
+    class="empty-state"
+    :class="{ 'empty-state--with-cta': Boolean($slots.actions) }"
+    role="status"
+    data-testid="ui-kit-empty-state"
+    :data-state="$slots.actions ? 'with-cta' : 'default'"
+  >
     <div v-if="$slots.icon" class="empty-state__icon" aria-hidden="true"><slot name="icon" /></div>
     <p class="empty-state__title">{{ title }}</p>
     <p v-if="description" class="empty-state__description">{{ description }}</p>

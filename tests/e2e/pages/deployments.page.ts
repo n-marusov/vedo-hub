@@ -15,10 +15,14 @@ export class DeploymentsPage {
   }
 
   async toggleShowStopped() {
-    await this.page.locator('.dp-checkbox').click();
+    await this.page.getByTestId('page-deployments-show-stopped').click();
   }
 
   async deleteDeployment(url: string) {
-    await this.page.locator('.deployment-card', { hasText: url }).locator('.dc-delete-btn').click();
+    await this.page
+      .locator('.deployment-card', { hasText: url })
+      .first()
+      .locator('.dc-delete-btn')
+      .click();
   }
 }

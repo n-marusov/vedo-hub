@@ -10,7 +10,7 @@
   "bruteForceProtected": false,
   "defaultRoles": ["viewer"],
   "accessTokenLifespan": 900,
-  "refreshTokenLifespan": 28800,
+  "ssoSessionIdleTimeout": 28800,
   "revokeRefreshToken": true,
   "refreshTokenMaxReuse": 0,
 

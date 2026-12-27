@@ -6,6 +6,7 @@ and exposes them via a REST API for the API Gateway and Grafana.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
@@ -14,6 +15,9 @@ import sys
 import time
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Any
+from urllib.parse import quote
+from urllib.request import Request as UrlRequest
+from urllib.request import urlopen
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -27,7 +31,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, REGISTRY, Counter, Gauge, gen
 from config import settings
 
 if TYPE_CHECKING:
-    from aio_pika.abc import AbstractIncomingMessage
+    from aio_pika.abc import AbstractChannel, AbstractIncomingMessage, AbstractRobustConnection
 
 SERVICE_NAME = settings.SERVICE_NAME
 SERVICE_VERSION = settings.SERVICE_VERSION
@@ -85,8 +89,8 @@ ACTIVE_CONNECTIONS = _metric(
 request_count: int = 0
 start_time: float = time.time()
 redis_client: aioredis.Redis | None = None
-rabbit_connection: aio_pika.Connection | None = None
-rabbit_channel: aio_pika.Channel | None = None
+rabbit_connection: AbstractRobustConnection | None = None
+rabbit_channel: AbstractChannel | None = None
 
 
 # ─── RabbitMQ Consumer ─────────────────────────────────────────────────────────
@@ -105,9 +109,9 @@ async def process_event(message: AbstractIncomingMessage) -> None:
                 key = f"event:{source}:{event_type}:{int(time.time())}"
                 await redis_client.setex(key, 3600, message.body)
 
-                # Increper aggregated counters in Redis
-                await redis_client.hincrby(f"stats:{source}", event_type, 1)
-                await redis_client.hincrby("stats:total", event_type, 1)
+                # Increment aggregated counters in Redis via the async boundary.
+                await redis_client.execute_command("HINCRBY", f"stats:{source}", event_type, 1)
+                await redis_client.execute_command("HINCRBY", "stats:total", event_type, 1)
 
             EVENTS_CONSUMED.labels(source=source).inc()
             logger.info("event_processed", extra={"source": source, "type": event_type})
@@ -213,7 +217,7 @@ async def health() -> dict[str, str]:
 
 
 @app.get("/ready")
-async def ready() -> dict[str, str]:
+async def ready() -> dict[str, Any]:
     checks: list[str] = []
     if redis_client:
         try:
@@ -236,11 +240,84 @@ async def stats_summary() -> dict[str, Any]:
     if not redis_client:
         return {"status": "redis_not_available", "stats": {}}
     try:
-        total = await redis_client.hgetall("stats:total")
+        raw_total = await redis_client.execute_command("HGETALL", "stats:total")
+        total: dict[str, str] = raw_total if isinstance(raw_total, dict) else {}
         return {"status": "ok", "stats": {k: int(v) for k, v in total.items()}}
     except Exception as exc:
         logger.error("stats_read_failed", extra={"error": str(exc)})
         return {"status": "error", "stats": {}}
+
+
+# ─── Ontology metrics ──────────────────────────────────────────────────────────
+
+
+def _fetch_json(url: str, timeout: float = 5.0) -> dict[str, Any]:
+    """Fetch a JSON object from an internal service endpoint."""
+    request = UrlRequest(url, headers={"Accept": "application/json"})
+    with urlopen(request, timeout=timeout) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+    return payload if isinstance(payload, dict) else {}
+
+
+async def _count_ontology_resource(ontology_id: str, resource: str) -> int:
+    """Return the total number of entities of one ontology resource type."""
+    base = settings.ONTOLOGY_SERVICE_URL.rstrip("/")
+    url = f"{base}/api/v1/ontologies/{quote(ontology_id)}/{resource}?per_page=1"
+    try:
+        payload = await asyncio.to_thread(_fetch_json, url)
+    except Exception as exc:
+        logger.warning(
+            "ontology_counter_fetch_failed",
+            extra={"url": url, "error": str(exc)},
+        )
+        return 0
+    total = payload.get("total")
+    if isinstance(total, (int, float)):
+        return int(total)
+    items = payload.get("items")
+    return len(items) if isinstance(items, list) else 0
+
+
+def _ontology_metrics_payload(ontology_id: str, counts: dict[str, int]) -> dict[str, Any]:
+    """Build the metrics response consumed by the project overview page."""
+    class_count = counts.get("classes", 0)
+    property_count = counts.get("properties", 0)
+    individual_count = counts.get("individuals", 0)
+    axiom_count = class_count + property_count + individual_count
+    return {
+        "ontology_id": ontology_id,
+        "counters": {
+            "class_count": class_count,
+            "property_count": property_count,
+            "individual_count": individual_count,
+            "axiom_count": axiom_count,
+            "comment_count": 0,
+            "merge_request_count": 0,
+        },
+        "trends": [],
+    }
+
+
+@app.get("/api/v1/metrics/ontologies")
+async def list_ontology_metrics() -> dict[str, Any]:
+    """Return an empty aggregate metrics list until per-ontology history is tracked."""
+    return {"items": [], "total": 0}
+
+
+@app.get("/api/v1/metrics/ontologies/{ontology_id}")
+async def ontology_metrics(ontology_id: str) -> dict[str, Any]:
+    """Return live counters for a single ontology."""
+    resource_names = ("classes", "properties", "individuals")
+    counts = dict(
+        zip(
+            resource_names,
+            await asyncio.gather(
+                *(_count_ontology_resource(ontology_id, resource) for resource in resource_names)
+            ),
+            strict=True,
+        )
+    )
+    return _ontology_metrics_payload(ontology_id, counts)
 
 
 # ─── Main ──────────────────────────────────────────────────────────────────────

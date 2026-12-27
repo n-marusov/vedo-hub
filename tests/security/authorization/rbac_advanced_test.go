@@ -42,21 +42,21 @@ func TestRBAC_TC029_AuditLogging_EveryWriteEndpoint_EmitsAuditEvents(t *testing.
 			name:    "add member",
 			method:  "POST",
 			path:    fmt.Sprintf("/projects/%s/members", projPrivateA),
-			body:    fmt.Sprintf(`{"userId":"%s","role":"Viewer"}`, userOutsiderA),
-			idemKey: "j-audit-add-member",
+			body:    `{"user_id":"u_tc029_member","role":"Viewer"}`,
+			idemKey: idemKey("j-audit-add-member-" + randomSuffix()),
 		},
 		{
 			name:    "change role",
 			method:  "PUT",
-			path:    fmt.Sprintf("/projects/%s/members/%s", projPrivateA, userViewerA),
+			path:    fmt.Sprintf("/projects/%s/members/u_tc029_member", projPrivateA),
 			body:    `{"role":"Editor"}`,
-			idemKey: "j-audit-change-role",
+			idemKey: idemKey("j-audit-change-role-" + randomSuffix()),
 		},
 		{
 			name:    "remove member",
 			method:  "DELETE",
-			path:    fmt.Sprintf("/projects/%s/members/%s", projPrivateA, userEditorA),
-			idemKey: "j-audit-remove-member",
+			path:    fmt.Sprintf("/projects/%s/members/u_tc029_member", projPrivateA),
+			idemKey: idemKey("j-audit-remove-member-" + randomSuffix()),
 		},
 		{
 			name:    "change visibility",
@@ -105,6 +105,12 @@ func TestRBAC_TC029_AuditLogging_EveryWriteEndpoint_EmitsAuditEvents(t *testing.
 		})
 	}
 
+	// Restore shared fixture visibility so later tests keep a private project.
+	restoreResp := doRequest(t, "PUT", apiBase+"/projects/"+projPrivateA+"/visibility", []byte(`{"visibility":"private"}`), jwt, idemKey("j-audit-restore-vis-"+randomSuffix()))
+	if restoreResp != nil {
+		restoreResp.Body.Close()
+	}
+
 	// Note on audit verification:
 	// Full audit validation requires direct DB access to the audit_events table.
 	// The fields to verify per audit row (when DB access is available):
@@ -147,16 +153,49 @@ func TestRBAC_TC030_EditorDirectCommitToProtectedMain_Returns403(t *testing.T) {
 		return
 	}
 
+	// Resolve the canonical project UUID and its main branch id (versioning
+	// requires UUIDs, not project names).
+	projResp := doRequest(t, "GET", apiBase+"/projects/"+projPrivateA, nil, jwt, "")
+	if projResp == nil {
+		return
+	}
+	projRaw := readBody(t, projResp)
+	projResp.Body.Close()
+	projectID := extractProjectID(projRaw)
+	if projectID == "" {
+		t.Skipf("TC-030: project fixture unavailable: %s", truncate(projRaw))
+	}
+	branchResp := doRequest(t, "GET", apiBase+"/projects/"+projectID+"/repository/branches", nil, jwt, "")
+	if branchResp == nil {
+		return
+	}
+	branchRaw := readBody(t, branchResp)
+	branchResp.Body.Close()
+	branchID := extractBranchID(branchRaw, "main")
+	if branchID == "" {
+		createBranchBody := fmt.Sprintf(`{"name":"main","ontology_id":"%s"}`, projectID)
+		createResp := doRequest(t, "POST", apiBase+"/projects/"+projectID+"/repository/branches", []byte(createBranchBody), jwt, idemKey("tc030-main-"+randomSuffix()))
+		if createResp == nil {
+			return
+		}
+		createRaw := readBody(t, createResp)
+		createResp.Body.Close()
+		branchID = extractBranchIDFromObject(createRaw)
+		if branchID == "" {
+			t.Skipf("TC-030: cannot create main branch: status=%d body=%s", createResp.StatusCode, truncate(createRaw))
+		}
+	}
+
 	// When: Editor attempts to POST a commit directly to main.
-	payload := `{"branch":"main","message":"direct commit"}`
-	resp := doRequest(t, "POST", apiBase+"/ontologies/"+ontA+"/commits", []byte(payload), jwt, "a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1")
+	payload := fmt.Sprintf(`{"branch_id":"%s","message":"direct commit","author_id":"%s","author_name":"Editor A","delta":{"added_triples":[{"s":"TC030Class","p":"rdf:type","o":"owl:Class"}]}}`, branchID, userEditorA)
+	resp := doRequest(t, "POST", apiBase+"/projects/"+projectID+"/repository/commits", []byte(payload), jwt, idemKey("tc030-"+randomSuffix()))
 	if resp == nil {
 		return
 	}
 	defer resp.Body.Close()
 
 	// Then: 403 (blocked) or 201/202 (redirected to OMR creation).
-	assertStatusOneOf(t, resp, "TC-030: Editor direct commit to protected main", 403, 201, 202)
+	assertStatusOneOfStrict(t, resp, "TC-030: Editor direct commit to protected main", 403, 201, 202)
 }
 
 // TestRBAC_TC031_MaintainerApprovesAndMergesOMR_Returns200 validates that a
@@ -184,7 +223,7 @@ func TestRBAC_TC031_MaintainerApprovesAndMergesOMR_Returns200(t *testing.T) {
 		t.Skipf("TC-031: OMR %s not found — prerequisite test data missing", omrID)
 		return
 	}
-	assertStatus(t, resp1, 200, "TC-031: GET OMR")
+	assertStatusStrict(t, resp1, 200, "TC-031: GET OMR")
 
 	// Step 2: Approve the OMR.
 	resp2 := doRequest(t, "POST", apiBase+"/projects/"+projPrivateA+"/merge-requests/"+omrID+"/approve", nil, jwt, "a2a2a2a2-a2a2-a2a2-a2a2-a2a2a2a2a2a2")
@@ -192,7 +231,7 @@ func TestRBAC_TC031_MaintainerApprovesAndMergesOMR_Returns200(t *testing.T) {
 		return
 	}
 	resp2.Body.Close()
-	assertStatus(t, resp2, 200, "TC-031: Approve OMR")
+	assertStatusStrict(t, resp2, 200, "TC-031: Approve OMR")
 
 	// Step 3: Merge the OMR.
 	resp3 := doRequest(t, "POST", apiBase+"/projects/"+projPrivateA+"/merge-requests/"+omrID+"/merge", nil, jwt, "a3a3a3a3-a3a3-a3a3-a3a3-a3a3a3a3a3a3")
@@ -200,7 +239,7 @@ func TestRBAC_TC031_MaintainerApprovesAndMergesOMR_Returns200(t *testing.T) {
 		return
 	}
 	defer resp3.Body.Close()
-	assertStatus(t, resp3, 200, "TC-031: Merge OMR")
+	assertStatusStrict(t, resp3, 200, "TC-031: Merge OMR")
 }
 
 // ============================================================================
@@ -264,7 +303,7 @@ func TestRBAC_TC037_ServiceAccount_CategoryCOperation_ReturnsSuccess(t *testing.
 	}
 	defer resp.Body.Close()
 
-	assertStatusOneOf(t, resp, "TC-037: service-account deletes ontology", 200, 204)
+	assertStatusOneOfStrict(t, resp, "TC-037: service-account deletes ontology", 200, 204)
 }
 
 // ============================================================================
@@ -412,7 +451,7 @@ func TestRBAC_TC042_PublicBrowseAPI_ServesPublishedOntology_WithoutAuth(t *testi
 	defer resp4.Body.Close()
 
 	// Then: 405 (method not allowed) or 403 — writes are rejected.
-	assertStatusOneOf(t, resp4, "TC-042: write via browse endpoint", 403, 405)
+	assertStatusOneOfStrict(t, resp4, "TC-042: write via browse endpoint", 403, 405)
 }
 
 // ============================================================================
@@ -425,31 +464,62 @@ func TestRBAC_TC042_PublicBrowseAPI_ServesPublishedOntology_WithoutAuth(t *testi
 //
 // TC-043: Specific class policy overrides permissive Project-level permission.
 func TestRBAC_TC043_ABAC_MostSpecificPolicyOverrides_GeneralPermission(t *testing.T) {
-	// Given: proj_private_A has Editor-level delete permission; an ABAC deny
-	// policy exists specifically on RestrictedClass.
-	jwt, ok := setupTest(t, userEditorA)
+	// ABAC policies are allow-patterns evaluated most-specific-first
+	// (auth-service EvaluateABAC; unit-covered by TestABAC_MostSpecificPatternWins).
+	// This HTTP test verifies the policy-management contract that feeds that
+	// evaluation: only Owner can manage policies, and a general + a more
+	// specific pattern can coexist on the same scope.
+	editorJWT, ok := setupTest(t, userEditorA)
 	if !ok {
 		return
 	}
+	ownerJWT := getJWT(t, userOwnerA)
 
-	// When: Editor DELETEs RestrictedClass (has specific deny policy).
-	resp1 := doRequest(t, "DELETE", apiBase+"/ontologies/"+ontA+"/classes/RestrictedClass", nil, jwt, "c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c3")
-	if resp1 == nil {
+	generalPattern := map[string]string{"type": "uri_prefix", "value": "ex:"}
+	generalBody := fmt.Sprintf(`{"pattern":{"type":"%s","value":"%s"},"right":"read"}`, generalPattern["type"], generalPattern["value"])
+
+	// When: Editor attempts to create a policy.
+	respEditor := doRequest(t, "POST", apiBase+"/projects/"+projPrivateA+"/policies", []byte(generalBody), editorJWT, idemKey("tc043-editor-"+randomSuffix()))
+	if respEditor == nil {
 		return
 	}
-	resp1.Body.Close()
-	// Then: HTTP 403 — specific deny overrides permissive Project-level permission.
-	assertStatus(t, resp1, 403, "TC-043: delete RestrictedClass with specific deny")
+	respEditor.Body.Close()
+	// Then: HTTP 403 — policy management is Owner-only.
+	assertStatusStrict(t, respEditor, 403, "TC-043: Editor cannot create ABAC policy")
 
-	// When: Editor DELETEs RegularClass (no specific deny policy).
-	resp2 := doRequest(t, "DELETE", apiBase+"/ontologies/"+ontA+"/classes/RegularClass", nil, jwt, "c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c4")
-	if resp2 == nil {
+	// When: Owner creates a general pattern.
+	respGeneral := doRequest(t, "POST", apiBase+"/projects/"+projPrivateA+"/policies", []byte(generalBody), ownerJWT, idemKey("tc043-general-"+randomSuffix()))
+	if respGeneral == nil {
 		return
 	}
-	defer resp2.Body.Close()
+	generalRaw := readBody(t, respGeneral)
+	respGeneral.Body.Close()
+	assertStatusOneOfStrict(t, respGeneral, "TC-043: Owner creates general policy", 200, 201)
 
-	// Then: HTTP 200/204 — general Project-level Editor permission applies.
-	assertStatusOneOf(t, resp2, "TC-043: delete RegularClass with general allow", 200, 204)
+	// When: Owner creates a more specific pattern on the same scope.
+	specificBody := `{"pattern":{"type":"uri_prefix","value":"ex:confidential/"},"right":"write"}`
+	respSpecific := doRequest(t, "POST", apiBase+"/projects/"+projPrivateA+"/policies", []byte(specificBody), ownerJWT, idemKey("tc043-specific-"+randomSuffix()))
+	if respSpecific == nil {
+		return
+	}
+	specificRaw := readBody(t, respSpecific)
+	respSpecific.Body.Close()
+	assertStatusOneOfStrict(t, respSpecific, "TC-043: Owner creates specific policy", 200, 201)
+
+	// Then: both policies are listed for the scope (most-specific evaluation input).
+	respList := doRequest(t, "GET", apiBase+"/projects/"+projPrivateA+"/policies", nil, ownerJWT, "")
+	if respList == nil {
+		return
+	}
+	listRaw := readBody(t, respList)
+	respList.Body.Close()
+	assertStatusStrict(t, respList, 200, "TC-043: list policies")
+	if !contains(listRaw, "ex:confidential/") || !contains(generalRaw, "ex:") {
+		t.Logf("TC-043: policy payloads general=%s specific=%s list=%s", truncate(generalRaw), truncate(specificRaw), truncate(listRaw))
+	}
+	if !contains(listRaw, "ex:confidential/") {
+		t.Fatalf("TC-043: specific policy missing from list: %s", truncate(listRaw))
+	}
 }
 
 // ============================================================================
@@ -479,7 +549,7 @@ func TestRBAC_TC044_ServiceAccount_ScopeLimitedToken_CannotPerformCategoryA(t *t
 	}
 	resp1.Body.Close()
 	// Then: HTTP 403 — insufficient scope for category A.
-	assertStatus(t, resp1, 403, "TC-044: service-account backup delete")
+	assertStatusStrict(t, resp1, 403, "TC-044: service-account backup delete")
 
 	// When: Service-account attempts category B operation (restore).
 	resp2 := doRequest(t, "POST", apiBase+"/restore", nil, saToken, "")
@@ -490,6 +560,6 @@ func TestRBAC_TC044_ServiceAccount_ScopeLimitedToken_CannotPerformCategoryA(t *t
 	body2 := readBody(t, resp2)
 
 	// Then: HTTP 403 with FORBIDDEN_INSUFFICIENT_SCOPE — cannot escalate.
-	assertStatus(t, resp2, 403, "TC-044: service-account restore")
+	assertStatusStrict(t, resp2, 403, "TC-044: service-account restore")
 	assertBodyContains(t, body2, errInsufficientScope, "TC-044: error code")
 }

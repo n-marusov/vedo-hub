@@ -38,7 +38,10 @@ export interface PublicProfile {
 }
 
 export interface PublishedOntology {
+  /** Project identifier; link target for `/project/:id/*` views. */
   id: string
+  project_id: string
+  ontology_id: string
   name: string
   description: string
   visibility: string

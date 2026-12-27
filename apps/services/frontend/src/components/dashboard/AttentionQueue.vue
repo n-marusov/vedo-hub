@@ -1,7 +1,7 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-dash-001 -->
 <!-- @ctx: Attention queue widget with severity icon/text (not color alone) -->
 <template>
-  <article class="card attention-card">
+  <article class="card attention-card ui-card">
     <header class="attention-header">
       <h2>{{ title }}</h2>
       <button class="filter-btn" type="button" @click="$emit('toggle-filter')">
@@ -11,7 +11,7 @@
     <div v-if="items.length === 0" class="attention-empty">{{ emptyLabel }}</div>
     <ul v-else class="attention-list">
       <li v-for="item in items" :key="item.id" class="attention-item">
-        <StatusBadge :label="item.severity" :tone="toneFor(item.severity)" />
+        <StatusBadge :label="item.label || item.severity" :tone="toneFor(item.severity)" />
         <span class="attention-text">{{ item.text }}</span>
         <span v-if="item.time" class="attention-time">{{ item.time }}</span>
       </li>
@@ -26,6 +26,7 @@ export interface DashboardAttentionItem {
   id: string
   text: string
   severity: string
+  label?: string
   time: string
 }
 
@@ -53,12 +54,8 @@ function toneFor(severity: string): 'neutral' | 'info' | 'success' | 'warning' |
 </script>
 
 <style scoped>
-.card {
-  background: var(--card);
-  border: 1px solid var(--border-subtle);
-  border-radius: 16px;
+.attention-card {
   padding: var(--space-4);
-  box-shadow: var(--shadow-sm);
 }
 .attention-header {
   display: flex;

@@ -1,97 +1,142 @@
 <!-- @ctx: Versioning page per design/gui-tree.yaml VersioningPage (Commits/Branches/Compare/Tags/Repository Graph/Merge Requests) -->
 <template>
-  <PageShell class="version-page" :aria-label="t('versioning.page_label')">
-    <PageHeader
-      :icon="GitBranch"
-      :title="titles[view] || t('versioning.title_commits')"
-      :hint="t('versioning.page_hint')"
-      :breadcrumbs="[
-        { label: t('nav.workspace'), to: '/dashboard/home' },
-        { label: t('nav.projects'), to: '/dashboard/projects' },
-        { label: projectLabel, to: { name: 'ontology-workspace', params: { id: ontologyId } } },
-        { label: titles[view] || t('versioning.title_commits') }
-      ]"
+  <ProjectPage
+    class="version-page"
+    :aria-label="t('versioning.page_label')"
+    :icon="GitBranch"
+    :title="titles[view] || t('versioning.title_commits')"
+    :hint="t('versioning.page_hint')"
+    :breadcrumbs="breadcrumbs"
+  >
+    <template v-if="view === 'commits'" #actions>
+      <Badge :text="currentBranch" variant="info" />
+    </template>
+
+    <ListPagePanel
+      class="version-card"
+      testid="versioning-panel"
+      :aria-label="t('versioning.page_label')"
+      :tabs-label="t('versioning.tabs_label')"
+      :show-toolbar="view === 'commits'"
     >
-      <template v-if="view === 'commits'" #actions>
-        <span class="branch-badge">{{ currentBranch }}</span>
+      <template #tabs>
+        <Tab
+          class="version-tabs ver-tabs"
+          :model-value="view"
+          :tabs="tabItems"
+          :label="t('versioning.tabs_label')"
+          @update:model-value="go"
+        />
       </template>
-    </PageHeader>
 
-    <section class="version-tabs ver-tabs" role="tablist" :aria-label="t('versioning.tabs_label')">
-      <button
-        v-for="tab in tabs"
-        :key="tab.id"
-        :class="['tab', { 'tab--active': tab.id === view }]"
-        type="button"
-        role="tab"
-        :aria-selected="tab.id === view"
-        @click="go(tab.id)"
-        @keydown.left.prevent="onArrowLeft($event)"
-        @keydown.right.prevent="onArrowRight($event)"
+      <template #toolbar>
+        <section v-if="view === 'commits'" class="filter-row ui-toolbar">
+          <div class="filter-box ui-filter-box">
+            <GitBranch :size="14" class="muted" aria-hidden="true" />
+            <Select
+              v-model="commitBranchFilter"
+              class="filter-select"
+              hide-label
+              :label="t('versioning.branch_filter_label')"
+              :options="[
+                { value: '', label: t('versioning.all_branches') },
+                ...branchesData.map((branch) => ({ value: branch.id, label: branch.name }))
+              ]"
+            />
+          </div>
+          <span class="fill"></span>
+          <div class="filter-box ui-filter-box">
+            <User :size="14" class="muted" aria-hidden="true" />
+            <Select
+              v-model="commitAuthorFilter"
+              class="filter-select"
+              hide-label
+              :label="t('versioning.author_filter_label')"
+              :options="[
+                { value: '', label: t('versioning.all_authors') },
+                ...commitAuthors.map((author) => ({ value: author, label: author }))
+              ]"
+            />
+          </div>
+          <div class="filter-box filter-box--wide ui-filter-box">
+            <Search :size="14" class="muted" aria-hidden="true" />
+            <input
+              v-model="commitSearch"
+              class="filter-input ui-input"
+              type="search"
+              :placeholder="t('versioning.search_message')"
+              :aria-label="t('versioning.search_message')"
+            />
+          </div>
+        </section>
+      </template>
+
+      <div
+        v-if="loading"
+        class="ui-list-state version-loading loading-indicator"
+        role="status"
+        aria-busy="true"
+        data-testid="versioning-loading"
       >
-        {{ tab.label }}
-        </button>
-      </section>
+        <span class="sr-only">{{ t('common.loading') }}</span>
+        <Skeleton v-for="n in 3" :key="n" :lines="1" :height="16" :width="80" />
+      </div>
 
-      <!-- Loading state -->
-    <div v-if="loading" class="version-loading loading-indicator">
-      <div class="skeleton" v-for="n in 3" :key="n"></div>
-    </div>
+      <div v-else-if="error" class="ui-list-state version-error" data-testid="versioning-error">
+        <ErrorState
+          :title="error === t('merge_requests.planned_notice') ? t('merge_requests.title') : t('versioning.load_error')"
+          :message="error"
+          :retry-label="t('common.retry')"
+          retry-testid="versioning-retry"
+          @retry="refetchAll"
+        />
+      </div>
 
-    <!-- Error state -->
-    <div v-else-if="error" class="version-error" role="alert">
-      <span>{{ error === t('merge_requests.planned_notice') ? error : `${t('versioning.load_error')}: ${error}` }}</span>
-      <button class="retry-btn" type="button" @click="refetchAll">{{ t('common.retry') }}</button>
-    </div>
+      <div v-else-if="view === 'commits' && commits.length === 0" class="ui-list-state version-empty" data-testid="versioning-commits-empty">
+        <EmptyState :title="t('commits.no_commits')" :description="t('versioning.no_commits_hint')">
+          <template #actions>
+            <LinkButton
+              variant="primary"
+              :to="{ name: 'ontology-workspace', params: { id: ontologyId } }"
+            >
+              {{ t('overview.open_workspace') }}
+            </LinkButton>
+          </template>
+        </EmptyState>
+      </div>
+      <div v-else-if="view === 'branches' && branches.length === 0" class="ui-list-state version-empty" data-testid="versioning-branches-empty">
+        <EmptyState :title="t('versioning.empty_branches')" :description="t('versioning.empty_branches_hint')">
+          <template #actions>
+            <GhostButton size="sm" type="button" @click="refetchAll">{{ t('common.refresh') }}</GhostButton>
+          </template>
+        </EmptyState>
+      </div>
+      <div v-else-if="view === 'tags' && tags.length === 0" class="ui-list-state version-empty" data-testid="versioning-tags-empty">
+        <EmptyState :title="t('versioning.empty_tags')" :description="t('versioning.empty_tags_hint')">
+          <template #actions>
+            <GhostButton size="sm" type="button" @click="refetchAll">{{ t('common.refresh') }}</GhostButton>
+          </template>
+        </EmptyState>
+      </div>
+      <div v-else-if="view === 'graph' && graphNodes.length === 0" class="ui-list-state version-empty" data-testid="versioning-graph-empty">
+        <EmptyState :title="t('versioning.empty_graph')" :description="t('versioning.empty_graph_hint')">
+          <template #actions>
+            <GhostButton size="sm" type="button" @click="refetchAll">{{ t('common.refresh') }}</GhostButton>
+          </template>
+        </EmptyState>
+      </div>
+      <div v-else-if="view === 'merge_requests' && mrData.length === 0" class="ui-list-state version-empty" data-testid="versioning-mr-empty">
+        <EmptyState
+          :title="t('versioning.empty_merge_requests')"
+          :description="t('versioning.empty_merge_requests_hint')"
+        >
+          <template #actions>
+            <GhostButton size="sm" type="button" @click="refetchAll">{{ t('common.refresh') }}</GhostButton>
+          </template>
+        </EmptyState>
+      </div>
 
-    <!-- Empty state -->
-    <div v-else-if="view === 'commits' && commits.length === 0" class="version-empty">
-      {{ t('commits.no_commits') }}
-    </div>
-
-    <!-- Data state -->
-    <template v-else>
-      <section v-if="view === 'commits'" class="filter-row">
-        <div class="filter-box">
-          <GitBranch :size="14" class="muted" aria-hidden="true" />
-          <Select
-            v-model="commitBranchFilter"
-            class="filter-select"
-            hide-label
-            :label="t('versioning.branch_filter_label')"
-            :options="[
-              { value: '', label: t('versioning.all_branches') },
-              ...branchesData.map((branch) => ({ value: branch.id, label: branch.name }))
-            ]"
-          />
-        </div>
-        <span class="fill"></span>
-        <div class="filter-box">
-          <User :size="14" class="muted" aria-hidden="true" />
-          <Select
-            v-model="commitAuthorFilter"
-            class="filter-select"
-            hide-label
-            :label="t('versioning.author_filter_label')"
-            :options="[
-              { value: '', label: t('versioning.all_authors') },
-              ...commitAuthors.map((author) => ({ value: author, label: author }))
-            ]"
-          />
-        </div>
-        <div class="filter-box filter-box--wide">
-          <Search :size="14" class="muted" aria-hidden="true" />
-          <input
-            v-model="commitSearch"
-            class="filter-input"
-            type="search"
-            :placeholder="t('versioning.search_message')"
-            :aria-label="t('versioning.search_message')"
-          />
-        </div>
-      </section>
-
-      <section class="version-card">
+      <template v-else>
         <CommitHistory v-if="view === 'commits'" :commits="commits" />
         <BranchList v-else-if="view === 'branches'" :branches="branches" />
         <SemanticDiffView
@@ -111,9 +156,9 @@
         <TagList v-else-if="view === 'tags'" :tags="tags" />
         <RepositoryGraph v-else-if="view === 'graph'" :nodes="graphNodes" />
         <MergeRequests v-else :merge-requests="mrData" />
-      </section>
-    </template>
-  </PageShell>
+      </template>
+    </ListPagePanel>
+  </ProjectPage>
 </template>
 
 <script setup lang="ts">
@@ -129,17 +174,24 @@ import {
   listTags
 } from '@/api/versioning'
 import { GRAPH_NEIGHBORHOOD_QUERY } from '@/apollo/queries'
-import PageHeader from '@/components/layout/PageHeader.vue'
-import PageShell from '@/components/layout/PageShell.vue'
+import ListPagePanel from '@/components/layout/ListPagePanel.vue'
+import ProjectPage from '@/components/layout/ProjectPage.vue'
 import BranchList from '@/components/organisms/BranchList.vue'
 import CommitHistory from '@/components/organisms/CommitHistory.vue'
 import MergeRequests from '@/components/organisms/MergeRequests.vue'
 import RepositoryGraph from '@/components/organisms/RepositoryGraph.vue'
 import SemanticDiffView from '@/components/organisms/SemanticDiffView.vue'
 import TagList from '@/components/organisms/TagList.vue'
+import Badge from '@/components/ui-kit/Badge.vue'
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
+import LinkButton from '@/components/ui-kit/LinkButton.vue'
 import Select from '@/components/ui-kit/Select.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
+import Tab from '@/components/ui-kit/Tab.vue'
 import { useI18n } from '@/composables/useI18n'
-import { useProjectContext } from '@/composables/useProjectContext'
+import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
 import type { SemanticChange } from '@/types/diff'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError } from '@/utils/user-facing-error'
@@ -154,7 +206,7 @@ const router = useRouter()
 
 const view = computed(() => String(route.params.view || 'commits'))
 const ontologyId = computed(() => String(route.params.id))
-const { label: projectLabel } = useProjectContext(ontologyId)
+const { projectBreadcrumbs } = useProjectBreadcrumbs(ontologyId)
 
 const tabs = [
   { id: 'commits', label: t('versioning.tab_commits') },
@@ -164,24 +216,7 @@ const tabs = [
   { id: 'graph', label: t('versioning.tab_graph') },
   { id: 'merge_requests', label: t('versioning.tab_merge_requests') }
 ]
-
-function onArrowRight(e: KeyboardEvent) {
-  const target = e.target as HTMLElement
-  const parent = target?.closest('.ver-tabs')
-  if (!parent) return
-  const buttons = Array.from(parent.querySelectorAll('button'))
-  const idx = buttons.indexOf(target as HTMLButtonElement)
-  if (idx < buttons.length - 1) buttons[idx + 1]?.focus()
-}
-
-function onArrowLeft(e: KeyboardEvent) {
-  const target = e.target as HTMLElement
-  const parent = target?.closest('.ver-tabs')
-  if (!parent) return
-  const buttons = Array.from(parent.querySelectorAll('button'))
-  const idx = buttons.indexOf(target as HTMLButtonElement)
-  if (idx > 0) buttons[idx - 1]?.focus()
-}
+const tabItems = computed(() => tabs.map((tab) => ({ value: tab.id, label: tab.label })))
 
 const titles: Record<string, string> = {
   commits: t('versioning.title_commits'),
@@ -191,6 +226,10 @@ const titles: Record<string, string> = {
   graph: t('versioning.title_graph'),
   merge_requests: t('versioning.title_merge_requests')
 }
+const breadcrumbs = computed(() => [
+  ...projectBreadcrumbs.value,
+  { label: titles[view.value] || t('versioning.title_commits') }
+])
 
 // ── REST Data (migrated from Apollo) ─────────────────────────────────────────────
 
@@ -542,131 +581,29 @@ watch(semanticChanges, (val) => {
 
 watch(error, (err) => {
   if (err) {
-    console.error(
-      JSON.stringify({
-        level: 'error',
-        msg: 'versioning.query.error',
-        error: String(err),
-        ts: new Date().toISOString()
-      })
-    )
+    logUiEvent('versioning.query.error', { view: view.value }, 'debug')
   }
 })
 </script>
 
 <style scoped>
-.version-error {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--border-error);
-  border-radius: var(--radius-lg);
-  background: var(--status-error-bg);
-  color: var(--foreground);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-}
-
-.retry-btn {
-  min-height: var(--control-height-sm);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  background: var(--card);
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  padding: 0 var(--space-3);
-  cursor: pointer;
-  transition: background-color var(--transition-fast);
-}
-
-.retry-btn:hover {
-  background: var(--surface-hover);
-}
-
-.retry-btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.branch-badge {
-  border-radius: var(--radius-full);
-  border: 1px solid var(--primary-border);
-  color: var(--primary-text);
-  padding: 2px var(--space-2);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-}
-
-.version-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.tab {
-  min-height: var(--control-height-sm);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  padding: 0 var(--space-3);
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition:
-    border-color var(--transition-fast),
-    background-color var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.tab:hover {
-  background: var(--surface-hover);
-  color: var(--text-primary);
-}
-
-.tab:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.tab--active {
-  border-color: var(--primary-border);
-  color: var(--primary-text);
-  background: var(--primary-muted);
-}
-
 .filter-row {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  flex-wrap: wrap;
+  width: 100%;
+  flex: 1;
+  gap: var(--space-3);
   min-width: 0;
 }
 
-.fill { flex: 1; }
+.fill {
+  flex: 1;
+}
 
 .filter-box {
-  min-height: var(--control-height-md);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  padding: 0 var(--space-3);
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   flex: 0 1 240px;
   min-width: 0;
-  background: var(--surface-sunken);
-  transition: border-color var(--transition-fast);
-}
-
-.filter-box:focus-within {
-  border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px var(--primary-muted);
 }
 
 .filter-box--wide {
@@ -676,24 +613,10 @@ watch(error, (err) => {
   min-width: 0;
 }
 
-.filter-text {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  color: var(--text-secondary);
-}
-
 .filter-select:focus-visible,
 .filter-input:focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
-}
-
-.version-card {
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  overflow: hidden;
-  box-shadow: var(--shadow-sm);
 }
 
 .filter-select,
@@ -708,39 +631,42 @@ watch(error, (err) => {
   outline: none;
 }
 
-.muted { color: var(--text-muted); }
+.filter-box :deep(.select) {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding-left: 0;
+  width: auto;
+}
+
+.filter-box :deep(.select-group) {
+  flex: 1;
+  min-width: 0;
+}
+
+.muted {
+  color: var(--text-muted);
+}
 
 .version-loading {
-  padding: var(--space-4);
-}
-
-.version-loading .skeleton {
-  height: 48px;
-  border-radius: var(--radius-md);
-  background: var(--muted);
-  margin-bottom: var(--space-3);
-  animation: pulse 1.5s ease-in-out infinite;
-}
-
-.version-loading .skeleton:last-child {
-  margin-bottom: 0;
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 0.45; }
-  50% { opacity: 0.8; }
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 @media (max-width: 1000px) {
   .filter-row {
     gap: var(--space-2);
   }
-  .fill { display: none; }
+
+  .fill {
+    display: none;
+  }
+
   .filter-box,
   .filter-box--wide {
     width: 100%;
     min-width: 0;
   }
 }
-
 </style>

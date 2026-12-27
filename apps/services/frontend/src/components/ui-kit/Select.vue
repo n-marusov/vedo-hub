@@ -74,11 +74,13 @@ const isPlaceholder = computed(
 }
 
 .select {
+  width: 100%;
+  min-width: 0;
   font-family: var(--font-family-sans);
   font-size: var(--font-size-base);
   padding: 0 var(--space-3);
   border: 1px solid var(--border-subtle);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background-color: color-mix(in srgb, var(--surface-sunken) 62%, var(--card));
   color: var(--text-primary);
   cursor: pointer;

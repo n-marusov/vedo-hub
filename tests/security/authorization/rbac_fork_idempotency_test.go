@@ -28,7 +28,7 @@ func TestRBAC_TC024_ValidUserForksPublicProject_Returns201(t *testing.T) {
 	}
 
 	// When: User POSTs to /projects/proj_public_A/fork.
-	resp := doRequest(t, "POST", apiBase+"/projects/"+projPublicA+"/fork", nil, jwt, "cccccccc-cccc-cccc-cccc-cccccccccccc")
+	resp := doRequest(t, "POST", apiBase+"/projects/"+projPublicA+"/fork", nil, jwt, idemKey("tc024-"+randomSuffix()))
 	if resp == nil {
 		return
 	}
@@ -36,7 +36,7 @@ func TestRBAC_TC024_ValidUserForksPublicProject_Returns201(t *testing.T) {
 	body := readBody(t, resp)
 
 	// Then: HTTP 201 with upstream_project_id, project_id, ontology_id.
-	assertStatus(t, resp, 201, "TC-024: fork public project")
+	assertStatusStrict(t, resp, 201, "TC-024: fork public project")
 	assertBodyContains(t, body, "upstream_project_id", "TC-024: upstream_project_id in response")
 	assertBodyContains(t, body, "project_id", "TC-024: project_id in response")
 	assertBodyContains(t, body, "ontology_id", "TC-024: ontology_id in response")
@@ -54,14 +54,14 @@ func TestRBAC_TC025_GuestForksPublicProject_Returns201(t *testing.T) {
 	}
 
 	// When: Guest POSTs to /projects/proj_public_A/fork.
-	resp := doRequest(t, "POST", apiBase+"/projects/"+projPublicA+"/fork", nil, jwt, "dddddddd-dddd-dddd-dddd-dddddddddddd")
+	resp := doRequest(t, "POST", apiBase+"/projects/"+projPublicA+"/fork", nil, jwt, idemKey("tc025-"+randomSuffix()))
 	if resp == nil {
 		return
 	}
 	defer resp.Body.Close()
 
 	// Then: HTTP 201 — read access is sufficient to fork a public project.
-	assertStatus(t, resp, 201, "TC-025: Guest forks public project")
+	assertStatusStrict(t, resp, 201, "TC-025: Guest forks public project")
 }
 
 // TestRBAC_TC026_ForkPrivateProject_WithoutAccess_Returns403 validates that
@@ -74,16 +74,16 @@ func TestRBAC_TC026_ForkPrivateProject_WithoutAccess_Returns403(t *testing.T) {
 	requireAPIAvail(t)
 
 	// When 1: Anonymous user attempts to fork private project.
-	resp1 := doRequest(t, "POST", apiBase+"/projects/"+projPrivateA+"/fork", nil, "", "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee0")
+	resp1 := doRequest(t, "POST", apiBase+"/projects/"+projPrivateA+"/fork", nil, "", idemKey("tc026-anon-"+randomSuffix()))
 	if resp1 != nil {
 		resp1.Body.Close()
 		// Then 1: 401 (unauthenticated) or 403 (denied before fork).
-		assertStatusOneOf(t, resp1, "TC-026: anonymous fork private project", 401, 403)
+		assertStatusOneOfStrict(t, resp1, "TC-026: anonymous fork private project", 401, 403)
 	}
 
 	// When 2: Outsider (no membership) forks private project.
 	jwt := getJWT(t, userOutsiderA)
-	resp2 := doRequest(t, "POST", apiBase+"/projects/"+projPrivateA+"/fork", nil, jwt, "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee1")
+	resp2 := doRequest(t, "POST", apiBase+"/projects/"+projPrivateA+"/fork", nil, jwt, idemKey("tc026-"+randomSuffix()))
 	if resp2 == nil {
 		return
 	}
@@ -91,7 +91,7 @@ func TestRBAC_TC026_ForkPrivateProject_WithoutAccess_Returns403(t *testing.T) {
 	body2 := readBody(t, resp2)
 
 	// Then 2: HTTP 403, never 404, with proper error code.
-	assertStatus(t, resp2, 403, "TC-026: outsider forks private project")
+	assertStatusStrict(t, resp2, 403, "TC-026: outsider forks private project")
 	assertNotStatus(t, resp2, 404, "TC-026: must not return 404 for existing private project")
 	assertBodyContains(t, body2, errObjectNotFoundAccessDenied, "TC-026: error code")
 }
@@ -121,7 +121,7 @@ func TestRBAC_TC027_WriteEndpoint_WithoutIdempotencyKey_Returns400(t *testing.T)
 	body := readBody(t, resp)
 
 	// Then: 400 with INVALID_IDEMPOTENCY_KEY (or 401 if auth fails first).
-	assertStatusOneOf(t, resp, "TC-027: missing Idempotency-Key expected 400 or 401", 400, 401)
+	assertStatusOneOfStrict(t, resp, "TC-027: missing Idempotency-Key expected 400 or 401", 400, 401)
 	if resp.StatusCode == 400 {
 		assertBodyContains(t, body, errInvalidIdempotencyKey, "TC-027: error code")
 	}
@@ -139,8 +139,8 @@ func TestRBAC_TC028_DuplicateIdempotencyKey_ReturnsSameResult(t *testing.T) {
 		return
 	}
 
-	const idempotencyKey = "ffffffff-ffff-ffff-ffff-ffffffffffff"
-	payload := fmt.Sprintf(`{"userId":"%s","role":"Viewer"}`, userOutsiderA)
+	idempotencyKey := idemKey("tc028-" + randomSuffix())
+	payload := `{"user_id":"u_tc028_member","role":"Viewer"}`
 
 	// When: First POST with the Idempotency-Key.
 	resp1 := doRequest(t, "POST", apiBase+"/projects/"+projPrivateA+"/members", []byte(payload), jwt, idempotencyKey)
@@ -150,7 +150,7 @@ func TestRBAC_TC028_DuplicateIdempotencyKey_ReturnsSameResult(t *testing.T) {
 	body1 := readBody(t, resp1)
 	resp1.Body.Close()
 	// Then: HTTP 201 — created.
-	assertStatusOneOf(t, resp1, "TC-028: first request expected 201", 201)
+	assertStatusOneOfStrict(t, resp1, "TC-028: first request expected 201", 201)
 
 	// When: Second POST — identical payload and same key.
 	resp2 := doRequest(t, "POST", apiBase+"/projects/"+projPrivateA+"/members", []byte(payload), jwt, idempotencyKey)
@@ -161,7 +161,7 @@ func TestRBAC_TC028_DuplicateIdempotencyKey_ReturnsSameResult(t *testing.T) {
 	body2 := readBody(t, resp2)
 
 	// Then: HTTP 200 or 201 — idempotent replay, no duplicate.
-	assertStatusOneOf(t, resp2, "TC-028: second request expected 200 or 201", 200, 201)
+	assertStatusOneOfStrict(t, resp2, "TC-028: second request expected 200 or 201", 200, 201)
 
 	// Then: Bodies should match for idempotent replay.
 	if body1 != body2 && resp1.StatusCode == 201 && resp2.StatusCode == 200 {

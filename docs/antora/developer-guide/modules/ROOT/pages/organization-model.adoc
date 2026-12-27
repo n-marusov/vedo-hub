@@ -19,7 +19,7 @@ Architecture: `auth-service` owns org data (PostgreSQL), exposes gRPC API. `api-
 * Inheritance: memberships propagate from parent to child (max-role-wins)
 * Max Role Wins: highest role across inherited and direct memberships
 
-See xref:project-ontology-model.adoc[Project ↔ Ontology Model] for the dedicated explanation of the 1:1 invariant and the responsibility split between Project (workspace) and Ontology (graph content).
+See xref:project-ontology-model.adoc[Project ↔ Ontology Model] for the dedicated explanation of the 1:1 invariant and the responsibility split between Project (container) and Ontology (graph content).
 
 == Role Hierarchy
 
@@ -179,7 +179,7 @@ ABAC policies live on Project.
 * `POST /api/v1/projects/:id/policies` — create policy (Owner)
 * `DELETE /api/v1/projects/:id/policies/:policyId` — delete policy (Owner)
 
-See xref:integrator-guide:api-reference.adoc[] for the full REST contract and ADR-DES.API.organization-rest-endpoints for the canonical endpoint list.
+See xref:integrator-guide::api-reference.adoc[] for the full REST contract and ADR-DES.API.organization-rest-endpoints for the canonical endpoint list.
 
 == Idempotency
 

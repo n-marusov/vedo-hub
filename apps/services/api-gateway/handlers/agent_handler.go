@@ -5,6 +5,8 @@
 package handlers
 
 import (
+	"database/sql"
+	"encoding/json"
 	"log/slog"
 	"net/http"
 	"os"
@@ -13,6 +15,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/lib/pq"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 
@@ -107,11 +110,17 @@ type AgentAuditEntry struct {
 	At            string         `json:"at"`
 }
 
+// agentStore holds sandboxes, policies and audit entries. When db is set it
+// persists to vedo_gateway tables (003_gateway_stores.sql) and reloads at
+// startup. Ownership note: versioning-service migration 005 keeps its own
+// agent_sandboxes/agent_proposals tables in vedo_versioning for the future
+// service-ownership consolidation; the gateway never accesses that database.
 type agentStore struct {
 	mu        sync.RWMutex
 	sandboxes map[string]*AgentSandbox
 	policies  map[string]*AgentPolicy
 	audits    map[string][]AgentAuditEntry
+	db        *sql.DB
 }
 
 func newAgentStore() *agentStore {
@@ -120,6 +129,311 @@ func newAgentStore() *agentStore {
 		policies:  make(map[string]*AgentPolicy),
 		audits:    make(map[string][]AgentAuditEntry),
 	}
+}
+
+// AttachDB attaches the vedo_gateway pool and reloads persisted sandboxes,
+// proposals, policies and audit entries. A nil pool keeps the memory fallback.
+func (h *AgentHandler) AttachDB(db *sql.DB) {
+	if db == nil {
+		return
+	}
+	h.store.db = db
+	h.store.load()
+}
+
+func (s *agentStore) load() {
+	s.loadPolicies()
+	s.loadSandboxes()
+	s.loadProposals()
+	s.loadAudits()
+}
+
+func (s *agentStore) loadPolicies() {
+	rows, err := s.db.Query(`SELECT project_id, allowed_scopes, denied_scopes, version FROM agent_policies`)
+	if err != nil {
+		slog.Error("agent.policy.load_failed", "error", err)
+		return
+	}
+	defer rows.Close()
+	loaded := 0
+	for rows.Next() {
+		var (
+			policy          AgentPolicy
+			allowed, denied []string
+		)
+		if err := rows.Scan(&policy.ProjectID, pq.Array(&allowed), pq.Array(&denied), &policy.Version); err != nil {
+			slog.Error("agent.policy.load_failed", "error", err)
+			return
+		}
+		if allowed == nil {
+			allowed = []string{}
+		}
+		if denied == nil {
+			denied = []string{}
+		}
+		policy.AllowedScopes = allowed
+		policy.DeniedScopes = denied
+		s.policies[policy.ProjectID] = &policy
+		loaded++
+	}
+	if err := rows.Err(); err != nil {
+		slog.Error("agent.policy.load_failed", "error", err)
+		return
+	}
+	slog.Info("agent.policy.loaded", "count", loaded)
+}
+
+func (s *agentStore) loadSandboxes() {
+	rows, err := s.db.Query(`
+		SELECT id, project_id, client_id, name, branch_name, base_commit_id,
+		       status, policy_version, created_at, updated_at
+		FROM agent_sandboxes
+		ORDER BY created_at ASC, id ASC`)
+	if err != nil {
+		slog.Error("agent.sandbox.load_failed", "error", err)
+		return
+	}
+	defer rows.Close()
+	loaded := 0
+	for rows.Next() {
+		var (
+			sandbox              AgentSandbox
+			createdAt, updatedAt time.Time
+		)
+		if err := rows.Scan(&sandbox.ID, &sandbox.ProjectID, &sandbox.ClientID, &sandbox.Name,
+			&sandbox.BranchName, &sandbox.BaseCommitID, &sandbox.Status, &sandbox.PolicyVersion,
+			&createdAt, &updatedAt); err != nil {
+			slog.Error("agent.sandbox.load_failed", "error", err)
+			return
+		}
+		sandbox.CreatedAt = formatPGTime(createdAt)
+		sandbox.UpdatedAt = formatPGTime(updatedAt)
+		s.sandboxes[sandbox.ID] = &sandbox
+		loaded++
+	}
+	if err := rows.Err(); err != nil {
+		slog.Error("agent.sandbox.load_failed", "error", err)
+		return
+	}
+	slog.Info("agent.sandbox.loaded", "count", loaded)
+}
+
+func (s *agentStore) loadProposals() {
+	rows, err := s.db.Query(`
+		SELECT id, sandbox_id, entity_type, payload, status, branch_name, commit_id,
+		       gate_decision, gate_actor, policy_version, base_commit_id, accepted_by,
+		       created_at, updated_at
+		FROM agent_proposals
+		ORDER BY created_at ASC, id ASC`)
+	if err != nil {
+		slog.Error("agent.proposal.load_failed", "error", err)
+		return
+	}
+	defer rows.Close()
+	loaded := 0
+	for rows.Next() {
+		var (
+			proposal                AgentProposal
+			payloadBytes, gateBytes []byte
+			createdAt, updatedAt    time.Time
+		)
+		if err := rows.Scan(&proposal.ID, &proposal.SandboxID, &proposal.EntityType, &payloadBytes,
+			&proposal.Status, &proposal.BranchName, &proposal.CommitID, &gateBytes,
+			&proposal.GateActor, &proposal.PolicyVersion, &proposal.BaseCommitID,
+			&proposal.AcceptedBy, &createdAt, &updatedAt); err != nil {
+			slog.Error("agent.proposal.load_failed", "error", err)
+			return
+		}
+		if len(payloadBytes) > 0 {
+			if err := json.Unmarshal(payloadBytes, &proposal.Payload); err != nil {
+				slog.Error("agent.proposal.load_failed", "proposal_id", proposal.ID, "error", err)
+				return
+			}
+		}
+		if len(gateBytes) > 0 {
+			var decision AgentGateDecision
+			if err := json.Unmarshal(gateBytes, &decision); err != nil {
+				slog.Error("agent.proposal.load_failed", "proposal_id", proposal.ID, "error", err)
+				return
+			}
+			proposal.GateDecision = &decision
+		}
+		proposal.CreatedAt = formatPGTime(createdAt)
+		proposal.UpdatedAt = formatPGTime(updatedAt)
+		if sandbox, ok := s.sandboxes[proposal.SandboxID]; ok {
+			sandbox.Proposals = append(sandbox.Proposals, proposal)
+		}
+		loaded++
+	}
+	if err := rows.Err(); err != nil {
+		slog.Error("agent.proposal.load_failed", "error", err)
+		return
+	}
+	slog.Info("agent.proposal.loaded", "count", loaded)
+}
+
+func (s *agentStore) loadAudits() {
+	rows, err := s.db.Query(`
+		SELECT id, project_id, action, decision, actor, policy_version, base_commit_id,
+		       details, at
+		FROM agent_audits
+		ORDER BY at ASC, id ASC`)
+	if err != nil {
+		slog.Error("agent.audit.load_failed", "error", err)
+		return
+	}
+	defer rows.Close()
+	loaded := 0
+	for rows.Next() {
+		var (
+			entry   AgentAuditEntry
+			details []byte
+			at      time.Time
+		)
+		if err := rows.Scan(&entry.ID, &entry.ProjectID, &entry.Action, &entry.Decision,
+			&entry.Actor, &entry.PolicyVersion, &entry.BaseCommitID, &details, &at); err != nil {
+			slog.Error("agent.audit.load_failed", "error", err)
+			return
+		}
+		if len(details) > 0 {
+			if err := json.Unmarshal(details, &entry.Details); err != nil {
+				slog.Error("agent.audit.load_failed", "entry_id", entry.ID, "error", err)
+				return
+			}
+		}
+		entry.At = formatPGTime(at)
+		s.audits[entry.ProjectID] = append(s.audits[entry.ProjectID], entry)
+		loaded++
+	}
+	if err := rows.Err(); err != nil {
+		slog.Error("agent.audit.load_failed", "error", err)
+		return
+	}
+	slog.Info("agent.audit.loaded", "count", loaded)
+}
+
+func (s *agentStore) persistSandbox(sandbox *AgentSandbox, operation string) {
+	if s.db == nil || sandbox == nil {
+		return
+	}
+	_, err := s.db.Exec(`
+		INSERT INTO agent_sandboxes
+			(id, project_id, client_id, name, branch_name, base_commit_id, status,
+			 policy_version, created_at, updated_at)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+		ON CONFLICT (id) DO UPDATE SET
+			status = EXCLUDED.status,
+			updated_at = EXCLUDED.updated_at`,
+		sandbox.ID, sandbox.ProjectID, sandbox.ClientID, sandbox.Name, sandbox.BranchName,
+		sandbox.BaseCommitID, sandbox.Status, sandbox.PolicyVersion,
+		parsePGTime(sandbox.CreatedAt), parsePGTime(sandbox.UpdatedAt))
+	if err != nil {
+		slog.Error("agent.sandbox.write_failed", "operation", operation, "sandbox_id", sandbox.ID, "project_id", sandbox.ProjectID, "error", err)
+		return
+	}
+	slog.Debug("agent.sandbox.write", "operation", operation, "sandbox_id", sandbox.ID, "project_id", sandbox.ProjectID)
+}
+
+func (s *agentStore) persistProposal(proposal *AgentProposal, operation string) {
+	if s.db == nil || proposal == nil {
+		return
+	}
+	payloadBytes, err := marshalJSON(proposal.Payload)
+	if err != nil {
+		slog.Error("agent.proposal.write_failed", "operation", operation, "proposal_id", proposal.ID, "error", err)
+		return
+	}
+	if payloadBytes == nil {
+		payloadBytes = []byte("{}")
+	}
+	gateBytes, err := marshalJSON(proposal.GateDecision)
+	if err != nil {
+		slog.Error("agent.proposal.write_failed", "operation", operation, "proposal_id", proposal.ID, "error", err)
+		return
+	}
+	_, err = s.db.Exec(`
+		INSERT INTO agent_proposals
+			(id, sandbox_id, entity_type, payload, status, branch_name, commit_id,
+			 gate_decision, gate_actor, policy_version, base_commit_id, accepted_by,
+			 created_at, updated_at)
+		VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7,$8::jsonb,$9,$10,$11,$12,$13,$14)
+		ON CONFLICT (id) DO UPDATE SET
+			payload = EXCLUDED.payload,
+			status = EXCLUDED.status,
+			commit_id = EXCLUDED.commit_id,
+			gate_decision = EXCLUDED.gate_decision,
+			gate_actor = EXCLUDED.gate_actor,
+			accepted_by = EXCLUDED.accepted_by,
+			updated_at = EXCLUDED.updated_at`,
+		proposal.ID, proposal.SandboxID, proposal.EntityType, string(payloadBytes), proposal.Status,
+		proposal.BranchName, proposal.CommitID, nullableJSON(gateBytes), proposal.GateActor,
+		proposal.PolicyVersion, proposal.BaseCommitID, proposal.AcceptedBy,
+		parsePGTime(proposal.CreatedAt), parsePGTime(proposal.UpdatedAt))
+	if err != nil {
+		slog.Error("agent.proposal.write_failed", "operation", operation, "proposal_id", proposal.ID, "sandbox_id", proposal.SandboxID, "error", err)
+		return
+	}
+	slog.Debug("agent.proposal.write", "operation", operation, "proposal_id", proposal.ID, "sandbox_id", proposal.SandboxID)
+}
+
+func (s *agentStore) persistPolicy(policy *AgentPolicy, operation string) {
+	if s.db == nil || policy == nil {
+		return
+	}
+	allowed := policy.AllowedScopes
+	if allowed == nil {
+		allowed = []string{}
+	}
+	denied := policy.DeniedScopes
+	if denied == nil {
+		denied = []string{}
+	}
+	_, err := s.db.Exec(`
+		INSERT INTO agent_policies (project_id, allowed_scopes, denied_scopes, version, updated_at)
+		VALUES ($1,$2,$3,$4,NOW())
+		ON CONFLICT (project_id) DO UPDATE SET
+			allowed_scopes = EXCLUDED.allowed_scopes,
+			denied_scopes = EXCLUDED.denied_scopes,
+			version = EXCLUDED.version,
+			updated_at = NOW()`,
+		policy.ProjectID, pq.Array(allowed), pq.Array(denied), policy.Version)
+	if err != nil {
+		slog.Error("agent.policy.write_failed", "operation", operation, "project_id", policy.ProjectID, "error", err)
+		return
+	}
+	slog.Debug("agent.policy.write", "operation", operation, "project_id", policy.ProjectID)
+}
+
+func (s *agentStore) persistAudit(entry AgentAuditEntry, operation string) {
+	if s.db == nil {
+		return
+	}
+	detailsBytes, err := marshalJSON(entry.Details)
+	if err != nil {
+		slog.Error("agent.audit.write_failed", "operation", operation, "entry_id", entry.ID, "error", err)
+		return
+	}
+	_, err = s.db.Exec(`
+		INSERT INTO agent_audits
+			(id, project_id, action, decision, actor, policy_version, base_commit_id, details, at)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9)
+		ON CONFLICT (id) DO NOTHING`,
+		entry.ID, entry.ProjectID, entry.Action, entry.Decision, entry.Actor,
+		entry.PolicyVersion, entry.BaseCommitID, nullableJSON(detailsBytes), parsePGTime(entry.At))
+	if err != nil {
+		slog.Error("agent.audit.write_failed", "operation", operation, "entry_id", entry.ID, "project_id", entry.ProjectID, "error", err)
+		return
+	}
+	slog.Debug("agent.audit.write", "operation", operation, "entry_id", entry.ID, "project_id", entry.ProjectID)
+}
+
+// nullableJSON converts empty JSON bytes to nil so nullable JSONB columns stay
+// NULL rather than failing the $n::jsonb cast.
+func nullableJSON(data []byte) any {
+	if len(data) == 0 {
+		return nil
+	}
+	return string(data)
 }
 
 // AgentHandler serves the agent sandbox/policy/audit API.
@@ -221,8 +535,6 @@ func (h *AgentHandler) logPipelineFailure(c *gin.Context, projectID, sandboxID, 
 }
 
 func (h *AgentHandler) audit(projectID, action, decision, actor, policyVersion, baseCommit string, details map[string]any) {
-	h.store.mu.Lock()
-	defer h.store.mu.Unlock()
 	entry := AgentAuditEntry{
 		ID:            randomID("agentaudit"),
 		ProjectID:     projectID,
@@ -234,7 +546,10 @@ func (h *AgentHandler) audit(projectID, action, decision, actor, policyVersion, 
 		Details:       details,
 		At:            h.now().UTC().Format(time.RFC3339),
 	}
+	h.store.mu.Lock()
 	h.store.audits[projectID] = append(h.store.audits[projectID], entry)
+	h.store.mu.Unlock()
+	h.store.persistAudit(entry, "append")
 	slog.Info("agent.audit", "entry_id", entry.ID, "project_id", projectID, "action", action, "decision", decision, "actor", actor)
 }
 
@@ -327,6 +642,7 @@ func (h *AgentHandler) HandleCreateSandbox(c *gin.Context) {
 	h.store.mu.Lock()
 	h.store.sandboxes[sandbox.ID] = sandbox
 	h.store.mu.Unlock()
+	h.store.persistSandbox(sandbox, "create")
 	h.audit(projectID, "sandbox.created", "allowed", h.actor(c), sandbox.PolicyVersion, sandbox.BaseCommitID, map[string]any{
 		"sandbox_id": sandbox.ID, "client_id": clientID, "branch": sandbox.BranchName,
 	})
@@ -623,6 +939,7 @@ func (h *AgentHandler) HandleCreateProposal(c *gin.Context) {
 	}
 	sandbox.Proposals = append(sandbox.Proposals, proposal)
 	h.store.mu.Unlock()
+	h.store.persistProposal(&proposal, "create")
 	slog.Info("agent.proposal.committed",
 		"proposal_id", proposal.ID,
 		"entity_type", proposal.EntityType,
@@ -684,10 +1001,16 @@ func (h *AgentHandler) HandleRunGate(c *gin.Context) {
 		proposal.UpdatedAt = now
 	}
 	sandbox.UpdatedAt = now
+	sandboxID := sandbox.ID
 	proposals := append([]AgentProposal{}, sandbox.Proposals...)
+	updatedSandbox := *sandbox
 	baseCommit := sandbox.BaseCommitID
 	policyVersion := sandbox.PolicyVersion
 	h.store.mu.Unlock()
+	h.store.persistSandbox(&updatedSandbox, "gate")
+	for i := range proposals {
+		h.store.persistProposal(&proposals[i], "gate")
+	}
 
 	overall := "passed"
 	if rejected > 0 {
@@ -695,7 +1018,7 @@ func (h *AgentHandler) HandleRunGate(c *gin.Context) {
 	}
 	agentGateDecisionsTotal.WithLabelValues(overall).Inc()
 	h.audit(projectID, "gate.executed", overall, deterministicGateActor, policyVersion, baseCommit, map[string]any{
-		"sandbox_id": sandbox.ID, "passed": passed, "rejected": rejected, "reasons": reasons,
+		"sandbox_id": sandboxID, "passed": passed, "rejected": rejected, "reasons": reasons,
 	})
 	status := http.StatusOK
 	if overall == "rejected" {
@@ -748,9 +1071,11 @@ func (h *AgentHandler) HandleAcceptProposal(c *gin.Context) {
 	target.AcceptedBy = acceptedBy
 	target.UpdatedAt = h.now().UTC().Format(time.RFC3339)
 	accepted := *target
+	sandboxID := sandbox.ID
 	h.store.mu.Unlock()
+	h.store.persistProposal(&accepted, "accept")
 	h.audit(projectID, "proposal.accepted", "accepted", acceptedBy, accepted.PolicyVersion, accepted.BaseCommitID, map[string]any{
-		"proposal_id": accepted.ID, "sandbox_id": sandbox.ID,
+		"proposal_id": accepted.ID, "sandbox_id": sandboxID,
 	})
 	c.JSON(http.StatusOK, accepted)
 }
@@ -803,6 +1128,7 @@ func (h *AgentHandler) HandleUpdatePolicy(c *gin.Context) {
 	h.store.mu.Lock()
 	h.store.policies[projectID] = policy
 	h.store.mu.Unlock()
+	h.store.persistPolicy(policy, "update")
 	h.audit(projectID, "policy.updated", "allowed", h.actor(c), policy.Version, "", map[string]any{"allowed_scopes": policy.AllowedScopes})
 	c.JSON(http.StatusOK, policy)
 }

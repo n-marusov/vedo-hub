@@ -198,6 +198,7 @@ type PropertySummary {
 	propertyType: PropertyType!
 	xsdType: String
 	domains: [String!]!
+	ranges: [String!]!
 }
 
 """
@@ -351,7 +352,7 @@ type QueryRoot {
 		"""
 		Filter by class ID
 		"""
-		classId: String!,
+		classId: String,
 		"""
 		Text search
 		"""

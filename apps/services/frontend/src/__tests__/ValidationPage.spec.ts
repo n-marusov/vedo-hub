@@ -12,8 +12,17 @@ import {
 import { afterEach, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 
+vi.mock('vue-router', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('vue-router')>()
+  return {
+    ...actual,
+    useRoute: () => ({ params: { id: 'ont-1' }, query: {} })
+  }
+})
+
 vi.mock('@/api/validation', () => ({
-  runValidation: vi.fn()
+  runValidation: vi.fn(),
+  getValidationHistory: vi.fn().mockResolvedValue([])
 }))
 
 describePage('ValidationPage', () => {
@@ -28,6 +37,40 @@ describePage('ValidationPage', () => {
     await waitForQuery()
     await nextTick()
     expect(wrapper.find('.validation-page').exists()).toBe(true)
+  })
+
+  it('should show a single Run validation action in the empty state', async () => {
+    // given/when: no validation history exists yet
+    const ValidationPage = (await import('@/pages/ValidationPage.vue')).default
+    const wrapper = mountWithProviders(ValidationPage)
+    await waitForQuery()
+    await nextTick()
+
+    // then: the header action is the only primary CTA (KI-068)
+    expect(wrapper.findAll('.run-btn').length).toBe(1)
+  })
+
+  it('should show the last validation date from history instead of Never', async () => {
+    // given: a previous validation run exists
+    const { getValidationHistory } = await import('@/api/validation')
+    vi.mocked(getValidationHistory).mockResolvedValue([
+      {
+        id: 'h1',
+        status: 'passed',
+        blockingCount: 0,
+        warningCount: 0,
+        createdAt: '2026-12-25T07:17:00Z'
+      }
+    ])
+    const ValidationPage = (await import('@/pages/ValidationPage.vue')).default
+    const wrapper = mountWithProviders(ValidationPage)
+    await waitForQuery()
+    await nextTick()
+
+    // then: the context banner reports the stored validation timestamp
+    const banner = wrapper.get('.validation-context').text()
+    expect(banner).not.toContain('Never')
+    expect(banner).toContain('2026')
   })
 
   it('should show Run validation button', async () => {

@@ -107,16 +107,47 @@ describe('EntityHistoryPanel', () => {
     expect(wrapper.find('[data-testid="entity-history-copy-status"]').exists()).toBe(true)
   })
 
-  it('should show an error when history API is unavailable', async () => {
-    // given: history endpoint fails
+  it('should show a localized error with retry when history API is unavailable', async () => {
+    // given: history endpoint fails once, then succeeds on retry
     const { getEntityHistory } = await import('@/api/versioning')
-    vi.mocked(getEntityHistory).mockRejectedValue(new Error('History unavailable'))
+    vi.mocked(getEntityHistory)
+      .mockRejectedValueOnce(new Error('History unavailable'))
+      .mockResolvedValueOnce([
+        {
+          commitId: 'a1b2c3d4e5f6',
+          authorName: 'Alice Smith',
+          message: 'Add Product class',
+          createdAt: '2026-12-22T09:30:00Z',
+          changeType: 'added',
+          changes: []
+        }
+      ])
 
     // when: panel mounts
     const wrapper = mountPanel()
     await flushPromises()
 
-    // then: error is shown honestly
-    expect(wrapper.text()).toContain('History unavailable')
+    // then: raw server English is not leaked and a retry action is offered
+    const alert = wrapper.get('[role="alert"]')
+    expect(alert.text()).not.toContain('History unavailable')
+    expect(alert.text()).toContain('Retry')
+
+    // when: retry is activated
+    await wrapper.get('[data-testid="entity-history-retry"]').trigger('click')
+    await flushPromises()
+
+    // then: history loads
+    expect(wrapper.find('[data-testid="entity-history-entry-a1b2c3d4e5f6"]').exists()).toBe(true)
+  })
+
+  it('should hide duplicate header and tabs when embedded in the inspector', async () => {
+    // given/when: embedded panel renders inside PropertyPanel
+    const wrapper = mountPanel({ embedded: true, tab: 'history' })
+    await flushPromises()
+
+    // then: only the outer inspector chrome is present
+    expect(wrapper.find('.entity-history__header').exists()).toBe(false)
+    expect(wrapper.find('.entity-history__tabs').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="entity-history-entry-a1b2c3d4e5f6"]').exists()).toBe(true)
   })
 })

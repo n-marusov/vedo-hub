@@ -4,13 +4,16 @@ Seeds the dev stack with a realistic world you can explore through the UI and
 APIs:
 
 - group hierarchy `VEDO Dev / Platform` and public `VEDO Demos`
-- default project `VEDO Hub Domain` with the VEDO Hub domain ontology
-  (`specs/domain/ontology.ttl`) plus sample individuals
-- five public demo projects (`Organization`, `Product`, `Process`, `Glossary`,
-  `Event`) built from `deploy/seeds/vedo-demos/*.json` with sample ABox
+- project `VEDO Core Dev` in `VEDO Dev` with a platform-services ontology
+- default project `VEDO Hub Domain` in `Platform` with the VEDO Hub domain
+  ontology (`specs/domain/ontology.ttl`) plus sample individuals
+- six public demo projects (`Organization`, `Product`, `Process`, `Glossary`,
+  `Event`, `ENVO`) built from `deploy/seeds/vedo-demos/*.json` and
+  `deploy/seeds/vedo-demos/envo.obo` (real Environment Ontology)
 - three commits per ontology (`main`), plus feature branches and merge
   requests (open, merged and closed states) with notes and approvals
-- threaded comments on classes, properties and individuals
+- threaded comments on classes, properties and individuals (stored once under
+  the canonical ontology id; 11 seeded comments in total)
 - a `v1.0.0` release on each project
 - stars, issues and saved SPARQL/Cypher queries for every project
 - an attribute policy (`uri_prefix` read rule) per project
@@ -39,20 +42,40 @@ endpoint for the paired ontology id) so data follows the real write path:
 7. `POST /api/v1/projects/:id/repository/validate`
 8. `POST /api/v1/projects/:id/agent/sandboxes` (+ proposals, gate, accept)
 9. `POST /api/v1/mcp` `tools/call` on the MCP server (audit records)
+10. `PUT /api/v1/authors/:handle/ontologies` — registers author profile ontology
+    links (`alice`, `bob`, `user-123`) using the real `VEDO Demos`
+    project/ontology UUIDs created in step 1
 
-## In-memory and startup seed
+## Persistence and startup seed
 
-Several services keep state in memory and reset on restart:
+Seeded data is persisted in per-service PostgreSQL databases and survives
+container restarts; `make seed-dev` does not need to be rerun after a restart:
 
-- API Gateway: inbox (`VEDO_DEV_SEED=true` seeds five dev items at startup),
-  validation history, query library, agent sandboxes and audit
-- social-service: stars, issues, profiles and commissions (includes the
-  `user-123` profile, one available commission and a seeded sponsorship)
-- mcp-server: audit records
-- publisher-service: releases and deployments
+| Database | Owner / state |
+|----------|---------------|
+| `vedo_social` | social-service: stars, issues, author profiles, author ontology links (`author_ontologies`), sponsorship tiers/sponsorships, commissions/payouts (startup seed includes the `user-123` profile, one available commission and one sponsorship; migrations `001_initial_schema.sql` and `002_author_ontologies.sql` run on startup) |
+| `vedo_queries` | API Gateway query library: saved SPARQL/Cypher queries and export jobs |
+| `vedo_gateway` | API Gateway-owned stores: inbox, validation history, agent sandboxes/policies/audits, refinement history, MCP audit access logs |
+| `vedo_mcp` | mcp-server: MCP tool-call audit records (`mcp_audit_logs`, migration owned by mcp-server) |
+| `vedo_publisher` | publisher-service: snapshot, release and deployment metadata (snapshot payload object storage remains M11/KI-001) |
+| `vedo_support` | support seed data |
+| `vedo_org`, `vedo_versioning`, `vedo_comments` | org/auth, versioning and commenting stores |
 
-Run `make seed-dev` again after restarting these services to restore the
-HTTP-seeded data.
+Each service owns its schema and applies its own migration on startup. When a
+service starts with an empty store, its idempotent startup seed populates dev
+defaults (for example the API Gateway `VEDO_DEV_SEED=true` inbox items and the
+social profile/commission/sponsorship seed); existing rows are preserved.
+
+`deploy/seeds/dev/ensure-dbs.sh` creates any missing service database on an
+existing PostgreSQL volume (fresh volumes get them from
+`deploy/postgres/init/03-create-service-dbs.sql`) and restarts services whose
+database or tables are missing so they can reconnect and migrate.
+
+Most services fall back to in-memory stores when their `*_DATABASE_URL` variable
+is unset — state written in that mode is not persisted across restarts.
+`social-service` is different: it requires `SOCIAL_DATABASE_URL` and exits at
+startup when it is missing, so stars, issues, profiles, sponsorships and
+commissions always use PostgreSQL.
 
 ## Files
 
@@ -60,14 +83,16 @@ HTTP-seeded data.
 |------|---------|
 | `seed.mjs` | Idempotent API seeding + verification |
 | `seed-data.mjs` | Default ontology, demo projects, members, comments, merge requests, issues, saved queries, agent proposals |
-| `ensure-dbs.sh` | Creates missing per-service PostgreSQL databases on existing dev volumes |
+| `ensure-dbs.sh` | Creates missing per-service PostgreSQL databases on existing dev volumes and runs the idempotent comment alias cleanup |
+| `cleanup-comment-aliases.sql` | Idempotent KI-048 cleanup: moves legacy comments from `project.id` to the paired `ontology_id` and removes duplicate threads |
 
 ## Notes
 
-- `project.id` and `project.ontology_id` are distinct UUIDs. The current UI and
-  dashboard address them inconsistently; the seed therefore creates the
-  project-scoped history under `project.id` and also materializes the same
-  ontology graph and comments under `project.ontology_id`.
+- `project.id` and `project.ontology_id` are distinct UUIDs. Comments are seeded
+  once under the canonical `project.ontology_id`; the API Gateway resolves both
+  `project.id` and `ontology_id` comment queries to that canonical scope.
+  `ensure-dbs.sh` runs an idempotent cleanup that moves legacy comment rows off
+  `project.id` and removes duplicate threads (KI-048).
 - `versioning-service` must have `ONTOLOGY_SERVICE_URL` set (it is configured in
   `deploy/docker-compose.yml`) so checkout materializes into Neo4j.
 - The seed uses the dev JWT private key `tests/e2e/scripts/test-jwt-key.pem` to

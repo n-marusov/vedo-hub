@@ -37,14 +37,18 @@ type testUserSpec struct {
 // Roles follow the project role ladder (see api-gateway auth.roleWeight):
 // viewer=10, reporter=20, editor=30, maintainer=40, owner=50.
 var userSpecs = map[string]testUserSpec{
-	userViewerA:     {userID: "u_viewer_A", roles: []string{"viewer"}, tenantID: "tenant_A"},
-	userReporterA:   {userID: "u_reporter_A", roles: []string{"reporter"}, tenantID: "tenant_A"},
-	userEditorA:     {userID: "u_editor_A", roles: []string{"editor"}, tenantID: "tenant_A"},
-	userMaintainerA: {userID: "u_maintainer_A", roles: []string{"maintainer"}, tenantID: "tenant_A"},
-	userOwnerA:      {userID: "u_owner_A", roles: []string{"owner"}, tenantID: "tenant_A"},
-	userOutsiderA:   {userID: "u_outsider_A", roles: []string{}, tenantID: "tenant_A"},
-	userViewerB:     {userID: "u_viewer_B", roles: []string{"viewer"}, tenantID: "tenant_B"},
-	userOwnerB:      {userID: "u_owner_B", roles: []string{"owner"}, tenantID: "tenant_B"},
+	userViewerA:        {userID: "u_viewer_A", roles: []string{"viewer"}, tenantID: "tenant_A"},
+	userInheritViewerA: {userID: "u_inherit_viewer_A", roles: []string{"viewer"}, tenantID: "tenant_A"},
+	userMaxRoleA:       {userID: "u_maxrole_A", roles: []string{"viewer"}, tenantID: "tenant_A"},
+	userGuestA:         {userID: "u_guest_A", roles: []string{"guest"}, tenantID: "tenant_A"},
+	userReporterA:      {userID: "u_reporter_A", roles: []string{"reporter"}, tenantID: "tenant_A"},
+	userEditorA:        {userID: "u_editor_A", roles: []string{"editor"}, tenantID: "tenant_A"},
+	userDeveloperA:     {userID: "u_developer_A", roles: []string{"developer"}, tenantID: "tenant_A"},
+	userMaintainerA:    {userID: "u_maintainer_A", roles: []string{"maintainer"}, tenantID: "tenant_A"},
+	userOwnerA:         {userID: "u_owner_A", roles: []string{"owner"}, tenantID: "tenant_A"},
+	userOutsiderA:      {userID: "u_outsider_A", roles: []string{}, tenantID: "tenant_A"},
+	userViewerB:        {userID: "u_viewer_B", roles: []string{"viewer"}, tenantID: "tenant_B"},
+	userOwnerB:         {userID: "u_owner_B", roles: []string{"owner"}, tenantID: "tenant_B"},
 }
 
 // devPrivateKeyPath resolves the test signing key. Order:

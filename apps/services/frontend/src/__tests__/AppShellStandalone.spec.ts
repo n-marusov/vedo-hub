@@ -2,7 +2,10 @@
 // the current route before fetching shell counters, so standalone routes
 // (/login, /public/:id, /auth/callback) never trigger dashboard/inbox/counter
 // API calls.
+// Validates: REQ-FR-ui.experience.gui-implementation
 import { waitForQuery } from '@/__tests__/setup/mock-providers'
+import type { SidebarNavItem } from '@/components/layout/WorkspaceSidebar.vue'
+import { useI18n } from '@/composables/useI18n'
 import AppShell from '@/layouts/AppShell.vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -64,7 +67,11 @@ async function mountAppShellAt(pattern: string, name: string, target: string) {
       plugins: [router],
       stubs: {
         AppTopbar: true,
-        WorkspaceSidebar: true,
+        WorkspaceSidebar: {
+          name: 'WorkspaceSidebar',
+          props: ['items', 'collapsed'],
+          template: '<div />'
+        },
         MobileNavDrawer: true,
         CommandPalette: true,
         RouteProgress: true,
@@ -116,5 +123,39 @@ describe('AppShell standalone routes (KI-018)', () => {
     // then: the shell bootstrap requests its counters
     expect(apis.getInboxCounters).toHaveBeenCalledTimes(1)
     expect(apis.listMergeRequests).toHaveBeenCalledTimes(1)
+  })
+
+  it('should show the global workspace menu on non-project shell routes', async () => {
+    // given/when: the shell is mounted on the global dashboard route
+    const wrapper = await mountAppShellAt('/dashboard/home', 'dashboard-home', '/dashboard/home')
+
+    // then: the workspace navigation block is present
+    const items = wrapper
+      .findComponent({ name: 'WorkspaceSidebar' })
+      .props('items') as SidebarNavItem[]
+    expect(items.some((item) => item.key === 'nav.home')).toBe(true)
+    expect(items.some((item) => item.key === 'project.editor')).toBe(false)
+  })
+
+  it('should hide the global workspace menu when a concrete project is selected', async () => {
+    // given/when: the shell is mounted on a project-scoped workspace route
+    const wrapper = await mountAppShellAt(
+      '/project/:id/workspace',
+      'ontology-workspace',
+      '/project/p1/workspace'
+    )
+
+    // then: only the project section is rendered in the sidebar
+    const { t } = useI18n()
+    const items = wrapper
+      .findComponent({ name: 'WorkspaceSidebar' })
+      .props('items') as SidebarNavItem[]
+    expect(items.length).toBeGreaterThan(0)
+    expect(items.some((item) => item.key === 'nav.home')).toBe(false)
+    expect(items.every((item) => item.section === t('nav.project_section'))).toBe(true)
+    const editorItem = items.find((item) => item.key === 'project.editor')
+    expect(editorItem).toBeDefined()
+    expect(editorItem?.label).toBe(t('nav.project_editor'))
+    expect(editorItem?.label).not.toBe(t('nav.workspace'))
   })
 })

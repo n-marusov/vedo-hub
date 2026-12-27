@@ -19,6 +19,8 @@ test.describe('Automated Accessibility Audit (axe-core)', () => {
   for (const screen of screens) {
     test(`${screen.name} — no critical axe violations`, async ({ page }) => {
       await page.goto(screen.path)
+      // Let async page data and controls settle before auditing computed styles.
+      await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {})
 
       // Inject axe-core
       await page.addScriptTag({ path: require.resolve('axe-core') })

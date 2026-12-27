@@ -9,19 +9,23 @@ from __future__ import annotations
 import json
 from unittest.mock import patch
 
-# Patch config before importing app to avoid env-dependent failures
-with patch("config.settings") as mock_settings:
-    mock_settings.SERVICE_NAME = "document-extractor"
-    mock_settings.SERVICE_VERSION = "0.1.0"
-    mock_settings.SERVICE_PORT = 8092
-    mock_settings.MAX_FILE_SIZE_MB = 20
-    mock_settings.LLM_PROVIDER = "openai"
-    mock_settings.LLM_MODEL = "gpt-4o-mini"
-    mock_settings.LLM_API_KEY = "test-key"
-    mock_settings.LLM_MAX_RETRIES = 1
-    mock_settings.LLM_TIMEOUT_SECONDS = 30
-    mock_settings.ONTOLOGY_SERVICE_URL = "localhost:9001"
+# Patch settings attributes in place before importing app to avoid env-dependent
+# failures without replacing the singleton imported by llm.client and routes.
+from config import settings as app_settings
 
+with patch.multiple(
+    app_settings,
+    SERVICE_NAME="document-extractor",
+    SERVICE_VERSION="0.1.0",
+    SERVICE_PORT=8092,
+    MAX_FILE_SIZE_MB=20,
+    LLM_PROVIDER="openai",
+    LLM_MODEL="gpt-4o-mini",
+    LLM_API_KEY="test-key",
+    LLM_MAX_RETRIES=1,
+    LLM_TIMEOUT_SECONDS=30,
+    ONTOLOGY_SERVICE_URL="localhost:9001",
+):
     from fastapi.testclient import TestClient
 
     from api.routes import router as extract_router

@@ -10,7 +10,10 @@ import { test, expect } from '@playwright/test';
 
 // @skip — Feature not implemented in MVP: graph pagination (large ontologies), full-text
 // and parametric search are M8 (Query Experience 1.0) / M11 (Public Browse 1.0) scope.
-// Backlog: ROADMAP M8/M11. MVP baseline (M1) provides graph browsing primitives only.
+// Milestones: M8 (query experience — full-text/parametric search), M9 (ABox individuals
+// filtering), M11 (public browse).
+// Disposition (M7 Task 5): post-MVP suite — stays skipped; MVP graph/tree views are
+// covered by active graph-visualization.spec.ts and ontology-lifecycle.spec.ts.
 test.describe.skip('Browse — ontology browsing and discovery', () => {
   test('US-browse.graph.paginated: paginated graph view for large ontologies', async ({ page }) => {
     // TODO: Open large ontology → scroll graph → verify pagination loads more nodes

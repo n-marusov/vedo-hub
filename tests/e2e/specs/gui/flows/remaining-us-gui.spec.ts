@@ -238,7 +238,19 @@ test.describe('Social Hub UI', () => {
       );
     });
     await page.route('**/api/v1/public/profiles/alice/ontologies', async (route) => {
-      await route.fulfill(json([{ id: 'ont-1', name: 'Demo Ontology', description: 'Demo', visibility: 'public', release_count: 1 }]));
+      await route.fulfill(
+        json([
+          {
+            id: 'proj-demo-1',
+            project_id: 'proj-demo-1',
+            ontology_id: 'ont-demo-1',
+            name: 'Demo Ontology',
+            description: 'Demo',
+            visibility: 'public',
+            release_count: 1,
+          },
+        ])
+      );
     });
     await page.route('**/api/v1/authors/alice/sponsorship_tiers', async (route) => {
       await route.fulfill(json([]));
@@ -246,6 +258,8 @@ test.describe('Social Hub UI', () => {
 
     await page.goto('/authors/alice');
     await expect(page.getByTestId('author-profile')).toContainText('Alice Author');
-    await expect(page.getByText('Demo Ontology')).toBeVisible();
+    const ontologyLink = page.getByRole('link', { name: 'Demo Ontology' });
+    await expect(ontologyLink).toBeVisible();
+    await expect(ontologyLink).toHaveAttribute('href', '/project/proj-demo-1/overview');
   });
 });

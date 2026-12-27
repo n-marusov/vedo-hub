@@ -1,33 +1,30 @@
 <!-- @ctx: Project issues page — issue list and creation with templates (US-social.issues.create-issue) -->
 <template>
-  <PageShell class="issues-page" width="narrow" :aria-label="t('social.issues_page_label')">
-    <PageHeader
-      :icon="CircleDot"
-      :title="t('social.issues_title')"
-      :hint="t('social.issues_page_hint')"
-      :breadcrumbs="[
-        { label: t('nav.workspace'), to: '/dashboard/home' },
-        { label: t('nav.projects'), to: '/dashboard/projects' },
-        { label: projectLabel, to: `/project/${projectId}/overview` },
-        { label: t('social.issues_title') }
-      ]"
-    >
-      <template #actions>
-        <button
-          v-if="!showForm"
-          type="button"
-          class="issues-page__create"
-          data-testid="issues-new-button"
-          :disabled="loading"
-          @click="showForm = true"
-        >
-          {{ t("social.issue_create") }}
-        </button>
-      </template>
-    </PageHeader>
+  <ProjectPage
+    class="issues-page"
+    :aria-label="t('social.issues_page_label')"
+    :icon="CircleDot"
+    :title="t('social.issues_title')"
+    :hint="t('social.issues_page_hint')"
+    :breadcrumbs="breadcrumbs"
+  >
+    <template #actions>
+      <PrimaryButton
+        v-if="!showForm"
+        data-testid="issues-new-button"
+        :disabled="loading"
+        @click="showForm = true"
+      >
+        {{ t("social.issue_create") }}
+      </PrimaryButton>
+    </template>
 
-    <section v-if="showForm" class="issues-page__form-card" data-testid="issue-form-card">
-      <h2 class="issues-page__form-title">{{ t('social.issue_create') }}</h2>
+    <Panel
+      v-if="showForm"
+      class="issues-page__form-card"
+      data-testid="issue-form-card"
+      :title="t('social.issue_create')"
+    >
       <IssueForm
         :templates="templates"
         :submitting="submitting"
@@ -35,7 +32,7 @@
         @submit="onCreateIssue"
         @cancel="showForm = false"
       />
-    </section>
+    </Panel>
 
     <IssueList
       :issues="issues"
@@ -46,21 +43,28 @@
       @retry="fetchIssues"
     />
 
-    <section v-if="selectedIssue" class="issues-page__detail" data-testid="issue-detail">
-      <h2 class="issues-page__detail-title">{{ selectedIssue.title }}</h2>
+    <Panel
+      v-if="selectedIssue"
+      class="issues-page__detail"
+      data-testid="issue-detail"
+      :title="selectedIssue.title"
+    >
       <p class="issues-page__detail-body">{{ selectedIssue.body }}</p>
-    </section>
-  </PageShell>
+    </Panel>
+  </ProjectPage>
 </template>
 
 <script setup lang="ts">
 import { type IssueTemplate, createIssue, listIssueTemplates, listIssues } from '@/api/social'
-import PageHeader from '@/components/layout/PageHeader.vue'
-import PageShell from '@/components/layout/PageShell.vue'
+import ProjectPage from '@/components/layout/ProjectPage.vue'
 import IssueForm from '@/components/organisms/IssueForm.vue'
 import IssueList, { type IssueSummary } from '@/components/organisms/IssueList.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import { useI18n } from '@/composables/useI18n'
-import { useProjectContext } from '@/composables/useProjectContext'
+import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
+import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
 import { CircleDot } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -68,7 +72,11 @@ import { useRoute } from 'vue-router'
 const route = useRoute()
 const { t } = useI18n()
 const projectId = computed(() => String(route.params.id ?? ''))
-const { label: projectLabel } = useProjectContext(projectId)
+const { projectBreadcrumbs } = useProjectBreadcrumbs(projectId)
+const breadcrumbs = computed(() => [
+  ...projectBreadcrumbs.value,
+  { label: t('social.issues_title') }
+])
 
 const issues = ref<IssueSummary[]>([])
 const templates = ref<IssueTemplate[]>([])
@@ -91,7 +99,8 @@ async function fetchIssues(): Promise<void> {
     issues.value = loadedIssues
     templates.value = loadedTemplates
   } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err)
+    error.value = describeApiError(err, t, 'issues')
+    logUiEvent('issues.load.failed', { errorCode: errorCodeOf(err) }, 'debug')
   } finally {
     loading.value = false
   }
@@ -127,60 +136,6 @@ onMounted(fetchIssues)
 </script>
 
 <style scoped>
-.issues-page__form-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-}
-
-.issues-page__form-title {
-  margin: 0;
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-primary);
-}
-.issues-page__create {
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--primary-border);
-  border-radius: var(--radius-md);
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition: background-color var(--transition-fast);
-}
-
-.issues-page__create:hover {
-  background: var(--primary-hover);
-}
-
-.issues-page__create:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.issues-page__detail {
-  padding: var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  box-shadow: var(--shadow-sm);
-}
-
-.issues-page__detail-title {
-  margin: 0 0 var(--space-2);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-semibold);
-}
-
 .issues-page__detail-body {
   margin: 0;
   font-size: var(--font-size-sm);

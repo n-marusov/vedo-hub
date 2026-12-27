@@ -1,3 +1,6 @@
+//go:build integration
+// +build integration
+
 package main
 
 // Validates: REQ-NFR.SECURITY.bola-bfla-negative-tests
@@ -24,12 +27,15 @@ func TestQuery_SPARQLValidSelectProxied(t *testing.T) {
 	t.Cleanup(env.cleanup)
 
 	var receivedQuery string
+	var receivedOntologyID string
 	env.ontologyServer.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
-			Query string `json:"query"`
+			Query      string `json:"query"`
+			OntologyID string `json:"ontologyId"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		receivedQuery = body.Query
+		receivedOntologyID = body.OntologyID
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(gin.H{
 			"results": []gin.H{{"s": "x", "p": "y", "o": "z"}},
@@ -37,7 +43,7 @@ func TestQuery_SPARQLValidSelectProxied(t *testing.T) {
 	})
 
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/sparql",
-		jsonBody(t, gin.H{"query": "SELECT ?s WHERE { ?s ?p ?o }"}))
+		jsonBody(t, gin.H{"query": "SELECT ?s WHERE { ?s ?p ?o }", "ontologyId": "proj-1"}))
 	req.Header.Set("Authorization", env.bearer(t, "sparql-user", []string{"Viewer"}))
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
@@ -54,6 +60,41 @@ func TestQuery_SPARQLValidSelectProxied(t *testing.T) {
 	if !contains(receivedQuery, "SELECT") {
 		t.Errorf("expected upstream to receive the SELECT query, got %q", receivedQuery)
 	}
+	if receivedOntologyID != "proj-1" {
+		t.Errorf("expected ontologyId to be preserved through forwarding, got %q", receivedOntologyID)
+	}
+}
+
+// TestQuery_MissingOntologyScopeRejected verifies both query endpoints require
+// an explicit ontologyId and never execute unscoped.
+func TestQuery_MissingOntologyScopeRejected(t *testing.T) {
+	env := newTestEnv(t)
+	t.Cleanup(env.cleanup)
+
+	upstreamCalled := false
+	env.ontologyServer.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		upstreamCalled = true
+		w.WriteHeader(http.StatusOK)
+	})
+
+	for _, path := range []string{"/api/v1/sparql", "/api/v1/cypher"} {
+		req := httptest.NewRequest(http.MethodPost, path,
+			jsonBody(t, gin.H{"query": "SELECT ?s WHERE { ?s ?p ?o }"}))
+		req.Header.Set("Authorization", env.bearer(t, "no-scope-user", []string{"Viewer"}))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		env.router.ServeHTTP(w, req)
+
+		if w.Code != http.StatusBadRequest {
+			t.Fatalf("%s: expected 400 for missing ontologyId, got %d (body=%s)", path, w.Code, w.Body.String())
+		}
+		if !contains(w.Body.String(), "GATEWAY-QUERY-ONTOLOGY-REQUIRED") {
+			t.Errorf("%s: expected GATEWAY-QUERY-ONTOLOGY-REQUIRED, got %s", path, w.Body.String())
+		}
+	}
+	if upstreamCalled {
+		t.Fatal("upstream must not be reached when ontologyId is missing")
+	}
 }
 
 // TestQuery_SPARQLMutationRejected verifies that mutation keywords cause a
@@ -69,7 +110,7 @@ func TestQuery_SPARQLMutationRejected(t *testing.T) {
 	})
 
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/sparql",
-		jsonBody(t, gin.H{"query": "INSERT DATA { <a> <b> <c> }"}))
+		jsonBody(t, gin.H{"query": "INSERT DATA { <a> <b> <c> }", "ontologyId": "proj-1"}))
 	req.Header.Set("Authorization", env.bearer(t, "sparql-mut", []string{"Editor"}))
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
@@ -101,7 +142,7 @@ func TestQuery_CYPHERValidMatchProxied(t *testing.T) {
 	})
 
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/cypher",
-		jsonBody(t, gin.H{"query": "MATCH (n) RETURN n LIMIT 5"}))
+		jsonBody(t, gin.H{"query": "MATCH (n) RETURN n LIMIT 5", "ontologyId": "proj-1"}))
 	req.Header.Set("Authorization", env.bearer(t, "cypher-user", []string{"Viewer"}))
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
@@ -124,7 +165,7 @@ func TestQuery_CYPHERCreateMutationRejected(t *testing.T) {
 	})
 
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/cypher",
-		jsonBody(t, gin.H{"query": "CREATE (n:Thing {id: '1'})"}))
+		jsonBody(t, gin.H{"query": "CREATE (n:Thing {id: '1'})", "ontologyId": "proj-1"}))
 	req.Header.Set("Authorization", env.bearer(t, "cy-mut", []string{"Editor"}))
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()

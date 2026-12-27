@@ -36,6 +36,8 @@ vi.mock('@/composables/useI18n', () => ({
         'projects.load_error': 'Failed to load projects',
         'projects.retry': 'Retry',
         'projects.new_project': 'New project',
+        'projects.sort_name': 'Name',
+        'projects.sort_updated': 'Updated',
         'toast.close': 'Close'
       }
       return msgs[key] || key

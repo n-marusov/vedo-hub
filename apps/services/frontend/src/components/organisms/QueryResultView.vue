@@ -41,16 +41,22 @@
 			</div>
 		</header>
 
-		<p v-if="loading" class="query-result-view__state" role="status">{{ t("query_results.loading") }}</p>
-		<div v-else-if="error" class="query-result-view__state query-result-view__state--error" role="alert">
-			<span>{{ error }}</span>
-			<button type="button" class="query-result-view__retry" @click="$emit('retry')">
-				{{ t("common.retry") }}
-			</button>
+		<div v-if="loading" class="query-result-view__state" role="status" aria-busy="true">
+			<span>{{ t("query_results.loading") }}</span>
+			<Skeleton :lines="3" :height="12" :width="70" />
 		</div>
-		<p v-else-if="!columns.length || rows.length === 0" class="query-result-view__state" data-testid="query-results-empty">
-			{{ t("query_results.empty") }}
-		</p>
+		<div v-else-if="error" class="query-result-view__state query-result-view__state--error" data-testid="query-results-error">
+			<ErrorState
+				:title="t('common.load_error')"
+				:message="error"
+				:retry-label="t('common.retry')"
+				retry-testid="query-results-retry"
+				@retry="$emit('retry')"
+			/>
+		</div>
+		<div v-else-if="!columns.length || rows.length === 0" class="query-result-view__state" data-testid="query-results-empty">
+			<EmptyState :title="t('query_results.empty')" />
+		</div>
 		<template v-else>
 			<table v-if="view === 'table'" class="query-result-view__table" data-testid="query-results-table">
 				<thead>
@@ -83,6 +89,9 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { computed, ref } from 'vue'
 

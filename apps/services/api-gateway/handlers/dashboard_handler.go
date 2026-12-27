@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -18,12 +19,23 @@ import (
 
 // DashboardWidget is a KPI card projected from an aggregate source.
 type DashboardWidget struct {
+	ID       string `json:"id"`
 	Title    string `json:"title"`
 	Count    int    `json:"count"`
 	Icon     string `json:"icon"`
 	Subtitle string `json:"subtitle"`
 	Time     string `json:"time"`
 	Error    string `json:"error,omitempty"`
+}
+
+// DashboardDemoProject is a typed demo-project entry for the quick-start cards.
+type DashboardDemoProject struct {
+	ID            string `json:"id"`
+	Name          string `json:"name"`
+	Description   string `json:"description"`
+	ClassCount    *int   `json:"classCount,omitempty"`
+	PropertyCount *int   `json:"propertyCount,omitempty"`
+	Domain        string `json:"domain,omitempty"`
 }
 
 // DashboardRecentOntology is a recent project entry on the dashboard.
@@ -55,7 +67,7 @@ type DashboardAttentionItem struct {
 // DashboardData is the response payload for GET /api/v1/dashboard.
 type DashboardData struct {
 	Widgets          []DashboardWidget         `json:"widgets"`
-	DemoProjects     []any                     `json:"demoProjects"`
+	DemoProjects     []DashboardDemoProject    `json:"demoProjects"`
 	RecentOntologies []DashboardRecentOntology `json:"recentOntologies"`
 	ActivityFeed     []DashboardActivityItem   `json:"activityFeed"`
 	AttentionItems   []DashboardAttentionItem  `json:"attentionItems"`
@@ -126,6 +138,7 @@ func (h *DashboardHandler) HandleGetDashboard(c *gin.Context) {
 	counters := h.inbox.Counters(userID)
 	widgets := []DashboardWidget{
 		{
+			ID:       "review_requested",
 			Title:    "Review requested",
 			Count:    counters.ReviewRequested,
 			Icon:     "git-merge",
@@ -133,6 +146,7 @@ func (h *DashboardHandler) HandleGetDashboard(c *gin.Context) {
 			Time:     "",
 		},
 		{
+			ID:       "mentions",
 			Title:    "Mentions",
 			Count:    counters.Mentions,
 			Icon:     "message-square",
@@ -140,6 +154,7 @@ func (h *DashboardHandler) HandleGetDashboard(c *gin.Context) {
 			Time:     "",
 		},
 		{
+			ID:       "waiting_for_me",
 			Title:    "Waiting for me",
 			Count:    counters.WaitingForMe,
 			Icon:     "user-check",
@@ -148,6 +163,7 @@ func (h *DashboardHandler) HandleGetDashboard(c *gin.Context) {
 		},
 	}
 	projectWidget := DashboardWidget{
+		ID:       "projects",
 		Title:    "Projects",
 		Count:    len(projects),
 		Icon:     "folder",
@@ -188,9 +204,15 @@ func (h *DashboardHandler) HandleGetDashboard(c *gin.Context) {
 		})
 	}
 
+	demoProjects, demosFailed := h.collectDemoProjects(ctx, c, projects)
+	if demosFailed {
+		errorsMap["demoProjects"] = "unavailable"
+		partial = true
+	}
+
 	data := DashboardData{
 		Widgets:          widgets,
-		DemoProjects:     make([]any, 0),
+		DemoProjects:     demoProjects,
 		RecentOntologies: recent,
 		ActivityFeed:     activity,
 		AttentionItems:   attention,
@@ -205,6 +227,38 @@ func (h *DashboardHandler) HandleGetDashboard(c *gin.Context) {
 
 	writeEnvelope(c, http.StatusOK, data, metadata)
 	logRequestFinished(c, "GET /api/v1/dashboard", start)
+}
+
+// collectDemoProjects resolves the VEDO Demos projects from the
+// caller-visible scopes. Returns a failure flag for partial-degradation metadata.
+func (h *DashboardHandler) collectDemoProjects(
+	ctx context.Context,
+	c *gin.Context,
+	projects []ProjectSummary,
+) ([]DashboardDemoProject, bool) {
+	if h.scopes == nil {
+		return []DashboardDemoProject{}, true
+	}
+	groups, err := h.scopes.ListGroups(ctx, bearerToken(c), "")
+	if err != nil {
+		logUpstreamFailure("GET /api/v1/dashboard", requestID(c), "auth-service", err)
+		return []DashboardDemoProject{}, true
+	}
+	group, ok := findDemoGroup(groups)
+	if !ok {
+		return []DashboardDemoProject{}, false
+	}
+	demoScopes := filterProjectsByGroup(projects, groups, group.ID)
+	out := make([]DashboardDemoProject, 0, len(demoScopes))
+	for _, p := range demoScopes {
+		out = append(out, DashboardDemoProject{
+			ID:          p.ID,
+			Name:        p.Name,
+			Description: p.Description,
+		})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out, false
 }
 
 type versioningCommitsResponse struct {
@@ -289,6 +343,11 @@ func (h *DashboardHandler) collectActivity(
 				ontologyID = project.ID
 			}
 			if h.commentingBaseURL != "" {
+				slog.Debug("gateway.dashboard.comment_feed",
+					"project_id", project.ID,
+					"canonical_ontology_id", ontologyID,
+					"request_id", reqID,
+				)
 				var resp commentingFeedResponse
 				u := fmt.Sprintf("%s/api/v1/ontologies/%s/comment-feed?limit=%d",
 					h.commentingBaseURL, url.PathEscape(ontologyID), dashboardActivityPerSourceLimit)
@@ -336,7 +395,7 @@ func (h *DashboardHandler) collectActivity(
 func (d DashboardData) MarshalJSON() ([]byte, error) {
 	type alias DashboardData
 	if d.DemoProjects == nil {
-		d.DemoProjects = []any{}
+		d.DemoProjects = []DashboardDemoProject{}
 	}
 	if d.RecentOntologies == nil {
 		d.RecentOntologies = []DashboardRecentOntology{}

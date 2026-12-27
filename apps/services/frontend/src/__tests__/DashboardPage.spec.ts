@@ -20,6 +20,7 @@ vi.mock('@/api/dashboard', () => ({
 const mockDashboardData = {
   widgets: [
     {
+      id: 'review_requested',
       title: 'Merge requests',
       count: 3,
       icon: 'git-merge',
@@ -27,6 +28,7 @@ const mockDashboardData = {
       time: 'Updated 2h ago'
     },
     {
+      id: 'waiting_for_me',
       title: 'Team members',
       count: 5,
       icon: 'user-check',
@@ -55,10 +57,11 @@ const mockDashboardData = {
   ],
   demoProjects: [
     {
+      id: 'org-1',
       name: 'Demo',
-      desc: 'A demo',
-      classes: '10',
-      properties: '5',
+      description: 'A demo',
+      classCount: 10,
+      propertyCount: 5,
       domain: 'test'
     }
   ],
@@ -222,6 +225,20 @@ describePage('DashboardPage', () => {
     // then: the dead "Set status" action is absent from the dashboard
     expect(wrapper.text()).not.toContain('Set status')
     expect(wrapper.find('.status-btn').exists()).toBe(false)
+  })
+
+  it('should localize widgets by stable id when locale is Russian', async () => {
+    const { getDashboard } = await import('@/api/dashboard')
+    vi.mocked(getDashboard).mockResolvedValue(mockDashboardData)
+    const { useI18n } = await import('@/composables/useI18n')
+    await useI18n().setLocale('ru')
+    const DashboardPage = (await import('@/pages/DashboardPage.vue')).default
+    const wrapper = mountWithProviders(DashboardPage)
+    await waitForQuery()
+    await nextTick()
+    expect(wrapper.text()).toContain('Запрошено ревью')
+    expect(wrapper.text()).not.toContain('Merge requests')
+    await useI18n().setLocale('en')
   })
 
   it('should toggle the attention filter label when its control is activated', async () => {

@@ -1,6 +1,6 @@
 <!-- @ctx: Agent autonomy policy page — allowed/denied scopes, deterministic gate status and audit (US-agent.autonomy.define-boundaries) -->
 <template>
-  <PageShell class="agent-policy-page" width="narrow" :aria-label="t('agent.policy_page_label')">
+  <PageShell class="agent-policy-page" :aria-label="t('agent.policy_page_label')">
     <PageHeader
       :icon="ShieldCheck"
       :title="t('agent.policy_title')"
@@ -28,6 +28,8 @@ import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import AgentPolicyView, { type PolicyAuditEntry } from '@/components/organisms/AgentPolicyView.vue'
 import { useI18n } from '@/composables/useI18n'
+import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
 import { ShieldCheck } from '@lucide/vue'
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -66,7 +68,8 @@ async function loadPolicy(): Promise<void> {
       at: entry.at
     }))
   } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err)
+    error.value = describeApiError(err, t, 'agent-policy')
+    logUiEvent('agent.policy.load_failed', { errorCode: errorCodeOf(err) }, 'debug')
   } finally {
     loading.value = false
   }

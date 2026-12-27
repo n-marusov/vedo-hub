@@ -2,8 +2,9 @@
 //
 // The default ontology mirrors specs/domain/ontology.ttl (VEDO Hub domain
 // model) and adds a small ABox so the workspace, commits, comments and
-// releases have realistic content. The five demo projects are built from
-// deploy/seeds/vedo-demos/*.json plus a minimal ABox per project.
+// releases have realistic content. The demo projects are built from
+// deploy/seeds/vedo-demos/*.json plus a minimal ABox per project, except
+// ENVO which is parsed from deploy/seeds/vedo-demos/envo.obo.
 
 export const GROUPS = [
   {
@@ -111,6 +112,41 @@ export const DEFAULT_PROJECT = {
         ranges: ['Membership']
       },
       {
+        id: 'hasClass',
+        label: 'содержит класс',
+        type: 'object',
+        domains: ['OntologyArtifact'],
+        ranges: ['Class']
+      },
+      {
+        id: 'hasProperty',
+        label: 'содержит свойство',
+        type: 'object',
+        domains: ['OntologyArtifact'],
+        ranges: ['Property']
+      },
+      {
+        id: 'hasIndividual',
+        label: 'содержит индивид',
+        type: 'object',
+        domains: ['OntologyArtifact'],
+        ranges: ['Individual']
+      },
+      {
+        id: 'hasComment',
+        label: 'имеет комментарий',
+        type: 'object',
+        domains: ['Commit'],
+        ranges: ['Comment']
+      },
+      {
+        id: 'hasSupportTicket',
+        label: 'имеет тикет поддержки',
+        type: 'object',
+        domains: ['Project'],
+        ranges: ['SupportTicket']
+      },
+      {
         id: 'role',
         label: 'роль',
         type: 'datatype',
@@ -152,7 +188,10 @@ export const DEFAULT_PROJECT = {
         label: 'VEDO Hub',
         comment: 'Демонстрационный проект онтологии домена VEDO Hub.',
         literals: [{ propertyId: 'visibility', value: 'Public', xsdType: 'string' }],
-        refs: [{ propertyId: 'hasMember', targetId: 'aliceMembership' }]
+        refs: [
+          { propertyId: 'hasMember', targetId: 'aliceMembership' },
+          { propertyId: 'hasSupportTicket', targetId: 'supportTicket1' }
+        ]
       },
       {
         id: 'vedoHubOntology',
@@ -177,7 +216,10 @@ export const DEFAULT_PROJECT = {
         classId: 'Commit',
         label: 'Initial ontology',
         comment: 'Первый коммит с классами, свойствами и примерами индивидов.',
-        refs: [{ propertyId: 'publishedAs', targetId: 'release1' }]
+        refs: [
+          { propertyId: 'publishedAs', targetId: 'release1' },
+          { propertyId: 'hasComment', targetId: 'demoComment' }
+        ]
       },
       {
         id: 'release1',
@@ -203,6 +245,61 @@ export const DEFAULT_PROJECT = {
         classId: 'SupportTicket',
         label: 'Тикет #1',
         comment: 'Проверить отображение истории коммитов в рабочем пространстве.'
+      }
+    ]
+  }
+}
+
+export const DEV_PROJECT = {
+  key: 'vedo-core-dev',
+  name: 'VEDO Core Dev',
+  slug: 'vedo-core-dev',
+  group: 'dev',
+  visibility: 'Private',
+  description: 'Development workspace ontology for VEDO Core platform services',
+  ontology: {
+    name: 'VEDO Core Dev',
+    classes: [
+      {
+        id: 'PlatformService',
+        label: 'Сервис платформы',
+        comment: 'Компонент платформы VEDO Core.'
+      },
+      { id: 'ApiGateway', label: 'API Gateway', parents: ['PlatformService'] },
+      { id: 'AuthService', label: 'Auth Service', parents: ['PlatformService'] },
+      { id: 'OntologyService', label: 'Ontology Service', parents: ['PlatformService'] },
+      { id: 'VersioningService', label: 'Versioning Service', parents: ['PlatformService'] }
+    ],
+    properties: [
+      {
+        id: 'dependsOn',
+        label: 'зависит от',
+        type: 'object',
+        domains: ['PlatformService'],
+        ranges: ['PlatformService']
+      },
+      {
+        id: 'endpoint',
+        label: 'endpoint',
+        type: 'datatype',
+        domains: ['PlatformService'],
+        xsdType: 'string'
+      }
+    ],
+    individuals: [
+      {
+        id: 'vedoGateway',
+        classId: 'ApiGateway',
+        label: 'vedo-api-gateway',
+        comment: 'Единая точка входа API Gateway в dev-стеке.',
+        literals: [{ propertyId: 'endpoint', value: 'http://api-gateway:8080', xsdType: 'string' }]
+      },
+      {
+        id: 'vedoAuth',
+        classId: 'AuthService',
+        label: 'vedo-auth-service',
+        comment: 'Сервис аутентификации и организации.',
+        refs: [{ propertyId: 'dependsOn', targetId: 'vedoGateway' }]
       }
     ]
   }
@@ -246,6 +343,14 @@ export const DEMO_PROJECTS = [
     name: 'Event',
     slug: 'event',
     description: 'Events: participants, locations and dates',
+    visibility: 'Public',
+    group: 'demos'
+  },
+  {
+    key: 'envo',
+    name: 'ENVO',
+    slug: 'envo',
+    description: 'Environment Ontology (ENVO): environments, materials, biomes, processes and habitats',
     visibility: 'Public',
     group: 'demos'
   }
@@ -512,10 +617,16 @@ export const MEMBERS = {
     { userId: 'alice', role: 'Maintainer' },
     { userId: 'bob', role: 'Developer' }
   ],
-  demos: [{ userId: 'user-123', role: 'Owner' }]
+  demos: [
+    { userId: 'user-123', role: 'Owner' },
+    { userId: 'alice', role: 'Maintainer' },
+    { userId: 'bob', role: 'Developer' }
+  ]
 }
 
 // Comment threads keyed by project key. Entity IDs match ontology local IDs.
+// Threads are seeded once under the project's canonical ontology_id; the API
+// Gateway resolves project.id and ontology_id queries to the same scope.
 export const COMMENTS = {
   default: [
     {

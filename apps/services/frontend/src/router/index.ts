@@ -72,7 +72,7 @@ const routes: RouteRecordRaw[] = [
     name: 'ontology-workspace',
     alias: '/ontology/:id/workspace',
     component: () => import('@/pages/OntologyWorkspace.vue'),
-    meta: { requiresAuth: true, title: 'Ontology Workspace' }
+    meta: { requiresAuth: true, title: 'Ontology Editor' }
   },
   {
     path: '/project/:id/overview',
@@ -147,13 +147,8 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: '/commits',
+    alias: '/recent-commits',
     name: 'commits',
-    component: () => import('@/pages/RecentCommitsPage.vue'),
-    meta: { requiresAuth: true, title: 'Commits' }
-  },
-  {
-    path: '/recent-commits',
-    name: 'recent-commits',
     component: () => import('@/pages/RecentCommitsPage.vue'),
     meta: { requiresAuth: true, title: 'Commits' }
   },

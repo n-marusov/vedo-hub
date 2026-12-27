@@ -224,7 +224,8 @@ function deselectAll() {
 .preview {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  background: var(--surface-primary);
+  background: var(--card);
+  color: var(--card-foreground);
   overflow: hidden;
 }
 
@@ -318,7 +319,7 @@ function deselectAll() {
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  background: var(--surface-primary);
+  background: var(--surface-secondary);
   border-bottom: 2px solid var(--border);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);

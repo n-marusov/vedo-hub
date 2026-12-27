@@ -1,19 +1,28 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-org-001 -->
 <!-- @ctx: Projects empty/error state -->
 <template>
-  <div v-if="tone === 'error'" class="pp-empty pp-error page-state-card">
+  <div
+    v-if="tone === 'error'"
+    class="pp-empty pp-error ui-list-state"
+    data-testid="projects-error-state"
+  >
     <ErrorState
       :title="title || t('projects.load_error')"
       :message="description"
       :retry-label="t('common.retry')"
+      retry-testid="projects-error-retry"
       @retry="$emit('retry')"
     />
   </div>
-  <div v-else class="pp-empty page-state-card">
+  <div v-else class="pp-empty ui-list-state" data-testid="projects-empty-state">
     <EmptyState
       :title="title || t('projects.no_projects')"
       :description="description || t('projects.empty_hint')"
-    />
+    >
+      <template v-if="$slots.actions" #actions>
+        <slot name="actions" />
+      </template>
+    </EmptyState>
   </div>
 </template>
 

@@ -12,7 +12,7 @@
       ]"
     />
 
-    <div class="cgp-form">
+    <div class="cgp-form ui-form">
       <!-- Parent Group Info (when creating subgroup) -->
       <div v-if="parentName" class="cgp-parent-info">
         <FolderTree :size="16" />
@@ -20,25 +20,26 @@
       </div>
 
       <!-- Form Card -->
-      <div class="cgp-card">
+      <div class="cgp-card ui-form-card">
       <!-- Group Name -->
-      <div class="cgp-field">
-        <label class="cgp-label">{{ t('groups.group_name') }}</label>
+      <div class="cgp-field ui-field">
+        <label class="cgp-label ui-label" for="cgp-name-input">{{ t('groups.group_name') }}</label>
         <input
+          id="cgp-name-input"
           v-model="groupName"
           type="text"
-          class="cgp-input"
+          class="cgp-input ui-input"
           :placeholder="t('groups.name_placeholder')"
           :aria-label="t('groups.group_name')"
           @input="onNameInput"
         />
-        <p v-if="nameError" class="cgp-error-text">{{ nameError }}</p>
-        <p class="cgp-help-text">{{ t('groups.name_help') }}</p>
+        <p v-if="nameError" class="cgp-error-text ui-error-text" role="alert">{{ nameError }}</p>
+        <p class="cgp-help-text ui-help">{{ t('groups.name_help') }}</p>
       </div>
 
     	  <!-- Group URL / Slug (editable) -->
-    	  <div class="cgp-field">
-    	    <label class="cgp-label" for="cgp-slug-input">{{ t('groups.group_url') }}</label>
+    	  <div class="cgp-field ui-field">
+    	    <label class="cgp-label ui-label" for="cgp-slug-input">{{ t('groups.group_url') }}</label>
 	    <InputGroup
 	      :id="'cgp-slug-input'"
 	      v-model="slug"
@@ -48,13 +49,13 @@
 	      :aria-label="t('groups.group_url')"
 	      @update:modelValue="onSlugInput"
 	    />
-    	    <p class="cgp-help-text">{{ t('groups.slug_help') }}</p>
+    	    <p class="cgp-help-text ui-help">{{ t('groups.slug_help') }}</p>
     	  </div>
 
       <!-- Visibility -->
-      <div class="cgp-field--vis">
-        <label class="cgp-label">{{ t('groups.visibility') }}</label>
-        <p class="cgp-help-text">{{ t('groups.visibility_help') }}</p>
+      <div class="cgp-field--vis ui-field">
+        <label class="cgp-label ui-label">{{ t('groups.visibility') }}</label>
+        <p class="cgp-help-text ui-help">{{ t('groups.visibility_help') }}</p>
 
         <!-- Inherited visibility (readonly for subgroup) -->
         <div v-if="isSubgroup" class="cgp-inherited-vis">
@@ -63,41 +64,54 @@
         </div>
 
         <!-- Visibility selector (top-level) -->
-        <div v-else class="cgp-vis-options">
+        <div v-else class="cgp-vis-options ui-choice-list">
           <label
             v-for="opt in visOptions"
             :key="opt.value"
-            :class="['cgp-vis-option', { 'cgp-vis-option--selected': selectedVisibility === opt.value }]"
+            :class="[
+              'cgp-vis-option',
+              'ui-choice-card',
+              { 'cgp-vis-option--selected ui-choice-card--selected': selectedVisibility === opt.value }
+            ]"
           >
             <input
               type="radio"
               :value="opt.value"
               v-model="selectedVisibility"
-              class="cgp-vis-radio"
+              class="cgp-vis-radio ui-choice-radio"
             />
-            <div class="cgp-vis-body">
-              <span class="cgp-vis-name">{{ t(opt.labelKey) }}</span>
-              <span class="cgp-vis-desc">{{ t(opt.descKey) }}</span>
+            <div class="cgp-vis-body ui-choice-body">
+              <span class="cgp-vis-name ui-choice-name">{{ t(opt.labelKey) }}</span>
+              <span class="cgp-vis-desc ui-choice-desc">{{ t(opt.descKey) }}</span>
             </div>
-            <component :is="opt.icon" :size="16" class="cgp-vis-icon" />
+            <component :is="opt.icon" :size="16" class="cgp-vis-icon ui-choice-icon" />
           </label>
         </div>
         </div>
 
+      <div v-if="submitError" class="cgp-inline-error" data-testid="create-group-submit-error">
+        <ErrorState
+          :title="t('groups.create_error')"
+          :message="submitError"
+          :retry-label="t('common.retry')"
+          retry-testid="create-group-submit-retry"
+          @retry="handleCreate"
+        />
+      </div>
+
       <!-- Actions -->
-      <div class="cgp-actions">
-        <router-link to="/dashboard/groups" class="cgp-btn-cancel">
+      <div class="cgp-actions ui-form-actions">
+        <LinkButton to="/dashboard/groups" class="cgp-btn-cancel">
           {{ t('groups.cancel') }}
-        </router-link>
-        <button
+        </LinkButton>
+        <PrimaryButton
           class="cgp-btn-create"
-          type="button"
+          :loading="creating"
           :disabled="creating"
           @click="handleCreate"
         >
-          <Spinner v-if="creating" :size="14" />
           {{ creating ? t('groups.creating') : t('groups.create_button') }}
-        </button>
+        </PrimaryButton>
       </div>
       </div>
     </div>
@@ -108,12 +122,17 @@
 import { createGroup } from '@/api/org'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import InputGroup from '@/components/ui-kit/InputGroup.vue'
+import LinkButton from '@/components/ui-kit/LinkButton.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useToast } from '@/composables/useToast'
 import { getPublicDomain } from '@/config'
 import { slugify } from '@/utils/slug'
-import { FolderTree, Globe, Lock, Loader as Spinner, Users, UsersRound } from '@lucide/vue'
+import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
+import { FolderTree, Globe, Lock, Users, UsersRound } from '@lucide/vue'
 import type { Component } from 'vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -127,6 +146,7 @@ const groupName = ref('')
 const slug = ref('')
 const slugTouched = ref(false)
 const nameError = ref('')
+const submitError = ref<string | null>(null)
 const creating = ref(false)
 const parentName = ref('')
 const parentVisibility = ref('private')
@@ -209,6 +229,7 @@ async function handleCreate() {
 
   creating.value = true
   nameError.value = ''
+  submitError.value = null
 
   console.info(
     JSON.stringify({
@@ -240,14 +261,8 @@ async function handleCreate() {
     showToast(t('groups.create_success', { name: trimmed }))
     router.push(`/dashboard/groups/${result.id}`)
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : String(err)
-    console.error(
-      JSON.stringify({
-        event: 'CreateGroupPage.error',
-        error: msg,
-        ts: new Date().toISOString()
-      })
-    )
+    submitError.value = describeApiError(err, t, 'create-group')
+    logUiEvent('groups.create.failed', { errorCode: errorCodeOf(err) }, 'debug')
     showToast(t('groups.create_error'), 'error')
   } finally {
     creating.value = false
@@ -266,12 +281,8 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.cgp-form {
+.cgp-inline-error {
   width: 100%;
-  max-width: 760px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
 }
 
 .cgp-parent-info {
@@ -285,78 +296,6 @@ onMounted(() => {
   font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
   color: var(--text-primary);
-}
-
-.cgp-card {
-  background: var(--card);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  padding: var(--space-6);
-  box-shadow: var(--shadow-sm);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-}
-
-.cgp-field,
-.cgp-field--vis {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.cgp-label {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
-}
-
-.cgp-input {
-  width: 100%;
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  background: var(--surface-sunken);
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  outline: none;
-  transition: border-color var(--transition-fast);
-}
-
-.cgp-input:hover:not(:disabled) {
-  border-color: var(--primary-border);
-}
-
-.cgp-input:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.cgp-input::placeholder {
-  color: var(--text-muted);
-}
-
-.cgp-input:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.cgp-help-text {
-  margin: 0;
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  line-height: var(--line-height-normal);
-  color: var(--text-muted);
-}
-
-.cgp-error-text {
-  margin: 0;
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  color: var(--destructive-text);
 }
 
 .cgp-inherited-vis {
@@ -375,141 +314,5 @@ onMounted(() => {
 .cgp-inherited-value {
   font-weight: var(--font-weight-semibold);
   color: var(--text-primary);
-}
-
-.cgp-vis-options {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.cgp-vis-option {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  background: var(--surface-sunken);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast);
-}
-
-.cgp-vis-option:hover {
-  border-color: var(--primary-border);
-}
-
-.cgp-vis-option--selected {
-  background: var(--primary-muted);
-  border-color: var(--primary-border);
-}
-
-.cgp-vis-radio {
-  margin-top: 2px;
-  accent-color: var(--primary);
-  flex-shrink: 0;
-}
-
-.cgp-vis-body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-0);
-}
-
-.cgp-vis-name {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
-}
-
-.cgp-vis-desc {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  line-height: var(--line-height-normal);
-  color: var(--text-secondary);
-}
-
-.cgp-vis-icon {
-  color: var(--text-muted);
-  flex-shrink: 0;
-}
-
-.cgp-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  padding-top: var(--space-2);
-}
-
-.cgp-btn-cancel {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  background: transparent;
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: -0.005em;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color var(--transition-fast);
-}
-
-.cgp-btn-cancel:hover {
-  background: var(--surface-hover);
-  text-decoration: none;
-}
-
-.cgp-btn-create {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--primary-border);
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: -0.005em;
-  cursor: pointer;
-  transition: background-color var(--transition-fast);
-}
-
-.cgp-btn-create:hover:not(:disabled) {
-  background: var(--primary-hover);
-}
-
-.cgp-btn-create:active:not(:disabled) {
-  background: var(--primary-dark);
-}
-
-.cgp-btn-create:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.cgp-btn-cancel:focus-visible,
-.cgp-btn-create:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-@media (max-width: 640px) {
-  .cgp-card {
-    padding: var(--space-4);
-  }
 }
 </style>

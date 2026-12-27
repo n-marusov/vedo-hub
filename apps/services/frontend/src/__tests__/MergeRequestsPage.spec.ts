@@ -7,13 +7,24 @@ import { ApiUnavailableError } from '@/api/errors'
 import { afterEach, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 
+const { routeState, getProjectMock } = vi.hoisted(() => ({
+  routeState: { params: {} as Record<string, string>, query: {} as Record<string, string> },
+  getProjectMock: vi.fn().mockResolvedValue({ id: 'p1', name: 'Organization' })
+}))
+
+vi.mock('vue-router', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('vue-router')>()
+  return { ...actual, useRoute: () => routeState }
+})
+
 // MergeRequestsPage uses REST listMergeRequests() — mock for test control
 vi.mock('@/api/merge-requests', () => ({
   listMergeRequests: vi.fn()
 }))
 
 vi.mock('@/api/org', () => ({
-  listProjects: vi.fn().mockResolvedValue({ items: [], total: 0 })
+  listProjects: vi.fn().mockResolvedValue({ items: [], total: 0 }),
+  getProject: getProjectMock
 }))
 
 const mockMRs = [
@@ -37,7 +48,26 @@ const mockMRs = [
 
 describePage('MergeRequestsPage', () => {
   afterEach(() => {
+    routeState.params = {}
+    routeState.query = {}
     vi.clearAllMocks()
+  })
+
+  it('should include Projects and project context in breadcrumbs', async () => {
+    // given: a project-scoped route
+    routeState.params = { id: 'p1' }
+    const { listMergeRequests } = await import('@/api/merge-requests')
+    vi.mocked(listMergeRequests).mockResolvedValue(mockMRs)
+    const MergeRequestsPage = (await import('@/pages/MergeRequestsPage.vue')).default
+    const wrapper = mountWithProviders(MergeRequestsPage)
+    await waitForQuery()
+    await nextTick()
+
+    // then: breadcrumbs follow Workspace › Projects › Project › Merge requests
+    const crumbs = wrapper.get('.breadcrumbs').text()
+    expect(crumbs).toContain('Projects')
+    expect(crumbs).toContain('Organization')
+    wrapper.unmount()
   })
 
   it('should render merge requests page layout', async () => {

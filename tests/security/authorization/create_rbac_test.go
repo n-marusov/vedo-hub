@@ -76,7 +76,7 @@ func TestCreateEndpoints_ReadOnlyRolesForbidden_OwnerAllowed(t *testing.T) {
 	t.Run("owner creates group succeeds", func(t *testing.T) {
 		suffix := fmt.Sprintf("%d", time.Now().UnixNano())
 		body := fmt.Sprintf(`{"name":"owner-create-%s","visibility":"private"}`, suffix)
-		resp := doRequest(t, http.MethodPost, apiBase+"/groups", []byte(body), ownerJWT, "11111111-aaaa-4aaa-8aaa-000000000006")
+		resp := doRequest(t, http.MethodPost, apiBase+"/groups", []byte(body), ownerJWT, idemKey("owner-create-"+suffix))
 		defer resp.Body.Close()
 		assertStatusStrict(t, resp, http.StatusCreated, "owner create group")
 	})

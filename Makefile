@@ -769,6 +769,16 @@ test-e2e-full: ## E2E — full statistics (API + GUI)
 verify-remaining-us: ## Acceptance gate for remaining US (static + Go/Rust/vitest + security + Playwright on fresh test stack)
 	@bash $(ROOT)/tools/scripts/verify-acceptance.sh
 
+.PHONY: test-e2e-mvp-smoke
+test-e2e-mvp-smoke: ## E2E M7 real-stack smoke (MVP demo chain + MCP JSON-RPC)
+	@printf "$(C_CYAN)[E2E]$(C_RESET) installing dependencies...\n"
+	@cd "$(ROOT)/tests/e2e" && CI=true pnpm install --frozen-lockfile 2>&1 || CI=true pnpm install 2>&1
+	@cd "$(ROOT)/tests/e2e" && CI=true npx --yes playwright install chromium 2>&1 || true
+	@printf "$(C_CYAN)[E2E]$(C_RESET) running M7 real-stack smoke...\n"
+	@cd "$(ROOT)/tests/e2e" && pnpm exec playwright test --config=config/playwright.m7.demo.config.ts && \
+		printf "$(C_GREEN)[PASS]$(C_RESET) M7 real-stack smoke passed\n" || \
+		{ printf "$(C_RED)[FAIL]$(C_RESET) M7 real-stack smoke failed\n"; exit 1; }
+
 .PHONY: test-e2e-api-fast test-e2e-api-full
 test-e2e-api-fast: ## E2E API tests — fail-fast (max-failures=1)
 	@printf "$(C_CYAN)[E2E]$(C_RESET) installing dependencies...\n"
@@ -1087,10 +1097,18 @@ docker-up: ## Start all services via Docker Compose (usage: make docker-up [ENV=
 
 .PHONY: seed-dev
 seed-dev: ## Seed dev environment (default ontology, groups, projects, commits, comments, releases)
-	@bash $(ROOT)/deploy/seeds/dev/ensure-dbs.sh
+	@SEED_ENV=dev bash $(ROOT)/deploy/seeds/dev/ensure-dbs.sh
 	@docker compose \
 		--env-file $(ROOT)/config/.env.dev \
 		-f $(ROOT)/deploy/docker-compose.dev.yml \
+		run --rm --no-deps dev-seed
+
+.PHONY: seed-test
+seed-test: ## Seed isolated test environment (five VEDO Demos projects via real API write path)
+	@SEED_ENV=test ENV_FILE=$(ROOT)/config/.env.test COMPOSE_FILE=$(ROOT)/deploy/docker-compose.test.yml bash $(ROOT)/deploy/seeds/dev/ensure-dbs.sh
+	@docker compose \
+		--env-file $(ROOT)/config/.env.test \
+		-f $(ROOT)/deploy/docker-compose.test.yml \
 		run --rm --no-deps dev-seed
 
 docker-env-check: ## Show resolved environment values for current ENV
@@ -1179,6 +1197,55 @@ infra-down: ## Stop infrastructure services
 	docker compose \
 		--env-file $(ROOT)/config/.env.$(ENV) \
 		-f $(ROOT)/$(COMPOSE_FILE) down neo4j postgres redis rabbitmq keycloak minio
+
+# ==============================================================================
+# OPERATIONS — vedo-cli diagnostics, backup, restore
+# ==============================================================================
+
+##@ Operations
+
+VEDO_CLI_DIR := $(ROOT)/apps/vedo-cli
+VEDO_CLI_BIN := $(ROOT)/.tmp/vedo-cli
+VEDO_BACKUP_DIR ?= $(ROOT)/backups
+TICKET ?=
+ROLE ?=
+MFA_FACTOR ?=
+TTL ?=
+RESTORE_ENV ?=
+VEDO_OPS_ENV := VEDO_ENV="$(ENV)" VEDO_COMPOSE_FILE="$(ROOT)/$(COMPOSE_FILE)" VEDO_ENV_FILE="$(ROOT)/config/.env.$(ENV)" VEDO_BACKUP_DIR="$(VEDO_BACKUP_DIR)"
+
+.PHONY: vedo-cli-build vedo-cli-test diagnose-trace diagnose-compose
+.PHONY: backup-create backup-verify backup-schedule restore
+
+vedo-cli-build: ## Build vedo-cli operator binary into .tmp/
+	@mkdir -p $(ROOT)/.tmp
+	cd $(VEDO_CLI_DIR) && go build -o $(VEDO_CLI_BIN) ./cmd/vedo-cli
+
+vedo-cli-test: ## Run vedo-cli Go tests
+	cd $(VEDO_CLI_DIR) && go test ./...
+
+diagnose-trace: vedo-cli-build ## Diagnose incident by trace_id (usage: make diagnose-trace ID=<trace_id> [FORMAT=json])
+	@if [ -z "$(ID)" ]; then echo "Usage: make diagnose-trace ID=<trace_id>"; exit 1; fi
+	cd $(ROOT) && $(VEDO_OPS_ENV) $(VEDO_CLI_BIN) diagnose trace --id "$(ID)" --format "$(or $(FORMAT),human)"
+
+diagnose-compose: vedo-cli-build ## Inspect compose service health via vedo-cli
+	cd $(ROOT) && $(VEDO_OPS_ENV) $(VEDO_CLI_BIN) diagnose compose --format "$(or $(FORMAT),human)"
+
+backup-create: vedo-cli-build ## Create a full backup (usage: make backup-create NAME=<name> [FORMAT=json])
+	@if [ -z "$(NAME)" ]; then echo "Usage: make backup-create NAME=<name>"; exit 1; fi
+	cd $(ROOT) && $(VEDO_OPS_ENV) $(VEDO_CLI_BIN) backup create --full --name "$(NAME)" --format "$(or $(FORMAT),human)"
+
+backup-verify: vedo-cli-build ## Verify a backup (usage: make backup-verify ID=<backup_id> [FORMAT=json])
+	@if [ -z "$(ID)" ]; then echo "Usage: make backup-verify ID=<backup_id>"; exit 1; fi
+	cd $(ROOT) && $(VEDO_OPS_ENV) $(VEDO_CLI_BIN) backup verify --id "$(ID)" --format "$(or $(FORMAT),human)"
+
+backup-schedule: vedo-cli-build ## Write backup schedule manifest (usage: make backup-schedule [CRON="0 2 * * *"] [FORMAT=json])
+	cd $(ROOT) && $(VEDO_OPS_ENV) $(VEDO_CLI_BIN) backup schedule $(if $(CRON),--cron "$(CRON)",) --format "$(or $(FORMAT),human)"
+
+restore: vedo-cli-build ## Restore a backup (usage: make restore ID=<backup_id> MFA_CHALLENGE=<id> [RESTORE_ENV=production TICKET=... ROLE=... MFA_FACTOR=webauthn TTL=30])
+	@if [ -z "$(ID)" ]; then echo "Usage: make restore ID=<backup_id> MFA_CHALLENGE=<id>"; exit 1; fi
+	@if [ -z "$(MFA_CHALLENGE)" ]; then echo "MFA_CHALLENGE is required for restore"; exit 1; fi
+	cd $(ROOT) && $(VEDO_OPS_ENV) $(VEDO_CLI_BIN) restore --id "$(ID)" --mfa-challenge "$(MFA_CHALLENGE)" --format "$(or $(FORMAT),human)" $(if $(TICKET),--ticket "$(TICKET)",) $(if $(ROLE),--role "$(ROLE)",) $(if $(MFA_FACTOR),--mfa-factor "$(MFA_FACTOR)",) $(if $(TTL),--ttl "$(TTL)",) $(if $(RESTORE_ENV),--env "$(RESTORE_ENV)",)
 
 # ==============================================================================
 # TYPECHECK

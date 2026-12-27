@@ -3,36 +3,42 @@ use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::Arc;
 
 use chrono::Utc;
+use sqlx::PgPool;
 use tokio::sync::RwLock;
 use tracing::info;
 use uuid::Uuid;
 
 use crate::models::{CreateReleaseRequest, Deployment, Release, Snapshot, SnapshotStatus};
 
-/// `SnapshotStore` manages snapshot metadata and payload storage.
+/// `SnapshotStore` manages snapshot, release and deployment metadata.
 ///
-/// For MVP, metadata is kept in-memory. A future iteration will add a
-/// PostgreSQL/JSONB backend and migrate payloads to `MinIO` (S3-compatible).
+/// When `PUBLISHER_DATABASE_URL` is configured, metadata is persisted in the
+/// `vedo_publisher` `PostgreSQL` database and loaded into memory on startup.
+/// Without a database URL the store stays in-memory so unit tests run without
+/// external dependencies. Snapshot payload object storage remains M11/KI-001.
 #[derive(Clone)]
 pub struct SnapshotStore {
-    /// In-memory snapshot metadata store (keyed by snapshot ID).
-    snapshots: Arc<RwLock<HashMap<String, Snapshot>>>,
+    /// Snapshot metadata cache (keyed by snapshot ID).
+    pub(crate) snapshots: Arc<RwLock<HashMap<String, Snapshot>>>,
     /// Project-scoped releases (keyed by release ID).
-    releases: Arc<RwLock<HashMap<String, Release>>>,
+    pub(crate) releases: Arc<RwLock<HashMap<String, Release>>>,
     /// Deployments (keyed by deployment ID).
-    deployments: Arc<RwLock<HashMap<String, Deployment>>>,
+    pub(crate) deployments: Arc<RwLock<HashMap<String, Deployment>>>,
     /// Total bytes stored across all snapshots.
-    total_bytes: Arc<AtomicI64>,
+    pub(crate) total_bytes: Arc<AtomicI64>,
+    /// `PostgreSQL` pool; `None` means in-memory only.
+    pub(crate) pool: Option<PgPool>,
 }
 
 impl SnapshotStore {
-    /// Creates a new empty `SnapshotStore`.
+    /// Creates a new empty in-memory `SnapshotStore`.
     pub fn new() -> Self {
         SnapshotStore {
             snapshots: Arc::new(RwLock::new(HashMap::new())),
             releases: Arc::new(RwLock::new(HashMap::new())),
             deployments: Arc::new(RwLock::new(HashMap::new())),
             total_bytes: Arc::new(AtomicI64::new(0)),
+            pool: None,
         }
     }
 
@@ -84,6 +90,7 @@ impl SnapshotStore {
             .write()
             .await
             .insert(id.clone(), snapshot.clone());
+        self.save_snapshot(&snapshot).await;
 
         snapshot
     }
@@ -114,12 +121,18 @@ impl SnapshotStore {
 
     /// Retires (soft-deletes) a snapshot by marking its status as Retired.
     pub async fn retire_snapshot(&self, id: &str) -> bool {
-        let mut guard = self.snapshots.write().await;
-        if let Some(snapshot) = guard.get_mut(id) {
-            if snapshot.status == SnapshotStatus::Retired {
-                return false; // already retired
+        let retired = {
+            let mut guard = self.snapshots.write().await;
+            match guard.get_mut(id) {
+                Some(snapshot) if snapshot.status != SnapshotStatus::Retired => {
+                    snapshot.status = SnapshotStatus::Retired;
+                    Some(snapshot.clone())
+                }
+                _ => None,
             }
-            snapshot.status = SnapshotStatus::Retired;
+        };
+        if let Some(snapshot) = retired {
+            self.save_snapshot(&snapshot).await;
             info!(snapshot_id = %id, "Snapshot retired");
             true
         } else {
@@ -211,6 +224,7 @@ impl SnapshotStore {
             "Project release published"
         );
         drop(guard);
+        self.save_release(&release).await;
         // Deploy-on-push: publishing a release on the configured target branch
         // triggers a deployment record.
         let _ = self
@@ -219,6 +233,7 @@ impl SnapshotStore {
                 Some("main"),
                 Some(release.commit_id.as_str()),
                 Some(release.tag_name.as_str()),
+                Some(release.name.as_str()),
                 published_by,
             )
             .await;
@@ -235,6 +250,7 @@ impl SnapshotStore {
         branch: Option<&str>,
         commit_id: Option<&str>,
         tag_name: Option<&str>,
+        ontology_name: Option<&str>,
         deployed_by: &str,
     ) -> Deployment {
         let mut guard = self.deployments.write().await;
@@ -272,6 +288,10 @@ impl SnapshotStore {
                     commit.chars().take(7).collect()
                 }
             });
+        let resolved_ontology_name = ontology_name
+            .map(str::trim)
+            .filter(|name| !name.is_empty())
+            .map_or_else(|| project_id.to_string(), str::to_string);
         let (status, failure_reason) = if commit.is_empty() {
             (
                 "failed".to_string(),
@@ -291,7 +311,7 @@ impl SnapshotStore {
             version,
             commit_id: commit,
             ontology_id: project_id.to_string(),
-            ontology_name: project_id.to_string(),
+            ontology_name: resolved_ontology_name,
             deployed_at: Utc::now(),
             deployed_by: deployed_by.to_string(),
             failure_reason,
@@ -299,6 +319,8 @@ impl SnapshotStore {
             previous_available,
         };
         guard.insert(deployment.id.clone(), deployment.clone());
+        drop(guard);
+        self.save_deployment(&deployment).await;
         info!(
             project_id = %project_id,
             deployment_id = %deployment.id,
@@ -342,6 +364,20 @@ impl SnapshotStore {
         self.deployments.read().await.get(deployment_id).cloned()
     }
 
+    /// Deletes a deployment by ID and removes its persisted row.
+    pub async fn delete_deployment(&self, deployment_id: &str) -> bool {
+        let removed = {
+            let mut guard = self.deployments.write().await;
+            guard.remove(deployment_id).is_some()
+        };
+        if !removed {
+            return false;
+        }
+        self.delete_deployment_row(deployment_id).await;
+        info!(deployment_id = %deployment_id, "[FIX] Deployment deleted");
+        true
+    }
+
     /// Lists releases for a project, newest first.
     pub async fn list_releases(&self, project_id: &str) -> Vec<Release> {
         let guard = self.releases.read().await;
@@ -378,17 +414,24 @@ impl SnapshotStore {
                 r.project_id == project_id && (r.id == release_ref || r.tag_name == release_ref)
             })
             .ok_or_else(|| "NOT_FOUND: release not found".to_string())?;
+        let mut doi_registered = false;
         if release.doi.is_none() {
             let suffix = Uuid::new_v4().simple().to_string();
             release.doi = Some(format!("10.5555/vedo.{}", &suffix[..12]));
+            doi_registered = true;
+        }
+        let updated = release.clone();
+        drop(guard);
+        if doi_registered {
+            self.save_release(&updated).await;
             info!(
                 project_id = %project_id,
-                release_id = %release.id,
-                doi = ?release.doi,
+                release_id = %updated.id,
+                doi = ?updated.doi,
                 "DOI registered for release"
             );
         }
-        Ok(release.clone())
+        Ok(updated)
     }
 }
 
@@ -401,6 +444,7 @@ impl Default for SnapshotStore {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::persistence::{database_target, snapshot_status_from_db, snapshot_status_to_db};
 
     /// Validates: US-social.cicd.deploy-on-push
     #[tokio::test]
@@ -454,6 +498,7 @@ mod tests {
                 Some("main"),
                 Some("commit-1"),
                 Some("v1.0.0"),
+                None,
                 "ci",
             )
             .await;
@@ -469,12 +514,20 @@ mod tests {
     async fn should_keep_previous_version_when_deployment_fails() {
         let store = SnapshotStore::new();
         let first = store
-            .create_deployment("proj-1", Some("main"), Some("commit-1"), Some("v1"), "ci")
+            .create_deployment(
+                "proj-1",
+                Some("main"),
+                Some("commit-1"),
+                Some("v1"),
+                Some("University Ontology"),
+                "ci",
+            )
             .await;
+        assert_eq!(first.ontology_name, "University Ontology");
         assert_eq!(first.status, "active");
 
         let failed = store
-            .create_deployment("proj-1", Some("main"), Some(""), None, "ci")
+            .create_deployment("proj-1", Some("main"), Some(""), None, None, "ci")
             .await;
         assert_eq!(failed.status, "failed");
         assert!(failed.failure_reason.is_some());
@@ -486,12 +539,39 @@ mod tests {
             .any(|d| d.id == first.id && d.status == "active"));
     }
 
+    /// Validates: ADR-DES.INFRA.ontology-publishing
+    #[test]
+    fn should_roundtrip_snapshot_status_when_converted_to_database_string() {
+        for status in [
+            SnapshotStatus::Creating,
+            SnapshotStatus::Published,
+            SnapshotStatus::Failed,
+            SnapshotStatus::Retired,
+        ] {
+            let encoded = snapshot_status_to_db(&status);
+            assert_eq!(snapshot_status_from_db(encoded), status);
+        }
+    }
+
+    /// Validates: ADR-DES.INFRA.ontology-publishing
+    #[test]
+    fn should_redact_credentials_when_formatting_database_target() {
+        assert_eq!(
+            database_target("postgres://vedo:secret@postgres:5432/vedo_publisher?sslmode=disable"),
+            "postgres://postgres:5432/vedo_publisher"
+        );
+        assert_eq!(
+            database_target("postgres://vedo:p@ss@postgres:5432/vedo_publisher"),
+            "postgres://postgres:5432/vedo_publisher"
+        );
+    }
+
     /// Validates: US-social.cicd.deploy-on-push
     #[tokio::test]
     async fn should_filter_stopped_deployments_when_not_requested() {
         let store = SnapshotStore::new();
         let stopped = store
-            .create_deployment("proj-1", Some("main"), Some("commit-1"), None, "ci")
+            .create_deployment("proj-1", Some("main"), Some("commit-1"), None, None, "ci")
             .await;
         store
             .deployments

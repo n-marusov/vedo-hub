@@ -1,7 +1,7 @@
 <!-- TagList.vue -->
 <template>
   <div class="tag-list" role="region" :aria-label="t('versioning.tag_list_label')">
-    <table class="tag-list__table">
+    <table class="ui-table tag-list__table">
       <thead>
         <tr>
           <th scope="col">{{ t('versioning.col_tag') }}</th>
@@ -17,32 +17,56 @@
           <td><code>{{ tag.commit.slice(0, 7) }}</code></td>
           <td>{{ tag.description }}</td>
           <td>{{ formatDate(tag.updated) }}</td>
-          <td><GhostButton @click="$emit('delete', tag.name)">{{ t('common.delete') }}</GhostButton></td>
+          <td><GhostButton size="sm" variant="danger" @click="pendingTag = tag.name">{{ t('common.delete') }}</GhostButton></td>
         </tr>
       </tbody>
     </table>
+
+    <ConfirmDialog
+      :open="pendingTag !== null"
+      :title="t('versioning.tag_delete_confirm_title')"
+      :description="t('versioning.tag_delete_confirm_description', { name: pendingTag || '' })"
+      test-id="tag-delete-confirm"
+      @confirm="confirmDelete"
+      @cancel="pendingTag = null"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { useI18n } from '@/composables/useI18n'
+import { formatDateValue } from '@/utils/presentation'
+import { ref } from 'vue'
 import Badge from '../ui-kit/Badge.vue'
+import ConfirmDialog from '../ui-kit/ConfirmDialog.vue'
 import GhostButton from '../ui-kit/GhostButton.vue'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 defineProps<{
   tags: Array<{ name: string; commit: string; description: string; updated: string }>
 }>()
-defineEmits<{ delete: [name: string] }>()
+const emit = defineEmits<{ delete: [name: string] }>()
+const pendingTag = ref<string | null>(null)
+
+function confirmDelete(): void {
+  const name = pendingTag.value
+  pendingTag.value = null
+  if (name) emit('delete', name)
+}
 
 function formatDate(date: string): string {
-  return new Date(date).toLocaleDateString()
+  return formatDateValue(date, locale.value)
 }
 </script>
 
 <style scoped>
-.tag-list { padding: var(--space-4); }
-.tag-list__table { font-size: var(--font-size-sm); }
-.tag-list__table th, .tag-list__table td { padding: var(--space-2); border-bottom: 1px solid var(--border-default); text-align: left; }
+.tag-list {
+  width: 100%;
+}
+
+.tag-list__table code {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+}
 </style>

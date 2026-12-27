@@ -23,8 +23,9 @@
     "manifest:generate": "node scripts/component-manifest.mjs",
     "manifest:check": "node scripts/component-manifest.mjs --check",
     "gui-tree:validate": "node scripts/validate-gui-tree.mjs",
+    "style:unification": "node scripts/check-style-unification.mjs",
     "design:refs": "node scripts/check-design-refs.mjs",
-    "design:validate": "pnpm tokens:check && pnpm token-contrast && pnpm token-lint && pnpm manifest:check && pnpm gui-tree:validate && pnpm design:refs",
+    "design:validate": "pnpm tokens:check && pnpm token-contrast && pnpm token-lint && pnpm manifest:check && pnpm style:unification && pnpm gui-tree:validate && pnpm design:refs",
     "postinstall": "lefthook install"
   },
   "dependencies": {

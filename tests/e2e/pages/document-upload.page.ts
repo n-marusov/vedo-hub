@@ -271,16 +271,21 @@ export class DocumentUploadPage {
   /// dialog is still in 'confirming' state.
   async getErrorMessage(): Promise<string | null> {
     const errorTitle = this.page.locator('.modal__title--error').first();
-    if (await errorTitle.isVisible({ timeout: 15_000 }).catch(() => false)) {
-      return errorTitle.textContent();
+    try {
+      await errorTitle.waitFor({ state: 'visible', timeout: 15_000 });
+      return await errorTitle.textContent();
+    } catch {
+      // Fall through to the dialog description fallback.
     }
     // Fallback: look inside the dialog for any error description text
     const dialog = this.page.getByRole('dialog', { name: /apply import/i });
     const desc = dialog.locator('.modal__desc').first();
-    if (await desc.isVisible().catch(() => false)) {
-      return desc.textContent();
+    try {
+      await desc.waitFor({ state: 'visible', timeout: 5_000 });
+      return await desc.textContent();
+    } catch {
+      return null;
     }
-    return null;
   }
 
   async clickRetry() {

@@ -314,6 +314,7 @@ mod tests {
             message: "merge".to_string(),
             author_id: "user".to_string(),
             author_name: "User".to_string(),
+            allow_protected: false,
         };
         let result = merge_branches_handler(State(state), Json(req)).await;
         assert!(result.is_err());

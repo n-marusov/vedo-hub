@@ -73,9 +73,9 @@ const errorId = computed(() => `${inputId.value}-error`)
   display: flex;
   align-items: center;
   min-height: var(--control-height-md);
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  background-color: var(--surface-sunken);
+  background-color: color-mix(in srgb, var(--surface-sunken) 62%, var(--card));
   overflow: hidden;
   transition:
     border-color var(--transition-fast),
@@ -83,12 +83,12 @@ const errorId = computed(() => `${inputId.value}-error`)
 }
 
 .input-group__wrap:hover {
-  border-color: var(--primary-border);
+  border-color: var(--border-strong);
 }
 
 .input-group__wrap:focus-within {
   border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px var(--primary-muted);
+  box-shadow: var(--focus-ring);
 }
 
 .input-group__prefix {

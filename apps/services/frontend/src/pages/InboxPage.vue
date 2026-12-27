@@ -11,59 +11,51 @@
       ]"
     >
       <template #actions>
-        <span class="inbox-page__counter" aria-live="polite" data-testid="inbox-unread-count">
-          {{ t('inbox.unread_count', { count: String(counters.unread) }) }}
-        </span>
-        <button
-          class="inbox-page__refresh"
-          type="button"
-          :disabled="loading"
-          @click="retryLoad"
-        >
+        <Badge
+          :text="t('inbox.unread_count', { count: String(counters.unread) })"
+          aria-live="polite"
+          data-testid="inbox-unread-count"
+        />
+        <GhostButton :disabled="loading" @click="retryLoad">
           <RefreshCw :size="14" aria-hidden="true" />
           {{ t('inbox.refresh') }}
-        </button>
+        </GhostButton>
       </template>
     </PageHeader>
 
-    <section class="inbox-filters" :aria-label="t('inbox.filters_label')">
-      <div class="inbox-filters__tabs" role="tablist" :aria-label="t('inbox.filters_label')">
-        <button
-          v-for="filter in filters"
-          :key="filter.value"
-          class="inbox-filter"
-          :class="{ 'inbox-filter--active': activeFilter === filter.value }"
-          type="button"
-          role="tab"
-          :aria-selected="activeFilter === filter.value"
-          :data-testid="`inbox-filter-${filter.value}`"
-          @click="setFilter(filter.value)"
-        >
-          <component :is="filter.icon" :size="14" aria-hidden="true" />
-          <span>{{ filter.label }}</span>
-          <span v-if="filterCount(filter.value) !== null" class="inbox-filter__count">
-            {{ filterCount(filter.value) }}
-          </span>
-        </button>
-      </div>
-      <div class="inbox-filters__meta">
-        <p class="inbox-page__result-count" aria-live="polite" data-testid="inbox-result-count">
-          {{ t('inbox.result_count', { count: String(items.length) }) }}
-        </p>
-        <p class="inbox-page__hint">{{ t('inbox.keyboard_hint') }}</p>
-      </div>
-    </section>
+    <ListPagePanel
+      class="inbox-panel"
+      testid="inbox-panel"
+      :aria-label="t('inbox.filters_label')"
+      :tabs-label="t('inbox.filters_label')"
+    >
+      <template #tabs>
+        <Tab
+          :model-value="activeFilter"
+          :tabs="filterTabs"
+          :label="t('inbox.filters_label')"
+          @update:model-value="onFilterTab"
+        />
+      </template>
 
-    <InboxList
-      :items="items"
-      :selected-index="selectedIndex"
-      :loading="loading"
-      :error="error"
-      @open="openItem"
-      @mark-read="markRead"
-      @mark-done="markDone"
-      @retry="retryLoad"
-    />
+      <template #toolbar>
+        <p class="ui-list-toolbar__meta inbox-page__result-count" aria-live="polite" data-testid="inbox-result-count">
+          {{ tp('inbox.result_count', items.length) }}
+        </p>
+        <span class="inbox-page__hint ui-list-toolbar__meta">{{ t('inbox.keyboard_hint') }}</span>
+      </template>
+
+      <InboxList
+        :items="items"
+        :selected-index="selectedIndex"
+        :loading="loading"
+        :error="error"
+        @open="openItem"
+        @mark-read="markRead"
+        @mark-done="markDone"
+        @retry="retryLoad"
+      />
+    </ListPagePanel>
   </PageShell>
 </template>
 
@@ -78,11 +70,16 @@ import {
   markInboxDone,
   markInboxRead
 } from '@/api/inbox'
+import ListPagePanel from '@/components/layout/ListPagePanel.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import InboxList from '@/components/organisms/InboxList.vue'
+import Badge from '@/components/ui-kit/Badge.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
+import Tab from '@/components/ui-kit/Tab.vue'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError } from '@/utils/user-facing-error'
 import {
   AtSign,
   Clock,
@@ -95,11 +92,11 @@ import {
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-const { t } = useI18n()
+const { t, tp } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
-const filters = computed(() => [
+const filterDefinitions = computed(() => [
   { value: 'all' as const, label: t('inbox.filter_all'), icon: InboxIcon },
   {
     value: 'review_requested' as const,
@@ -122,6 +119,20 @@ const counterKeys: Record<Exclude<InboxFilter, 'all'>, keyof InboxCounters> = {
   returned: 'returned',
   failed_validation: 'failedValidation',
   waiting_for_me: 'waitingForMe'
+}
+
+const filterTabs = computed(() =>
+  filterDefinitions.value.map((filter) => ({
+    value: filter.value,
+    label: filter.label,
+    icon: filter.icon,
+    count: filterCount(filter.value) ?? undefined,
+    testid: `inbox-filter-${filter.value}`
+  }))
+)
+
+function onFilterTab(value: string): void {
+  setFilter(value as InboxFilter)
 }
 
 const activeFilter = ref<InboxFilter>(
@@ -170,7 +181,8 @@ async function fetchItems(): Promise<void> {
     )
   } catch (err: unknown) {
     const mapped = mapApiError(err)
-    error.value = mapped.code === 'unavailable' ? t('inbox.unavailable') : mapped.message
+    error.value =
+      mapped.code === 'unavailable' ? t('inbox.unavailable') : describeApiError(err, t, 'inbox')
     items.value = []
     logUiEvent(
       'ui.inbox',
@@ -179,7 +191,7 @@ async function fetchItems(): Promise<void> {
         filter: activeFilter.value,
         errorCode: mapped.code
       },
-      'error'
+      'debug'
     )
   } finally {
     loading.value = false
@@ -227,7 +239,7 @@ async function markRead(item: InboxItem): Promise<void> {
     if (counters.value.unread > 0) counters.value.unread -= 1
     logUiEvent('ui.inbox', { action: 'mark_read', itemId: item.id }, 'info')
   } catch (err: unknown) {
-    error.value = mapApiError(err).message
+    error.value = describeApiError(err, t, 'inbox')
   }
 }
 
@@ -239,7 +251,7 @@ async function markDone(item: InboxItem): Promise<void> {
     )
     logUiEvent('ui.inbox', { action: 'mark_done', itemId: item.id }, 'info')
   } catch (err: unknown) {
-    error.value = mapApiError(err).message
+    error.value = describeApiError(err, t, 'inbox')
   }
 }
 
@@ -278,135 +290,14 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.inbox-page__counter {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-full);
-  border: 1px solid var(--border-subtle);
-  background: var(--surface-sunken);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-secondary);
-}
-
-.inbox-page__refresh {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--card);
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast);
-}
-
-.inbox-page__refresh:hover:not(:disabled) {
-  background: var(--surface-hover);
-  border-color: var(--primary-border);
-}
-
-.inbox-page__refresh:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.inbox-filters {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  box-shadow: var(--shadow-sm);
-}
-
-.inbox-filters__tabs {
-  display: flex;
-  gap: var(--space-1);
-  flex-wrap: wrap;
-}
-
-.inbox-filter {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control-height-sm);
-  padding: 0 var(--space-3);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    color var(--transition-fast),
-    border-color var(--transition-fast);
-}
-
-.inbox-filter:hover {
-  background: var(--surface-hover);
-  color: var(--text-primary);
-}
-
-.inbox-filter--active {
-  border-color: var(--primary-border);
-  background: var(--primary-muted);
-  color: var(--primary-text);
-}
-
-.inbox-filter__count {
-  min-width: 20px;
-  padding: 1px 6px;
-  border-radius: var(--radius-full);
-  background: var(--surface-sunken);
-  color: var(--text-secondary);
-  font-size: var(--font-size-3xs);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-.inbox-filter--active .inbox-filter__count {
-  background: var(--primary);
-  color: var(--primary-foreground);
-}
-
-.inbox-filters__meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--border-subtle);
-}
-
-.inbox-page__result-count,
 .inbox-page__hint {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: var(--font-size-xs);
+  margin-left: auto;
 }
 
 @media (max-width: 640px) {
-  .inbox-page__counter,
-  .inbox-page__refresh {
-    min-height: var(--touch-target);
+  .inbox-page__hint {
+    margin-left: 0;
+    flex-basis: 100%;
   }
 }
 </style>

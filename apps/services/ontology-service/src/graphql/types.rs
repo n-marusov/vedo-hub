@@ -166,6 +166,7 @@ pub struct GqlPropertySummary {
     pub property_type: GqlPropertyType,
     pub xsd_type: Option<String>,
     pub domains: Vec<String>,
+    pub ranges: Vec<String>,
 }
 
 /// Paginated connection wrapper for properties.

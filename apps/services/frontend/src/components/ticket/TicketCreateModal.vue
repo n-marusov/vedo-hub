@@ -17,22 +17,22 @@
       <div v-if="showDraftRestore" class="ticket-create__draft-banner" role="alert">
         <p>{{ t('tickets.draft_found') }}</p>
         <div class="ticket-create__draft-actions">
-          <button class="btn btn--sm btn--primary" @click="restoreDraft">{{ t('tickets.restore_draft') }}</button>
-          <button class="btn btn--sm btn--ghost" @click="discardDraft">{{ t('tickets.discard') }}</button>
+          <PrimaryButton size="sm" @click="restoreDraft">{{ t('tickets.restore_draft') }}</PrimaryButton>
+          <GhostButton size="sm" @click="discardDraft">{{ t('tickets.discard') }}</GhostButton>
         </div>
       </div>
 
-      <form class="ticket-create__form" @submit.prevent="onSubmit" novalidate>
+      <form class="ticket-create__form ui-form" @submit.prevent="onSubmit" novalidate>
         <!-- Title -->
         <div class="ticket-create__field">
-          <label for="ticket-title" class="ticket-create__label">
+          <label for="ticket-title" class="ticket-create__label ui-label">
             {{ t('tickets.title_label') }} <span class="required" aria-hidden="true">*</span>
           </label>
           <input
             id="ticket-title"
             v-model="form.title"
             type="text"
-            class="ticket-create__input"
+            class="ticket-create__input ui-input"
             :class="{ 'ticket-create__input--error': errors.title }"
             maxlength="200"
             :placeholder="t('tickets.title_placeholder')"
@@ -47,13 +47,13 @@
 
         <!-- Description -->
         <div class="ticket-create__field">
-          <label for="ticket-description" class="ticket-create__label">
+          <label for="ticket-description" class="ticket-create__label ui-label">
             {{ t('tickets.description_label') }} <span class="required" aria-hidden="true">*</span>
           </label>
           <textarea
             id="ticket-description"
             v-model="form.description"
-            class="ticket-create__textarea"
+            class="ticket-create__textarea ui-textarea"
             :class="{ 'ticket-create__textarea--error': errors.description }"
             maxlength="10000"
             rows="5"
@@ -89,21 +89,13 @@
         />
 
         <!-- Submit actions -->
-        <div class="ticket-create__actions">
-          <button
-            type="button"
-            class="btn btn--ghost"
-            @click="onClose"
-          >
+        <div class="ticket-create__actions ui-form-actions">
+          <GhostButton @click="onClose">
             {{ t('common.cancel') }}
-          </button>
-          <button
-            type="submit"
-            class="btn btn--primary"
-            :disabled="isSubmitting"
-          >
+          </GhostButton>
+          <PrimaryButton type="submit" :loading="isSubmitting" :disabled="isSubmitting">
             {{ isSubmitting ? t('tickets.submitting') : t('tickets.submit') }}
-          </button>
+          </PrimaryButton>
         </div>
 
         <!-- @ctx: network error display -->
@@ -121,6 +113,8 @@ import { useI18n } from '@/composables/useI18n'
 import { onMounted, reactive, ref, watch } from 'vue'
 import { type TicketDraft, useTicketDraftStore } from '../../stores/ticketDraftStore'
 import Dialog from '../ui-kit/Dialog.vue'
+import GhostButton from '../ui-kit/GhostButton.vue'
+import PrimaryButton from '../ui-kit/PrimaryButton.vue'
 import AttachmentUpload from './AttachmentUpload.vue'
 import CategoryWizard from './CategoryWizard.vue'
 import MetadataPreview from './MetadataPreview.vue'
@@ -442,57 +436,4 @@ function onClose() {
   color: var(--destructive-text);
 }
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-md);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast);
-}
-
-.btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.btn--primary {
-  background: var(--primary);
-  border-color: var(--primary-border);
-  color: var(--primary-foreground);
-}
-
-.btn--primary:hover:not(:disabled) {
-  background: var(--primary-hover);
-}
-
-.btn--primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btn--ghost {
-  background: transparent;
-  color: var(--text-primary);
-  border: 1px solid var(--border-default);
-}
-
-.btn--ghost:hover:not(:disabled) {
-  background: var(--surface-hover);
-}
-
-.btn--sm {
-  min-height: var(--control-height-sm);
-  padding: 0 var(--space-3);
-  font-size: var(--font-size-sm);
-}
 </style>

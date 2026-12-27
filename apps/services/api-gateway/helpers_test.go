@@ -16,10 +16,12 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/rsa"
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -28,10 +30,12 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
+	"google.golang.org/grpc"
 
 	"vedo-core/src/services/api-gateway/auth"
 	corsmw "vedo-core/src/services/api-gateway/middleware"
 	"vedo-core/src/services/api-gateway/proxy"
+	authv1 "vedo-core/src/services/shared/proto/auth/v1"
 )
 
 // testEnv is the configuration shared across all integration tests in this
@@ -43,6 +47,24 @@ type testEnv struct {
 	versioningSrv  *httptest.Server
 	privateKey     *rsa.PrivateKey
 	cleanup        func()
+}
+
+// fakeOrgGrpcServer serves the OrgService RPCs used by object-level
+// authorization in unit tests (allow-all, echoes project ids).
+type fakeOrgGrpcServer struct {
+	authv1.UnimplementedOrgServiceServer
+}
+
+func (f *fakeOrgGrpcServer) GetProject(_ context.Context, req *authv1.GetProjectRequest) (*authv1.GetProjectResponse, error) {
+	return &authv1.GetProjectResponse{Project: &authv1.Scope{Id: req.GetId(), Type: "project"}}, nil
+}
+
+func (f *fakeOrgGrpcServer) ListProjects(_ context.Context, _ *authv1.ListProjectsRequest) (*authv1.ListProjectsResponse, error) {
+	return &authv1.ListProjectsResponse{}, nil
+}
+
+func (f *fakeOrgGrpcServer) CheckAccess(_ context.Context, _ *authv1.CheckAccessRequest) (*authv1.CheckAccessResponse, error) {
+	return &authv1.CheckAccessResponse{Allowed: true}, nil
 }
 
 // newTestEnv returns a fresh gateway env. Callers can mutate the upstream
@@ -87,6 +109,17 @@ func newTestEnv(t *testing.T) *testEnv {
 		})
 	}))
 
+	// Start an in-process OrgService gRPC server so object-level
+	// authorization middleware can resolve/check scopes in unit tests.
+	orgLis, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen fake org grpc: %v", err)
+	}
+	orgSrv := grpc.NewServer()
+	authv1.RegisterOrgServiceServer(orgSrv, &fakeOrgGrpcServer{})
+	go func() { _ = orgSrv.Serve(orgLis) }()
+	_ = os.Setenv("GRPC_AUTH_ADDR", orgLis.Addr().String())
+
 	// Point the gateway at the mock upstreams.
 	_ = os.Setenv("ONTOLOGY_SERVICE_URL", ontologyUpstream.URL)
 	_ = os.Setenv("VERSIONING_SERVICE_URL", versioningUpstream.URL)
@@ -123,6 +156,8 @@ func newTestEnv(t *testing.T) *testEnv {
 	t.Cleanup(grpcPool.Close)
 
 	cleanup := func() {
+		orgSrv.Stop()
+		_ = orgLis.Close()
 		ontologyUpstream.Close()
 		versioningUpstream.Close()
 	}

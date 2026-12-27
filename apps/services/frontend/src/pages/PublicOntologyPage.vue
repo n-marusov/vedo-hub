@@ -7,7 +7,7 @@
         <h1 class="public-brand-text">{{ t('public_ontology.title') }}</h1>
       </div>
       <span v-if="metadata" class="public-center">{{ metadata.name }}</span>
-      <span class="public-readonly" role="status">{{ t('public_ontology.readonly') }}</span>
+      <Badge :text="t('public_ontology.readonly')" role="status" />
     </header>
 
     <div v-if="loading" class="public-loading" aria-busy="true">
@@ -28,10 +28,10 @@
           <Search :size="14" class="muted" aria-hidden="true" />
           <span class="panel-input">{{ t('public_ontology.filter_classes') }}</span>
         </div>
-        <button
+        <GhostButton
           v-for="node in classTree"
           :key="node.id"
-          type="button"
+          size="sm"
           :class="['public-tree-row', { 'public-tree-row--active': selectedClassId === node.id }]"
           :aria-pressed="selectedClassId === node.id"
           @click="selectClass(node.id)"
@@ -39,8 +39,10 @@
           <ChevronDown :size="12" aria-hidden="true" />
           <Folder :size="14" aria-hidden="true" />
           <span>{{ node.label }}</span>
-        </button>
-        <div v-if="classTree.length === 0" class="public-tree-row muted">{{ t('public_ontology.no_classes') }}</div>
+        </GhostButton>
+        <div v-if="classTree.length === 0" class="public-tree-row muted" role="status" data-testid="public-classes-empty">
+          {{ t('public_ontology.no_classes') }}
+        </div>
       </aside>
 
       <section class="public-graph card-side" :aria-label="t('graph.graph_label')">
@@ -58,7 +60,9 @@
           <span>{{ prop.label }}</span>
           <span class="muted">{{ prop.propertyType }}</span>
         </div>
-        <div v-if="properties.length === 0" class="muted prop-row">{{ t('public_ontology.no_properties') }}</div>
+        <div v-if="properties.length === 0" class="muted prop-row" role="status" data-testid="public-properties-empty">
+          {{ t('public_ontology.no_properties') }}
+        </div>
       </aside>
     </div>
 
@@ -71,7 +75,9 @@
 
 <script setup lang="ts">
 import BrandLogo from '@/components/brand/BrandLogo.vue'
+import Badge from '@/components/ui-kit/Badge.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { usePublicOntology } from '@/composables/usePublicOntology'
@@ -160,16 +166,6 @@ watch(error, (value) => {
   white-space: nowrap;
 }
 
-.public-readonly {
-  border-radius: var(--radius-full);
-  border: 1px solid var(--border-subtle);
-  padding: var(--space-1) var(--space-3);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-
 .public-main {
   flex: 1;
   display: flex;
@@ -207,34 +203,38 @@ watch(error, (value) => {
   font-size: var(--font-size-sm);
 }
 
-.public-tree-row {
+.public-tree-row:not(.btn) {
   width: 100%;
-  border-radius: var(--radius-md);
   min-height: var(--control-height-sm);
   padding: 0 var(--space-2);
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  color: var(--text-primary);
+}
+
+.public-tree-row.btn {
+  width: 100%;
+  justify-content: flex-start;
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-2);
+  border-color: transparent;
+  background: transparent;
   text-align: left;
-  cursor: pointer;
-  transition: background-color var(--transition-fast);
 }
 
-.public-tree-row:hover {
+.public-tree-row.btn:hover:not(.btn--disabled) {
   background: var(--surface-hover);
+  border-color: transparent;
+  box-shadow: none;
 }
 
-.public-tree-row:focus-visible {
-  outline: 2px solid var(--border-focus);
+.public-tree-row.btn:focus-visible {
   outline-offset: -2px;
 }
 
-.public-tree-row--active {
+.public-tree-row.btn.public-tree-row--active {
   background: var(--primary-muted);
-  border: 1px solid var(--primary-border);
+  border-color: var(--primary-border);
   color: var(--primary-text);
   font-weight: var(--font-weight-semibold);
 }

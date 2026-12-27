@@ -11,27 +11,49 @@
         @update:model-value="filter = $event"
       />
       <div v-if="lastUndo" class="class-tree__undo">
-        <button class="class-tree__undo-btn" @click="undoDrop" :title="t('class_tree.undo_title')">
+        <button
+          class="class-tree__undo-btn"
+          :disabled="moveStatus?.state === 'pending'"
+          :aria-busy="moveStatus?.state === 'pending'"
+          @click="undoDrop"
+          :title="t('class_tree.undo_title')"
+        >
           {{ t('class_tree.undo') }}
         </button>
       </div>
+    </div>
+    <div
+      v-if="moveStatus"
+      data-testid="organism-class-tree-move-status"
+      :data-state="moveStatus.state"
+      :role="moveStatus.state === 'error' ? 'alert' : 'status'"
+      aria-live="polite"
+      :class="['class-tree__move-status', `class-tree__move-status--${moveStatus.state}`]"
+    >
+      {{ moveStatus.message }}
     </div>
     <ul class="class-tree__list" role="tree" :aria-label="t('class_tree.hierarchy')">
       <li
         v-for="node in filteredNodes"
         :key="node.id"
         role="treeitem"
-        :aria-expanded="node.expanded"
-        :draggable="!readonly"
-        @dragstart="onDragStart($event, node)"
-        @dragover.prevent="onDragOver($event, node)"
-        @dragleave="onDragLeave($event, node)"
-        @drop.prevent="onDrop($event, node)"
-        :class="{ 'class-tree__drop-target': dropTargetId === node.id }"
+        :aria-expanded="isExpanded(node)"
       >
         <div
-          :class="['class-tree__node', { 'class-tree__node--selected': node.id === selectedId, 'class-tree__node--dragging': draggingId === node.id }]"
+          :class="[
+            'class-tree__node',
+            {
+              'class-tree__node--selected': node.id === selectedId,
+              'class-tree__node--dragging': draggingId === node.id,
+              'class-tree__drop-target': dropTargetId === node.id
+            }
+          ]"
+          :draggable="!readonly"
           :tabindex="0"
+          @dragstart="onDragStart($event, node)"
+          @dragover.prevent="onDragOver($event, node)"
+          @dragleave="onDragLeave($event, node)"
+          @drop.prevent="onDrop($event, node)"
           @click="selectNode(node)"
           @keydown.enter="selectNode(node)"
           @keydown="onNodeKeydown($event, node)"
@@ -39,32 +61,38 @@
           <button
             v-if="node.children?.length"
             class="class-tree__toggle"
-            :aria-label="node.expanded ? t('class_tree.collapse') : t('class_tree.expand')"
+            :aria-label="isExpanded(node) ? t('class_tree.collapse') : t('class_tree.expand')"
             @click.stop="toggleNode(node)"
           >
-            {{ node.expanded ? '▼' : '▶' }}
+            {{ isExpanded(node) ? '▼' : '▶' }}
           </button>
           <span v-else class="class-tree__indent" aria-hidden="true"></span>
           <span class="class-tree__icon" aria-hidden="true">◆</span>
           <span class="class-tree__label">{{ node.label }}</span>
           <span v-if="node.childrenCount" class="class-tree__count">{{ node.childrenCount }}</span>
         </div>
-        <ul v-if="node.expanded && node.children" role="group" class="class-tree__children">
+        <ul v-if="isExpanded(node) && node.children" role="group" class="class-tree__children">
           <li
             v-for="child in node.children"
             :key="child.id"
             role="treeitem"
-            :aria-expanded="child.expanded"
-            :draggable="!readonly"
-            @dragstart="onDragStart($event, child)"
-            @dragover.prevent="onDragOver($event, child)"
-            @dragleave="onDragLeave($event, child)"
-            @drop.prevent="onDrop($event, child)"
-            :class="{ 'class-tree__drop-target': dropTargetId === child.id }"
+            :aria-expanded="isExpanded(child)"
           >
             <div
-              :class="['class-tree__node', { 'class-tree__node--selected': child.id === selectedId, 'class-tree__node--dragging': draggingId === child.id }]"
+              :class="[
+                'class-tree__node',
+                {
+                  'class-tree__node--selected': child.id === selectedId,
+                  'class-tree__node--dragging': draggingId === child.id,
+                  'class-tree__drop-target': dropTargetId === child.id
+                }
+              ]"
+              :draggable="!readonly"
               :tabindex="0"
+              @dragstart="onDragStart($event, child)"
+              @dragover.prevent="onDragOver($event, child)"
+              @dragleave="onDragLeave($event, child)"
+              @drop.prevent="onDrop($event, child)"
               @click="selectNode(child)"
               @keydown.enter="selectNode(child)"
               @keydown="onNodeKeydown($event, child)"
@@ -72,30 +100,37 @@
               <button
                 v-if="child.children?.length"
                 class="class-tree__toggle"
-                :aria-label="child.expanded ? t('class_tree.collapse') : t('class_tree.expand')"
+                :aria-label="isExpanded(child) ? t('class_tree.collapse') : t('class_tree.expand')"
                 @click.stop="toggleNode(child)"
               >
-                {{ child.expanded ? '▼' : '▶' }}
+                {{ isExpanded(child) ? '▼' : '▶' }}
               </button>
               <span v-else class="class-tree__indent" aria-hidden="true"></span>
               <span class="class-tree__icon" aria-hidden="true">◆</span>
               <span class="class-tree__label">{{ child.label }}</span>
               <span v-if="child.childrenCount" class="class-tree__count">{{ child.childrenCount }}</span>
             </div>
-            <ul v-if="child.expanded && child.children" role="group" class="class-tree__children">
+            <ul v-if="isExpanded(child) && child.children" role="group" class="class-tree__children">
               <li
                 v-for="grandchild in child.children"
                 :key="grandchild.id"
                 role="treeitem"
-                :draggable="!readonly"
-                @dragstart="onDragStart($event, grandchild)"
-                @dragover.prevent="onDragOver($event, grandchild)"
-                @dragleave="onDragLeave($event, grandchild)"
-                @drop.prevent="onDrop($event, grandchild)"
               >
                 <div
-                  :class="['class-tree__node', { 'class-tree__node--selected': grandchild.id === selectedId, 'class-tree__node--dragging': draggingId === grandchild.id }]"
+                  :class="[
+                    'class-tree__node',
+                    {
+                      'class-tree__node--selected': grandchild.id === selectedId,
+                      'class-tree__node--dragging': draggingId === grandchild.id,
+                      'class-tree__drop-target': dropTargetId === grandchild.id
+                    }
+                  ]"
+                  :draggable="!readonly"
                   :tabindex="0"
+                  @dragstart="onDragStart($event, grandchild)"
+                  @dragover.prevent="onDragOver($event, grandchild)"
+                  @dragleave="onDragLeave($event, grandchild)"
+                  @drop.prevent="onDrop($event, grandchild)"
                   @click="selectNode(grandchild)"
                   @keydown.enter="selectNode(grandchild)"
                   @keydown="onNodeKeydown($event, grandchild)"
@@ -115,7 +150,7 @@
 <script setup lang="ts">
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import SearchInput from '../ui-kit/SearchInput.vue'
 
 interface TreeNode {
@@ -129,8 +164,13 @@ interface TreeNode {
 interface UndoState {
   sourceId: string
   targetParentId: string | null
-  oldParentId: string | null
+  oldParentIds: string[]
   sourceNode: TreeNode
+}
+
+interface MoveStatus {
+  state: 'pending' | 'success' | 'error'
+  message: string
 }
 
 const { t } = useI18n()
@@ -139,17 +179,30 @@ const props = defineProps<{
   nodes: TreeNode[]
   selectedId?: string
   readonly?: boolean
+  moveStatus?: MoveStatus | null
 }>()
 
 const emit = defineEmits<{
   select: [node: TreeNode]
-  'move-class': [sourceId: string, newParentId: string | null]
+  'move-class': [sourceId: string, newParentId: string | null, parentIds?: string[]]
 }>()
 
 const filter = ref('')
+const expandedIds = ref<Set<string>>(new Set())
 const draggingId = ref<string | null>(null)
 const dropTargetId = ref<string | null>(null)
 const lastUndo = ref<UndoState | null>(null)
+
+function isExpanded(node: TreeNode): boolean {
+  return expandedIds.value.has(node.id) || node.expanded === true
+}
+
+watch(
+  () => props.moveStatus,
+  (status) => {
+    if (status?.state === 'error') lastUndo.value = null
+  }
+)
 
 const filteredNodes = computed(() => {
   if (!filter.value) return props.nodes
@@ -174,7 +227,13 @@ function selectNode(node: TreeNode) {
 }
 
 function toggleNode(node: TreeNode) {
-  node.expanded = !node.expanded
+  const next = new Set(expandedIds.value)
+  if (next.has(node.id)) {
+    next.delete(node.id)
+  } else {
+    next.add(node.id)
+  }
+  expandedIds.value = next
   logUiEvent('graph.interaction', { action: 'toggle', nodeKind: 'class' }, 'debug')
 }
 
@@ -190,10 +249,10 @@ function onNodeKeydown(event: KeyboardEvent, node: TreeNode): void {
     next?.focus()
   } else if (event.key === 'ArrowRight') {
     event.preventDefault()
-    if (node.children?.length && !node.expanded) toggleNode(node)
+    if (node.children?.length && !isExpanded(node)) toggleNode(node)
   } else if (event.key === 'ArrowLeft') {
     event.preventDefault()
-    if (node.expanded) toggleNode(node)
+    if (isExpanded(node)) toggleNode(node)
   }
 }
 
@@ -206,11 +265,18 @@ function onDragStart(event: DragEvent, node: TreeNode) {
   if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move'
 }
 
+function isInvalidDropTarget(sourceId: string, targetNode: TreeNode): boolean {
+  if (sourceId === targetNode.id) return true
+  const sourceNode = findNode(props.nodes, sourceId)
+  return !sourceNode || isDescendant(sourceNode, targetNode.id)
+}
+
 function onDragOver(event: DragEvent, node: TreeNode) {
   if (props.readonly || draggingId.value === node.id) return
-  // Prevent dropping on self or own descendants (cycle prevention)
+  // Prevent dropping on self or own descendants (cycle prevention); moving
+  // to an ancestor is a valid re-parent and must remain allowed.
   const dragId = draggingId.value
-  if (!dragId || isDescendant(node, dragId)) return
+  if (!dragId || isInvalidDropTarget(dragId, node)) return
   dropTargetId.value = node.id
   if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
 }
@@ -227,21 +293,22 @@ function onDrop(_event: DragEvent, targetNode: TreeNode) {
   if (!sourceId || props.readonly) return
 
   // Prevent cycle: cannot drop on self or own descendant
-  if (sourceId === targetNode.id || isDescendant(targetNode, sourceId)) return
+  if (isInvalidDropTarget(sourceId, targetNode)) return
 
   emit('move-class', sourceId, targetNode.id)
   lastUndo.value = {
     sourceId,
     targetParentId: targetNode.id,
-    oldParentId: findParentId(props.nodes, sourceId),
+    oldParentIds: findParentIds(props.nodes, sourceId),
     sourceNode: findNode(props.nodes, sourceId) ?? { id: sourceId, label: '' }
   }
 }
 
 function undoDrop() {
-  if (!lastUndo.value) return
-  // Re-emit the move with the old parent (null = root level)
-  emit('move-class', lastUndo.value.sourceId, lastUndo.value.oldParentId)
+  if (!lastUndo.value || props.moveStatus?.state === 'pending') return
+  const oldParentIds = lastUndo.value.oldParentIds
+  // Re-emit the move with all original parents ([] = root level).
+  emit('move-class', lastUndo.value.sourceId, oldParentIds[0] ?? null, oldParentIds)
   lastUndo.value = null
 }
 
@@ -255,16 +322,14 @@ function isDescendant(node: TreeNode, targetId: string): boolean {
   return false
 }
 
-/// Finds the parent ID of a node by searching the tree.
-function findParentId(nodes: TreeNode[], targetId: string): string | null {
+/// Finds all parent IDs of a node by searching the tree.
+function findParentIds(nodes: TreeNode[], targetId: string): string[] {
+  const found: string[] = []
   for (const node of nodes) {
-    if (node.children?.some((c) => c.id === targetId)) return node.id
-    if (node.children) {
-      const found = findParentId(node.children, targetId)
-      if (found) return found
-    }
+    if (node.children?.some((c) => c.id === targetId)) found.push(node.id)
+    if (node.children) found.push(...findParentIds(node.children, targetId))
   }
-  return null
+  return found
 }
 
 /// Finds a node by ID anywhere in the tree.
@@ -348,6 +413,28 @@ function findNode(nodes: TreeNode[], targetId: string): TreeNode | null {
 .class-tree__node--selected {
   background-color: var(--primary-muted);
   color: var(--primary);
+}
+
+.class-tree__move-status {
+  margin: var(--space-2) var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-xs);
+}
+
+.class-tree__move-status--pending {
+  color: var(--text-muted);
+  background: var(--surface-tertiary);
+}
+
+.class-tree__move-status--success {
+  color: var(--success);
+  background: var(--status-success-bg);
+}
+
+.class-tree__move-status--error {
+  color: var(--error);
+  background: var(--status-error-bg);
 }
 
 .class-tree__node--dragging {

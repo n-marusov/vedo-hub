@@ -137,6 +137,6 @@ test.describe('Query library, DOI and deployments UI', () => {
     await page.goto('/dashboard/deployments');
     await responsePromise;
     await expect(page.getByRole('heading', { name: /deployments/i })).toBeVisible();
-    await expect(page.getByTestId('deployments-show-stopped')).toBeVisible();
+    await expect(page.getByTestId('page-deployments-show-stopped')).toBeVisible();
   });
 });

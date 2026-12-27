@@ -1,98 +1,135 @@
 <!-- @ctx: Merge request detail page — header, tabs, timeline, semantic diff, checks, merge box -->
 <template>
   <PageShell class="mr-detail-page" :aria-label="t('merge_requests.detail_page_label')">
-    <Breadcrumbs
-      :items="[
-        { label: t('nav.workspace'), to: '/dashboard/home' },
-        { label: t('merge_requests.title'), to: '/dashboard/merge_requests' },
-        { label: `!${iid}` }
-      ]"
+    <PageHeader
+      v-if="!mr"
+      :icon="GitMerge"
+      :eyebrow="t('merge_requests.title')"
+      :title="t('merge_requests.title')"
+      :breadcrumbs="breadcrumbs"
     />
 
-    <div v-if="loading" class="mr-detail-page__state" data-testid="mr-loading" role="status">
-      {{ t('merge_requests.loading_detail') }}
-    </div>
+    <Panel v-if="loading" class="mr-detail-page__state" flush>
+      <div class="ui-list-state" data-testid="mr-loading" role="status" aria-busy="true">
+        <span>{{ t('merge_requests.loading_detail') }}</span>
+        <Skeleton :lines="4" :height="14" :width="70" />
+      </div>
+    </Panel>
 
-    <div v-else-if="error" class="mr-detail-page__state mr-detail-page__state--error" data-testid="mr-load-error" role="alert">
-      <span>{{ error }}</span>
-      <button class="mr-detail-page__btn" type="button" @click="fetchAll">
-        {{ t('common.retry') }}
-      </button>
-    </div>
+    <Panel v-else-if="error" class="mr-detail-page__state mr-detail-page__state--error" flush>
+      <div class="ui-list-state" data-testid="mr-load-error">
+        <ErrorState
+          :title="error === t('merge_requests.planned_notice') ? t('merge_requests.title') : t('common.load_error')"
+          :message="error"
+          :retry-label="t('common.retry')"
+          retry-testid="mr-load-retry"
+          @retry="fetchAll"
+        />
+      </div>
+    </Panel>
 
     <template v-else-if="mr">
       <div data-testid="mr-detail" class="mr-detail-page__content">
-        <MergeRequestHeader v-model:active-tab="activeTab" :mr="mr" />
+        <MergeRequestHeader :mr="mr" :breadcrumbs="breadcrumbs" />
 
-        <div class="mr-detail-page__layout">
-          <div class="mr-detail-page__main">
-            <section v-if="activeTab === 'conversation'" data-testid="mr-conversation">
-              <MergeRequestTimeline
-                :comments="comments"
-                :loading="commentsLoading"
-                :error="commentsError"
-                @add="handleAddComment"
-                @resolve="handleResolve"
-                @unresolve="handleUnresolve"
-              />
-            </section>
+        <ListPagePanel
+          class="mr-detail-page__panel"
+          testid="mr-detail-panel"
+          :aria-label="t('merge_requests.detail_page_label')"
+          :tabs-label="t('merge_requests.tabs_label')"
+        >
+          <template #tabs>
+            <Tab
+              :model-value="activeTab"
+              :tabs="tabItems"
+              :label="t('merge_requests.tabs_label')"
+              @update:model-value="activeTab = $event"
+            />
+          </template>
 
-            <section v-else-if="activeTab === 'commits'" data-testid="mr-commits">
-              <h2 class="mr-detail-page__section-title">{{ t('merge_requests.commits_title') }}</h2>
-              <p v-if="commits.length === 0" class="mr-detail-page__state">{{ t('merge_requests.no_commits') }}</p>
-              <ul v-else class="mr-detail-page__commit-list">
-                <li v-for="commit in commits" :key="commit.id" class="mr-detail-page__commit">
-                  <code>{{ commit.id.slice(0, 7) }}</code>
-                  <span>{{ commit.message }}</span>
-                  <span class="mr-detail-page__muted">{{ commit.authorName }}</span>
-                </li>
-              </ul>
-            </section>
+          <div class="mr-detail-page__layout">
+            <div class="mr-detail-page__main">
+              <section v-if="activeTab === 'conversation'" data-testid="mr-conversation">
+                <MergeRequestTimeline
+                  :comments="comments"
+                  :loading="commentsLoading"
+                  :error="commentsError"
+                  @add="handleAddComment"
+                  @resolve="handleResolve"
+                  @unresolve="handleUnresolve"
+                  @retry="retryComments"
+                />
+              </section>
 
-            <section v-else-if="activeTab === 'changes'" data-testid="mr-changes">
-              <SemanticDiffView
-                :changes="semanticDiffs"
-                :base-ref="mr.targetBranch"
-                :target-ref="mr.sourceBranch"
-                :ontology-id="projectId"
-                :project-id="projectId"
-                :merge-request-iid="mr.iid"
-                :mr-id="mr.iid"
-                :show-create-mr="false"
-              />
-            </section>
+              <section v-else-if="activeTab === 'commits'" data-testid="mr-commits">
+                <div v-if="commits.length === 0" class="ui-list-state" data-testid="mr-commits-empty">
+                  <EmptyState :title="t('merge_requests.no_commits')">
+                    <template #actions>
+                      <LinkButton :to="`/project/${projectId}/versioning/commits`">
+                        {{ t('overview.open_commits') }}
+                      </LinkButton>
+                    </template>
+                  </EmptyState>
+                </div>
+                <ul v-else class="ui-list mr-detail-page__commit-list">
+                  <li v-for="commit in commits" :key="commit.id" class="ui-list-row mr-detail-page__commit">
+                    <span class="ui-list-row-icon" aria-hidden="true"><GitMerge :size="16" /></span>
+                    <span class="ui-list-row-main">
+                      <span class="ui-list-row-name">{{ commit.message }}</span>
+                      <span class="ui-list-row-desc">
+                        <code>{{ commit.id.slice(0, 7) }}</code>
+                        <span v-if="commit.authorName"> · {{ commit.authorName }}</span>
+                      </span>
+                    </span>
+                  </li>
+                </ul>
+              </section>
 
-            <section v-else data-testid="mr-checks">
-              <ChecksList
-                :checks="checks"
-                :loading="checksLoading"
-                :error="checksError"
-                :busy="busy"
-                :validation-url="`/project/${projectId}/validation`"
-                :history="checksHistory"
-                @rerun="handleRerunChecks"
-              />
-            </section>
+              <section v-else-if="activeTab === 'changes'" data-testid="mr-changes">
+                <SemanticDiffView
+                  :changes="semanticDiffs"
+                  :base-ref="mr.targetBranch"
+                  :target-ref="mr.sourceBranch"
+                  :ontology-id="projectId"
+                  :project-id="projectId"
+                  :merge-request-iid="mr.iid"
+                  :mr-id="mr.iid"
+                  :show-create-mr="false"
+                />
+              </section>
+
+              <section v-else data-testid="mr-checks">
+                <ChecksList
+                  :checks="checks"
+                  :loading="checksLoading"
+                  :error="checksError"
+                  :busy="busy"
+                  :validation-url="`/project/${projectId}/validation`"
+                  :history="checksHistory"
+                  @rerun="handleRerunChecks"
+                />
+              </section>
+            </div>
+
+            <MergeRequestSidebar
+              :mr="mr"
+              :checks="checks"
+              :approvals="approvals"
+              :can-review="canReview"
+              :can-merge="canMerge"
+              :blocked-reason="blockedReason"
+              :role-explanation="roleExplanation"
+              :action-error="actionError"
+              :busy="busy"
+              :required-approvals="requiredApprovals"
+              @approve="handleApprove"
+              @request-changes="handleRequestChanges"
+              @comment="handleComment"
+              @merge="requestMerge"
+              @open-conflicts="showConflictResolver = true"
+            />
           </div>
-
-          <MergeRequestSidebar
-            :mr="mr"
-            :checks="checks"
-            :approvals="approvals"
-            :can-review="canReview"
-            :can-merge="canMerge"
-            :blocked-reason="blockedReason"
-            :role-explanation="roleExplanation"
-            :action-error="actionError"
-            :busy="busy"
-            :required-approvals="requiredApprovals"
-            @approve="handleApprove"
-            @request-changes="handleRequestChanges"
-            @comment="handleComment"
-            @merge="handleMerge"
-            @open-conflicts="showConflictResolver = true"
-          />
-        </div>
+        </ListPagePanel>
       </div>
 
       <ConflictResolver
@@ -100,6 +137,17 @@
         :conflicts="conflictItems"
         @close="showConflictResolver = false"
         @apply="showConflictResolver = false"
+      />
+
+      <ConfirmDialog
+        :open="showMergeConfirm"
+        :title="t('merge_requests.merge_confirm_title')"
+        :description="t('merge_requests.merge_confirm_description', { source: mr?.sourceBranch || '', target: mr?.targetBranch || '' })"
+        confirm-label="Merge"
+        require-typed="merge"
+        test-id="merge-confirm-dialog"
+        @confirm="confirmMerge"
+        @cancel="showMergeConfirm = false"
       />
     </template>
   </PageShell>
@@ -131,6 +179,8 @@ import { listMembers } from '@/api/org'
 import { type ValidationHistoryEntry, getValidationHistory } from '@/api/validation'
 import { type CommitSummary, type RevisionChange, listCommits } from '@/api/versioning'
 import { getSession, getUserRole } from '@/auth/session'
+import ListPagePanel from '@/components/layout/ListPagePanel.vue'
+import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import ConflictResolver from '@/components/ontology/ConflictResolver.vue'
 import ChecksList from '@/components/organisms/ChecksList.vue'
@@ -138,11 +188,20 @@ import MergeRequestHeader from '@/components/organisms/MergeRequestHeader.vue'
 import MergeRequestSidebar from '@/components/organisms/MergeRequestSidebar.vue'
 import MergeRequestTimeline from '@/components/organisms/MergeRequestTimeline.vue'
 import SemanticDiffView from '@/components/organisms/SemanticDiffView.vue'
-import Breadcrumbs from '@/components/ui-kit/Breadcrumbs.vue'
+import ConfirmDialog from '@/components/ui-kit/ConfirmDialog.vue'
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import LinkButton from '@/components/ui-kit/LinkButton.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
+import Tab from '@/components/ui-kit/Tab.vue'
 import { useI18n } from '@/composables/useI18n'
+import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
 import type { SemanticChange } from '@/types/diff'
 import type { ConflictResolution } from '@/types/extraction'
 import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError } from '@/utils/user-facing-error'
+import { GitMerge } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -150,6 +209,15 @@ const route = useRoute()
 const { t } = useI18n()
 const projectId = computed(() => String(route.params.id ?? ''))
 const iid = computed(() => String(route.params.iid ?? ''))
+const { projectBreadcrumbs } = useProjectBreadcrumbs(projectId)
+const breadcrumbs = computed(() => [
+  ...projectBreadcrumbs.value,
+  {
+    label: t('merge_requests.title'),
+    to: `/project/${projectId.value}/merge_requests`
+  },
+  { label: `!${iid.value}` }
+])
 
 const loading = ref(false)
 const error = ref<string | null>(null)
@@ -165,6 +233,16 @@ const commentsError = ref<string | null>(null)
 const diffs = ref<RevisionChange[]>([])
 const allCommits = ref<CommitSummary[]>([])
 const activeTab = ref('conversation')
+const tabItems = computed(() => [
+  {
+    value: 'conversation',
+    label: t('merge_requests.tab_conversation'),
+    testid: 'mr-tab-conversation'
+  },
+  { value: 'commits', label: t('merge_requests.tab_commits'), testid: 'mr-tab-commits' },
+  { value: 'changes', label: t('merge_requests.tab_changes'), testid: 'mr-tab-changes' },
+  { value: 'checks', label: t('merge_requests.tab_checks'), testid: 'mr-tab-checks' }
+])
 const busy = ref(false)
 const actionError = ref<string | null>(null)
 const showConflictResolver = ref(false)
@@ -356,7 +434,7 @@ async function fetchAll(): Promise<void> {
       checks.value = checksResult.value
       checksError.value = null
     } else {
-      checksError.value = mapApiError(checksResult.reason).message
+      checksError.value = describeApiError(checksResult.reason, t, 'merge-request-detail')
     }
     if (historyResult.status === 'fulfilled') checksHistory.value = historyResult.value
     if (approvalsResult.status === 'fulfilled') approvals.value = approvalsResult.value
@@ -366,22 +444,43 @@ async function fetchAll(): Promise<void> {
     } else {
       const mapped = mapApiError(commentsResult.reason)
       commentsError.value =
-        mapped.code === 'unavailable' ? t('merge_requests.comments_unavailable') : null
+        mapped.code === 'unavailable'
+          ? t('merge_requests.comments_unavailable')
+          : describeApiError(commentsResult.reason, t, 'merge-request-detail')
     }
     if (commitsResult.status === 'fulfilled') allCommits.value = commitsResult.value.items
     resetStaleApprovalsIfNeeded()
   } catch (err: unknown) {
     const mapped = mapApiError(err)
     error.value =
-      mapped.code === 'unavailable' ? t('merge_requests.planned_notice') : mapped.message
+      mapped.code === 'unavailable'
+        ? t('merge_requests.planned_notice')
+        : describeApiError(err, t, 'merge-request-detail')
     logUiEvent(
       'review.action_failed',
-      { action: 'load_merge_request', errorKind: mapped.code },
-      'warn'
+      { action: 'load_merge_request', errorCode: mapped.code },
+      'debug'
     )
-    logMr('load_failed', { errorCode: mapped.code }, 'error')
+    logMr('load_failed', { errorCode: mapped.code }, 'debug')
   } finally {
     loading.value = false
+  }
+}
+
+async function retryComments(): Promise<void> {
+  if (!mr.value) return
+  commentsLoading.value = true
+  commentsError.value = null
+  try {
+    comments.value = await listMergeRequestComments(projectId.value, iid.value)
+  } catch (err: unknown) {
+    const mapped = mapApiError(err)
+    commentsError.value =
+      mapped.code === 'unavailable'
+        ? t('merge_requests.comments_unavailable')
+        : describeApiError(err, t, 'merge-request-detail')
+  } finally {
+    commentsLoading.value = false
   }
 }
 
@@ -457,6 +556,19 @@ async function handleComment(comment: string): Promise<void> {
   }
 }
 
+const showMergeConfirm = ref(false)
+
+function requestMerge(): void {
+  if (!mr.value || !canMerge.value || busy.value) return
+  showMergeConfirm.value = true
+  logMr('merge_confirm_open', {}, 'debug')
+}
+
+async function confirmMerge(): Promise<void> {
+  showMergeConfirm.value = false
+  await handleMerge()
+}
+
 async function handleMerge(): Promise<void> {
   if (!mr.value || !canMerge.value || busy.value) return
   busy.value = true
@@ -508,8 +620,10 @@ async function handleAddComment(text: string): Promise<void> {
   } catch (err: unknown) {
     const mapped = mapApiError(err)
     commentsError.value =
-      mapped.code === 'unavailable' ? t('merge_requests.comments_unavailable') : mapped.message
-    logUiEvent('review.action_failed', { action: 'add_comment', errorKind: mapped.code }, 'warn')
+      mapped.code === 'unavailable'
+        ? t('merge_requests.comments_unavailable')
+        : describeApiError(err, t, 'merge-request-detail')
+    logUiEvent('review.action_failed', { action: 'add_comment', errorKind: mapped.code }, 'debug')
     logMr('comment_failed', { errorCode: mapped.code }, 'error')
   }
 }
@@ -522,7 +636,7 @@ async function handleResolve(comment: { id: string }): Promise<void> {
     )
     logMr('comment_resolve', { commentId: comment.id })
   } catch (err: unknown) {
-    commentsError.value = mapApiError(err).message
+    commentsError.value = describeApiError(err, t, 'merge-request-detail')
   }
 }
 
@@ -534,7 +648,7 @@ async function handleUnresolve(comment: { id: string }): Promise<void> {
     )
     logMr('comment_unresolve', { commentId: comment.id })
   } catch (err: unknown) {
-    commentsError.value = mapApiError(err).message
+    commentsError.value = describeApiError(err, t, 'merge-request-detail')
   }
 }
 
@@ -545,107 +659,40 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.mr-detail-page__state {
-  padding: var(--space-6);
-  text-align: center;
-  color: var(--text-muted);
-}
-
-.mr-detail-page__state--error {
-  color: var(--destructive-text);
-}
-
 .mr-detail-page__content {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
+.mr-detail-page__panel {
+  min-width: 0;
+}
+
 .mr-detail-page__layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
-  gap: var(--space-4);
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  align-items: stretch;
+  min-width: 0;
 }
 
 .mr-detail-page__main {
   min-width: 0;
-}
-
-.mr-detail-page__section-title {
-  margin: 0 0 var(--space-2);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-}
-
-.mr-detail-page__commit-list,
-.mr-detail-page__checks-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
 }
 
-.mr-detail-page__commit,
-.mr-detail-page__check {
+.mr-detail-page__commit-list {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-  padding: var(--space-2);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--card);
-  font-size: var(--font-size-sm);
+  flex-direction: column;
 }
 
-.mr-detail-page__muted {
-  color: var(--text-muted);
+.mr-detail-page__commit code {
+  font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
-}
-
-.mr-detail-page__check-status {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-}
-
-.mr-detail-page__check-status--passed {
-  color: var(--status-success);
-}
-
-.mr-detail-page__check-status--failed {
-  color: var(--status-error);
-}
-
-.mr-detail-page__check-status--warning {
-  color: var(--status-warning);
-}
-
-.mr-detail-page__btn {
-  align-self: flex-start;
-  min-height: var(--control-height-sm);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--card);
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-}
-
-.mr-detail-page__btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.mr-detail-page__btn:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-secondary);
 }
 
 @media (max-width: 900px) {
@@ -653,5 +700,4 @@ onMounted(() => {
     grid-template-columns: 1fr;
   }
 }
-
 </style>

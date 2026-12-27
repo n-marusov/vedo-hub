@@ -373,7 +373,10 @@ export async function installDesignFixtures(page: Page): Promise<void> {
     if (url.pathname === '/api/v1/ontologies/ont-123/validate') {
       return json(route, { status: 'passed', violations: [], validated_at: '2026-12-22T10:00:00Z' });
     }
-    if (url.pathname === '/api/v1/ontologies/ont-123/comments') {
+    if (
+      url.pathname === '/api/v1/ontologies/ont-123/comments' ||
+      url.pathname === '/api/v1/projects/ont-123/comments'
+    ) {
       return json(route, { comments: [], total: 0, page: 1, page_size: 50 });
     }
     if (url.pathname.includes('/repository/commits')) return json(route, COMMITS);

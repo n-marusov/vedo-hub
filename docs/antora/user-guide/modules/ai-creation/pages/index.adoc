@@ -29,4 +29,4 @@ To use AI-assisted features, you need:
 
 == Configuration
 
-AI features require LLM provider configuration. See the xref:developer-guide::document-extractor:index.adoc[Document Extractor Service Architecture] and the xref:integrator-guide::api:llm-config.adoc[LLM Provider Configuration] for details.
+AI features require LLM provider configuration. See the xref:developer-guide:document-extractor:index.adoc[Document Extractor Service Architecture] and the xref:integrator-guide:api:llm-config.adoc[LLM Provider Configuration] for details.

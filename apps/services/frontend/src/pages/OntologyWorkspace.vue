@@ -1,28 +1,32 @@
 <!-- @ctx: Ontology workspace page — wired to real backend via Apollo GraphQL queries -->
 <template>
-  <div class="workspace-page" :aria-label="t('ontology_workspace.page_label')">
-    <div v-if="loading" class="workspace-loading">
+  <div class="workspace-page" role="main" :aria-label="t('ontology_workspace.page_label')">
+    <div
+      v-if="loading"
+      class="workspace-loading"
+      role="status"
+      aria-busy="true"
+      data-testid="workspace-loading"
+    >
       <span>{{ t('ontology_workspace.loading') }}</span>
+      <Skeleton :lines="5" :height="14" :width="70" />
     </div>
 
-    <div v-else-if="error" class="workspace-error" role="alert">
-      <span>{{ t('ontology_workspace.load_error', { error: loadErrorText }) }}</span>
-      <button type="button" class="workspace-retry" @click="retryWorkspaceLoad">
-        {{ t('common.retry') }}
-      </button>
+    <div v-else-if="error" class="workspace-error" data-testid="workspace-error">
+      <ErrorState
+        :title="t('common.load_error')"
+        :message="loadErrorText"
+        :retry-label="t('common.retry')"
+        retry-testid="workspace-retry"
+        @retry="retryWorkspaceLoad"
+      />
     </div>
 
     <template v-else>
    <div class="workspace-main">
         <section class="workspace-content panel-center">
             <div class="workspace-breadcrumbs">
-              <Breadcrumbs
-                :items="[
-                  { label: t('nav.workspace'), to: '/dashboard/home' },
-                  { label: t('nav.projects'), to: '/dashboard/projects' },
-                  { label: ontologyName || ontologyId }
-                ]"
-              />
+              <Breadcrumbs :items="projectBreadcrumbs" />
             </div>
             <OntologyToolbar
               :ontology-name="ontologyName"
@@ -60,26 +64,13 @@
               </div>
 
               <!-- Tab bar: Document Import / NL→OWL -->
-              <div class="ai-panel__tabs">
-                <button
-                  :class="['ai-panel__tab', { 'ai-panel__tab--active': aiTab === 'document' }]"
-                  type="button"
-                  data-testid="ai-tab-document"
-                  @click="switchAiTab('document')"
-                >
-                  <FileText :size="14" />
-                  {{ t('ontology_workspace.document_import') }}
-                </button>
-                <button
-                  :class="['ai-panel__tab', { 'ai-panel__tab--active': aiTab === 'nl-to-owl' }]"
-                  type="button"
-                  data-testid="ai-tab-nl-to-owl"
-                  @click="switchAiTab('nl-to-owl')"
-                >
-                  <MessageSquare :size="14" />
-                  NL→OWL
-                </button>
-              </div>
+              <Tab
+                class="ai-panel__tabs"
+                :model-value="aiTab"
+                :tabs="aiTabItems"
+                :label="t('ontology_workspace.ai_import_title')"
+                @update:model-value="onAiTabChange"
+              />
 
               <!-- ── Document Import Tab ── -->
               <template v-if="aiTab === 'document'">
@@ -103,20 +94,12 @@
 
                 <!-- Upload mode toggle -->
                 <div class="ai-panel__mode-toggle">
-                  <button
-                    :class="['ai-panel__mode-btn', { 'ai-panel__mode-btn--active': uploadMode === 'single' }]"
-                    type="button"
-                    @click="uploadMode = 'single'"
-                  >
-                    {{ t('ontology_workspace.single_file') }}
-                  </button>
-                  <button
-                    :class="['ai-panel__mode-btn', { 'ai-panel__mode-btn--active': uploadMode === 'batch' }]"
-                    type="button"
-                    @click="uploadMode = 'batch'"
-                  >
-                    {{ t('ontology_workspace.batch_upload') }}
-                  </button>
+                  <SegmentedControl
+                    :model-value="uploadMode"
+                    :options="uploadModeOptions"
+                    :label="t('ontology_workspace.ai_import_title')"
+                    @update:model-value="uploadMode = $event as 'single' | 'batch'"
+                  />
                 </div>
               </template>
 
@@ -131,7 +114,7 @@
                     <textarea
                       id="nl-to-owl-input"
                       v-model="nlPrompt"
-                      class="nl-prompt__textarea"
+                      class="nl-prompt__textarea ui-textarea"
                       data-testid="nl-to-owl-input"
                       :placeholder="t('ontology_workspace.nl_placeholder')"
                       :disabled="isGenerating"
@@ -139,16 +122,14 @@
                     ></textarea>
                     <div class="nl-prompt__actions">
                       <span class="nl-prompt__hint">{{ t('ontology_workspace.nl_hint') }}</span>
-                      <button
-                        class="nl-prompt__generate-btn"
-                        type="button"
+                      <PrimaryButton
                         data-testid="nl-to-owl-generate"
+                        :loading="isGenerating"
                         :disabled="!nlPrompt.trim() || isGenerating"
                         @click="handleGenerateFromText"
                       >
-                        <span v-if="isGenerating" class="btn-spinner"></span>
                         {{ isGenerating ? t('ontology_workspace.generating') : t('ontology_workspace.generate') }}
-                      </button>
+                      </PrimaryButton>
                     </div>
                   </div>
                 </div>
@@ -158,7 +139,7 @@
                   <div class="nl-error">
                     <span class="nl-error__icon">!</span>
                     <span>{{ generationError }}</span>
-                    <button class="nl-error__retry" type="button" @click="handleGenerateFromText">{{ t('common.retry') }}</button>
+                    <GhostButton size="sm" class="nl-error__retry" @click="handleGenerateFromText">{{ t('common.retry') }}</GhostButton>
                   </div>
                 </div>
 
@@ -172,22 +153,20 @@
                       <input
                         id="refinement-input"
                         v-model="refinementFeedback"
-                        class="nl-refinement__input"
+                        class="nl-refinement__input ui-input"
                         data-testid="refinement-input"
                         type="text"
                         :placeholder="t('ontology_workspace.refine_placeholder')"
                         :disabled="isRefining"
                       />
-                      <button
-                        class="nl-refinement__btn"
-                        type="button"
+                      <PrimaryButton
                         data-testid="refinement-submit"
+                        :loading="isRefining"
                         :disabled="!refinementFeedback.trim() || isRefining || refinementLimitReached"
                         @click="handleRefine"
                       >
-                        <span v-if="isRefining" class="btn-spinner"></span>
                         {{ isRefining ? t('ontology_workspace.refining') : t('ontology_workspace.refine') }}
-                      </button>
+                      </PrimaryButton>
                     </div>
                     <span v-if="refinementRound > 0" class="nl-refinement__round">
                       {{ t('ontology_workspace.refinement_round', { round: String(refinementRound), max: String(maxRefinementRounds) }) }}
@@ -225,60 +204,37 @@
             <!-- Regular workspace view (hidden when AI panel is open) -->
             <div v-if="!showAiPanel" class="workspace-view">
               <!-- Navigation view switcher: Class Hierarchy / TBox Graph / ABox Graph -->
-              <div class="nav-switcher" role="tablist" :aria-label="t('ontology_workspace.views_label')">
-                <button
-                  class="nav-switcher__btn"
-                  :class="{ 'nav-switcher__btn--active': navView === 'hierarchy' }"
-                  type="button"
-                  role="tab"
-                  :aria-selected="navView === 'hierarchy'"
-                  @click="switchNavView('hierarchy')"
-                >
-                  {{ t('ontology_workspace.view_hierarchy') }}
-                </button>
-                <button
-                  class="nav-switcher__btn"
-                  :class="{ 'nav-switcher__btn--active': navView === 'tbox' }"
-                  type="button"
-                  role="tab"
-                  :aria-selected="navView === 'tbox'"
-                  @click="switchNavView('tbox')"
-                >
-                  {{ t('ontology_workspace.view_tbox') }}
-                </button>
-                <button
-                  class="nav-switcher__btn"
-                  :class="{ 'nav-switcher__btn--active': navView === 'abox' }"
-                  type="button"
-                  role="tab"
-                  :aria-selected="navView === 'abox'"
-                  @click="switchNavView('abox')"
-                >
-                  {{ t('ontology_workspace.view_abox') }}
-                </button>
+              <div class="nav-switcher">
+                <Tab
+                  class="nav-switcher__tabs"
+                  :model-value="navView"
+                  :tabs="navViewTabs"
+                  :label="t('ontology_workspace.views_label')"
+                  @update:model-value="onNavTabChange"
+                />
                 <span class="nav-switcher__spacer"></span>
-                <button
+                <GhostButton
                   ref="treeToggleRef"
+                  size="sm"
                   class="nav-switcher__drawer-btn"
-                  type="button"
                   aria-controls="workspace-class-drawer"
                   :aria-expanded="leftDrawerOpen"
-                  :aria-label="t('ontology_workspace.view_hierarchy')"
+                  :aria-label="t('ontology_workspace.class_tree_panel')"
                   @click="togglePanel('tree')"
                 >
-                  {{ t('ontology_workspace.view_hierarchy') }}
-                </button>
-                <button
+                  {{ t('ontology_workspace.class_tree_panel') }}
+                </GhostButton>
+                <GhostButton
                   ref="inspectorToggleRef"
+                  size="sm"
                   class="nav-switcher__drawer-btn"
-                  type="button"
                   aria-controls="workspace-inspector-drawer"
                   :aria-expanded="rightDrawerOpen"
-                  :aria-label="t('ontology_workspace.individuals')"
+                  :aria-label="t('ontology_workspace.inspector_panel')"
                   @click="togglePanel('inspector')"
                 >
-                  {{ t('ontology_workspace.individuals') }}
-                </button>
+                  {{ t('ontology_workspace.inspector_panel') }}
+                </GhostButton>
               </div>
 
               <div class="workspace-row">
@@ -296,18 +252,19 @@
                 id="workspace-class-drawer"
                 :class="['class-panel', 'card-side', { 'class-panel--drawer-open': leftDrawerOpen }]"
               >
-                <button
-                  type="button"
+                <GhostButton
+                  size="sm"
                   class="drawer-close-btn"
                   :aria-label="t('common.close')"
                   @click="closeDrawers('tree')"
                 >
                   {{ t('common.close') }}
-                </button>
+                </GhostButton>
                 <ClassTree
                   :nodes="classTreeNodes"
                   :selected-id="selectedClassId || undefined"
                   :readonly="isReadOnly"
+                  :move-status="classMoveStatus"
                   @select="onClassTreeSelect"
                   @move-class="onClassTreeMove"
                 />
@@ -316,7 +273,7 @@
               <div v-if="navView === 'hierarchy'" class="splitter"><GripVertical :size="8" /></div>
 
               <!-- Hierarchy detail panel (selected class info) -->
-              <section v-if="navView === 'hierarchy'" class="graph-panel card-side">
+              <section v-if="navView === 'hierarchy'" class="graph-panel graph-panel--hierarchy card-side">
                 <div v-if="selectedClass" class="detail-panel">
                   <div class="detail-panel__header">
                     <span class="detail-panel__title">{{ selectedClass.label }}</span>
@@ -360,27 +317,32 @@
                 id="workspace-inspector-drawer"
                 :class="['property-panel', 'card-side', 'panel-right', { 'property-panel--drawer-open': rightDrawerOpen }]"
               >
-                <button
-                  type="button"
+                <GhostButton
+                  size="sm"
                   class="drawer-close-btn"
                   :aria-label="t('common.close')"
                   @click="closeDrawers('inspector')"
                 >
                   {{ t('common.close') }}
-                </button>
+                </GhostButton>
                 <PropertyPanel
-                  v-if="selectedClassEntity"
-                  :entity="selectedClassEntity"
+                  v-if="inspectorEntity"
+                  :entity="inspectorEntity"
                   :readonly="isReadOnly"
                   :ontology-id="ontologyId"
                   :current-ref="currentRef"
+                  @save="onEntitySave"
+                  @delete="onEntityDelete"
+                  @annotate="openAnnotationDialog"
+                  @select-property="selectProperty"
+                  @update-values="onIndividualValuesUpdate"
                 />
                 <div class="panel-title">{{ t('ontology_workspace.individuals') }}</div>
                 <div class="panel-tools">
                   <Search :size="14" class="muted" />
                   <input
                     v-model="individualSearch"
-                    class="panel-search"
+                    class="panel-search ui-input"
                     data-testid="abox-search-input"
                     :placeholder="t('ontology_workspace.filter_individuals')"
                     :aria-label="t('ontology_workspace.filter_individuals')"
@@ -395,13 +357,13 @@
                   data-testid="abox-autocomplete"
                 >
                   <li v-for="item in individuals" :key="`sugg-${item.id}`" role="option">
-                    <button
-                      type="button"
+                    <GhostButton
+                      size="sm"
                       class="abox-suggestions__item"
                       @mousedown.prevent="onSelectSuggestion(item)"
                     >
                       {{ item.label }}
-                    </button>
+                    </GhostButton>
                   </li>
                 </ul>
                 <AboxBulkToolbar
@@ -429,6 +391,7 @@
                     :key="item.id"
                     class="indiv-row"
                     :class="{ 'indiv-row--selected': selectedIndividualIds.includes(item.id) }"
+                    @click="toggleIndividualSelection(item.id)"
                   >
                     <input
                       v-model="selectedIndividualIds"
@@ -436,15 +399,16 @@
                       :value="item.id"
                       :aria-label="item.label"
                       data-testid="abox-row-checkbox"
+                      @click.stop
                     />
-                    <button
-                      type="button"
+                    <GhostButton
+                      size="sm"
                       class="i-name indiv-row__open"
                       data-testid="abox-row-open"
-                      @click="openIndividual(item.id)"
+                      @click.stop="openIndividual(item.id)"
                     >
                       {{ item.label }}
-                    </button>
+                    </GhostButton>
                     <span class="i-type i-type--active">{{ item.classLabel }}</span>
                   </div>
                 </template>
@@ -507,6 +471,7 @@
       <CreateClassDialog
         :open="showCreateClass"
         :ontology-id="ontologyId"
+        :available-classes="flatClasses"
         @close="showCreateClass = false"
         @created="onClassCreated"
       />
@@ -521,6 +486,29 @@
         :ontology-id="ontologyId"
         @close="showCreateIndividual = false"
         @created="onIndividualCreated"
+      />
+      <AnnotationDialog
+        :open="showAnnotationDialog"
+        :ontology-id="ontologyId"
+        :target-id="annotationTargetId"
+        :ref-name="currentRef || undefined"
+        @close="showAnnotationDialog = false"
+        @saved="onAnnotationSaved"
+      />
+      <ConfirmDialog
+        :open="pendingClassMove !== null"
+        :title="t('class_tree.move_confirm_title')"
+        :description="
+          t('class_tree.move_confirm_description', {
+            class: pendingClassMove?.label || '',
+            properties: (pendingClassMove?.lostProperties || []).join(', ')
+          })
+        "
+        :confirm-label="t('class_tree.move_confirm_action')"
+        :busy="classMoveStatus?.state === 'pending'"
+        test-id="workspace-class-move-confirm"
+        @confirm="confirmClassMove"
+        @cancel="cancelClassMove"
       />
       <IndividualExportDialog
         :open="showExportDialog"
@@ -541,11 +529,11 @@
         <div class="bulk-dialog" data-testid="abox-bulk-edit-dialog">
           <label class="bulk-dialog__field">
             <span>{{ t('ontology_workspace.col_name') }}</span>
-            <input v-model="bulkEditLabel" type="text" data-testid="abox-bulk-edit-label" />
+            <input v-model="bulkEditLabel" class="ui-input" type="text" data-testid="abox-bulk-edit-label" />
           </label>
           <label class="bulk-dialog__field">
             <span>{{ t('ontology_workspace.col_type') }}</span>
-            <input v-model="bulkEditComment" type="text" data-testid="abox-bulk-edit-comment" />
+            <input v-model="bulkEditComment" class="ui-input" type="text" data-testid="abox-bulk-edit-comment" />
           </label>
           <p v-if="bulkError" class="panel-state panel-state--error" role="alert">{{ bulkError }}</p>
         </div>
@@ -592,10 +580,26 @@ import {
   type IndividualDetail,
   bulkDeleteIndividuals,
   bulkEditIndividuals,
+  deleteIndividual,
   exportIndividualsXlsx,
-  getIndividual
+  getIndividual,
+  updateIndividual
 } from '@/api/abox'
+import { ApiError } from '@/api/errors'
+import {
+  type PropertySummary,
+  deleteClass,
+  deleteProperty,
+  getClass,
+  getProperty,
+  listProperties,
+  precheckClassMove,
+  updateClass,
+  updateProperty
+} from '@/api/ontology'
+import SegmentedControl from '@/components/layout/SegmentedControl.vue'
 import AiSuggestionPanel from '@/components/ontology/AiSuggestionPanel.vue'
+import AnnotationDialog from '@/components/ontology/AnnotationDialog.vue'
 import ApplySequenceButton from '@/components/ontology/ApplySequenceButton.vue'
 import BatchUploader from '@/components/ontology/BatchUploader.vue'
 import CreateClassDialog from '@/components/ontology/CreateClassDialog.vue'
@@ -612,12 +616,18 @@ import IndividualReferenceLink from '@/components/organisms/IndividualReferenceL
 import OntologyToolbar from '@/components/organisms/OntologyToolbar.vue'
 import PropertyPanel from '@/components/organisms/PropertyPanel.vue'
 import Breadcrumbs from '@/components/ui-kit/Breadcrumbs.vue'
+import ConfirmDialog from '@/components/ui-kit/ConfirmDialog.vue'
 import Dialog from '@/components/ui-kit/Dialog.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
+import Tab from '@/components/ui-kit/Tab.vue'
 import { useDraftState } from '@/composables/useDraftState'
+import { useErrorPresentation } from '@/composables/useErrorPresentation'
 import { useI18n } from '@/composables/useI18n'
 import { useNavigationState } from '@/composables/useNavigationState'
+import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
 import { useVersionContext } from '@/composables/useVersionContext'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError } from '@/utils/user-facing-error'
@@ -634,9 +644,13 @@ import type { AiSuggestion, ExtractionPreview, SequenceStep } from '../types/ext
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
+const { addApiError } = useErrorPresentation()
 const ontologyId = ref((route.params.id as string) || 'default')
+const { projectBreadcrumbs } = useProjectBreadcrumbs(ontologyId)
 const selectedClassId = ref<string | null>(null)
+const selectedPropertyId = ref<string | null>(null)
 const selectedIndividualId = ref<string | null>(null)
+const ontologyProperties = ref<PropertySummary[]>([])
 const leftDrawerOpen = ref(false)
 const rightDrawerOpen = ref(false)
 const navigationState = useNavigationState()
@@ -704,7 +718,10 @@ const switcherRefs = computed<RefInfo[]>(() => [
     name: commit.id,
     type: 'commit' as const,
     commitId: commit.id,
-    isProtected: false
+    isProtected: false,
+    message: commit.message,
+    authorName: commit.authorName,
+    createdAt: commit.createdAt
   }))
 ])
 
@@ -725,6 +742,47 @@ const saving = ref(false)
 const showAiPanel = ref(false)
 const aiTab = ref<'document' | 'nl-to-owl'>('document')
 const uploadMode = ref<'single' | 'batch'>('single')
+
+const aiTabItems = computed(() => [
+  {
+    value: 'document',
+    label: t('ontology_workspace.document_import'),
+    icon: FileText,
+    testid: 'ai-tab-document'
+  },
+  {
+    value: 'nl-to-owl',
+    label: 'NL→OWL',
+    icon: MessageSquare,
+    testid: 'ai-tab-nl-to-owl'
+  }
+])
+
+const uploadModeOptions = computed(() => [
+  { value: 'single', label: t('ontology_workspace.single_file') },
+  { value: 'batch', label: t('ontology_workspace.batch_upload') }
+])
+
+const navViewTabs = computed(() => [
+  {
+    value: 'hierarchy',
+    label: t('ontology_workspace.view_hierarchy'),
+    class: 'nav-switcher__btn',
+    activeClass: 'nav-switcher__btn--active'
+  },
+  {
+    value: 'tbox',
+    label: t('ontology_workspace.view_tbox'),
+    class: 'nav-switcher__btn',
+    activeClass: 'nav-switcher__btn--active'
+  },
+  {
+    value: 'abox',
+    label: t('ontology_workspace.view_abox'),
+    class: 'nav-switcher__btn',
+    activeClass: 'nav-switcher__btn--active'
+  }
+])
 
 // ── NL→OWL Generation state ────────────────────────────────────────────────
 
@@ -761,6 +819,8 @@ const extractionSourceFiles = computed(
 const showCreateClass = ref(false)
 const showCreateProperty = ref(false)
 const showCreateIndividual = ref(false)
+const showAnnotationDialog = ref(false)
+const annotationTargetId = ref('')
 const showCommitDialog = ref(false)
 
 function openCreateClass() {
@@ -794,6 +854,7 @@ function onPropertyCreated(_name: string) {
   }
   showCreateProperty.value = false
   draftState.trackChange('create:property', null, _name)
+  void loadOntologyProperties()
 }
 
 function onIndividualCreated(_name: string) {
@@ -884,6 +945,10 @@ function switchAiTab(tab: 'document' | 'nl-to-owl') {
   if (tab === 'nl-to-owl') {
     uploadMode.value = 'single' // reset document mode when switching away
   }
+}
+
+function onAiTabChange(value: string): void {
+  switchAiTab(value === 'nl-to-owl' ? 'nl-to-owl' : 'document')
 }
 
 // ── NL→OWL Generation ───────────────────────────────────────────────────────
@@ -1044,16 +1109,54 @@ const selectedClass = computed(
   () => flatClasses.value.find((c) => c.id === selectedClassId.value) ?? null
 )
 
+const classProperties = computed(() => {
+  const classId = selectedClassId.value
+  if (!classId) return []
+  return ontologyProperties.value
+    .filter((property) => property.domains.length === 0 || property.domains.includes(classId))
+    .map((property) => ({
+      id: property.id,
+      name: property.label,
+      type: property.propertyType,
+      value: property.domains.join(', ') || '—'
+    }))
+})
+
 const selectedClassEntity = computed(() =>
   selectedClass.value
     ? {
         id: selectedClass.value.id,
         label: selectedClass.value.label,
         type: 'class',
-        description: selectedClass.value.comment ?? undefined
+        description: selectedClass.value.comment ?? undefined,
+        properties: classProperties.value
       }
     : null
 )
+
+const selectedProperty = computed(
+  () =>
+    ontologyProperties.value.find((property) => property.id === selectedPropertyId.value) ?? null
+)
+
+const selectedPropertyEntity = computed(() => {
+  const property = selectedProperty.value
+  if (!property) return null
+  return {
+    id: property.id,
+    label: property.label,
+    type: 'property',
+    description: property.xsdType ? `xsd:${property.xsdType}` : undefined,
+    properties: [
+      { name: t('property_panel.type'), type: property.propertyType, value: property.propertyType },
+      {
+        name: t('property_panel.domains'),
+        type: 'class',
+        value: property.domains.join(', ') || '—'
+      }
+    ]
+  }
+})
 
 function onGraphNodeClick(node: { id: string; label: string; type: string }) {
   if (node.type === 'individual') {
@@ -1080,10 +1183,36 @@ const tboxGraphEdges = computed(() => {
     source: string
     target: string
     type: 'subclass_of' | 'object_property' | 'datatype_property'
+    label?: string
   }> = []
+  const classLabels = new Map(flatClasses.value.map((cls) => [cls.id, cls.label]))
+  const classIds = new Set(classLabels.keys())
   for (const cls of flatClasses.value) {
     if (cls.parentId) {
-      edges.push({ source: cls.id, target: cls.parentId, type: 'subclass_of' })
+      const parentLabel = classLabels.get(cls.parentId) ?? cls.parentId
+      edges.push({
+        source: cls.id,
+        target: cls.parentId,
+        type: 'subclass_of',
+        label: `${t('graph.edge_subclass')}: ${cls.label} → ${parentLabel}`
+      })
+    }
+  }
+  for (const property of ontologyProperties.value) {
+    if (property.propertyType !== 'object') continue
+    const propertyLabel = property.label || property.id
+    for (const domain of property.domains ?? []) {
+      for (const range of property.ranges ?? []) {
+        if (!classIds.has(domain) || !classIds.has(range)) continue
+        const domainLabel = classLabels.get(domain) ?? domain
+        const rangeLabel = classLabels.get(range) ?? range
+        edges.push({
+          source: domain,
+          target: range,
+          type: 'object_property',
+          label: `${t('graph.edge_object_property')} «${propertyLabel}»: ${domainLabel} → ${rangeLabel}`
+        })
+      }
     }
   }
   return edges
@@ -1100,18 +1229,30 @@ const aboxGraphNodes = computed(() => {
     y: number
   }> = []
 
-  // Selected class as a parent node (top center)
+  // Class nodes for the selected class and every class represented by the
+  // listed individuals, so rdf:type edges always have a visible target.
+  const classNodes = new Map<string, string>()
   if (selectedClass.value) {
+    classNodes.set(selectedClass.value.id, selectedClass.value.label)
+  }
+  for (const ind of individuals.value) {
+    if (ind.classId && !classNodes.has(ind.classId)) {
+      classNodes.set(ind.classId, ind.classLabel || ind.classId)
+    }
+  }
+  let classIndex = 0
+  classNodes.forEach((label, id) => {
     nodes.push({
-      id: selectedClass.value.id,
-      label: selectedClass.value.label,
+      id,
+      label,
       type: 'class',
-      x: 350,
+      x: 50 + classIndex * 220,
       y: 30
     })
-  }
+    classIndex += 1
+  })
 
-  // Individual nodes arranged in a grid below the class node
+  // Individual nodes arranged in a grid below the class nodes
   individuals.value.forEach((ind, idx) => {
     nodes.push({
       id: ind.id,
@@ -1122,6 +1263,33 @@ const aboxGraphNodes = computed(() => {
     })
   })
 
+  // Include referenced targets that belong to another class so cross-class
+  // object-property edges remain visible in the ABox graph.
+  const individualIds = new Set(individuals.value.map((ind) => ind.id))
+  const referencedTargets = new Map<string, string>()
+  for (const ind of individuals.value) {
+    for (const ref of ind.referenceValues ?? []) {
+      if (
+        ref.targetId &&
+        !individualIds.has(ref.targetId) &&
+        !referencedTargets.has(ref.targetId)
+      ) {
+        referencedTargets.set(ref.targetId, ref.targetLabel || ref.targetId)
+      }
+    }
+  }
+  let extraIndex = individuals.value.length
+  referencedTargets.forEach((label, id) => {
+    nodes.push({
+      id,
+      label,
+      type: 'individual',
+      x: 50 + (extraIndex % 4) * 200,
+      y: 180 + Math.floor(extraIndex / 4) * 120
+    })
+    extraIndex += 1
+  })
+
   return nodes
 })
 
@@ -1130,6 +1298,7 @@ const aboxGraphEdges = computed(() => {
     source: string
     target: string
     type: 'subclass_of' | 'object_property' | 'datatype_property'
+    label?: string
   }> = []
 
   for (const ind of individuals.value) {
@@ -1138,16 +1307,19 @@ const aboxGraphEdges = computed(() => {
       edges.push({
         source: ind.id,
         target: ind.classId,
-        type: 'subclass_of'
+        type: 'subclass_of',
+        label: `${t('graph.edge_rdf_type')}: ${ind.label} → ${ind.classLabel || ind.classId}`
       })
     }
     // Object property edges from referenceValues
     if (ind.referenceValues) {
       for (const ref of ind.referenceValues) {
+        const propertyLabel = ref.propertyLabel || ref.propertyId || 'object property'
         edges.push({
           source: ind.id,
           target: ref.targetId,
-          type: 'object_property'
+          type: 'object_property',
+          label: `${t('graph.edge_object_property')} «${propertyLabel}»: ${ind.label} → ${ref.targetLabel || ref.targetId}`
         })
       }
     }
@@ -1193,19 +1365,155 @@ function switchNavView(view: NavigationView) {
   }
 }
 
+function onNavTabChange(value: string): void {
+  if (value === 'hierarchy' || value === 'tbox' || value === 'abox') {
+    switchNavView(value)
+  }
+}
+
 function onClassTreeSelect(node: { id: string; label: string }) {
   selectClass(node.id)
 }
 
-function onClassTreeMove(sourceId: string, newParentId: string | null) {
+type ClassMoveStatus = {
+  state: 'pending' | 'success' | 'error'
+  message: string
+}
+
+type PendingClassMove = {
+  sourceId: string
+  newParentId: string | null
+  parentIds: string[]
+  label: string
+  comment?: string
+  lostProperties: string[]
+}
+
+const CLASS_CYCLE_CODE = 'ONT-CLASS-CYCLE'
+const CLASS_LOST_PROPERTIES_CODE = 'ONT-CLASS-INHERITED-PROPERTIES-LOST'
+
+const classMoveStatus = ref<ClassMoveStatus | null>(null)
+const pendingClassMove = ref<PendingClassMove | null>(null)
+let classMoveInFlight = false
+
+function asStringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.map(String) : []
+}
+
+async function executeClassMove(
+  sourceId: string,
+  newParentId: string | null,
+  confirmed: boolean,
+  parentIds?: string[]
+): Promise<void> {
+  if (isReadOnly.value || classMoveInFlight) return
+  classMoveInFlight = true
+  const ref = currentRef.value || undefined
+  let currentLabel = pendingClassMove.value?.label || sourceId
+  const targetParents = parentIds ?? (newParentId ? [newParentId] : [])
+  try {
+    const current = await getClass(ontologyId.value, sourceId, ref)
+    currentLabel = current.label
+    const request = {
+      ontologyId: ontologyId.value,
+      classId: sourceId,
+      label: current.label,
+      comment: current.comment ?? undefined,
+      parents: targetParents,
+      ref
+    }
+    classMoveStatus.value = {
+      state: 'pending',
+      message: t('class_tree.move_pending', { class: current.label })
+    }
+    if (!confirmed) {
+      const precheck = await precheckClassMove(request)
+      if (precheck.lostProperties.length > 0) {
+        pendingClassMove.value = {
+          sourceId,
+          newParentId,
+          parentIds: targetParents,
+          label: current.label,
+          comment: current.comment ?? undefined,
+          lostProperties: precheck.lostProperties
+        }
+        classMoveStatus.value = null
+        logUiEvent(
+          'workspace.class.move.confirm_required',
+          { sourceId, newParentId, lostProperties: precheck.lostProperties },
+          'info'
+        )
+        return
+      }
+    }
+    await updateClass({ ...request, confirm: confirmed })
+    pendingClassMove.value = null
+    classMoveStatus.value = {
+      state: 'success',
+      message: t('class_tree.move_success', {
+        class: current.label,
+        parent: newParentId || t('class_tree.root_parent')
+      })
+    }
+    draftState.trackChange('move:class', null, sourceId)
+    await refetchClassTree()
+    logUiEvent('workspace.class.move', { sourceId, newParentId, outcome: 'success' }, 'info')
+  } catch (err) {
+    const mapped = err instanceof ApiError ? err : null
+    if (mapped?.domainCode === CLASS_LOST_PROPERTIES_CODE && !confirmed) {
+      pendingClassMove.value = {
+        sourceId,
+        newParentId,
+        parentIds: targetParents,
+        label: currentLabel,
+        comment: pendingClassMove.value?.comment,
+        lostProperties: asStringList(mapped.details?.lost_properties)
+      }
+      classMoveStatus.value = null
+      logUiEvent(
+        'workspace.class.move.confirm_required',
+        { sourceId, newParentId, lostProperties: pendingClassMove.value.lostProperties },
+        'info'
+      )
+      return
+    }
+    pendingClassMove.value = null
+    const cyclePath = asStringList(mapped?.details?.cycle_path).join(' → ')
+    const message =
+      mapped?.domainCode === CLASS_CYCLE_CODE
+        ? t('class_tree.move_cycle_error', { path: cyclePath || sourceId })
+        : describeApiError(err, t, 'workspace')
+    classMoveStatus.value = { state: 'error', message }
+    logUiEvent(
+      'workspace.class.move',
+      {
+        sourceId,
+        newParentId,
+        outcome: 'error',
+        code: mapped?.domainCode || mapped?.code || 'unknown'
+      },
+      'warn'
+    )
+  } finally {
+    classMoveInFlight = false
+  }
+}
+
+function onClassTreeMove(sourceId: string, newParentId: string | null, parentIds?: string[]) {
   if (isReadOnly.value) return
-  // Best-effort: record the move in the draft state. Full reparenting via
-  // the backend is out of scope for this navigation wiring.
-  console.info('[OntologyWorkspace] class move requested', {
-    sourceId,
-    newParentId
-  })
-  draftState.trackChange('move:class', null, sourceId)
+  logUiEvent('workspace.class.move.request', { sourceId, newParentId }, 'debug')
+  void executeClassMove(sourceId, newParentId, false, parentIds)
+}
+
+function confirmClassMove() {
+  const pending = pendingClassMove.value
+  if (!pending) return
+  void executeClassMove(pending.sourceId, pending.newParentId, true, pending.parentIds)
+}
+
+function cancelClassMove() {
+  pendingClassMove.value = null
+  classMoveStatus.value = null
 }
 
 // ── Ontology metadata (REST — migrated from ONTOLOGY_QUERY) ────────────────────
@@ -1219,10 +1527,11 @@ async function fetchOntologyMeta() {
   navigationState.setSelectedRef(currentRef.value)
   draftState.setOntologyContext(ontologyId.value)
   await loadRefs(ontologyId.value)
+  await loadOntologyProperties()
 }
 
-const treeToggleRef = ref<HTMLButtonElement | null>(null)
-const inspectorToggleRef = ref<HTMLButtonElement | null>(null)
+const treeToggleRef = ref<{ focus: () => void } | null>(null)
+const inspectorToggleRef = ref<{ focus: () => void } | null>(null)
 
 function closeDrawers(origin: 'tree' | 'inspector' | 'escape' = 'escape'): void {
   if (!leftDrawerOpen.value && !rightDrawerOpen.value) return
@@ -1410,14 +1719,14 @@ const {
   LIST_INDIVIDUALS_QUERY,
   () => ({
     ontologyId: ontologyId.value,
-    classId: selectedClassId.value || '',
+    classId: selectedClassId.value || undefined,
     q: individualSearch.value.trim() || undefined,
     page: 0,
     perPage: 50
   }),
   {
     fetchPolicy: 'cache-and-network',
-    enabled: computed(() => !!selectedClassId.value)
+    enabled: computed(() => !!ontologyId.value)
   }
 )
 
@@ -1445,6 +1754,179 @@ const individuals = computed<IndividualGraphItem[]>(
 
 const selectedIndividualIds = ref<string[]>([])
 const selectedIndividualDetail = ref<IndividualDetail | null>(null)
+
+const selectedIndividualEntity = computed(() => {
+  const detail = selectedIndividualDetail.value
+  if (!detail) return null
+  return {
+    id: detail.id,
+    label: detail.label,
+    type: 'individual',
+    description: detail.comment ?? undefined,
+    properties: [
+      ...(detail.literal_values ?? []).map((lv) => ({
+        id: lv.value_id || `${lv.property_id}:${lv.value}`,
+        name: lv.property_label || lv.property_id,
+        type: lv.xsd_type || 'literal',
+        value: lv.value,
+        kind: 'literal' as const
+      })),
+      ...(detail.reference_values ?? []).map((rv) => ({
+        id: rv.edge_id || `${rv.property_id}:${rv.target_id}`,
+        name: rv.property_label || rv.property_id,
+        type: 'reference',
+        value: rv.target_label || rv.target_id,
+        kind: 'reference' as const
+      }))
+    ]
+  }
+})
+
+const inspectorEntity = computed(
+  () => selectedIndividualEntity.value ?? selectedPropertyEntity.value ?? selectedClassEntity.value
+)
+
+async function loadOntologyProperties(): Promise<void> {
+  try {
+    const result = await listProperties(ontologyId.value, { perPage: 100 })
+    ontologyProperties.value = result.items
+  } catch (err) {
+    ontologyProperties.value = []
+    addApiError(err, t, 'workspace')
+  }
+}
+
+function selectProperty(propertyId: string): void {
+  selectedPropertyId.value = propertyId
+  selectedIndividualId.value = null
+  selectedIndividualDetail.value = null
+  logUiEvent('workspace.entity.select', { type: 'property', id: propertyId }, 'debug')
+}
+
+async function onEntitySave(payload: { label: string; description: string }): Promise<void> {
+  const entity = inspectorEntity.value
+  if (!entity || isReadOnly.value) return
+  const ref = currentRef.value || undefined
+  try {
+    if (entity.type === 'class') {
+      const current = await getClass(ontologyId.value, entity.id, ref)
+      await updateClass({
+        ontologyId: ontologyId.value,
+        classId: entity.id,
+        label: payload.label,
+        comment: payload.description || undefined,
+        parents: current.parents,
+        ref
+      })
+      draftState.trackChange('update:class', null, entity.id)
+      refetchClassTree()
+    } else if (entity.type === 'property') {
+      const current = await getProperty(ontologyId.value, entity.id, ref)
+      await updateProperty({
+        ontologyId: ontologyId.value,
+        propertyId: entity.id,
+        label: payload.label,
+        comment: payload.description || undefined,
+        domains: current.domains,
+        ranges: current.ranges,
+        xsdType: current.xsdType ?? undefined,
+        characteristics: current.characteristics,
+        annotations: current.annotations,
+        ref
+      })
+      draftState.trackChange('update:property', null, entity.id)
+      await loadOntologyProperties()
+      refetchClassTree()
+    } else if (entity.type === 'individual') {
+      await updateIndividual(
+        ontologyId.value,
+        entity.id,
+        { label: payload.label, comment: payload.description || undefined },
+        ref
+      )
+      draftState.trackChange('update:individual', null, entity.id)
+      await refetchIndividuals()
+      await openIndividual(entity.id)
+    }
+    logUiEvent('workspace.entity.save', { type: entity.type, id: entity.id }, 'info')
+  } catch (err) {
+    addApiError(err, t, 'workspace')
+  }
+}
+
+async function onEntityDelete(): Promise<void> {
+  const entity = inspectorEntity.value
+  if (!entity || isReadOnly.value) return
+  const ref = currentRef.value || undefined
+  try {
+    if (entity.type === 'class') {
+      await deleteClass({ ontologyId: ontologyId.value, classId: entity.id, ref })
+      selectedClassId.value = null
+      draftState.trackChange('delete:class', entity.id, null)
+      refetchClassTree()
+    } else if (entity.type === 'property') {
+      await deleteProperty({ ontologyId: ontologyId.value, propertyId: entity.id, ref })
+      selectedPropertyId.value = null
+      draftState.trackChange('delete:property', entity.id, null)
+      await loadOntologyProperties()
+      refetchClassTree()
+    } else if (entity.type === 'individual') {
+      await deleteIndividual(ontologyId.value, entity.id, ref)
+      selectedIndividualId.value = null
+      selectedIndividualDetail.value = null
+      draftState.trackChange('delete:individual', entity.id, null)
+      await refetchIndividuals()
+    }
+    logUiEvent('workspace.entity.delete', { type: entity.type, id: entity.id }, 'info')
+  } catch (err) {
+    addApiError(err, t, 'workspace')
+  }
+}
+
+async function onIndividualValuesUpdate(payload: {
+  addLiterals?: Array<{ propertyId: string; value: string }>
+  addReferences?: Array<{ propertyId: string; targetId: string }>
+  removeLiteralIds?: string[]
+  removeReferenceIds?: string[]
+}): Promise<void> {
+  const entity = inspectorEntity.value
+  if (!entity || entity.type !== 'individual' || isReadOnly.value) return
+  try {
+    await updateIndividual(
+      ontologyId.value,
+      entity.id,
+      {
+        addLiterals: payload.addLiterals,
+        addReferences: payload.addReferences,
+        removeLiteralIds: payload.removeLiteralIds,
+        removeReferenceIds: payload.removeReferenceIds
+      },
+      currentRef.value || undefined
+    )
+    draftState.trackChange('update:individual-values', null, entity.id)
+    await refetchIndividuals()
+    await openIndividual(entity.id)
+  } catch (err) {
+    addApiError(err, t, 'workspace')
+  }
+}
+
+function openAnnotationDialog(): void {
+  if (!inspectorEntity.value || isReadOnly.value) return
+  annotationTargetId.value = inspectorEntity.value.id
+  showAnnotationDialog.value = true
+}
+
+async function onAnnotationSaved(): Promise<void> {
+  showAnnotationDialog.value = false
+  draftState.trackChange('create:annotation', null, annotationTargetId.value)
+  if (selectedIndividualId.value) {
+    await openIndividual(selectedIndividualId.value)
+  } else {
+    await loadOntologyProperties()
+    refetchClassTree()
+  }
+}
 const linkedIndividualError = ref<string | null>(null)
 const linkedMissingId = ref<string | null>(null)
 const showBulkEditDialog = ref(false)
@@ -1507,6 +1989,13 @@ function onSelectSuggestion(item: IndividualGraphItem): void {
   individualSearch.value = item.label
   showIndividualSuggestions.value = false
   void openIndividual(item.id)
+}
+
+function toggleIndividualSelection(individualId: string): void {
+  const selected = selectedIndividualIds.value
+  selectedIndividualIds.value = selected.includes(individualId)
+    ? selected.filter((id) => id !== individualId)
+    : [...selected, individualId]
 }
 
 async function openIndividual(individualId: string): Promise<void> {
@@ -1622,6 +2111,7 @@ async function onExportIndividuals(payload: {
 
 function selectClass(classId: string) {
   selectedClassId.value = classId
+  selectedPropertyId.value = null
   selectedIndividualId.value = null
   navigationState.setSelectedEntityId(classId)
   if (typeof route.query.entity !== 'string' || route.query.entity !== classId) {
@@ -1633,6 +2123,11 @@ watch(selectedClassId, () => {
   if (selectedClassId.value) {
     refetchIndividuals()
   }
+})
+
+watch(currentRef, () => {
+  selectedPropertyId.value = null
+  void loadOntologyProperties()
 })
 </script>
 
@@ -1741,43 +2236,6 @@ watch(selectedClassId, () => {
   color: var(--warning);
 }
 
-.toolbar-spacer { flex: 1; }
-
-.toolbar-btn--active {
-  background: var(--primary);
-  color: var(--primary-foreground);
-}
-
-.toolbar-btn {
-  min-height: var(--control-height-sm);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  padding: 0 var(--space-3);
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast);
-}
-
-.toolbar-btn:hover:not(:disabled) {
-  background: var(--surface-hover);
-}
-
-.toolbar-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.toolbar-btn--primary {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--primary-foreground);
-}
-
 .workspace-view {
   flex: 1;
   min-height: 0;
@@ -1794,7 +2252,7 @@ watch(selectedClassId, () => {
   overflow: hidden;
 }
 
-.drawer-close-btn {
+.drawer-close-btn.btn {
   display: none;
 }
 
@@ -1816,29 +2274,8 @@ watch(selectedClassId, () => {
   min-width: 0;
 }
 
-.nav-switcher__btn {
-  min-height: var(--control-height-sm);
-  padding: 0 var(--space-3);
-  border: none;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.nav-switcher__btn:hover {
-  color: var(--text-primary);
-}
-
-.nav-switcher__btn--active {
-  background: var(--primary);
-  color: var(--primary-foreground);
+.nav-switcher__tabs {
+  min-width: 0;
 }
 
 .graph-panel__title {
@@ -1932,18 +2369,21 @@ watch(selectedClassId, () => {
   overflow: hidden;
 }
 
+.graph-panel--hierarchy {
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+}
+
 .detail-panel {
-  position: absolute;
-  top: 50px;
-  right: 12px;
-  z-index: 10;
-  min-width: 200px;
-  max-width: 300px;
+  position: static;
+  width: min(420px, 100%);
+  max-width: 420px;
   padding: var(--space-3) var(--space-4);
   background: var(--card);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-sm);
 }
 
 .detail-panel__header {
@@ -2001,6 +2441,11 @@ watch(selectedClassId, () => {
 }
 
 .graph-empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
   padding: 16px;
   text-align: center;
   font-size: 12px;
@@ -2077,8 +2522,17 @@ watch(selectedClassId, () => {
 }
 
 .indiv-row {
+  min-height: 36px;
   border-radius: var(--radius-sm);
   font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.indiv-row input[type="checkbox"] {
+  width: var(--target-min-size);
+  height: var(--target-min-size);
+  min-width: var(--target-min-size);
+  cursor: pointer;
 }
 
 .indiv-row:hover {
@@ -2129,90 +2583,9 @@ watch(selectedClassId, () => {
   gap: var(--space-2, 8px);
 }
 
-.ai-panel__mode-btn {
-  min-height: var(--control-height-sm);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.ai-panel__mode-btn:hover {
-  border-color: var(--primary-border);
-  color: var(--text-primary);
-}
-
-.ai-panel__mode-btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.ai-panel__mode-btn--active {
-  background: var(--primary);
-  border-color: var(--primary-border);
-  color: var(--primary-foreground);
-}
-
 .ai-panel__apply {
   display: flex;
   justify-content: flex-start;
-}
-
-/* ── Toolbar Create Dropdown ────────────────────────── */
-
-.toolbar-create-group {
-  position: relative;
-  display: inline-flex;
-}
-
-.toolbar-create-btn {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.toolbar-create-group:hover .toolbar-create-dropdown {
-  display: flex;
-}
-
-.toolbar-create-dropdown {
-  display: none;
-  position: absolute;
-  top: 100%;
-  left: 0;
-  flex-direction: column;
-  background: var(--surface-secondary);
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
-  padding: 4px;
-  z-index: 100;
-  min-width: 140px;
-  margin-top: 2px;
-}
-
-.toolbar-create-dropdown button {
-  padding: 6px 12px;
-  border: none;
-  background: transparent;
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: 12px;
-  text-align: left;
-  cursor: pointer;
-  border-radius: 4px;
-}
-
-.toolbar-create-dropdown button:hover {
-  background: var(--surface-tertiary);
 }
 
 /* ── Tab bar ─────────────────────────────────────────── */
@@ -2221,41 +2594,8 @@ watch(selectedClassId, () => {
   display: flex;
   gap: var(--space-1);
   border-bottom: 1px solid var(--border-default);
+  padding-bottom: var(--space-2);
   margin-bottom: var(--space-3);
-}
-
-.ai-panel__tab {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  border: none;
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  transition:
-    color var(--transition-fast),
-    border-color var(--transition-fast);
-}
-
-.ai-panel__tab:hover {
-  color: var(--text-primary);
-}
-
-.ai-panel__tab:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: -2px;
-}
-
-.ai-panel__tab--active {
-  color: var(--primary-text);
-  border-bottom-color: var(--primary);
 }
 
 /* ── NL Prompt (NL→OWL tab) ─────────────────────────── */
@@ -2306,32 +2646,6 @@ watch(selectedClassId, () => {
   color: var(--text-muted);
 }
 
-.nl-prompt__generate-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--primary-border);
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition: background-color var(--transition-fast);
-}
-
-.nl-prompt__generate-btn:hover:not(:disabled) {
-  background: var(--primary-hover);
-}
-
-.nl-prompt__generate-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 /* ── Generation Error ───────────────────────────────── */
 
 .nl-error {
@@ -2363,25 +2677,6 @@ watch(selectedClassId, () => {
 
 .nl-error__retry {
   margin-left: auto;
-  min-height: var(--control-height-sm);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  background: transparent;
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-}
-
-.nl-error__retry:hover {
-  background: var(--surface-hover);
-}
-
-.nl-error__retry:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
 }
 
 /* ── Refinement section ─────────────────────────────── */
@@ -2428,33 +2723,6 @@ watch(selectedClassId, () => {
   opacity: 0.5;
 }
 
-.nl-refinement__btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--primary-border);
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color var(--transition-fast);
-}
-
-.nl-refinement__btn:hover:not(:disabled) {
-  background: var(--primary-hover);
-}
-
-.nl-refinement__btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 .nl-refinement__round {
   font-size: var(--font-size-xs, 12px);
   color: var(--text-muted);
@@ -2464,20 +2732,6 @@ watch(selectedClassId, () => {
   font-size: var(--font-size-xs, 12px);
   color: var(--color-danger);
   margin-top: 4px;
-}
-
-.btn-spinner {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: spin 0.6s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
 }
 
 .panel-search {
@@ -2522,40 +2776,42 @@ watch(selectedClassId, () => {
   overflow: auto;
 }
 
-.abox-suggestions__item {
+.abox-suggestions__item.btn {
   width: 100%;
+  justify-content: flex-start;
   padding: var(--space-2) var(--space-3);
-  border: 0;
-  border-radius: var(--radius-sm);
+  border-color: transparent;
   background: transparent;
   color: var(--text-primary);
   text-align: left;
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  cursor: pointer;
 }
 
-.abox-suggestions__item:hover,
-.abox-suggestions__item:focus-visible {
+.abox-suggestions__item.btn:hover:not(.btn--disabled),
+.abox-suggestions__item.btn:focus-visible {
   background: var(--surface-secondary);
+  border-color: transparent;
+  box-shadow: none;
 }
 
 .indiv-row--selected {
   background: var(--surface-secondary);
 }
 
-.indiv-row__open {
+.indiv-row__open.btn {
+  min-height: auto;
+  justify-content: flex-start;
   padding: 0;
   border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
   text-align: left;
-  cursor: pointer;
 }
 
-.indiv-row__open:hover,
-.indiv-row__open:focus-visible {
+.indiv-row__open.btn:hover:not(.btn--disabled),
+.indiv-row__open.btn:focus-visible {
+  background: transparent;
+  box-shadow: none;
   color: var(--primary);
   text-decoration: underline;
 }
@@ -2641,12 +2897,6 @@ watch(selectedClassId, () => {
   font-size: var(--font-size-xs);
 }
 
-@media (max-width: 1280px) {
-  .property-panel { display: none; }
-  .workspace-row > .splitter { display: none; }
-  .class-panel { width: var(--workspace-tree-width); }
-}
-
 @media (max-width: 900px) {
   .class-panel { display: none; }
   .workspace-toolbar { height: auto; padding: 10px 12px; flex-wrap: wrap; }
@@ -2680,12 +2930,12 @@ watch(selectedClassId, () => {
   font-size: var(--font-size-xs);
 }
 .nav-switcher__spacer { flex: 1; }
-.nav-switcher__drawer-btn { display: none; }
+.nav-switcher__drawer-btn.btn { display: none; }
 .class-panel { width: var(--workspace-tree-width); }
 .property-panel { width: var(--workspace-inspector-width); }
 .workspace-row { min-width: 0; }
 
-@media (max-width: 1023px) {
+@media (max-width: 1280px) {
   .workspace-row > .splitter { display: none; }
   .workspace-drawer-scrim {
     display: block;
@@ -2694,31 +2944,12 @@ watch(selectedClassId, () => {
     z-index: var(--z-overlay);
     background: var(--overlay-scrim);
   }
-  .drawer-close-btn {
+  .drawer-close-btn.btn {
     display: inline-flex;
-    align-items: center;
     align-self: flex-end;
-    min-height: var(--target-min-size);
-    padding: 0 var(--space-2);
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm);
-    background: var(--card);
-    color: var(--text-primary);
-    font-family: var(--font-family-sans);
-    font-size: var(--font-size-xs);
-    cursor: pointer;
   }
-  .nav-switcher__drawer-btn {
+  .nav-switcher__drawer-btn.btn {
     display: inline-flex;
-    align-items: center;
-    min-height: 32px;
-    padding: 0 var(--space-2);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-sm);
-    background: var(--card);
-    color: var(--text-primary);
-    font-family: var(--font-family-sans);
-    font-size: var(--font-size-xs);
   }
   .class-panel,
   .property-panel {

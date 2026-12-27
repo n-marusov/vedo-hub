@@ -30,29 +30,41 @@ detect_go() {
   return 1
 }
 
+echo "[security-gate] tooling check: go=$(command -v go || true) docker=$(command -v docker || true) curl=$(command -v curl || true)"
 GO_CMD=$(detect_go) || true
 if [ -z "$GO_CMD" ]; then
-  echo "=== Go not available — skipping security integration tests ==="
-  exit 0
+  echo "ERROR: Go toolchain not available — security integration gate fails closed" >&2
+  echo "  Install Go 1.24+ and re-run: make test-gates-security-fast" >&2
+  exit 2
 fi
 
 echo "=== Running BOLA/BFLA/RBAC full-stack integration tests with $GO_CMD ==="
 
-# check API Gateway availability before running tests
+# stack readiness probe — fail closed with a clear reason
+if ! command -v curl >/dev/null 2>&1; then
+  echo "ERROR: curl not available — cannot probe test stack readiness (fail closed)" >&2
+  exit 2
+fi
 if ! curl -sf http://localhost:18080/health >/dev/null 2>&1; then
-  echo "ERROR: API Gateway not available at http://localhost:18080"
-  echo ""
-  echo "  The security integration tests require a running Docker test stack."
-  echo "  Start it with:"
-  echo ""
-  echo "    make docker-up-test"
-  echo ""
-  echo "  This starts all services (API Gateway, Keycloak, auth-service,"
-  echo "  PostgreSQL, Neo4j, etc.) needed for full-stack authorization tests."
+  echo "ERROR: API Gateway not available at http://localhost:18080" >&2
+  echo "  Start the test stack with: make docker-up-test" >&2
   exit 1
 fi
+echo "[security-gate] stack probe: http://localhost:18080/health OK"
 
 # run BOLA/BFLA fixture tests and comprehensive RBAC suite (integration tag required)
-cd "$ROOT/tests/security/authorization" && "$GO_CMD" test -tags=integration ./... -count=1 -v 2>&1
+set +e
+cd "$ROOT/tests/security/authorization"
+"$GO_CMD" test -tags=integration ./... -count=1 -v 2>&1 | tee /tmp/vedo-security-test.log
+TEST_EXIT=${PIPESTATUS[0]}
+set -e
 
-echo "=== Security integration suite complete ==="
+if [ "$TEST_EXIT" -ne 0 ]; then
+  echo "[security-gate] test binary exit code: ${TEST_EXIT}" >&2
+  echo "[security-gate] failing tests:" >&2
+  grep -E '^--- FAIL:|^FAIL\s|^\s+[a-z_]+_test\.go:[0-9]+:' /tmp/vedo-security-test.log | head -80 >&2 || true
+  echo "ERROR: security integration suite failed (exit ${TEST_EXIT})" >&2
+  exit "$TEST_EXIT"
+fi
+
+echo "=== Security integration suite complete (exit 0) ==="

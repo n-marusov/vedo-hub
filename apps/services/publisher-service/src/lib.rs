@@ -5,6 +5,7 @@
 
 pub mod handlers;
 pub mod models;
+mod persistence;
 pub mod storage;
 
 use std::sync::Arc;
@@ -18,6 +19,31 @@ use tower_http::trace::TraceLayer;
 
 pub const SERVICE_NAME: &str = "publisher-service";
 pub const DEFAULT_PORT: &str = "8086";
+
+/// Initializes the snapshot store from `PUBLISHER_DATABASE_URL`.
+///
+/// Falls back to the in-memory store when the variable is unset or the
+/// database cannot be reached (the failure is logged at ERROR level).
+pub async fn init_store() -> storage::SnapshotStore {
+    match std::env::var("PUBLISHER_DATABASE_URL") {
+        Ok(url) if !url.trim().is_empty() => {
+            match storage::SnapshotStore::connect(url.trim()).await {
+                Ok(store) => store,
+                Err(err) => {
+                    tracing::error!(
+                        error = %err,
+                        "Publisher persistence unavailable — falling back to in-memory store"
+                    );
+                    storage::SnapshotStore::new()
+                }
+            }
+        }
+        _ => {
+            tracing::info!("PUBLISHER_DATABASE_URL not set — using in-memory snapshot store");
+            storage::SnapshotStore::new()
+        }
+    }
+}
 
 /// Application state shared across handlers.
 #[derive(Clone)]
@@ -108,7 +134,7 @@ pub fn build_app(state: Arc<AppState>) -> Router {
         )
         .route(
             "/api/v1/deployments/:deployment_id",
-            get(handlers::get_deployment_handler),
+            get(handlers::get_deployment_handler).delete(handlers::delete_deployment_handler),
         )
         .route(
             "/api/v1/projects/:project_id/deployments",

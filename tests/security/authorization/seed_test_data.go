@@ -61,10 +61,11 @@ func doSeedRBACData() error {
 
 	// 0. Clean slate: delete any fixture from a previous run (projects first,
 	//    then groups). Deletion is best-effort — a fresh DB has nothing.
-	for _, p := range []string{projPrivateA, projInternalA, projPublicA, projPrivateA2, projPrivateB} {
+	for _, p := range []string{projPrivateA, projInternalA, projPublicA, projPrivateA2, projInChild, projPrivateB} {
 		deleteByName(ownerA, "/projects", p)
 	}
-	for _, g := range []string{groupParent, subgroupChild, "group_internal_A", "group_public_A", "group_tenant_B"} {
+	// Children before parents so group deletion does not fail on FK/children.
+	for _, g := range []string{subgroupChild, groupParent, "group_internal_A", "group_public_A", "group_tenant_B"} {
 		deleteByName(ownerA, "/groups", g)
 	}
 
@@ -77,7 +78,20 @@ func doSeedRBACData() error {
 	if err != nil {
 		return fmt.Errorf("ensure subgroup_child: %w", err)
 	}
-	_ = childGroupID // referenced by inheritance tests via alias
+
+	// Group memberships for inheritance tests (dedicated users so shared
+	// fixture users keep their seeded project roles):
+	//   u_maxrole_A: Owner on group_parent, Viewer on subgroup_child (max-role-wins → Owner)
+	//   u_inherit_viewer_A: Viewer on group_parent only (inherited Viewer on child project)
+	if err := ensureMember(ownerA, parentGroupID, userMaxRoleA, "Owner"); err != nil {
+		return fmt.Errorf("ensure maxrole owner on group_parent: %w", err)
+	}
+	if err := ensureMember(ownerA, childGroupID, userMaxRoleA, "Viewer"); err != nil {
+		return fmt.Errorf("ensure maxrole viewer on subgroup_child: %w", err)
+	}
+	if err := ensureMember(ownerA, parentGroupID, userInheritViewerA, "Viewer"); err != nil {
+		return fmt.Errorf("ensure inherit viewer on group_parent: %w", err)
+	}
 
 	// 2. Projects (tenant_A). Placed under groups matching or exceeding each
 	//    project's visibility so the creator inherits Owner (projects do not
@@ -86,6 +100,9 @@ func doSeedRBACData() error {
 	projA, err := ensureProject(ownerA, projPrivateA, parentGroupID, "private")
 	if err != nil {
 		return fmt.Errorf("ensure proj_private_A: %w", err)
+	}
+	if err := ensureVisibility(ownerA, projA, "private"); err != nil {
+		return fmt.Errorf("reset proj_private_A visibility: %w", err)
 	}
 
 	// Internal project needs a parent group with visibility >= internal.
@@ -108,9 +125,17 @@ func doSeedRBACData() error {
 		return fmt.Errorf("ensure proj_public_A: %w", err)
 	}
 
-	_, err = ensureProject(ownerA, projPrivateA2, parentGroupID, "private")
+	projA2, err := ensureProject(ownerA, projPrivateA2, parentGroupID, "private")
 	if err != nil {
 		return fmt.Errorf("ensure proj_private_A2: %w", err)
+	}
+	if err := ensureVisibility(ownerA, projA2, "private"); err != nil {
+		return fmt.Errorf("reset proj_private_A2 visibility: %w", err)
+	}
+
+	// Project inside subgroup_child for inheritance tests.
+	if _, err := ensureProject(ownerA, projInChild, childGroupID, "private"); err != nil {
+		return fmt.Errorf("ensure proj_in_child: %w", err)
 	}
 
 	// 3. Projects (tenant_B). Same pattern: under a tenant_B group so the
@@ -131,8 +156,10 @@ func doSeedRBACData() error {
 		role  string
 	}{
 		{userViewerA, "Viewer"},
+		{userGuestA, "Guest"},
 		{userReporterA, "Reporter"},
 		{userEditorA, "Editor"},
+		{userDeveloperA, "Developer"},
 		{userMaintainerA, "Maintainer"},
 	}
 	for _, m := range members {
@@ -354,6 +381,27 @@ func ensureMember(token, projectID, userID, role string) error {
 		return nil
 	default:
 		return fmt.Errorf("add member %s to %s: HTTP %d: %s", userID, projectID, resp.StatusCode, truncate(string(raw)))
+	}
+}
+
+// ensureVisibility resets a project's visibility (idempotent, owner token).
+func ensureVisibility(token, projectID, visibility string) error {
+	body, _ := json.Marshal(map[string]string{"visibility": visibility})
+	req, _ := http.NewRequest(http.MethodPut, apiBase+"/projects/"+projectID+"/visibility", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Idempotency-Key", idemKey("seed-vis-"+projectID+"-"+randomSuffix()))
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	raw, _ := io.ReadAll(resp.Body)
+	switch resp.StatusCode {
+	case http.StatusOK, http.StatusNoContent:
+		return nil
+	default:
+		return fmt.Errorf("set visibility %s on %s: HTTP %d: %s", visibility, projectID, resp.StatusCode, truncate(string(raw)))
 	}
 }
 

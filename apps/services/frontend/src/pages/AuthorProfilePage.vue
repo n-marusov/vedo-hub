@@ -1,54 +1,93 @@
 <!-- @ctx: Public author profile page — accessible without auth, hides private fields (US-social.profiles.view-author-profile) -->
 <template>
-  <PageShell class="profile-page" width="narrow" :aria-label="t('social.profile_page_label')">
-    <div class="profile-page__crumbs">
-      <span class="profile-page__public-label">{{ t('social.profile_page_label') }}</span>
-      <InfoHint :text="t('social.profile_page_hint')" />
+  <PageShell class="profile-page" :aria-label="t('social.profile_page_label')">
+    <PageHeader
+      v-if="profile"
+      data-testid="author-profile"
+      :icon="UserRound"
+      :eyebrow="t('social.profile_page_label')"
+      :title="profile.display_name"
+      :subtitle="profile.bio"
+      :hint="t('social.profile_page_hint')"
+    >
+      <template #actions>
+        <Badge :text="`@${profile.handle}`" variant="default" />
+      </template>
+    </PageHeader>
+    <PageHeader
+      v-else
+      :icon="UserRound"
+      :eyebrow="t('social.profile_page_label')"
+      :title="t('social.profile_page_label')"
+      :hint="t('social.profile_page_hint')"
+    />
+
+    <div
+      v-if="loading"
+      class="ui-list-state profile-page__state"
+      role="status"
+      aria-busy="true"
+      data-testid="author-profile-loading"
+    >
+      <span>{{ t("common.loading") }}</span>
+      <Skeleton :lines="4" :height="14" :width="70" />
     </div>
-    <p v-if="loading" class="profile-page__state" role="status">{{ t("common.loading") }}</p>
-    <div v-else-if="error" class="profile-page__state profile-page__state--error" role="alert">
-      <span>{{ error }}</span>
-      <button type="button" class="profile-page__retry" @click="loadProfile">
-        {{ t("common.retry") }}
-      </button>
+    <div
+      v-else-if="error"
+      class="ui-list-state profile-page__state profile-page__state--error"
+      data-testid="author-profile-error"
+    >
+      <ErrorState
+        :title="t('common.load_error')"
+        :message="error"
+        :retry-label="t('common.retry')"
+        retry-testid="author-profile-retry"
+        @retry="loadProfile"
+      />
     </div>
     <template v-else-if="profile">
-      <header class="profile-page__header" data-testid="author-profile">
-        <div class="profile-page__avatar" aria-hidden="true">
-          {{ profile.display_name.slice(0, 1) }}
-        </div>
-        <div class="profile-page__info">
-          <h1 class="profile-page__name">{{ profile.display_name }}</h1>
-          <p class="profile-page__handle">@{{ profile.handle }}</p>
-          <p class="profile-page__bio">{{ profile.bio }}</p>
-        </div>
-      </header>
-
       <section class="profile-page__stats" :aria-label="t('social.profile_stats_label')">
-        <div class="profile-page__stat">
-          <span class="profile-page__stat-value">{{ profile.rating }}</span>
-          <span class="profile-page__stat-label">{{ t("social.profile_rating") }}</span>
-        </div>
-        <div class="profile-page__stat">
-          <span class="profile-page__stat-value">{{ profile.contribution_count }}</span>
-          <span class="profile-page__stat-label">{{ t("social.profile_contributions") }}</span>
-        </div>
-        <div class="profile-page__stat">
-          <span class="profile-page__stat-value">{{ profile.fork_count }}</span>
-          <span class="profile-page__stat-label">{{ t("social.profile_forks") }}</span>
-        </div>
+        <StatCard
+          class="profile-page__stat"
+          :label="t('social.profile_rating')"
+          :value="profile.rating"
+        />
+        <StatCard
+          class="profile-page__stat"
+          :label="t('social.profile_contributions')"
+          :value="profile.contribution_count"
+        />
+        <StatCard
+          class="profile-page__stat"
+          :label="t('social.profile_forks')"
+          :value="profile.fork_count"
+        />
       </section>
 
-      <section class="profile-page__ontologies">
-        <h2 class="profile-page__section-title">{{ t("social.profile_ontologies") }}</h2>
-        <p v-if="ontologies.length === 0" class="profile-page__state">{{ t("social.profile_no_ontologies") }}</p>
-        <ul v-else class="profile-page__list">
-          <li v-for="onto in ontologies" :key="onto.id" class="profile-page__onto">
-            <span class="profile-page__onto-name">{{ onto.name }}</span>
-            <span class="profile-page__onto-desc">{{ onto.description }}</span>
+      <Panel class="profile-page__ontologies" flush :title="t('social.profile_ontologies')">
+        <div v-if="ontologies.length === 0" class="ui-list-state" data-testid="author-profile-ontologies-empty">
+          <EmptyState :title="t('social.profile_no_ontologies')" />
+        </div>
+        <ul v-else class="ui-list profile-page__list">
+          <li
+            v-for="onto in ontologies"
+            :key="onto.project_id || onto.id"
+            class="ui-list-row profile-page__onto-item"
+          >
+            <span class="ui-list-row-icon" aria-hidden="true"><BookOpen :size="16" /></span>
+            <span class="ui-list-row-main">
+              <RouterLink
+                class="ui-list-row-name profile-page__onto-name"
+                :to="`/project/${onto.project_id || onto.id}/overview`"
+                data-testid="author-ontology-link"
+              >
+                {{ onto.name }}
+              </RouterLink>
+              <span class="ui-list-row-desc profile-page__onto-desc">{{ onto.description }}</span>
+            </span>
           </li>
         </ul>
-      </section>
+      </Panel>
 
       <SponsorshipPanel
         :author-name="profile.display_name"
@@ -58,7 +97,7 @@
         :error="sponsorError"
         @sponsor="onSponsor"
       />
-      <p v-if="sponsorMessage" class="profile-page__state" role="status" data-testid="sponsorship-result">
+      <p v-if="sponsorMessage" class="ui-help profile-page__state" role="status" data-testid="sponsorship-result">
         {{ sponsorMessage }}
       </p>
     </template>
@@ -76,11 +115,20 @@ import {
   listPublicOntologies,
   listSponsorshipTiers
 } from '@/api/social'
+import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import SponsorshipPanel from '@/components/organisms/SponsorshipPanel.vue'
-import InfoHint from '@/components/ui-kit/InfoHint.vue'
+import Badge from '@/components/ui-kit/Badge.vue'
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
+import StatCard from '@/components/ui-kit/StatCard.vue'
 import { useI18n } from '@/composables/useI18n'
-import { describeApiError } from '@/utils/user-facing-error'
+import { sponsorshipStatusLabel } from '@/utils/presentation'
+import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
+import { BookOpen, UserRound } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -117,6 +165,7 @@ async function loadProfile(): Promise<void> {
       mapped.code === 'not_found'
         ? t('social.profile_not_found')
         : describeApiError(err, t, 'author-profile')
+    logUiEvent('author_profile.load.failed', { errorCode: errorCodeOf(err) }, 'debug')
   } finally {
     loading.value = false
   }
@@ -129,7 +178,7 @@ async function onSponsor(tierId: string): Promise<void> {
   try {
     const result = await createSponsorship(handle.value, tierId)
     sponsorMessage.value = t('social.profile_sponsored', {
-      status: result.status
+      status: sponsorshipStatusLabel(result.status, t)
     })
   } catch (err) {
     const mapped = mapApiError(err)
@@ -147,152 +196,14 @@ onMounted(loadProfile)
 </script>
 
 <style scoped>
-.profile-page__crumbs {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.profile-page__header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.profile-page__avatar {
-  width: 64px;
-  height: 64px;
-  border-radius: var(--radius-full);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--primary-muted);
-  border: 1px solid var(--primary-border);
-  color: var(--primary-text);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
-}
-
-.profile-page__name {
-  margin: 0;
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.02em;
-  line-height: 1.25;
-  color: var(--text-primary);
-}
-
-.profile-page__handle,
-.profile-page__bio {
-  margin: var(--space-1) 0 0;
-  color: var(--text-secondary);
-  font-size: var(--font-size-sm);
-}
-
 .profile-page__stats {
-  display: flex;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-}
-
-.profile-page__stat {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  min-width: 128px;
-}
-
-.profile-page__stat-value {
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-semibold);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-primary);
-}
-
-.profile-page__stat-label {
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
-}
-
-.profile-page__section-title {
-  margin: 0 0 var(--space-2);
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-primary);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-3);
 }
 
 .profile-page__list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-}
-
-.profile-page__onto-item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--card);
-}
-
-.profile-page__onto-name {
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
-}
-
-.profile-page__onto-desc {
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
-}
-
-.profile-page__state {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--text-secondary);
-}
-
-.profile-page__state--error {
-  color: var(--destructive-text);
-}
-
-.profile-page__retry {
-  margin-left: var(--space-2);
-  min-height: var(--control-height-sm);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--card);
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-}
-
-.profile-page__retry:hover {
-  background: var(--surface-hover);
-}
-
-.profile-page__retry:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-@media (max-width: 640px) {
-  .profile-page__header { flex-direction: column; align-items: flex-start; }
 }
 </style>

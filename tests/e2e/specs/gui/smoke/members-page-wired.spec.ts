@@ -13,7 +13,7 @@ test.describe('Members Page — Real API', () => {
     const count = await members.getMemberCount();
     expect(count).toBeGreaterThan(0);
     // Verify no error state is shown
-    await expect(page.locator('.members-error-state')).toHaveCount(0);
+    await expect(page.getByTestId('members-error-state')).toHaveCount(0);
   });
 
   test('should show edit role dropdown for members', async ({ page }) => {

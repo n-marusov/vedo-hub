@@ -1,101 +1,159 @@
 <!-- @ctx: Members page per design/gui-tree.yaml MembersPage -->
 <template>
-  <PageShell class="members-page" :aria-label="t('members.page_label')">
-    <PageHeader
-      :icon="Users"
-      :title="t('members.title')"
-      :hint="t('members.page_hint')"
-      :breadcrumbs="[
-        { label: t('nav.workspace'), to: '/dashboard/home' },
-        { label: projectLabel, to: { name: 'ontology-workspace', params: { id: projectId } } },
-        { label: t('members.title') }
-      ]"
+  <ProjectPage
+    class="members-page"
+    :aria-label="t('members.page_label')"
+    :icon="Users"
+    :title="t('members.title')"
+    :hint="t('members.page_hint')"
+    :breadcrumbs="breadcrumbs"
+  >
+    <template #actions>
+      <Badge class="members-count" :text="String(members.length)" />
+    </template>
+
+    <ProjectContextBar
+      v-if="!loading && !error && members.length > 0"
+      class="members-context"
+      :items="contextItems"
+      :hint="t('members.only_owners_note')"
+      :hint-icon="Shield"
+    />
+
+    <ListPagePanel
+      class="members-card"
+      testid="members-panel"
+      :aria-label="t('members.title')"
     >
-      <template #actions>
-        <span class="members-count">{{ members.length }}</span>
+      <template #toolbar>
+        <div class="members-toolbar ui-toolbar">
+          <GhostButton
+            type="button"
+            class="retry-btn"
+            data-testid="page-members-add"
+            :aria-expanded="showAddForm"
+            @click="toggleAddForm"
+          >
+            <Plus :size="14" aria-hidden="true" />
+            {{ t('members.add_member') }}
+          </GhostButton>
+          <form
+            v-if="showAddForm"
+            class="members-add-form ui-form-inline"
+            data-testid="page-members-add-form"
+            @submit.prevent="submitAddMember"
+          >
+            <label class="members-add-field ui-field">
+              <span class="members-add-label ui-label">{{ t('members.add_user_id') }}</span>
+              <input
+                v-model="newMemberUserId"
+                class="members-add-input ui-input"
+                type="text"
+                autocomplete="off"
+                data-testid="page-members-add-user"
+                :placeholder="t('members.add_user_placeholder')"
+              />
+            </label>
+            <Select
+              v-model="newMemberRole"
+              class="members-add-role"
+              data-testid="page-members-add-role"
+              :label="t('members.select_role')"
+              :options="roleOptions"
+            />
+            <p v-if="addMemberError" class="members-add-error ui-error-text" role="alert">{{ addMemberError }}</p>
+            <div class="members-add-actions ui-form-actions">
+              <PrimaryButton
+                type="submit"
+                data-testid="page-members-add-submit"
+                :loading="addMemberBusy"
+                :disabled="!newMemberUserId.trim()"
+              >
+                {{ addMemberBusy ? t('members.adding') : t('members.add_submit') }}
+              </PrimaryButton>
+              <GhostButton type="button" @click="cancelAddMember">
+                {{ t('common.cancel') }}
+              </GhostButton>
+            </div>
+          </form>
+        </div>
       </template>
-    </PageHeader>
 
-    <!-- Loading state -->
-    <div v-if="loading" class="members-loading">
-      <div class="skeleton skeleton--row" v-for="n in 3" :key="n"></div>
-    </div>
+      <div v-if="loading" class="ui-list-state members-loading" role="status" aria-busy="true" data-testid="members-loading">
+        <span class="sr-only">{{ t('common.loading') }}</span>
+        <Skeleton v-for="n in 3" :key="n" :lines="1" :height="16" :width="70" />
+      </div>
 
-    <!-- Error state -->
-    <div v-else-if="error" class="members-error" role="alert">
-      <span>{{ t('members.load_error') }}</span>
-      <button class="retry-btn" type="button" @click="fetchMembers">{{ t('common.retry') }}</button>
-    </div>
+      <div v-else-if="error" class="ui-list-state members-error" data-testid="members-error-state">
+        <ErrorState
+          :title="t('members.load_error')"
+          :message="error"
+          :retry-label="t('common.retry')"
+          retry-testid="members-retry"
+          @retry="fetchMembers"
+        />
+      </div>
 
-    <!-- Empty state -->
-    <div v-else-if="members.length === 0" class="members-empty">
-      <span>{{ t('members.no_members') }}</span>
-    </div>
+      <div v-else-if="members.length === 0" class="ui-list-state members-empty" data-testid="members-empty">
+        <EmptyState :title="t('members.no_members')" :description="t('members.empty_hint')">
+          <template #actions>
+            <GhostButton type="button" data-testid="members-refresh" @click="fetchMembers">
+              {{ t('common.refresh') }}
+            </GhostButton>
+          </template>
+        </EmptyState>
+      </div>
 
-    <!-- Data state -->
-    <template v-else>
-      <section class="members-context">
-        <Folder :size="14" class="muted" />
-        <span class="context-label">{{ t('members.managing_access_for') }}</span>
-        <span class="context-badge context-badge--primary" data-testid="members-project-name">{{ projectLabel }}</span>
-        <Shield :size="14" class="muted" />
-        <span class="context-note">{{ t('members.only_owners_note') }}</span>
-      </section>
-
-      <section class="members-card">
+      <template v-else>
         <div class="table-head">
           <span class="member-col">{{ t('members.col_member') }}</span>
           <span class="role-col">{{ t('members.col_role') }}</span>
           <span class="actions-col">{{ t('members.col_actions') }}</span>
         </div>
-        <div class="sep"></div>
-        <div v-for="member in members" :key="member.userId || member.name" class="table-row">
+        <div v-for="member in members" :key="member.userId || member.name" class="ui-list-row table-row">
           <span class="member-col member-name">
-            <span class="member-avatar" aria-hidden="true">{{ member.name.slice(0, 1).toUpperCase() }}</span>
+            <span class="ui-list-row-icon member-avatar" aria-hidden="true">{{ member.name.slice(0, 1).toUpperCase() }}</span>
             <span class="member-identity">
-              <span class="member-display-name">{{ member.name }}</span>
+              <span class="ui-list-row-name member-display-name">{{ member.name }}</span>
               <span v-if="member.username && member.userId && member.username !== member.userId" class="member-user-id">{{ member.userId }}</span>
             </span>
           </span>
           <span class="role-col">
-            <!-- @m4 Inline role edit: select when editing, pill when not -->
             <Select
               v-if="editingMemberName === member.userId"
-              :model-value="member.role"
+              :model-value="roleForSelect(member.role)"
               class="role-select"
               hide-label
               :label="t('members.select_role')"
-              :options="[
-                { value: 'Owner', label: t('members.role_owner') },
-                { value: 'Editor', label: t('members.role_editor') },
-                { value: 'Viewer', label: t('members.role_viewer') }
-              ]"
+              :options="roleOptions"
               @update:model-value="onRoleChange(member, $event)"
               @blur="onRoleBlur(member)"
             />
-            <span v-else class="role-pill">{{ roleLabel(member.role) }}</span>
+            <Badge v-else class="role-pill" :text="roleLabel(member.role, t)" />
           </span>
           <span class="actions-col row-actions">
-            <button
-              class="icon-btn"
-              type="button"
-              :aria-label="t('members.edit_member')"
+            <IconButton
+              size="sm"
+              :label="t('members.edit_member')"
               @click="startEdit(member)"
-            ><Pencil :size="14" /></button>
-            <button
-              class="icon-btn danger"
-              type="button"
-              :aria-label="t('members.remove_member')"
+            >
+              <Pencil :size="14" />
+            </IconButton>
+            <IconButton
+              class="member-remove"
+              size="sm"
+              :label="t('members.remove_member')"
               :disabled="isLastOwner(member.userId)"
               :title="isLastOwner(member.userId) ? t('members.cannot_remove_last_owner') : ''"
               @click="confirmRemove(member)"
-            ><Trash2 :size="14" /></button>
+            >
+              <Trash2 :size="14" />
+            </IconButton>
           </span>
         </div>
-      </section>
-    </template>
+      </template>
+    </ListPagePanel>
 
-    <!-- @m4 Remove confirmation dialog -->
     <Dialog
       :open="removeDialogOpen"
       :title="t('members.remove_member')"
@@ -104,32 +162,47 @@
     >
       <p>{{ t('members.confirm_remove', { name: removingMemberName }) }}</p>
       <template #footer>
-        <button class="dialog-cancel-btn" type="button" @click="removeDialogOpen = false">{{ t('common.cancel') }}</button>
-        <button class="dialog-confirm-btn" type="button" @click="doRemoveMember">{{ t('common.confirm') }}</button>
+        <GhostButton type="button" @click="removeDialogOpen = false">{{ t('common.cancel') }}</GhostButton>
+        <PrimaryButton type="button" class="dialog-confirm-btn" @click="doRemoveMember">{{ t('common.confirm') }}</PrimaryButton>
       </template>
     </Dialog>
 
-    <!-- @m4 Notification toast -->
     <div v-if="notifyMessage" class="members-notify" role="status">{{ notifyMessage }}</div>
-  </PageShell>
+  </ProjectPage>
 </template>
 
 <script setup lang="ts">
-import { type MemberInfo, listMembers, removeMember, updateMemberRole } from '@/api/org'
-import PageHeader from '@/components/layout/PageHeader.vue'
-import PageShell from '@/components/layout/PageShell.vue'
+import { type MemberInfo, addMember, listMembers, removeMember, updateMemberRole } from '@/api/org'
+import ListPagePanel from '@/components/layout/ListPagePanel.vue'
+import ProjectContextBar, { type ContextBarItem } from '@/components/layout/ProjectContextBar.vue'
+import ProjectPage from '@/components/layout/ProjectPage.vue'
+import Badge from '@/components/ui-kit/Badge.vue'
 import Dialog from '@/components/ui-kit/Dialog.vue'
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
+import IconButton from '@/components/ui-kit/IconButton.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Select from '@/components/ui-kit/Select.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
-import { useProjectContext } from '@/composables/useProjectContext'
-import { Folder, Pencil, Shield, Trash2, Users } from '@lucide/vue'
+import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
+import { roleLabel } from '@/utils/presentation'
+import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
+import { Folder, Pencil, Plus, Shield, Trash2, Users } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 const { t } = useI18n()
 const route = useRoute()
 const projectId = computed(() => String(route.params.id || ''))
-const { label: projectLabel } = useProjectContext(projectId)
+const { projectLabel, projectBreadcrumbs } = useProjectBreadcrumbs(projectId)
+const breadcrumbs = computed(() => [...projectBreadcrumbs.value, { label: t('members.title') }])
+const contextItems = computed<ContextBarItem[]>(() => [
+  { icon: Folder, text: t('members.managing_access_for') },
+  { badge: projectLabel.value, primary: true, testid: 'members-project-name' }
+])
 
 interface MemberRow {
   userId: string
@@ -144,10 +217,69 @@ const loading = ref(false)
 const error = ref<string | null>(null)
 const rawMembers = ref<MemberInfo[]>([])
 
-function roleLabel(role: string): string {
-  if (role === 'Owner') return t('members.role_owner')
-  if (role === 'Editor') return t('members.role_editor')
-  return t('members.role_viewer')
+const showAddForm = ref(false)
+const newMemberUserId = ref('')
+const newMemberRole = ref('Developer')
+const addMemberBusy = ref(false)
+const addMemberError = ref<string | null>(null)
+
+function toggleAddForm(): void {
+  showAddForm.value = !showAddForm.value
+  addMemberError.value = null
+  if (!showAddForm.value) {
+    newMemberUserId.value = ''
+    newMemberRole.value = 'Developer'
+  }
+}
+
+function cancelAddMember(): void {
+  showAddForm.value = false
+  newMemberUserId.value = ''
+  newMemberRole.value = 'Developer'
+  addMemberError.value = null
+}
+
+async function submitAddMember(): Promise<void> {
+  const userId = newMemberUserId.value.trim()
+  if (!userId) {
+    addMemberError.value = t('members.add_user_required')
+    return
+  }
+  addMemberBusy.value = true
+  addMemberError.value = null
+  try {
+    const member = await addMember(projectId.value, userId, newMemberRole.value)
+    rawMembers.value = [...rawMembers.value, member]
+    cancelAddMember()
+    showNotice(t('members.add_success'))
+    logUiEvent('members.add.success', { projectId: projectId.value, userId }, 'info')
+  } catch (e: unknown) {
+    addMemberError.value = describeApiError(e, t, 'members')
+    logUiEvent('members.add.failed', { errorCode: errorCodeOf(e) }, 'debug')
+  } finally {
+    addMemberBusy.value = false
+  }
+}
+
+const roleOptions = computed(() => [
+  { value: 'Owner', label: t('members.role_owner') },
+  { value: 'Maintainer', label: t('members.role_maintainer') },
+  { value: 'Developer', label: t('members.role_developer') },
+  { value: 'Reporter', label: t('members.role_reporter') },
+  { value: 'Guest', label: t('members.role_guest') }
+])
+
+function roleForSelect(role: string): string {
+  const normalized = (role || '').toLowerCase()
+  if (normalized === 'editor') return 'Developer'
+  if (normalized === 'viewer') return 'Guest'
+  if (normalized === 'admin') return 'Maintainer'
+  if (normalized === 'owner') return 'Owner'
+  if (normalized === 'maintainer') return 'Maintainer'
+  if (normalized === 'developer') return 'Developer'
+  if (normalized === 'reporter') return 'Reporter'
+  if (normalized === 'guest') return 'Guest'
+  return role || 'Guest'
 }
 
 function mapMember(m: MemberInfo): MemberRow {
@@ -171,7 +303,8 @@ async function fetchMembers() {
   try {
     rawMembers.value = await listMembers(projectId.value)
   } catch (e: unknown) {
-    error.value = e instanceof Error ? e.message : String(e)
+    error.value = describeApiError(e, t, 'members')
+    logUiEvent('members.load.failed', { errorCode: errorCodeOf(e) }, 'debug')
   } finally {
     loading.value = false
   }
@@ -272,14 +405,7 @@ watch(members, (val) => {
 
 watch(error, (err) => {
   if (err) {
-    console.error(
-      JSON.stringify({
-        level: 'error',
-        msg: 'members.query.error',
-        error: String(err),
-        ts: new Date().toISOString()
-      })
-    )
+    logUiEvent('members.query.error', { page: 'members' }, 'debug')
   }
 })
 </script>
@@ -287,312 +413,74 @@ watch(error, (err) => {
 <style scoped>
 .members-count {
   min-width: 28px;
-  height: 24px;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--border-default);
-  background: var(--muted);
-  display: inline-flex;
-  align-items: center;
   justify-content: center;
-  padding: 0 var(--space-2);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
   font-variant-numeric: tabular-nums;
-  color: var(--text-secondary);
 }
 
-.members-context {
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  background: var(--surface-secondary);
-  padding: var(--space-3) var(--space-4);
+.members-toolbar {
+  width: 100%;
+  align-items: flex-start;
+}
+
+.members-add {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: var(--space-2);
-  flex-wrap: wrap;
 }
 
-.context-label,
-.context-note {
-  color: var(--text-secondary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
+.members-add-form {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  align-items: flex-end;
 }
 
-.context-note {
-  color: var(--text-muted);
-  font-size: var(--font-size-xs);
+.members-add-field {
+  flex: 1 1 200px;
 }
 
-.context-badge {
-  border-radius: var(--radius-full);
-  border: 1px solid var(--border-default);
-  background: var(--surface-sunken);
-  padding: 2px var(--space-2);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
-}
-
-.context-badge--primary {
-  border-color: var(--primary-border);
-  color: var(--primary-text);
-}
-
-.members-card {
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  padding: var(--space-4);
-  box-shadow: var(--shadow-sm);
-}
-
-.table-head,
-.table-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  font-family: var(--font-family-sans);
+.members-add-error {
+  width: 100%;
 }
 
 .table-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background: color-mix(in srgb, var(--surface-sunken) 42%, var(--card));
   color: var(--text-muted);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
   letter-spacing: 0.02em;
-  background: var(--surface-secondary);
-  border-radius: var(--radius-sm);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .table-row {
-  border-bottom: 1px solid var(--border-default);
-  font-size: var(--font-size-base);
+  padding: var(--space-3) var(--space-4);
+  font-family: var(--font-family-sans);
   color: var(--text-primary);
-  transition: background-color var(--transition-fast);
 }
 
-.table-row:last-child {
-  border-bottom: 0;
-}
-
-.table-row:hover {
-  background: var(--surface-hover);
-}
-
-.member-col { flex: 1.2; }
+.member-col { flex: 1.2; min-width: 0; }
 .role-col { width: 180px; }
-.mail-col { flex: 1; }
 .actions-col { width: 120px; }
-
-.member-name {
-  color: var(--text-primary);
-  font-weight: var(--font-weight-medium);
-}
-
-.role-pill {
-  display: inline-flex;
-  align-items: center;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--border-default);
-  background: var(--muted);
-  padding: 2px var(--space-3);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-secondary);
-}
-
-.row-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.icon-btn {
-  width: var(--control-height-sm);
-  height: var(--control-height-sm);
-  border-radius: var(--radius-md);
-  color: var(--text-muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition:
-    background-color var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.icon-btn:hover:not(:disabled) {
-  background: var(--surface-hover);
-  color: var(--text-primary);
-}
-
-.icon-btn.danger {
-  color: var(--destructive-text);
-}
-
-.icon-btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.icon-btn {
-  min-width: var(--target-min-size);
-  min-height: var(--target-min-size);
-}
-.icon-btn:disabled {
-  background-color: var(--disabled-bg);
-  color: var(--disabled-fg);
-  border-color: var(--disabled-border);
-  opacity: 1;
-  cursor: not-allowed;
-}
-@media (max-width: 1023px) {
-  .icon-btn {
-    min-width: var(--touch-target);
-    min-height: var(--touch-target);
-  }
-}
-
-.sep {
-  display: none;
-}
-
-.primary { color: var(--primary); }
-.muted { color: var(--text-muted); }
-
-/* Skeleton loading */
-.members-loading {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.skeleton {
-  background: var(--muted);
-  border-radius: var(--radius-md);
-}
-
-.skeleton--row {
-  height: 52px;
-  width: 100%;
-  animation: pulse 1.5s ease-in-out infinite;
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 0.45; }
-  50% { opacity: 0.8; }
-}
-
-/* Error and empty states */
-.members-error,
-.members-empty {
-  padding: var(--space-8);
-  text-align: center;
-  color: var(--text-secondary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.retry-btn {
-  min-height: var(--control-height-md);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  background: var(--card);
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  padding: 0 var(--space-4);
-  cursor: pointer;
-  transition: background-color var(--transition-fast);
-}
-
-.retry-btn:hover {
-  background: var(--surface-hover);
-}
-
-.retry-btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.dialog-cancel-btn,
-.dialog-confirm-btn {
-  min-height: var(--control-height-md);
-  border-radius: var(--radius-md);
-  padding: 0 var(--space-4);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition: background-color var(--transition-fast);
-}
-
-.dialog-cancel-btn {
-  border: 1px solid var(--border-default);
-  background: transparent;
-  color: var(--text-primary);
-}
-
-.dialog-cancel-btn:hover {
-  background: var(--surface-hover);
-}
-
-.dialog-confirm-btn {
-  border: 1px solid var(--destructive);
-  background: var(--destructive);
-  color: var(--destructive-foreground);
-}
-
-.dialog-confirm-btn:hover {
-  filter: brightness(1.08);
-}
-
-.dialog-cancel-btn:focus-visible,
-.dialog-confirm-btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
 
 .member-name {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-}
-
-.member-avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-full);
-  background: var(--primary-muted);
-  color: var(--primary-text);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  flex-shrink: 0;
 }
 
 .member-identity {
   display: flex;
   flex-direction: column;
   min-width: 0;
-}
-
-.member-display-name {
-  color: var(--text-primary);
-  font-weight: var(--font-weight-medium);
 }
 
 .member-user-id {
@@ -602,21 +490,34 @@ watch(error, (err) => {
   text-overflow: ellipsis;
 }
 
-.role-select {
-  min-height: var(--control-height-sm);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  background: var(--surface-sunken);
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  padding: 0 var(--space-2);
-  cursor: pointer;
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 
-.role-select:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
+.member-remove {
+  color: var(--destructive-text);
+}
+
+.role-select {
+  min-height: var(--control-height-sm);
+}
+
+.members-loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.members-error,
+.members-empty {
+  text-align: center;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 .members-notify {
@@ -640,12 +541,9 @@ watch(error, (err) => {
     display: grid;
     grid-template-columns: 1fr;
     gap: var(--space-2);
-    padding: var(--space-3);
   }
   .member-col,
   .role-col,
-  .mail-col,
   .actions-col { width: 100%; }
 }
-
 </style>

@@ -47,7 +47,7 @@ the new materialized state.
 . Enter a descriptive commit message.
 . Click *Commit*.
 
-The commit is created and the workspace shows as clean.
+The commit is created and the editor shows as clean.
 
 == Viewing Commit History
 
@@ -71,7 +71,7 @@ You are now on the new branch. Changes made here won't affect other branches.
 . In the *Versioning* tab, select *Branches*.
 . Find the branch you want to switch to.
 . Click *Switch*.
-. The workspace loads the materialized state of that branch.
+. The editor loads the materialized state of that branch.
 
 == Merging Branches
 

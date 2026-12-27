@@ -1,6 +1,6 @@
 <!-- @ctx: Commissions and payouts page (US-social.commissions.earn-commission) -->
 <template>
-  <PageShell class="commissions-page" width="narrow" :aria-label="t('social.commissions_page_label')">
+  <PageShell class="commissions-page" :aria-label="t('social.commissions_page_label')">
     <PageHeader
       :icon="Wallet"
       :title="t('social.commissions_title')"
@@ -26,6 +26,7 @@
 </template>
 
 <script setup lang="ts">
+import { mapApiError } from '@/api/errors'
 import { listCommissions, requestCommissionPayout } from '@/api/social'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
@@ -33,6 +34,9 @@ import CommissionsPanel, {
   type CommissionSummary
 } from '@/components/organisms/CommissionsPanel.vue'
 import { useI18n } from '@/composables/useI18n'
+import { commissionStatusLabel } from '@/utils/presentation'
+import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
 import { Wallet } from '@lucide/vue'
 import { onMounted, ref } from 'vue'
 
@@ -58,12 +62,13 @@ async function loadCommissions(): Promise<void> {
       date: item.date
     }))
   } catch (err) {
-    const text = err instanceof Error ? err.message : String(err)
-    if (/unavailable|503/i.test(text)) {
+    const mapped = mapApiError(err)
+    if (mapped.code === 'unavailable' || /unavailable|503/i.test(mapped.message)) {
       unavailable.value = true
     } else {
-      error.value = text
+      error.value = describeApiError(err, t, 'commissions')
     }
+    logUiEvent('commissions.load_failed', { errorCode: errorCodeOf(err) }, 'debug')
   } finally {
     loading.value = false
   }
@@ -75,11 +80,12 @@ async function onRequestPayout(id: string): Promise<void> {
   try {
     const payout = await requestCommissionPayout(id)
     message.value = t('social.commissions_payout_requested', {
-      status: payout.status
+      status: commissionStatusLabel(payout.status, t)
     })
     await loadCommissions()
   } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err)
+    error.value = describeApiError(err, t, 'commissions')
+    logUiEvent('commissions.payout_failed', { errorCode: errorCodeOf(err) }, 'debug')
   } finally {
     processing.value = false
   }

@@ -24,14 +24,15 @@ Every test target has two explicit modes: **fail-fast** (stops at first failure)
 | Test type | Fail-fast | Full statistics | Infrastructure
 | Unit (Rust, Go, Python, TS) | `make test-unit-fast` | `make test-unit-full` | Language toolchains only
 | Integration — Rust (Neo4j) | `make test-integration-rust-fast` | `make test-integration-rust-full` | Docker (Neo4j auto-started)
-| Integration — Go | `make test-integration-go-fast` | `make test-integration-go-full` | Docker (PostgreSQL auto-started) |
+| Integration — Go | `make test-integration-go-fast` | `make test-integration-go-full` | Docker (PostgreSQL auto-started)
 | Versioning (PostgreSQL) | `make test-versioning-fast` | `make test-versioning-full` | Docker (Postgres auto-started)
 | Integration — all | `make test-integration-fast` | `make test-integration-full` | Docker stack
 | E2E — API | `make test-e2e-api-fast` | `make test-e2e-api-full` | Docker test stack
 | E2E — GUI | `make test-e2e-gui-fast` | `make test-e2e-gui-full` | Docker test stack + frontend
 | E2E — all | `make test-e2e-fast` | `make test-e2e-full` | Docker test stack
-| Gates (contract, BOLA/BFLA unit, quality) | `make test-gates-fast` | `make test-gates-full` | Go (fully automated) |
-| Security integration (BOLA/BFLA/RBAC full-stack) | `make test-gates-security-fast` | `make test-gates-security-full` | Docker test stack (auto-started) |
+| Gates (contract, BOLA/BFLA unit, quality) | `make test-gates-fast` | `make test-gates-full` | Go (fully automated)
+| Security integration (BOLA/BFLA/RBAC full-stack) | `make test-gates-security-fast` | `make test-gates-security-full` | Docker test stack (auto-started)
+| M7 MVP demo-chain smoke | `make test-e2e-mvp-smoke` | — | Docker test stack + seeded demo projects
 | All tests | `make test-fast` | `make test-full` | Varies
 | Coverage (Go only) | — | `make coverage` | Language toolchains
 |===
@@ -156,6 +157,22 @@ pnpm exec playwright test --config=config/playwright.gui.config.ts specs/gui/pag
 # Override maxFailures for a subset
 pnpm exec playwright test --config=config/playwright.gui.config.ts specs/gui/user-stories/ --max-failures=0
 ----
+
+=== M7 MVP Acceptance Smoke
+
+The M7 smoke chain exercises the seeded demo projects, fork/commit/diff/MR
+workflow, MCP JSON-RPC, comments deduplication, and restart persistence against
+the isolated test stack. Seed the test stack first with `make seed-test` (it is
+idempotent and writes through the real API path), then run:
+
+[source,bash]
+----
+make seed-test
+make test-e2e-mvp-smoke
+----
+
+`bash tools/scripts/verify-acceptance.sh` runs this smoke phase together with
+the security integration and API/GUI suites.
 
 === Gate Tests (Contracts, Static Quality)
 

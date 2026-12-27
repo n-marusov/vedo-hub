@@ -267,6 +267,22 @@ async fn fetch_ontology_data(
 
 // ── Project-scoped releases ───────────────────────────────────────────────
 
+fn actor_from_headers(headers: &axum::http::HeaderMap, fallback: &str) -> String {
+    headers
+        .get("X-User-Name")
+        .and_then(|v| v.to_str().ok())
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .or_else(|| {
+            headers
+                .get("X-User-Id")
+                .and_then(|v| v.to_str().ok())
+                .map(str::trim)
+                .filter(|id| !id.is_empty())
+        })
+        .map_or_else(|| fallback.to_string(), str::to_string)
+}
+
 fn has_publish_role(headers: &axum::http::HeaderMap) -> bool {
     let roles = headers
         .get("X-User-Roles")
@@ -311,11 +327,7 @@ pub async fn create_project_release_handler(
             }),
         ));
     }
-    let published_by = headers
-        .get("X-User-Id")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("unknown")
-        .to_string();
+    let published_by = actor_from_headers(&headers, "unknown");
     match state
         .store
         .create_release(&project_id, &req, &published_by)
@@ -483,6 +495,34 @@ pub async fn list_deployments_handler(
     Json(serde_json::json!({ "deployments": deployments, "total": total }))
 }
 
+/// `DELETE /api/v1/deployments/{deployment_id}`
+pub async fn delete_deployment_handler(
+    State(state): State<Arc<AppState>>,
+    Path(deployment_id): Path<String>,
+    headers: axum::http::HeaderMap,
+) -> Result<StatusCode, (StatusCode, Json<ApiErrorResponse>)> {
+    if !has_publish_role(&headers) {
+        return Err((
+            StatusCode::FORBIDDEN,
+            Json(ApiErrorResponse {
+                error: "DEPLOY_ROLE_REQUIRED".to_string(),
+                message: "Maintainer role or higher is required to delete deployments".to_string(),
+            }),
+        ));
+    }
+    if state.store.delete_deployment(&deployment_id).await {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err((
+            StatusCode::NOT_FOUND,
+            Json(ApiErrorResponse {
+                error: "DEPLOYMENT_NOT_FOUND".to_string(),
+                message: "Deployment not found".to_string(),
+            }),
+        ))
+    }
+}
+
 /// `GET /api/v1/deployments/{deployment_id}`
 pub async fn get_deployment_handler(
     State(state): State<Arc<AppState>>,
@@ -530,10 +570,7 @@ pub async fn create_project_deployment_handler(
             }),
         ));
     }
-    let deployed_by = headers
-        .get("X-User-Id")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("system");
+    let deployed_by = actor_from_headers(&headers, "system");
     let deployment = state
         .store
         .create_deployment(
@@ -541,7 +578,8 @@ pub async fn create_project_deployment_handler(
             req.branch.as_deref(),
             req.commit_id.as_deref(),
             req.tag_name.as_deref(),
-            deployed_by,
+            req.ontology_name.as_deref(),
+            &deployed_by,
         )
         .await;
     let status = if deployment.status == "failed" {

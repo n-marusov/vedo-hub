@@ -93,12 +93,16 @@ const { t } = useI18n()
 
 .abox-bulk-toolbar__actions {
 	display: flex;
+	flex-wrap: wrap;
 	gap: var(--space-1);
+	max-width: 100%;
 }
 
 .abox-bulk-toolbar__btn {
 	min-height: var(--control-height-sm);
-	padding: 0 var(--space-3);
+	max-width: 100%;
+	padding: 0 var(--space-2);
+	white-space: nowrap;
 	border: 1px solid var(--border-default);
 	border-radius: var(--radius-md);
 	background-color: var(--card);
@@ -126,6 +130,8 @@ const { t } = useI18n()
 
 .abox-bulk-toolbar__btn:disabled {
 	opacity: 0.5;
+	background: var(--surface-secondary);
+	color: var(--text-muted);
 	cursor: not-allowed;
 }
 </style>

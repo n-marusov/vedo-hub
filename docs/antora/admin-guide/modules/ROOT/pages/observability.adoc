@@ -7,14 +7,25 @@ VEDO Core uses a full observability stack powered by OpenTelemetry, Prometheus, 
 
 == Components
 
+The observability services are defined in `deploy/docker-compose.observability.yml`
+behind the `obs` profile and are not included in the default compose file:
+
+[source,bash]
+----
+docker compose --env-file config/.env.dev \
+  -f deploy/docker-compose.yml \
+  -f deploy/docker-compose.observability.yml \
+  --profile obs up -d
+----
+
 |===
 |Component |Config Path |Purpose
 
-|OpenTelemetry Collector |`deploy/observability/otel-collector.yml` |Trace context propagation across services
-|Prometheus |`deploy/observability/prometheus.yml` |Metrics scraping (`/metrics` on every service)
-|Grafana |`deploy/observability/grafana/` |Dashboards and visualization
-|Loki |`deploy/observability/loki.yml` |Log aggregation
-|Tempo |`deploy/observability/tempo.yml` |Distributed tracing backend
+|OpenTelemetry Collector |`deploy/observability/otel-collector/config.yml` |Trace context propagation across services
+|Prometheus |`deploy/observability/prometheus/prometheus.yml`, `deploy/observability/prometheus/alert-rules.yml` |Metrics scraping (`/metrics` on every service) and alert rules
+|Grafana |`deploy/observability/grafana/` |Dashboards and provisioning (`dashboards/`, `provisioning/`)
+|Loki |`deploy/observability/loki/loki-config.yml` |Log aggregation (retention 14–30 days active)
+|Tempo |`deploy/observability/tempo/tempo-config.yml` |Distributed tracing backend (7 days retention)
 |===
 
 == Distributed Tracing
@@ -42,7 +53,8 @@ curl http://localhost:8080/metrics
 vedo_service_requests_total{service="api-gateway"} 1234
 ----
 
-Prometheus scrapes these endpoints based on the configuration in `deploy/observability/prometheus.yml`.
+Prometheus scrapes these endpoints based on the configuration in
+`deploy/observability/prometheus/prometheus.yml`.
 
 == Logging
 
@@ -71,8 +83,36 @@ Grafana provides pre-built dashboards for:
 * Distributed trace visualization (via Tempo integration)
 * Log exploration (via Loki integration)
 
+== Incident Diagnosis with `vedo-cli`
+
+`vedo-cli` is the single diagnostics entrypoint for correlating Tempo traces,
+Loki logs, and Prometheus metrics by `trace_id`:
+
+[source,bash]
+----
+vedo-cli diagnose trace --id <trace_id> --format json
+vedo-cli diagnose compose --format json
+# Make wrappers:
+make diagnose-trace ID=<trace_id> FORMAT=json
+make diagnose-compose FORMAT=json
+----
+
+`diagnose trace` queries Tempo `/api/traces/<trace_id>`, Loki
+`{trace_id="<trace_id>"}`, and Prometheus error-rate/latency/CPU/memory queries
+over the trace window. Structured output includes matched spans/logs/metrics,
+failing services, error spans, backend statuses, and a recommendation; the
+command exits non-zero on trace-not-found or backend/correlation failure.
+Defaults are `TEMPO_URL=http://localhost:3200`, `LOKI_URL=http://localhost:3100`,
+and `PROMETHEUS_URL=http://localhost:9090`.
+
+`diagnose compose` inspects `docker compose ps` for the selected environment
+and exits non-zero when services are unhealthy or the stack is not running.
+See xref:runbook.adoc[Operator Runbook] for the full incident procedure,
+escalation matrix, and backup/restore commands.
+
 == See Also
 
+* xref:runbook.adoc[Operator Runbook] — diagnosis, escalation, backup/restore
 * xref:deployment.adoc[Deployment] — Docker Compose, Helm, CI/CD
 * xref:security.adoc[Security] — Keycloak, BOLA/BFLA, security gates
 * xref:index.adoc[Admin Guide Home]

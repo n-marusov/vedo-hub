@@ -13,7 +13,7 @@
       ]"
     />
 
-    <section class="dash-greeting card">
+    <section class="dash-greeting ui-card">
       <div class="dash-avatar" aria-hidden="true">
         <span v-if="displayInitials !== '?'" class="avatar-initials">{{ displayInitials }}</span>
         <User v-else :size="24" />
@@ -42,11 +42,11 @@
       @retry="fetchDashboard"
     />
 
-    <section class="dash-columns">
+    <section v-if="!loading && !error" class="dash-columns">
       <div class="dash-left">
         <AttentionQueue
           :title="t('dashboard.attention_title')"
-          :filter-label="attentionFilter"
+          :filter-label="attentionFilterLabel"
           :empty-label="t('dashboard.all_clear')"
           :items="resolvedAttentionItems"
           @toggle-filter="toggleAttentionFilter"
@@ -89,6 +89,8 @@ import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import { useCurrentUser } from '@/composables/useCurrentUser'
 import { useI18n } from '@/composables/useI18n'
+import { rememberProjectOrigin } from '@/composables/useProjectOrigin'
+import { attentionKindLabel, attentionTone } from '@/utils/presentation'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError } from '@/utils/user-facing-error'
 import {
@@ -108,7 +110,10 @@ const router = useRouter()
 const { displayName, displayInitials } = useCurrentUser()
 const userRole = computed(() => getUserRole() || t('dashboard.role_default'))
 const activityFilter = ref(t('dashboard.filter_all_team'))
-const attentionFilter = ref(t('dashboard.filter_everything'))
+const attentionUnreadOnly = ref(false)
+const attentionFilterLabel = computed(() =>
+  attentionUnreadOnly.value ? t('dashboard.filter_unread') : t('dashboard.filter_everything')
+)
 
 const loading = ref(false)
 const error = ref<string | null>(null)
@@ -142,25 +147,35 @@ function mapWidgetIcon(iconName: string): typeof GitMerge {
 
 const demoProjects = computed(() => dashData.value?.demoProjects ?? [])
 
+function localizedWidgetTitle(widget: DashboardData['widgets'][number]): string {
+  if (!widget.id) return widget.title
+  const key = `dashboard.widget_${widget.id}_title`
+  const label = t(key)
+  return label === key ? widget.title : label
+}
+
+function localizedWidgetSubtitle(widget: DashboardData['widgets'][number]): string {
+  if (!widget.id) return widget.subtitle
+  const key = `dashboard.widget_${widget.id}_subtitle`
+  const label = t(key)
+  return label === key ? widget.subtitle : label
+}
+
 const resolvedWidgets = computed<DashboardWidgetItem[]>(() => {
   const widgets = dashData.value?.widgets
   if (!widgets) return []
-  return widgets.map((w) => ({
-    title: w.title,
-    value: String(w.count),
-    subtitle: w.error ? `${w.subtitle} · ${t('dashboard.widget_unavailable')}` : w.subtitle,
-    time: w.time,
-    icon: mapWidgetIcon(w.icon),
-    tone: w.error ? 'warning' : w.icon === 'message-square' ? 'warning' : 'primary',
-    filter:
-      w.icon === 'git-merge'
-        ? 'review_requested'
-        : w.icon === 'message-square'
-          ? 'mentions'
-          : w.icon === 'folder'
-            ? 'projects'
-            : 'waiting_for_me'
-  }))
+  return widgets.map((w) => {
+    const subtitle = localizedWidgetSubtitle(w)
+    return {
+      title: localizedWidgetTitle(w),
+      value: String(w.count),
+      subtitle: w.error ? `${subtitle} · ${t('dashboard.widget_unavailable')}` : subtitle,
+      time: w.time,
+      icon: mapWidgetIcon(w.icon),
+      tone: w.error ? 'warning' : w.icon === 'message-square' ? 'warning' : 'primary',
+      filter: w.id
+    }
+  })
 })
 
 function openWidget(widget: DashboardWidgetItem): void {
@@ -188,7 +203,8 @@ const resolvedAttentionItems = computed<DashboardAttentionItem[]>(() => {
   return items.map((a) => ({
     id: a.id,
     text: a.text,
-    severity: a.severity,
+    severity: attentionTone(a.severity),
+    label: attentionKindLabel(a.severity, t) || a.severity,
     time: ''
   }))
 })
@@ -241,15 +257,13 @@ const resolvedRecentOntologies = computed<DashboardRecentOntology[]>(() => {
 })
 
 function navigateToOntology(ontologyId: string): void {
+  rememberProjectOrigin(ontologyId, { type: 'projects' })
   logUiEvent('dashboard.ontology.open', { source: 'recent' })
   router.push(`/project/${ontologyId}/workspace`)
 }
 
 function toggleAttentionFilter(): void {
-  attentionFilter.value =
-    attentionFilter.value === t('dashboard.filter_everything')
-      ? t('dashboard.filter_unread')
-      : t('dashboard.filter_everything')
+  attentionUnreadOnly.value = !attentionUnreadOnly.value
 }
 
 function formatTimeAgo(timestamp: string): string {
@@ -265,13 +279,6 @@ function formatTimeAgo(timestamp: string): string {
 </script>
 
 <style scoped>
-.card {
-  background: var(--card);
-  border: 1px solid var(--border-subtle);
-  border-radius: 16px;
-  box-shadow: var(--shadow-sm);
-}
-
 .dash-greeting {
   position: relative;
   overflow: hidden;
@@ -329,40 +336,6 @@ function formatTimeAgo(timestamp: string): string {
   margin: var(--space-1) 0 0;
   color: var(--text-secondary);
   font-size: var(--font-size-sm);
-}
-
-.status-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.status-btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.status-btn:hover {
-  background: var(--surface-hover);
-  color: var(--text-primary);
-}
-
-.status-btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
 }
 
 .dash-columns {

@@ -39,6 +39,7 @@ impl AuditStatus {
 pub struct AuditEntry {
     pub trace_id: String,
     pub user_id: String,
+    pub ontology_id: String,
     pub dialect: &'static str,
     pub query: String,
     pub limit: Option<usize>,
@@ -53,6 +54,7 @@ impl AuditEntry {
             event = "query.audit",
             trace_id = %self.trace_id,
             user_id = %self.user_id,
+            ontology_id = %self.ontology_id,
             dialect = self.dialect,
             query = %self.query,
             limit = self.limit.map(|l| l.to_string()).unwrap_or_default(),

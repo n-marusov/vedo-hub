@@ -22,7 +22,7 @@ async fn main() {
     let ontology_service_url = std::env::var("ONTOLOGY_SERVICE_URL")
         .unwrap_or_else(|_| "http://ontology-service:8082".to_string());
     let http_client = reqwest::Client::new();
-    let store = publisher_service::storage::SnapshotStore::new();
+    let store = publisher_service::init_store().await;
     let state = Arc::new(publisher_service::AppState {
         store,
         ontology_service_url,

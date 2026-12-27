@@ -21,10 +21,13 @@ use crate::handlers::{
     create_project_commit_handler,
     delete_branch_handler,
     delete_project_branch_handler,
+    fork_ontology_handler,
     get_branch_handler,
     get_commit_delta_handler,
     get_commit_handler,
     get_commit_semantic_diff_handler,
+    get_entity_blame_handler,
+    get_entity_history_handler,
     get_merge_request_approvals_handler,
     get_merge_request_checks_handler,
     get_merge_request_diffs_handler,
@@ -115,7 +118,12 @@ pub fn build_routes() -> Router<Arc<AppState>> {
             post(create_project_commit_handler).get(list_project_commits_handler),
         )
         .route("/commits/:sha", get(get_project_commit_handler))
-        .route("/commits/:sha/diff", get(get_project_commit_diff_handler));
+        .route("/commits/:sha/diff", get(get_project_commit_diff_handler))
+        .route(
+            "/entities/:entity_id/history",
+            get(get_entity_history_handler),
+        )
+        .route("/entities/:entity_id/blame", get(get_entity_blame_handler));
 
     let project_branches_routes = Router::new()
         .route(
@@ -133,6 +141,10 @@ pub fn build_routes() -> Router<Arc<AppState>> {
         .nest(
             "/api/v1/projects/:pid/repository",
             project_commits_routes.merge(project_branches_routes),
+        )
+        .route(
+            "/api/v1/versioning/ontologies/:source_ontology_id/fork",
+            post(fork_ontology_handler),
         )
         .route(
             "/api/v1/merge_requests",
@@ -210,6 +222,32 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    }
+
+    #[tokio::test]
+    async fn test_entity_history_and_blame_routes_registered() {
+        let app = build_routes().with_state(test_state());
+        let project = uuid::Uuid::new_v4();
+        for suffix in ["history", "blame"] {
+            let response = app
+                .clone()
+                .oneshot(
+                    Request::builder()
+                        .uri(format!(
+                            "/api/v1/projects/{project}/repository/entities/Employee/{suffix}"
+                        ))
+                        .body(Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            // No DB — expect SERVICE_UNAVAILABLE (route exists, not 404).
+            assert_eq!(
+                response.status(),
+                StatusCode::SERVICE_UNAVAILABLE,
+                "entity {suffix} route should be registered"
+            );
+        }
     }
 
     #[tokio::test]

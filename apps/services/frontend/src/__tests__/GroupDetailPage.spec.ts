@@ -9,7 +9,9 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 vi.mock('@/api/org', () => ({
   getGroup: vi.fn(),
-  listGroups: vi.fn()
+  listGroups: vi.fn(),
+  listGroupProjects: vi.fn(),
+  listGroupMembers: vi.fn()
 }))
 
 vi.mock('@/composables/useI18n', () => ({
@@ -60,6 +62,30 @@ describePage('GroupDetailPage', () => {
     vi.clearAllMocks()
   })
 
+  async function mockGroupLists(org: typeof import('@/api/org')) {
+    vi.mocked(org.listGroupProjects).mockResolvedValue([
+      {
+        id: 'proj-1',
+        slug: 'proj-1',
+        name: 'Engineering Project',
+        description: 'Project description',
+        visibility: 'private',
+        ontologyId: 'ont-1',
+        memberCount: 2,
+        updatedAt: null
+      }
+    ])
+    vi.mocked(org.listGroupMembers).mockResolvedValue([
+      {
+        userId: 'user-1',
+        username: 'alice',
+        avatarUrl: null,
+        role: 'Owner',
+        addedAt: null
+      }
+    ])
+  }
+
   async function mountGroupDetail(id = 'group-1') {
     const router = createRouter({
       history: createMemoryHistory(`/dashboard/groups/${id}`),
@@ -84,7 +110,9 @@ describePage('GroupDetailPage', () => {
   }
 
   it('should render group name from API', async () => {
-    const { getGroup } = await import('@/api/org')
+    const org = await import('@/api/org')
+    const { getGroup } = org
+    await mockGroupLists(org)
     vi.mocked(getGroup).mockResolvedValue(mockGroup)
     const wrapper = await mountGroupDetail('group-1')
     await waitForQuery()
@@ -93,7 +121,9 @@ describePage('GroupDetailPage', () => {
   })
 
   it('should show visibility badge', async () => {
-    const { getGroup } = await import('@/api/org')
+    const org = await import('@/api/org')
+    const { getGroup } = org
+    await mockGroupLists(org)
     vi.mocked(getGroup).mockResolvedValue(mockGroup)
     const wrapper = await mountGroupDetail('group-1')
     await waitForQuery()
@@ -102,7 +132,9 @@ describePage('GroupDetailPage', () => {
   })
 
   it('should show member/project/subgroup counts', async () => {
-    const { getGroup } = await import('@/api/org')
+    const org = await import('@/api/org')
+    const { getGroup } = org
+    await mockGroupLists(org)
     vi.mocked(getGroup).mockResolvedValue(mockGroup)
     const wrapper = await mountGroupDetail('group-1')
     await waitForQuery()
@@ -112,7 +144,9 @@ describePage('GroupDetailPage', () => {
   })
 
   it('should show loading state', async () => {
-    const { getGroup } = await import('@/api/org')
+    const org = await import('@/api/org')
+    const { getGroup } = org
+    await mockGroupLists(org)
     vi.mocked(getGroup).mockImplementation(() => new Promise(() => {}))
     const wrapper = await mountGroupDetail('group-1')
     await waitForQuery()
@@ -121,11 +155,28 @@ describePage('GroupDetailPage', () => {
   })
 
   it('should show error state on API failure', async () => {
-    const { getGroup } = await import('@/api/org')
+    const org = await import('@/api/org')
+    const { getGroup } = org
+    await mockGroupLists(org)
     vi.mocked(getGroup).mockRejectedValue(new Error('Not found'))
     const wrapper = await mountGroupDetail('group-1')
     await waitForQuery()
     await nextTick()
     expect(wrapper.find('.gdp-state--error').exists()).toBe(true)
+  })
+
+  it('should render project and member links when group lists load', async () => {
+    const org = await import('@/api/org')
+    await mockGroupLists(org)
+    vi.mocked(org.getGroup).mockResolvedValue(mockGroup)
+    const wrapper = await mountGroupDetail('group-1')
+    await waitForQuery()
+    await nextTick()
+    const projectList = wrapper.get('[data-testid="page-group-detail-projects"]')
+    expect(projectList.text()).toContain('Project description')
+    expect(projectList.find('router-link-stub').exists()).toBe(true)
+    expect(projectList.find('router-link-stub').attributes('to')).toBe('/project/proj-1/overview')
+    const memberList = wrapper.get('[data-testid="page-group-detail-members"]')
+    expect(memberList.text()).toContain('alice')
   })
 })

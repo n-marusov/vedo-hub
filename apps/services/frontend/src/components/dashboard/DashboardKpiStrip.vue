@@ -3,7 +3,7 @@
 <template>
   <section class="dash-widgets" :aria-label="loading ? t('dashboard.widgets_loading_label') : t('dashboard.widgets_label')">
     <template v-if="loading">
-      <article v-for="n in 3" :key="n" class="widget card">
+      <article v-for="n in 3" :key="n" class="widget card ui-card">
         <Skeleton :lines="2" :height="14" :width="60" />
       </article>
     </template>
@@ -19,7 +19,7 @@
         v-for="widget in widgets"
         :key="widget.title"
         type="button"
-        class="widget card widget-card"
+        class="widget card widget-card ui-card"
         @click="$emit('open', widget)"
       >
         <span class="widget-head">
@@ -71,13 +71,6 @@ const { t } = useI18n()
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: var(--space-3);
-}
-
-.card {
-  background: var(--card);
-  border: 1px solid var(--border-subtle);
-  border-radius: 16px;
-  box-shadow: var(--shadow-sm);
 }
 
 .widget {

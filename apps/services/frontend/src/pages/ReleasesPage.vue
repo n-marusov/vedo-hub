@@ -1,55 +1,69 @@
 <!-- @ctx: Releases page — list, maintainer-gated publish, error/retry/unavailable states -->
 <template>
-  <PageShell class="releases-page" data-testid="releases-page" :aria-label="t('releases.page_label')">
-    <PageHeader
-      :icon="Tag"
-      :eyebrow="t('releases.eyebrow')"
-      :title="t('releases.title')"
-      :hint="t('releases.page_hint')"
-      :breadcrumbs="[
-        { label: t('nav.workspace'), to: '/dashboard/home' },
-        { label: t('nav.projects'), to: '/dashboard/projects' },
-        { label: projectLabel, to: `/project/${projectId}/overview` },
-        { label: t('releases.title') }
-      ]"
-    >
-      <template #actions>
-        <StarButton
-          :starred="starState.starred"
-          :count="starState.count"
-          :loading="starBusy"
-          :disabled="!projectId"
-          @toggle="onToggleStar"
-        />
-        <button
-          class="releases-page__btn releases-page__btn--primary"
-          type="button"
-          data-testid="release-publish-button"
-          :disabled="!canPublish"
-          :title="!canPublish ? t('releases.role_denied') : undefined"
-          @click="showPublishDialog = true"
-        >
-          {{ t('releases.publish_button') }}
-        </button>
-      </template>
-    </PageHeader>
+  <ProjectPage
+    class="releases-page"
+    data-testid="releases-page"
+    :aria-label="t('releases.page_label')"
+    :icon="Tag"
+    :eyebrow="t('releases.eyebrow')"
+    :title="t('releases.title')"
+    :hint="t('releases.page_hint')"
+    :breadcrumbs="breadcrumbs"
+  >
+    <template #actions>
+      <StarButton
+        :starred="starState.starred"
+        :count="starState.count"
+        :loading="starBusy"
+        :disabled="!projectId"
+        @toggle="onToggleStar"
+      />
+      <PrimaryButton
+        data-testid="release-publish-button"
+        :disabled="!canPublish"
+        :title="!canPublish ? t('releases.role_denied') : undefined"
+        @click="showPublishDialog = true"
+      >
+        {{ t('releases.publish_button') }}
+      </PrimaryButton>
+    </template>
 
     <p v-if="roleExplanation" class="releases-page__explanation" data-testid="release-role-explanation" role="status">
       {{ roleExplanation }}
     </p>
 
-    <div v-if="loading" class="releases-page__state" role="status">{{ t('releases.loading') }}</div>
-    <div v-else-if="error" class="releases-page__state releases-page__state--error" role="alert">
-      <span>{{ error }}</span>
-      <button class="releases-page__btn" type="button" @click="fetchReleases">
-        {{ t('common.retry') }}
-      </button>
-    </div>
+    <Panel v-if="loading" class="releases-page__state" flush>
+      <div class="ui-list-state" role="status" aria-busy="true" data-testid="releases-loading">
+        <span>{{ t('releases.loading') }}</span>
+        <Skeleton :lines="3" :height="14" :width="70" />
+      </div>
+    </Panel>
+    <Panel v-else-if="error" class="releases-page__state" flush>
+      <div class="ui-list-state releases-page__state--error" data-testid="releases-error">
+        <ErrorState
+          :title="t('common.load_error')"
+          :message="error"
+          :retry-label="t('common.retry')"
+          retry-testid="releases-retry"
+          @retry="fetchReleases"
+        />
+      </div>
+    </Panel>
     <template v-else>
       <p v-if="unavailable" class="releases-page__explanation" role="status">
         {{ t('releases.unavailable') }}
       </p>
-      <ReleaseList :releases="releases" :project-id="projectId" />
+      <ReleaseList :releases="releases" :project-id="projectId">
+        <template #actions>
+          <PrimaryButton
+            v-if="canPublish"
+            data-testid="release-empty-publish"
+            @click="showPublishDialog = true"
+          >
+            {{ t('releases.publish_button') }}
+          </PrimaryButton>
+        </template>
+      </ReleaseList>
       <DoiCitationCard
         v-if="latestRelease"
         :doi="latestRelease.doi ?? null"
@@ -71,7 +85,7 @@
       @close="showPublishDialog = false"
       @published="handlePublished"
     />
-  </PageShell>
+  </ProjectPage>
 </template>
 
 <script setup lang="ts">
@@ -85,14 +99,17 @@ import {
 } from '@/api/releases'
 import { type StarState, getStarState, starProject, unstarProject } from '@/api/social'
 import { getSession, getUserRole } from '@/auth/session'
-import PageHeader from '@/components/layout/PageHeader.vue'
-import PageShell from '@/components/layout/PageShell.vue'
+import ProjectPage from '@/components/layout/ProjectPage.vue'
 import PublishSnapshotDialog from '@/components/ontology/PublishSnapshotDialog.vue'
 import DoiCitationCard from '@/components/organisms/DoiCitationCard.vue'
 import ReleaseList from '@/components/organisms/ReleaseList.vue'
 import StarButton from '@/components/organisms/StarButton.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
-import { useProjectContext } from '@/composables/useProjectContext'
+import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
 import { useToast } from '@/composables/useToast'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError } from '@/utils/user-facing-error'
@@ -104,7 +121,8 @@ const route = useRoute()
 const { t } = useI18n()
 const { showToast } = useToast()
 const projectId = computed(() => String(route.params.id ?? ''))
-const { label: projectLabel } = useProjectContext(projectId)
+const { projectLabel, projectBreadcrumbs } = useProjectBreadcrumbs(projectId)
+const breadcrumbs = computed(() => [...projectBreadcrumbs.value, { label: t('releases.title') }])
 
 const loading = ref(false)
 const unavailable = ref(false)
@@ -203,7 +221,7 @@ async function fetchReleases(): Promise<void> {
     } else {
       error.value = describeApiError(err, t, 'releases')
     }
-    logReleases('load_failed', { errorCode: mapped.code }, 'error')
+    logReleases('load_failed', { errorCode: mapped.code }, 'debug')
   } finally {
     loading.value = false
   }
@@ -240,47 +258,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.releases-page__btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition: background-color var(--transition-fast);
-}
-
-.releases-page__btn:hover:not(:disabled) {
-  background: var(--surface-hover);
-}
-
-.releases-page__btn--primary {
-  background: var(--primary);
-  border-color: var(--primary-border);
-  color: var(--primary-foreground);
-}
-
-.releases-page__btn--primary:hover:not(:disabled) {
-  background: var(--primary-hover);
-}
-
-.releases-page__btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.releases-page__btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
 .releases-page__explanation {
   margin: 0;
   padding: var(--space-3) var(--space-4);

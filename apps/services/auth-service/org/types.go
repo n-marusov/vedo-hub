@@ -71,6 +71,7 @@ type ScopeNode struct {
 	Slug              string     `json:"slug,omitempty"`
 	Name              string     `json:"name,omitempty"`
 	Description       string     `json:"description,omitempty"`
+	CreatedAt         time.Time  `json:"created_at,omitempty"`
 }
 
 // OrgStore is the storage interface for org data.

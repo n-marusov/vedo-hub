@@ -1,42 +1,54 @@
 <!-- @ctx: Onboarding checklist — real flow links, completion state, skip without blocking -->
 <template>
-  <section class="onboarding" data-testid="overview-checklist" :aria-label="t('overview.checklist_title')">
-    <header class="onboarding__header">
-      <div>
+  <Panel
+    class="onboarding"
+    flush
+    data-testid="overview-checklist"
+    :aria-label="t('overview.checklist_title')"
+  >
+    <template #header>
+      <div class="onboarding__heading">
         <h2 class="onboarding__title">{{ t('overview.checklist_title') }}</h2>
         <p class="onboarding__progress">
           {{ t('overview.checklist_progress', { done: String(doneCount), total: String(items.length) }) }}
         </p>
       </div>
-      <button class="onboarding__skip" type="button" data-testid="overview-checklist-skip" @click="$emit('dismiss')">
+    </template>
+    <template #actions>
+      <GhostButton size="sm" data-testid="overview-checklist-skip" @click="$emit('dismiss')">
         {{ t('overview.skip') }}
-      </button>
-    </header>
+      </GhostButton>
+    </template>
 
-    <ol class="onboarding__items">
+    <ol class="ui-list onboarding__items">
       <li v-for="item in items" :key="item.id">
         <router-link
-          class="onboarding__item"
+          class="ui-list-row onboarding__item"
           :class="{ 'onboarding__item--done': item.completed }"
           :to="item.to"
           :data-testid="`overview-checklist-item-${item.id}`"
         >
-          <component
-            :is="item.completed ? CircleCheck : Circle"
-            :size="16"
-            aria-hidden="true"
-          />
-          <span class="onboarding__label">{{ item.label }}</span>
-          <span class="onboarding__state">
-            {{ item.completed ? t('overview.completed') : t('overview.pending') }}
+          <span class="ui-list-row-icon onboarding__icon" aria-hidden="true">
+            <component :is="item.completed ? CircleCheck : Circle" :size="16" />
           </span>
+          <span class="ui-list-row-main">
+            <span class="ui-list-row-name onboarding__label">{{ item.label }}</span>
+          </span>
+          <Badge
+            class="onboarding__state"
+            :text="item.completed ? t('overview.completed') : t('overview.pending')"
+            :variant="item.completed ? 'success' : 'default'"
+          />
         </router-link>
       </li>
     </ol>
-  </section>
+  </Panel>
 </template>
 
 <script setup lang="ts">
+import Badge from '@/components/ui-kit/Badge.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
 import { useI18n } from '@/composables/useI18n'
 import { Circle, CircleCheck } from '@lucide/vue'
 import { computed } from 'vue'
@@ -61,90 +73,52 @@ const doneCount = computed(() => props.items.filter((item) => item.completed).le
 </script>
 
 <style scoped>
-.onboarding {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-}
-
-.onboarding__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.onboarding__title {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-}
-
-.onboarding__progress {
-  margin: var(--space-1) 0 0;
-  color: var(--text-muted);
-  font-size: var(--font-size-xs);
-}
-
-.onboarding__skip {
-  min-height: 30px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  cursor: pointer;
-}
-
-.onboarding__skip:focus-visible,
-.onboarding__item:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.onboarding__items {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.onboarding__heading {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
 }
 
-.onboarding__item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  color: var(--foreground);
-  text-decoration: none;
+.onboarding__title {
+  margin: 0;
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
 }
 
- .onboarding__item--done {
-   border-color: var(--status-success);
-   background: var(--status-success-bg);
- }
+.onboarding__progress {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}
 
-.onboarding__item--done .onboarding__state {
-   color: var(--success-foreground);
- }
+.onboarding__items {
+  display: flex;
+  flex-direction: column;
+}
+
+.onboarding__item {
+  text-decoration: none;
+  color: var(--text-primary);
+}
+
+.onboarding__item:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+
+.onboarding__icon {
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+}
+
+.onboarding__item--done .onboarding__icon {
+  background: var(--status-success-bg);
+  color: var(--status-success);
+}
 
 .onboarding__label {
-  flex: 1;
-}
-
-.onboarding__state {
-  color: var(--text-muted);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
+  white-space: normal;
 }
 </style>

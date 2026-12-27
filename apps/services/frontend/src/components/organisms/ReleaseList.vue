@@ -1,28 +1,59 @@
 <!-- @ctx: Release list — tag/version/date/author, immutable public link, changelog, diff link -->
 <template>
-  <section class="release-list" data-testid="release-list" :aria-label="t('releases.list_label')">
-    <p v-if="uniqueReleases.length === 0" class="release-list__state" data-testid="releases-empty">
-      {{ t('releases.empty') }}
-    </p>
-    <ul v-else class="release-list__items">
+  <Panel class="release-list" flush data-testid="release-list" :aria-label="t('releases.list_label')">
+    <div v-if="uniqueReleases.length === 0" class="ui-list-state" data-testid="releases-empty">
+      <EmptyState :title="t('releases.empty')" :description="t('releases.empty_hint')">
+        <template v-if="$slots.actions" #actions>
+          <slot name="actions" />
+        </template>
+      </EmptyState>
+    </div>
+    <ul v-else class="ui-list release-list__items">
       <li
         v-for="(release, index) in uniqueReleases"
         :key="release.id"
-        class="release-item"
+        class="ui-list-row release-item"
         :data-testid="`release-item-${release.id}`"
       >
-        <header class="release-item__header">
-          <div>
-            <h2 class="release-item__title">{{ release.tagName || release.name }}</h2>
-            <p class="release-item__meta">
-              <span>{{ release.authorName || '—' }}</span>
-              <span v-if="release.authorName"> · </span>
+        <span class="ui-list-row-icon" aria-hidden="true">
+          <Tag :size="16" />
+        </span>
+        <div class="ui-list-row-main release-item__main">
+          <div class="ui-list-row-top">
+            <h2 class="ui-list-row-name release-item__title">{{ release.tagName || release.name }}</h2>
+            <span class="release-item__meta">
+              <template v-if="release.authorName">
+                <span>{{ release.authorName }}</span>
+                <span> · </span>
+              </template>
               <span>{{ formatDate(release.createdAt) }}</span>
-            </p>
+            </span>
           </div>
+
+          <p v-if="displayDescription(release.description)" class="release-item__description">
+            {{ displayDescription(release.description) }}
+          </p>
+
+          <ul v-if="release.changelog.length" class="release-item__changelog">
+            <li v-for="(entry, changelogIndex) in release.changelog" :key="changelogIndex">
+              {{ entry }}
+            </li>
+          </ul>
+
+          <router-link
+            v-if="previousRelease(releases, index)"
+            class="ui-link release-item__diff"
+            :to="`/project/${projectId}/versioning/compare?from=${encodeURIComponent(previousRelease(releases, index)?.commitId ?? '')}&to=${encodeURIComponent(release.commitId ?? '')}`"
+            data-testid="release-diff-link"
+          >
+            {{ t('releases.diff_link') }}
+          </router-link>
+        </div>
+
+        <div class="ui-list-row-actions release-item__actions">
           <a
             v-if="release.publicUrl"
-            class="release-item__link"
+            class="ui-link release-item__link"
             :href="release.publicUrl"
             target="_blank"
             rel="noopener noreferrer"
@@ -31,34 +62,19 @@
             {{ t('releases.public_link') }}
           </a>
           <span v-else class="release-item__muted">{{ t('releases.no_public_url') }}</span>
-        </header>
-
-        <p v-if="displayDescription(release.description)" class="release-item__description">
-          {{ displayDescription(release.description) }}
-        </p>
-
-        <ul v-if="release.changelog.length" class="release-item__changelog">
-          <li v-for="(entry, changelogIndex) in release.changelog" :key="changelogIndex">
-            {{ entry }}
-          </li>
-        </ul>
-
-        <router-link
-          v-if="previousRelease(releases, index)"
-          class="release-item__diff"
-          :to="`/project/${projectId}/versioning/compare?from=${encodeURIComponent(previousRelease(releases, index)?.commitId ?? '')}&to=${encodeURIComponent(release.commitId ?? '')}`"
-          data-testid="release-diff-link"
-        >
-          {{ t('releases.diff_link') }}
-        </router-link>
+        </div>
       </li>
     </ul>
-  </section>
+  </Panel>
 </template>
 
 <script setup lang="ts">
 import type { ReleaseInfo } from '@/api/releases'
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
 import { useI18n } from '@/composables/useI18n'
+import { formatDateTimeValue } from '@/utils/presentation'
+import { Tag } from '@lucide/vue'
 import { computed } from 'vue'
 
 const props = withDefaults(
@@ -97,81 +113,44 @@ function displayDescription(description: string | null | undefined): string {
 
 function formatDate(value: string): string {
   if (!value) return '—'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '—'
-  return new Intl.DateTimeFormat(locale.value, {
-    dateStyle: 'medium',
-    timeStyle: 'short'
-  }).format(date)
+  return formatDateTimeValue(value, locale.value)
 }
 </script>
 
 <style scoped>
-.release-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.release-list__state {
-  margin: 0;
-  padding: var(--space-4);
-  text-align: center;
-  color: var(--text-muted);
-  font-size: var(--font-size-sm);
-}
-
 .release-list__items {
-  margin: 0;
-  padding: 0;
-  list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
 }
 
 .release-item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
+  align-items: flex-start;
 }
 
-.release-item__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
+.release-item__main {
+  gap: var(--space-2);
 }
 
 .release-item__title {
   margin: 0;
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-semibold);
-  font-family: var(--font-family-heading);
-  letter-spacing: -0.01em;
+  white-space: normal;
 }
 
 .release-item__meta {
-  margin: var(--space-1) 0 0;
   color: var(--text-muted);
   font-size: var(--font-size-xs);
+  white-space: nowrap;
 }
 
 .release-item__link,
 .release-item__diff {
-  color: var(--primary-text);
-  font-size: var(--font-size-xs);
-  text-decoration: underline;
+  white-space: nowrap;
 }
 
 .release-item__muted {
   color: var(--text-muted);
   font-size: var(--font-size-xs);
+  white-space: nowrap;
 }
 
 .release-item__description {
@@ -185,5 +164,22 @@ function formatDate(value: string): string {
   padding-left: var(--space-4);
   color: var(--text-secondary);
   font-size: var(--font-size-sm);
+}
+
+.release-item__actions {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+@media (max-width: 768px) {
+  .release-item {
+    flex-wrap: wrap;
+  }
+
+  .release-item__actions {
+    flex-direction: row;
+    margin-left: auto;
+  }
 }
 </style>

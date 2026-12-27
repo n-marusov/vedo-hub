@@ -30,6 +30,11 @@ class LlmClient:
 
     def __init__(self) -> None:
         self._provider = settings.LLM_PROVIDER.lower()
+        self._stub_mode = self._provider == "stub"
+        if self._stub_mode and not settings.DOC_EXTRACTOR_TEST_MODE:
+            raise RuntimeError(
+                "LLM_PROVIDER=stub is only allowed when DOC_EXTRACTOR_TEST_MODE=true"
+            )
         self._api_key = settings.LLM_API_KEY
         self._base_url = settings.LLM_BASE_URL.rstrip("/") if settings.LLM_BASE_URL else ""
         self._model = settings.LLM_MODEL
@@ -41,6 +46,12 @@ class LlmClient:
         self._http_client = httpx.AsyncClient(timeout=self._timeout)
         return self
 
+    def _get_http_client(self) -> httpx.AsyncClient:
+        """Return the shared async HTTP client, creating it lazily."""
+        if self._http_client is None:
+            self._http_client = httpx.AsyncClient(timeout=self._timeout)
+        return self._http_client
+
     async def __aexit__(self, *args: Any) -> None:
         if self._http_client:
             await self._http_client.aclose()
@@ -51,6 +62,7 @@ class LlmClient:
         messages: list[dict],
         temperature: float = 0.3,
         max_tokens: int = 4096,
+        trace_id: str = "",
     ) -> str:
         """Send messages to the LLM and return the response text.
 
@@ -66,11 +78,15 @@ class LlmClient:
             RuntimeError: If API key is not configured.
             httpx.HTTPError: On HTTP transport failures.
         """
+        if self._stub_mode:
+            from llm.stub_provider import build_stub_response
+
+            return build_stub_response(trace_id=trace_id)
+
         if not self._api_key and self._provider != "ollama":
             raise RuntimeError(f"LLM_API_KEY not configured for provider '{self._provider}'")
 
-        if self._http_client is None:
-            self._http_client = httpx.AsyncClient(timeout=self._timeout)
+        self._get_http_client()
 
         if self._provider == "anthropic":
             return await self._call_anthropic(messages, temperature, max_tokens)
@@ -108,8 +124,15 @@ class LlmClient:
             RuntimeError: On permanent failure after exhausting retries.
             PermissionError: If CheckPolicy blocks the action.
         """
+        # Stub mode is deterministic and test-only: skip external policy/usage calls.
+        if self._stub_mode:
+            logger.info(
+                "LLM extraction mode=stub trace_id=%s ontology_id=%s (policy/usage bypassed)",
+                trace_id or "-",
+                ontology_id or "-",
+            )
         # Check LLM policy before extraction if ontology_id is provided
-        if ontology_id:
+        elif ontology_id:
             await self._check_policy(ontology_id, "document_extraction", user_id, trace_id)
 
         last_error: Exception | None = None
@@ -117,12 +140,12 @@ class LlmClient:
 
         for attempt in range(1, self._max_retries + 1):
             try:
-                response = await self.extract(messages, temperature, max_tokens)
+                response = await self.extract(messages, temperature, max_tokens, trace_id=trace_id)
                 if attempt > 1:
                     logger.info("LLM call succeeded on retry %d", attempt)
 
                 # Log LLM usage after successful extraction
-                if ontology_id:
+                if ontology_id and not self._stub_mode:
                     duration_ms = int((time.time() - llm_start) * 1000)
                     await self._log_usage(
                         ontology_id=ontology_id,
@@ -272,7 +295,7 @@ class LlmClient:
             len(messages),
         )
 
-        response = await self._http_client.post(url, json=payload, headers=headers)
+        response = await self._get_http_client().post(url, json=payload, headers=headers)
         response.raise_for_status()
         data = response.json()
 
@@ -320,7 +343,7 @@ class LlmClient:
             len(clean_messages),
         )
 
-        response = await self._http_client.post(url, json=payload, headers=headers)
+        response = await self._get_http_client().post(url, json=payload, headers=headers)
         response.raise_for_status()
         data = response.json()
 

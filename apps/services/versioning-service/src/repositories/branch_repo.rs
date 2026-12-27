@@ -358,7 +358,7 @@ impl BranchRepositoryTrait for BranchRepository {
         let source = self.get_by_id(req.source_branch_id).await?;
         let target = self.get_by_id(req.target_branch_id).await?;
 
-        if target.is_protected {
+        if target.is_protected && !req.allow_protected {
             return Err(VersionError::BranchProtected {
                 branch: target.name.clone(),
             });

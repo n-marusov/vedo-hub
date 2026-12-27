@@ -1,0 +1,8 @@
+# US↔UC coverage waivers for tools/sdd-migration/check_traceability.py.
+#
+# Every US-* file must have a `refines` edge to a UC and every UC-* file must
+# have an incoming `refines` edge from a US in specs/traceability.yaml. A gap
+# is accepted only when its ID is listed here with a non-empty `reason`.
+# Remove an entry once the traceability edge exists; stale waivers are reported.
+schema_version: 1
+waivers: []

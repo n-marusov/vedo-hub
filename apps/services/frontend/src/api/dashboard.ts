@@ -2,23 +2,19 @@
 // The gateway returns partial data with metadata.errors when a sub-source is
 // unavailable; callers render per-widget markers and a partial warning.
 
+import type { DemoProject } from '@/api/fork'
 import { apiRequest } from '@/api/http'
 
+export type { DemoProject } from '@/api/fork'
+
 export interface DashboardWidget {
+  id: string
   title: string
   count: number
   icon: string
   subtitle: string
   time: string
   error?: string
-}
-
-export interface DemoProject {
-  name: string
-  desc: string
-  classes: string
-  properties: string
-  domain: string
 }
 
 export interface RecentOntology {

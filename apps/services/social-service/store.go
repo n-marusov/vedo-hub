@@ -1,160 +1,99 @@
 // @hlv:artifact social-store implements ADR-DES.INFRA.publishing-extension
-// @ctx: In-memory social metadata store matching the social-service migration
-// (stars, issues, profiles, sponsorships, commissions). DOI and release
+// @ctx: PostgreSQL-backed social metadata store (stars, issues, profiles,
+// author ontology links, sponsorships, commissions/payouts). DOI and release
 // metadata are NOT stored here — publisher-service owns them.
 package main
 
 import (
+	"context"
 	"crypto/rand"
+	"database/sql"
 	"encoding/hex"
+	"errors"
 	"fmt"
-	"sort"
+	"log/slog"
+	"net/url"
 	"strings"
-	"sync"
 	"time"
+
+	_ "github.com/lib/pq"
 )
 
-type Issue struct {
-	ID         string `json:"id"`
-	ProjectID  string `json:"project_id"`
-	AuthorID   string `json:"author_id"`
-	Title      string `json:"title"`
-	Body       string `json:"body"`
-	TemplateID string `json:"template_id,omitempty"`
-	Status     string `json:"status"`
-	CreatedAt  string `json:"created_at"`
-	UpdatedAt  string `json:"updated_at"`
-}
+const (
+	codeNotFound           = "NOT_FOUND"
+	codeInvalidTier        = "INVALID_TIER"
+	codeForbiddenNotOwner  = "FORBIDDEN_NOT_OWNER"
+	codePayoutNotAvailable = "PAYOUT_NOT_AVAILABLE"
 
-type IssueTemplate struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Body        string `json:"body"`
-}
+	storeQueryTimeout = 5 * time.Second
+)
 
-type PublicProfile struct {
-	Handle       string `json:"handle"`
-	DisplayName  string `json:"display_name"`
-	Bio          string `json:"bio"`
-	AvatarURL    string `json:"avatar_url"`
-	Rating       string `json:"rating"`
-	ForkCount    int    `json:"fork_count"`
-	Contribution int    `json:"contribution_count"`
-}
-
-type PublishedOntology struct {
-	ID           string `json:"id"`
-	Name         string `json:"name"`
-	Description  string `json:"description"`
-	Visibility   string `json:"visibility"`
-	ReleaseCount int    `json:"release_count"`
-}
-
-type SponsorshipTier struct {
-	ID     string `json:"id"`
-	Label  string `json:"label"`
-	Amount string `json:"amount"`
-	Minor  int64  `json:"amount_minor"`
-}
-
-type Sponsorship struct {
-	ID        string `json:"id"`
-	Handle    string `json:"handle"`
-	SponsorID string `json:"sponsor_id"`
-	TierID    string `json:"tier_id"`
-	Amount    string `json:"amount"`
-	Status    string `json:"status"`
-	CreatedAt string `json:"created_at"`
-}
-
-type Commission struct {
-	ID          string `json:"id"`
-	OwnerID     string `json:"owner_id"`
-	ProjectID   string `json:"project_id"`
-	Title       string `json:"title"`
-	Amount      string `json:"amount"`
-	AmountMinor int64  `json:"amount_minor"`
-	Status      string `json:"status"`
-	Date        string `json:"date"`
-}
-
-type Payout struct {
-	ID           string `json:"id"`
-	CommissionID string `json:"commission_id"`
-	OwnerID      string `json:"owner_id"`
-	Amount       string `json:"amount"`
-	Status       string `json:"status"`
-	RequestedAt  string `json:"requested_at"`
-}
-
+// Store is the PostgreSQL-backed SocialStore.
 type Store struct {
-	mu           sync.RWMutex
-	stars        map[string]map[string]bool
-	issues       map[string]*Issue
-	profiles     map[string]*PublicProfile
-	ontologies   map[string][]PublishedOntology
-	tiers        map[string][]SponsorshipTier
-	sponsorships map[string]*Sponsorship
-	commissions  map[string]*Commission
-	payouts      map[string]*Payout
+	db *sql.DB
 }
 
-func NewStore() *Store {
-	s := &Store{
-		stars:        make(map[string]map[string]bool),
-		issues:       make(map[string]*Issue),
-		profiles:     make(map[string]*PublicProfile),
-		ontologies:   make(map[string][]PublishedOntology),
-		tiers:        make(map[string][]SponsorshipTier),
-		sponsorships: make(map[string]*Sponsorship),
-		commissions:  make(map[string]*Commission),
-		payouts:      make(map[string]*Payout),
+// NewStore connects to PostgreSQL, applies embedded migrations, and inserts
+// static seed data idempotently.
+func NewStore(databaseURL string) (*Store, error) {
+	host, port, database := databaseTarget(databaseURL)
+	slog.Info("social.store.connecting", "host", host, "port", port, "database", database)
+
+	db, err := sql.Open("postgres", databaseURL)
+	if err != nil {
+		slog.Error("social.store.connect_failed", "operation", "connect", "entity_id", database, "error", err)
+		return nil, fmt.Errorf("open database: %w", err)
 	}
-	s.seed()
-	return s
+	db.SetMaxOpenConns(10)
+	db.SetMaxIdleConns(5)
+	db.SetConnMaxLifetime(5 * time.Minute)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	if err := db.PingContext(ctx); err != nil {
+		_ = db.Close()
+		slog.Error("social.store.connect_failed", "operation", "ping", "entity_id", database, "error", err)
+		return nil, fmt.Errorf("ping database: %w", err)
+	}
+
+	applied, err := runMigrations(ctx, db)
+	if err != nil {
+		_ = db.Close()
+		return nil, err
+	}
+
+	if err := seedStaticData(ctx, db); err != nil {
+		_ = db.Close()
+		slog.Error("social.store.seed_failed", "operation", "seed", "entity_id", database, "error", err)
+		return nil, fmt.Errorf("seed static data: %w", err)
+	}
+
+	slog.Info("social.store.ready",
+		"host", host,
+		"port", port,
+		"database", database,
+		"migrations_applied", applied,
+	)
+	return &Store{db: db}, nil
 }
 
-func (s *Store) seed() {
-	s.profiles["alice"] = &PublicProfile{
-		Handle: "alice", DisplayName: "Alice Researcher", Bio: "Knowledge engineer",
-		Rating: "4.80", ForkCount: 12, Contribution: 48,
+// Close releases the database pool.
+func (s *Store) Close() error {
+	return s.db.Close()
+}
+
+func databaseTarget(dsn string) (host, port, database string) {
+	parsed, err := url.Parse(dsn)
+	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+		return "unknown", "", "unknown"
 	}
-	s.profiles["bob"] = &PublicProfile{
-		Handle: "bob", DisplayName: "Bob Analyst", Bio: "Business analyst",
-		Rating: "4.40", ForkCount: 3, Contribution: 11,
-	}
-	s.profiles["user-123"] = &PublicProfile{
-		Handle: "user-123", DisplayName: "VEDO Owner", Bio: "Platform maintainer",
-		Rating: "5.00", ForkCount: 0, Contribution: 64,
-	}
-	s.ontologies["alice"] = []PublishedOntology{
-		{ID: "demo-product", Name: "Product Ontology", Description: "Products and categories", Visibility: "public", ReleaseCount: 2},
-	}
-	s.ontologies["bob"] = []PublishedOntology{
-		{ID: "demo-process", Name: "Process Ontology", Description: "Processes and activities", Visibility: "public", ReleaseCount: 1},
-	}
-	for _, handle := range []string{"alice", "bob"} {
-		s.tiers[handle] = []SponsorshipTier{
-			{ID: "coffee", Label: "Coffee", Amount: "$5", Minor: 500},
-			{ID: "supporter", Label: "Supporter", Amount: "$25", Minor: 2500},
-		}
-	}
-	s.commissions["com-alice-1"] = &Commission{
-		ID: "com-alice-1", OwnerID: "alice", ProjectID: "demo-product",
-		Title: "Ontology consulting", Amount: "$120", AmountMinor: 12000,
-		Status: "available", Date: "2026-12-01",
-	}
-	s.commissions["com-user-123-1"] = &Commission{
-		ID: "com-user-123-1", OwnerID: "user-123", ProjectID: "vedo-hub-domain",
-		Title: "Domain model review", Amount: "$240", AmountMinor: 24000,
-		Status: "available", Date: "2026-12-10",
-	}
-	s.sponsorships["sponsor-seeded-1"] = &Sponsorship{
-		ID: "sponsor-seeded-1", Handle: "alice", SponsorID: "user-123",
-		TierID: "supporter", Amount: "$25", Status: "pending",
-		CreatedAt: "2026-12-01T10:00:00Z",
-	}
+	return parsed.Hostname(), parsed.Port(), strings.TrimPrefix(parsed.Path, "/")
+}
+
+func storeError(operation, entityID string, err error) error {
+	slog.Error("social.store.error", "operation", operation, "entity_id", entityID, "error", err)
+	return err
 }
 
 func randomID(prefix string) string {
@@ -165,71 +104,268 @@ func randomID(prefix string) string {
 	return prefix + "-" + hex.EncodeToString(buf)
 }
 
-func (s *Store) Star(projectID, userID string) (bool, int) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.stars[projectID] == nil {
-		s.stars[projectID] = make(map[string]bool)
+func formatTimestamp(value time.Time) string {
+	return value.UTC().Format(time.RFC3339)
+}
+
+// seedStaticData inserts the built-in dev content idempotently. Existing rows
+// are preserved so persisted mutations (payout status, sponsorship status,
+// profile edits) survive service restarts.
+func seedStaticData(ctx context.Context, db *sql.DB) error {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin seed transaction: %w", err)
 	}
-	s.stars[projectID][userID] = true
-	return true, len(s.stars[projectID])
-}
+	defer func() { _ = tx.Rollback() }()
 
-func (s *Store) Unstar(projectID, userID string) (bool, int) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.stars[projectID] != nil {
-		delete(s.stars[projectID], userID)
+	var inserted int64
+	exec := func(query string, args ...any) error {
+		res, err := tx.ExecContext(ctx, query, args...)
+		if err != nil {
+			return err
+		}
+		count, err := res.RowsAffected()
+		if err != nil {
+			return err
+		}
+		inserted += count
+		return nil
 	}
-	return false, len(s.stars[projectID])
+
+	profiles := []struct {
+		handle, displayName, bio, rating string
+		forkCount, contribution          int
+	}{
+		{"alice", "Alice Researcher", "Knowledge engineer", "4.80", 12, 48},
+		{"bob", "Bob Analyst", "Business analyst", "4.40", 3, 11},
+		{"user-123", "VEDO Owner", "Platform maintainer", "5.00", 0, 64},
+	}
+	for _, p := range profiles {
+		if err := exec(`
+			INSERT INTO author_profiles (handle, display_name, bio, rating, fork_count, contribution_count)
+			VALUES ($1, $2, $3, $4, $5, $6)
+			ON CONFLICT (handle) DO NOTHING`,
+			p.handle, p.displayName, p.bio, p.rating, p.forkCount, p.contribution,
+		); err != nil {
+			return fmt.Errorf("seed profile %s: %w", p.handle, err)
+		}
+	}
+
+	tiers := []struct {
+		handle, id, label, amount string
+		minor                     int64
+	}{
+		{"alice", "coffee", "Coffee", "$5", 500},
+		{"alice", "supporter", "Supporter", "$25", 2500},
+		{"bob", "coffee", "Coffee", "$5", 500},
+		{"bob", "supporter", "Supporter", "$25", 2500},
+	}
+	for _, t := range tiers {
+		if err := exec(`
+			INSERT INTO sponsorship_tiers (handle, id, label, amount, amount_minor)
+			VALUES ($1, $2, $3, $4, $5)
+			ON CONFLICT (handle, id) DO NOTHING`,
+			t.handle, t.id, t.label, t.amount, t.minor,
+		); err != nil {
+			return fmt.Errorf("seed tier %s/%s: %w", t.handle, t.id, err)
+		}
+	}
+
+	commissions := []struct {
+		id, ownerID, title, amount string
+		minor                      int64
+		createdAt                  time.Time
+	}{
+		{"com-alice-1", "alice", "Ontology consulting", "$120", 12000, time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)},
+		{"com-user-123-1", "user-123", "Domain model review", "$240", 24000, time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC)},
+	}
+	for _, c := range commissions {
+		if err := exec(`
+			INSERT INTO commissions (id, owner_id, project_id, title, amount, amount_minor, status, created_at)
+			VALUES ($1, $2, '', $3, $4, $5, 'available', $6)
+			ON CONFLICT (id) DO NOTHING`,
+			c.id, c.ownerID, c.title, c.amount, c.minor, c.createdAt,
+		); err != nil {
+			return fmt.Errorf("seed commission %s: %w", c.id, err)
+		}
+	}
+
+	if err := exec(`
+		INSERT INTO sponsorships (id, handle, sponsor_id, tier_id, amount, status, created_at)
+		VALUES ($1, $2, $3, $4, $5, 'pending', $6)
+		ON CONFLICT (id) DO NOTHING`,
+		"sponsor-seeded-1", "alice", "user-123", "supporter", "$25",
+		time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC),
+	); err != nil {
+		return fmt.Errorf("seed sponsorship: %w", err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit seed transaction: %w", err)
+	}
+	slog.Info("social.store.seed", "inserted_rows", inserted)
+	return nil
 }
 
-func (s *Store) StarState(projectID, userID string) (bool, int) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	set := s.stars[projectID]
-	return set != nil && set[userID], len(set)
+func (s *Store) Star(ctx context.Context, projectID, userID string) (bool, int, error) {
+	ctx, cancel := context.WithTimeout(ctx, storeQueryTimeout)
+	defer cancel()
+
+	if _, err := s.db.ExecContext(ctx,
+		`INSERT INTO stars (project_id, user_id) VALUES ($1, $2) ON CONFLICT (project_id, user_id) DO NOTHING`,
+		projectID, userID,
+	); err != nil {
+		return false, 0, storeError("star", projectID, err)
+	}
+	count, err := s.starCount(ctx, projectID)
+	if err != nil {
+		return false, 0, err
+	}
+	slog.Debug("social.store.star", "project_id", projectID, "user_id", userID, "count", count)
+	return true, count, nil
 }
 
-func (s *Store) CreateIssue(projectID, authorID, title, body, templateID string) *Issue {
-	now := time.Now().UTC().Format(time.RFC3339)
+func (s *Store) Unstar(ctx context.Context, projectID, userID string) (bool, int, error) {
+	ctx, cancel := context.WithTimeout(ctx, storeQueryTimeout)
+	defer cancel()
+
+	if _, err := s.db.ExecContext(ctx,
+		`DELETE FROM stars WHERE project_id = $1 AND user_id = $2`, projectID, userID,
+	); err != nil {
+		return false, 0, storeError("unstar", projectID, err)
+	}
+	count, err := s.starCount(ctx, projectID)
+	if err != nil {
+		return false, 0, err
+	}
+	slog.Debug("social.store.unstar", "project_id", projectID, "user_id", userID, "count", count)
+	return false, count, nil
+}
+
+func (s *Store) StarState(ctx context.Context, projectID, userID string) (bool, int, error) {
+	ctx, cancel := context.WithTimeout(ctx, storeQueryTimeout)
+	defer cancel()
+
+	count, err := s.starCount(ctx, projectID)
+	if err != nil {
+		return false, 0, err
+	}
+	starred := false
+	if userID != "" {
+		if err := s.db.QueryRowContext(ctx,
+			`SELECT EXISTS(SELECT 1 FROM stars WHERE project_id = $1 AND user_id = $2)`,
+			projectID, userID,
+		).Scan(&starred); err != nil {
+			return false, 0, storeError("star_state", projectID, err)
+		}
+	}
+	slog.Debug("social.store.star_state", "project_id", projectID, "user_id", userID, "starred", starred, "count", count)
+	return starred, count, nil
+}
+
+func (s *Store) starCount(ctx context.Context, projectID string) (int, error) {
+	var count int
+	if err := s.db.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM stars WHERE project_id = $1`, projectID,
+	).Scan(&count); err != nil {
+		return 0, storeError("star_count", projectID, err)
+	}
+	return count, nil
+}
+
+func (s *Store) CreateIssue(ctx context.Context, projectID, authorID, title, body, templateID string) (*Issue, error) {
+	ctx, cancel := context.WithTimeout(ctx, storeQueryTimeout)
+	defer cancel()
+
+	now := time.Now().UTC()
 	issue := &Issue{
-		ID: randomID("issue"), ProjectID: projectID, AuthorID: authorID,
-		Title: strings.TrimSpace(title), Body: body, TemplateID: templateID,
-		Status: "open", CreatedAt: now, UpdatedAt: now,
+		ID:         randomID("issue"),
+		ProjectID:  projectID,
+		AuthorID:   authorID,
+		Title:      strings.TrimSpace(title),
+		Body:       body,
+		TemplateID: templateID,
+		Status:     "open",
+		CreatedAt:  formatTimestamp(now),
+		UpdatedAt:  formatTimestamp(now),
 	}
-	s.mu.Lock()
-	s.issues[issue.ID] = issue
-	s.mu.Unlock()
-	return issue
+	if _, err := s.db.ExecContext(ctx, `
+		INSERT INTO issues (id, project_id, author_id, title, body, template_id, status, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+		issue.ID, issue.ProjectID, issue.AuthorID, issue.Title, issue.Body,
+		issue.TemplateID, issue.Status, now, now,
+	); err != nil {
+		return nil, storeError("create_issue", issue.ID, err)
+	}
+	slog.Debug("social.store.issue_created", "issue_id", issue.ID, "project_id", projectID, "author_id", authorID)
+	return issue, nil
 }
 
-func (s *Store) ListIssues(projectID, status string) []Issue {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	out := make([]Issue, 0)
-	for _, issue := range s.issues {
-		if issue.ProjectID != projectID {
-			continue
-		}
-		if status != "" && issue.Status != status {
-			continue
-		}
-		out = append(out, *issue)
+func (s *Store) ListIssues(ctx context.Context, projectID, status string) ([]Issue, error) {
+	ctx, cancel := context.WithTimeout(ctx, storeQueryTimeout)
+	defer cancel()
+
+	query := `SELECT id, project_id, author_id, title, body, template_id, status, created_at, updated_at
+		FROM issues WHERE project_id = $1`
+	args := []any{projectID}
+	if status != "" {
+		query += ` AND status = $2`
+		args = append(args, status)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt > out[j].CreatedAt })
-	return out
+	query += ` ORDER BY created_at DESC`
+
+	rows, err := s.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, storeError("list_issues", projectID, err)
+	}
+	defer rows.Close()
+
+	issues := make([]Issue, 0)
+	for rows.Next() {
+		var issue Issue
+		var createdAt, updatedAt time.Time
+		if err := rows.Scan(
+			&issue.ID, &issue.ProjectID, &issue.AuthorID, &issue.Title, &issue.Body,
+			&issue.TemplateID, &issue.Status, &createdAt, &updatedAt,
+		); err != nil {
+			return nil, storeError("list_issues_scan", projectID, err)
+		}
+		issue.CreatedAt = formatTimestamp(createdAt)
+		issue.UpdatedAt = formatTimestamp(updatedAt)
+		issues = append(issues, issue)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, storeError("list_issues_rows", projectID, err)
+	}
+	slog.Debug("social.store.issues_listed", "project_id", projectID, "status", status, "count", len(issues))
+	return issues, nil
 }
 
-func (s *Store) GetIssue(projectID, issueID string) (*Issue, bool) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	issue, ok := s.issues[issueID]
-	if !ok || issue.ProjectID != projectID {
-		return nil, false
+func (s *Store) GetIssue(ctx context.Context, projectID, issueID string) (*Issue, bool, error) {
+	ctx, cancel := context.WithTimeout(ctx, storeQueryTimeout)
+	defer cancel()
+
+	var issue Issue
+	var createdAt, updatedAt time.Time
+	err := s.db.QueryRowContext(ctx, `
+		SELECT id, project_id, author_id, title, body, template_id, status, created_at, updated_at
+		FROM issues WHERE id = $1 AND project_id = $2`,
+		issueID, projectID,
+	).Scan(
+		&issue.ID, &issue.ProjectID, &issue.AuthorID, &issue.Title, &issue.Body,
+		&issue.TemplateID, &issue.Status, &createdAt, &updatedAt,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		slog.Debug("social.store.issue_missing", "project_id", projectID, "issue_id", issueID)
+		return nil, false, nil
 	}
-	copied := *issue
-	return &copied, true
+	if err != nil {
+		return nil, false, storeError("get_issue", issueID, err)
+	}
+	issue.CreatedAt = formatTimestamp(createdAt)
+	issue.UpdatedAt = formatTimestamp(updatedAt)
+	slog.Debug("social.store.issue_loaded", "project_id", projectID, "issue_id", issueID)
+	return &issue, true, nil
 }
 
 func (s *Store) IssueTemplates() []IssueTemplate {
@@ -240,105 +376,338 @@ func (s *Store) IssueTemplates() []IssueTemplate {
 	}
 }
 
-func (s *Store) PublicProfile(handle string) (*PublicProfile, bool) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	profile, ok := s.profiles[handle]
-	if !ok {
-		return nil, false
+func (s *Store) profileExists(ctx context.Context, handle string) (bool, error) {
+	var exists bool
+	if err := s.db.QueryRowContext(ctx,
+		`SELECT EXISTS(SELECT 1 FROM author_profiles WHERE handle = $1)`, handle,
+	).Scan(&exists); err != nil {
+		return false, storeError("profile_lookup", handle, err)
 	}
-	copied := *profile
-	return &copied, true
+	return exists, nil
 }
 
-func (s *Store) PublicOntologies(handle string) ([]PublishedOntology, bool) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	if _, ok := s.profiles[handle]; !ok {
-		return nil, false
+func (s *Store) PublicProfile(ctx context.Context, handle string) (*PublicProfile, bool, error) {
+	ctx, cancel := context.WithTimeout(ctx, storeQueryTimeout)
+	defer cancel()
+
+	var profile PublicProfile
+	err := s.db.QueryRowContext(ctx, `
+		SELECT handle, display_name, bio, avatar_url, rating::text, fork_count, contribution_count
+		FROM author_profiles WHERE handle = $1`, handle,
+	).Scan(
+		&profile.Handle, &profile.DisplayName, &profile.Bio, &profile.AvatarURL,
+		&profile.Rating, &profile.ForkCount, &profile.Contribution,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		slog.Debug("social.store.profile_missing", "handle", handle)
+		return nil, false, nil
 	}
-	list := s.ontologies[handle]
-	out := make([]PublishedOntology, 0, len(list))
-	for _, o := range list {
-		if o.Visibility == "public" {
-			out = append(out, o)
+	if err != nil {
+		return nil, false, storeError("public_profile", handle, err)
+	}
+	slog.Debug("social.store.profile_loaded", "handle", handle)
+	return &profile, true, nil
+}
+
+func (s *Store) PublicOntologies(ctx context.Context, handle string) ([]PublishedOntology, bool, error) {
+	ctx, cancel := context.WithTimeout(ctx, storeQueryTimeout)
+	defer cancel()
+
+	exists, err := s.profileExists(ctx, handle)
+	if err != nil {
+		return nil, false, err
+	}
+	if !exists {
+		slog.Debug("social.store.profile_missing", "handle", handle)
+		return nil, false, nil
+	}
+
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT project_id, ontology_id, name, description, visibility, release_count
+		FROM author_ontologies
+		WHERE handle = $1 AND visibility = 'public'
+		ORDER BY name, project_id`, handle,
+	)
+	if err != nil {
+		return nil, false, storeError("public_ontologies", handle, err)
+	}
+	defer rows.Close()
+
+	ontologies := make([]PublishedOntology, 0)
+	for rows.Next() {
+		var ontology PublishedOntology
+		if err := rows.Scan(
+			&ontology.ProjectID, &ontology.OntologyID, &ontology.Name,
+			&ontology.Description, &ontology.Visibility, &ontology.ReleaseCount,
+		); err != nil {
+			return nil, false, storeError("public_ontologies_scan", handle, err)
 		}
+		ontology.ID = ontology.ProjectID
+		ontologies = append(ontologies, ontology)
+		slog.Debug("social.author_ontology.resolved",
+			"handle", handle,
+			"project_id", ontology.ProjectID,
+			"ontology_id", ontology.OntologyID,
+		)
 	}
-	return out, true
+	if err := rows.Err(); err != nil {
+		return nil, false, storeError("public_ontologies_rows", handle, err)
+	}
+	slog.Debug("social.store.ontologies_listed", "handle", handle, "count", len(ontologies))
+	return ontologies, true, nil
 }
 
-func (s *Store) Tiers(handle string) ([]SponsorshipTier, bool) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	if _, ok := s.profiles[handle]; !ok {
-		return nil, false
+func (s *Store) UpsertAuthorOntology(ctx context.Context, handle string, link AuthorOntologyLink) (*PublishedOntology, string, error) {
+	ctx, cancel := context.WithTimeout(ctx, storeQueryTimeout)
+	defer cancel()
+
+	exists, err := s.profileExists(ctx, handle)
+	if err != nil {
+		return nil, "", err
 	}
-	list := s.tiers[handle]
-	out := make([]SponsorshipTier, len(list))
-	copy(out, list)
-	return out, true
+	if !exists {
+		slog.Debug("social.store.profile_missing", "handle", handle, "project_id", link.ProjectID)
+		return nil, codeNotFound, nil
+	}
+	if link.Visibility == "" {
+		link.Visibility = "public"
+	}
+
+	if _, err := s.db.ExecContext(ctx, `
+		INSERT INTO author_ontologies (handle, project_id, ontology_id, name, description, visibility, release_count)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		ON CONFLICT (handle, project_id) DO UPDATE SET
+			ontology_id = EXCLUDED.ontology_id,
+			name = EXCLUDED.name,
+			description = EXCLUDED.description,
+			visibility = EXCLUDED.visibility,
+			release_count = EXCLUDED.release_count,
+			updated_at = NOW()`,
+		handle, link.ProjectID, link.OntologyID, link.Name, link.Description, link.Visibility, link.ReleaseCount,
+	); err != nil {
+		return nil, "", storeError("upsert_author_ontology", handle, err)
+	}
+
+	ontology := &PublishedOntology{
+		ID:           link.ProjectID,
+		ProjectID:    link.ProjectID,
+		OntologyID:   link.OntologyID,
+		Name:         link.Name,
+		Description:  link.Description,
+		Visibility:   link.Visibility,
+		ReleaseCount: link.ReleaseCount,
+	}
+	slog.Debug("social.store.author_ontology_upserted",
+		"handle", handle,
+		"project_id", link.ProjectID,
+		"ontology_id", link.OntologyID,
+	)
+	return ontology, "", nil
 }
 
-func (s *Store) CreateSponsorship(handle, sponsorID, tierID string) (*Sponsorship, string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if _, ok := s.profiles[handle]; !ok {
-		return nil, "NOT_FOUND"
+func (s *Store) Tiers(ctx context.Context, handle string) ([]SponsorshipTier, bool, error) {
+	ctx, cancel := context.WithTimeout(ctx, storeQueryTimeout)
+	defer cancel()
+
+	exists, err := s.profileExists(ctx, handle)
+	if err != nil {
+		return nil, false, err
 	}
-	var tier *SponsorshipTier
-	for i := range s.tiers[handle] {
-		if s.tiers[handle][i].ID == tierID {
-			tier = &s.tiers[handle][i]
-			break
+	if !exists {
+		slog.Debug("social.store.profile_missing", "handle", handle)
+		return nil, false, nil
+	}
+
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT id, label, amount, amount_minor
+		FROM sponsorship_tiers WHERE handle = $1
+		ORDER BY amount_minor, id`, handle,
+	)
+	if err != nil {
+		return nil, false, storeError("list_tiers", handle, err)
+	}
+	defer rows.Close()
+
+	tiers := make([]SponsorshipTier, 0)
+	for rows.Next() {
+		var tier SponsorshipTier
+		if err := rows.Scan(&tier.ID, &tier.Label, &tier.Amount, &tier.Minor); err != nil {
+			return nil, false, storeError("list_tiers_scan", handle, err)
 		}
+		tiers = append(tiers, tier)
 	}
-	if tier == nil {
-		return nil, "INVALID_TIER"
+	if err := rows.Err(); err != nil {
+		return nil, false, storeError("list_tiers_rows", handle, err)
 	}
+	slog.Debug("social.store.tiers_listed", "handle", handle, "count", len(tiers))
+	return tiers, true, nil
+}
+
+func (s *Store) CreateSponsorship(ctx context.Context, handle, sponsorID, tierID string) (*Sponsorship, string, error) {
+	ctx, cancel := context.WithTimeout(ctx, storeQueryTimeout)
+	defer cancel()
+
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, "", storeError("create_sponsorship_begin", handle, err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	var exists bool
+	if err := tx.QueryRowContext(ctx,
+		`SELECT EXISTS(SELECT 1 FROM author_profiles WHERE handle = $1)`, handle,
+	).Scan(&exists); err != nil {
+		return nil, "", storeError("create_sponsorship_profile", handle, err)
+	}
+	if !exists {
+		slog.Debug("social.store.profile_missing", "handle", handle)
+		return nil, codeNotFound, nil
+	}
+
+	var tier SponsorshipTier
+	err = tx.QueryRowContext(ctx,
+		`SELECT id, label, amount, amount_minor FROM sponsorship_tiers WHERE handle = $1 AND id = $2`,
+		handle, tierID,
+	).Scan(&tier.ID, &tier.Label, &tier.Amount, &tier.Minor)
+	if errors.Is(err, sql.ErrNoRows) {
+		slog.Debug("social.store.tier_missing", "handle", handle, "tier_id", tierID)
+		return nil, codeInvalidTier, nil
+	}
+	if err != nil {
+		return nil, "", storeError("create_sponsorship_tier", handle, err)
+	}
+
+	now := time.Now().UTC()
 	sponsorship := &Sponsorship{
-		ID: randomID("sponsor"), Handle: handle, SponsorID: sponsorID,
-		TierID: tier.ID, Amount: tier.Amount, Status: "pending",
-		CreatedAt: time.Now().UTC().Format(time.RFC3339),
+		ID:        randomID("sponsor"),
+		Handle:    handle,
+		SponsorID: sponsorID,
+		TierID:    tier.ID,
+		Amount:    tier.Amount,
+		Status:    "pending",
+		CreatedAt: formatTimestamp(now),
 	}
-	s.sponsorships[sponsorship.ID] = sponsorship
-	copied := *sponsorship
-	return &copied, ""
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO sponsorships (id, handle, sponsor_id, tier_id, amount, status, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+		sponsorship.ID, sponsorship.Handle, sponsorship.SponsorID, sponsorship.TierID,
+		sponsorship.Amount, sponsorship.Status, now,
+	); err != nil {
+		return nil, "", storeError("create_sponsorship_insert", sponsorship.ID, err)
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, "", storeError("create_sponsorship_commit", sponsorship.ID, err)
+	}
+	slog.Debug("social.store.sponsorship_created",
+		"sponsorship_id", sponsorship.ID,
+		"handle", handle,
+		"sponsor_id", sponsorID,
+		"tier_id", tier.ID,
+	)
+	return sponsorship, "", nil
 }
 
-func (s *Store) ListCommissions(ownerID string) []Commission {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	out := make([]Commission, 0)
-	for _, commission := range s.commissions {
-		if commission.OwnerID == ownerID {
-			out = append(out, *commission)
-		}
+func (s *Store) ListCommissions(ctx context.Context, ownerID string) ([]Commission, error) {
+	ctx, cancel := context.WithTimeout(ctx, storeQueryTimeout)
+	defer cancel()
+
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT id, owner_id, project_id, title, amount, amount_minor, status, created_at
+		FROM commissions WHERE owner_id = $1
+		ORDER BY id`, ownerID,
+	)
+	if err != nil {
+		return nil, storeError("list_commissions", ownerID, err)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
-	return out
+	defer rows.Close()
+
+	commissions := make([]Commission, 0)
+	for rows.Next() {
+		var commission Commission
+		var createdAt time.Time
+		if err := rows.Scan(
+			&commission.ID, &commission.OwnerID, &commission.ProjectID,
+			&commission.Title, &commission.Amount, &commission.AmountMinor,
+			&commission.Status, &createdAt,
+		); err != nil {
+			return nil, storeError("list_commissions_scan", ownerID, err)
+		}
+		commission.Date = createdAt.UTC().Format("2006-01-02")
+		commissions = append(commissions, commission)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, storeError("list_commissions_rows", ownerID, err)
+	}
+	slog.Debug("social.store.commissions_listed", "owner_id", ownerID, "count", len(commissions))
+	return commissions, nil
 }
 
 // RequestPayout enforces owner-scoped access (IDOR protection) and available status.
-func (s *Store) RequestPayout(commissionID, ownerID string) (*Payout, int, string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	commission, ok := s.commissions[commissionID]
-	if !ok {
-		return nil, 404, "NOT_FOUND"
+func (s *Store) RequestPayout(ctx context.Context, commissionID, ownerID string) (*Payout, int, string, error) {
+	ctx, cancel := context.WithTimeout(ctx, storeQueryTimeout)
+	defer cancel()
+
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, 0, "", storeError("request_payout_begin", commissionID, err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	var commission Commission
+	var createdAt time.Time
+	err = tx.QueryRowContext(ctx, `
+		SELECT id, owner_id, project_id, title, amount, amount_minor, status, created_at
+		FROM commissions WHERE id = $1 FOR UPDATE`, commissionID,
+	).Scan(
+		&commission.ID, &commission.OwnerID, &commission.ProjectID,
+		&commission.Title, &commission.Amount, &commission.AmountMinor,
+		&commission.Status, &createdAt,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		slog.Debug("social.store.commission_missing", "commission_id", commissionID, "owner_id", ownerID)
+		return nil, 404, codeNotFound, nil
+	}
+	if err != nil {
+		return nil, 0, "", storeError("request_payout_lookup", commissionID, err)
 	}
 	if commission.OwnerID != ownerID {
-		return nil, 403, "FORBIDDEN_NOT_OWNER"
+		slog.Debug("social.store.payout_forbidden", "commission_id", commissionID, "owner_id", ownerID)
+		return nil, 403, codeForbiddenNotOwner, nil
 	}
 	if commission.Status != "available" {
-		return nil, 409, "PAYOUT_NOT_AVAILABLE"
+		slog.Debug("social.store.payout_unavailable", "commission_id", commissionID, "status", commission.Status)
+		return nil, 409, codePayoutNotAvailable, nil
 	}
-	commission.Status = "pending"
+
+	now := time.Now().UTC()
 	payout := &Payout{
-		ID: randomID("payout"), CommissionID: commission.ID, OwnerID: ownerID,
-		Amount: commission.Amount, Status: "requested",
-		RequestedAt: time.Now().UTC().Format(time.RFC3339),
+		ID:           randomID("payout"),
+		CommissionID: commission.ID,
+		OwnerID:      ownerID,
+		Amount:       commission.Amount,
+		Status:       "requested",
+		RequestedAt:  formatTimestamp(now),
 	}
-	s.payouts[payout.ID] = payout
-	copied := *payout
-	return &copied, 0, ""
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE commissions SET status = 'pending' WHERE id = $1`, commission.ID,
+	); err != nil {
+		return nil, 0, "", storeError("request_payout_update_commission", commissionID, err)
+	}
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO commission_payouts (id, commission_id, owner_id, amount, amount_minor, status, requested_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+		payout.ID, payout.CommissionID, payout.OwnerID, payout.Amount,
+		commission.AmountMinor, payout.Status, now,
+	); err != nil {
+		return nil, 0, "", storeError("request_payout_insert", payout.ID, err)
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, 0, "", storeError("request_payout_commit", payout.ID, err)
+	}
+	slog.Debug("social.store.payout_requested",
+		"payout_id", payout.ID,
+		"commission_id", commission.ID,
+		"owner_id", ownerID,
+	)
+	return payout, 0, "", nil
 }

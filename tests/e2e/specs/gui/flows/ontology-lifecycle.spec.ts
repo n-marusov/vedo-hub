@@ -148,14 +148,20 @@ test.describe('Ontology Lifecycle E2E', () => {
       const url = route.request().url();
       if (route.request().method() === 'POST') {
         const body = JSON.parse(route.request().postData() || '{}');
+        const parents = Array.isArray(body.parents)
+          ? body.parents
+          : body.parentId
+            ? [body.parentId]
+            : [];
+        const id = body.id || body.label;
         const cls = {
-          id: body.label,
+          id,
           label: body.label,
-          comment: body.description || null,
-          parents: body.parentId ? [body.parentId] : [],
+          comment: body.comment || body.description || null,
+          parents,
           children: [],
         };
-        createdClasses.push({ id: body.label, label: body.label, parents: body.parentId ? [body.parentId] : [] });
+        createdClasses.push({ id, label: body.label, parents });
         await route.fulfill({
           status: 200,
           contentType: 'application/json',

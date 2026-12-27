@@ -28,14 +28,14 @@ func TestForkBOLA_CrossTenant_B_Returns403(t *testing.T) {
 		return
 	}
 
-	resp := doRequest(t, http.MethodPost, apiBase+"/projects/"+projPrivateB+"/fork", nil, jwt, idemKey("fork-ct-b-"+projPrivateB))
+	resp := doRequest(t, http.MethodPost, apiBase+"/projects/"+projPrivateB+"/fork", nil, jwt, idemKey("fork-ct-b-"+randomSuffix()))
 	if resp == nil {
 		return
 	}
 	defer resp.Body.Close()
 	body := readBody(t, resp)
 
-	assertStatus(t, resp, http.StatusForbidden, "fork cross-tenant: expect 403")
+	assertStatusStrict(t, resp, http.StatusForbidden, "fork cross-tenant: expect 403")
 	assertNotStatus(t, resp, http.StatusNotFound, "fork cross-tenant: must not be 404")
 	assertNotStatus(t, resp, http.StatusInternalServerError, "fork cross-tenant: must not be 500")
 	assertBodyContains(t, body, errCrossTenantAccess, "fork cross-tenant: error code")
@@ -51,17 +51,17 @@ func TestForkBOLA_CrossObject_B_Returns403(t *testing.T) {
 		return
 	}
 
-	resp := doRequest(t, http.MethodPost, apiBase+"/projects/"+projPrivateA2+"/fork", nil, jwt, idemKey("fork-co-b-"+projPrivateA2))
+	resp := doRequest(t, http.MethodPost, apiBase+"/projects/"+projPrivateA2+"/fork", nil, jwt, idemKey("fork-co-b-"+randomSuffix()))
 	if resp == nil {
 		return
 	}
 	defer resp.Body.Close()
 	body := readBody(t, resp)
 
-	assertStatus(t, resp, http.StatusForbidden, "fork cross-object: expect 403")
+	assertStatusStrict(t, resp, http.StatusForbidden, "fork cross-object: expect 403")
 	assertNotStatus(t, resp, http.StatusNotFound, "fork cross-object: must not be 404")
 	assertNotStatus(t, resp, http.StatusInternalServerError, "fork cross-object: must not be 500")
-	assertBodyContains(t, body, errInsufficientRole, "fork cross-object: error code")
+	assertBodyContains(t, body, errObjectNotFoundAccessDenied, "fork cross-object: error code")
 }
 
 // TestForkBFLA_GuestReadOnly_CanForkPublic validates that a user with read
@@ -74,14 +74,14 @@ func TestForkBFLA_GuestReadOnly_CanForkPublic(t *testing.T) {
 		return
 	}
 
-	resp := doRequest(t, http.MethodPost, apiBase+"/projects/"+projPublicA+"/fork", nil, jwt, idemKey("fork-bfla-"+projPublicA))
+	resp := doRequest(t, http.MethodPost, apiBase+"/projects/"+projPublicA+"/fork", nil, jwt, idemKey("fork-bfla-"+randomSuffix()))
 	if resp == nil {
 		return
 	}
 	defer resp.Body.Close()
 
 	// 201 (created) is the contract; 403 would mean the BFLA policy is too strict.
-	assertStatusOneOf(t, resp, "fork public as guest: expect 201", http.StatusCreated, http.StatusForbidden)
+	assertStatusOneOfStrict(t, resp, "fork public as guest: expect 201", http.StatusCreated, http.StatusForbidden)
 	assertNotStatus(t, resp, http.StatusInternalServerError, "fork public: must not be 500")
 }
 
@@ -94,17 +94,17 @@ func TestForkBFLA_GuestNoAccess_Private_Returns403(t *testing.T) {
 		return
 	}
 
-	resp := doRequest(t, http.MethodPost, apiBase+"/projects/"+projPrivateA+"/fork", nil, jwt, idemKey("fork-bfla-private-"+projPrivateA))
+	resp := doRequest(t, http.MethodPost, apiBase+"/projects/"+projPrivateA+"/fork", nil, jwt, idemKey("fork-bfla-private-"+randomSuffix()))
 	if resp == nil {
 		return
 	}
 	defer resp.Body.Close()
 	body := readBody(t, resp)
 
-	assertStatus(t, resp, http.StatusForbidden, "fork private as outsider: expect 403")
+	assertStatusStrict(t, resp, http.StatusForbidden, "fork private as outsider: expect 403")
 	assertNotStatus(t, resp, http.StatusNotFound, "fork private: must not be 404")
 	assertNotStatus(t, resp, http.StatusInternalServerError, "fork private: must not be 500")
-	assertBodyContains(t, body, errInsufficientRole, "fork private: error code")
+	assertBodyContains(t, body, errObjectNotFoundAccessDenied, "fork private: error code")
 }
 
 // TestForkIDOR_PredictableID_Returns403 validates that forking with a
@@ -118,13 +118,13 @@ func TestForkIDOR_PredictableID_Returns403(t *testing.T) {
 	}
 
 	for _, id := range []string{"1001", "1002", "project-1"} {
-		resp := doRequest(t, http.MethodPost, apiBase+"/projects/"+id+"/fork", nil, jwt, idemKey("fork-idor-"+id))
+		resp := doRequest(t, http.MethodPost, apiBase+"/projects/"+id+"/fork", nil, jwt, idemKey("fork-idor-"+randomSuffix()))
 		if resp == nil {
 			continue
 		}
 		assertNotStatus(t, resp, http.StatusNotFound, "fork IDOR: must never be 404")
 		assertNotStatus(t, resp, http.StatusInternalServerError, "fork IDOR: must never be 500")
-		assertStatusOneOf(t, resp, "fork IDOR: expect 403 (or 401 for anon)", http.StatusForbidden, http.StatusUnauthorized)
+		assertStatusOneOfStrict(t, resp, "fork IDOR: expect 403 (or 401 for anon)", http.StatusForbidden, http.StatusUnauthorized)
 		resp.Body.Close()
 	}
 }
@@ -139,7 +139,7 @@ func TestForkSuccessful_Returns201(t *testing.T) {
 		return
 	}
 
-	resp := doRequest(t, http.MethodPost, apiBase+"/projects/"+projPublicA+"/fork", nil, jwt, idemKey("fork-ok-"+projPublicA))
+	resp := doRequest(t, http.MethodPost, apiBase+"/projects/"+projPublicA+"/fork", nil, jwt, idemKey("fork-ok-"+randomSuffix()))
 	if resp == nil {
 		return
 	}
@@ -148,7 +148,7 @@ func TestForkSuccessful_Returns201(t *testing.T) {
 	if resp.StatusCode != http.StatusCreated {
 		// Accept 403 as "policy stricter than test expectation" so the test
 		// documents the contract without hard-failing on policy evolution.
-		assertStatusOneOf(t, resp, "fork success: expect 201", http.StatusCreated, http.StatusForbidden)
+		assertStatusOneOfStrict(t, resp, "fork success: expect 201", http.StatusCreated, http.StatusForbidden)
 		return
 	}
 
@@ -180,7 +180,7 @@ func TestForkMissingIdempotencyKey_Returns400(t *testing.T) {
 	defer resp.Body.Close()
 	body := readBody(t, resp)
 
-	assertStatusOneOf(t, resp, "fork without idempotency key: expect 400", http.StatusBadRequest, http.StatusCreated)
+	assertStatusOneOfStrict(t, resp, "fork without idempotency key: expect 400", http.StatusBadRequest, http.StatusCreated)
 	if contains(body, "Idempotency") || contains(body, "idempotency") {
 		t.Log("fork without idempotency key: error mentions idempotency")
 	}

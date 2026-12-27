@@ -1,39 +1,36 @@
 <!-- @ctx: Merge request review actions — approve, request changes, comment with role gating and decision dialog -->
 <template>
   <div class="review-actions" data-testid="review-actions">
-    <div class="review-actions__buttons">
-      <button
-        class="review-actions__btn review-actions__btn--primary"
-        type="button"
+    <div class="review-actions__buttons ui-form-actions">
+      <PrimaryButton
+        size="sm"
         data-testid="mr-approve-button"
         :disabled="!canReview || busy || isMerged"
         @click="$emit('approve')"
       >
         {{ t('review_actions.approve') }}
-      </button>
-      <button
-        class="review-actions__btn"
-        type="button"
+      </PrimaryButton>
+      <GhostButton
+        size="sm"
         data-testid="mr-request-changes-button"
         :disabled="!canReview || busy || isMerged"
         @click="openDialog('request_changes')"
       >
         {{ t('review_actions.request_changes') }}
-      </button>
-      <button
-        class="review-actions__btn"
-        type="button"
+      </GhostButton>
+      <GhostButton
+        size="sm"
         data-testid="mr-comment-button"
         :disabled="!canReview || busy || isMerged"
         @click="openDialog('comment')"
       >
         {{ t('review_actions.comment') }}
-      </button>
+      </GhostButton>
     </div>
 
     <p
       v-if="roleExplanation"
-      class="review-actions__explanation"
+      class="ui-help review-actions__explanation"
       data-testid="mr-role-explanation"
       role="status"
     >
@@ -50,42 +47,42 @@
       :aria-label="dialogTitle"
       tabindex="-1"
     >
-      <label class="review-actions__label" for="review-comment-input">{{ dialogTitle }}</label>
+      <label class="ui-label" for="review-comment-input">{{ dialogTitle }}</label>
       <textarea
         id="review-comment-input"
         v-model="commentText"
-        class="review-actions__input"
+        class="ui-textarea"
         data-testid="review-comment-input"
         rows="3"
         :placeholder="t('review_actions.comment_placeholder')"
       />
-      <p v-if="validationError" class="review-actions__error" role="alert">
+      <p v-if="validationError" class="ui-error-text" role="alert">
         {{ validationError }}
       </p>
-      <div class="review-actions__dialog-actions">
-        <button
-          class="review-actions__btn"
-          type="button"
+      <div class="ui-form-actions review-actions__dialog-actions">
+        <GhostButton
+          size="sm"
           data-testid="review-comment-cancel"
           @click="closeDialog"
         >
           {{ t('common.cancel') }}
-        </button>
-        <button
-          class="review-actions__btn review-actions__btn--primary"
-          type="button"
+        </GhostButton>
+        <PrimaryButton
+          size="sm"
           data-testid="review-comment-submit"
           :disabled="busy"
           @click="submitDialog"
         >
           {{ dialogMode === "request_changes" ? t('review_actions.submit_request_changes') : t('review_actions.submit_comment') }}
-        </button>
+        </PrimaryButton>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useModalFocus } from '@/composables/useModalFocus'
 import { computed, ref } from 'vue'
@@ -156,47 +153,16 @@ function submitDialog(): void {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  min-width: 0;
 }
 
 .review-actions__buttons {
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.review-actions__btn {
-  min-height: var(--control-height-sm);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--card);
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  cursor: pointer;
-}
-
-.review-actions__btn--primary {
-  background: var(--primary);
-  border-color: var(--primary-border);
-  color: var(--primary-foreground);
-}
-
-.review-actions__btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.review-actions__btn:focus-visible,
-.review-actions__input:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  justify-content: flex-start;
+  padding-top: 0;
 }
 
 .review-actions__explanation {
-  margin: 0;
   color: var(--text-secondary);
-  font-size: var(--font-size-xs);
 }
 
 .review-actions__dialog {
@@ -204,37 +170,12 @@ function submitDialog(): void {
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-3);
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  background: var(--surface-secondary);
-}
-
-.review-actions__label {
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-}
-
-.review-actions__input {
-  width: 100%;
-  padding: var(--space-2);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  resize: vertical;
-}
-
-.review-actions__error {
-  margin: 0;
-  color: var(--destructive-text);
-  font-size: var(--font-size-xs);
+  background: var(--surface-sunken);
 }
 
 .review-actions__dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
+  padding-top: 0;
 }
 </style>

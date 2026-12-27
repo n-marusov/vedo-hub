@@ -30,7 +30,8 @@ This directory contains Docker Compose setup split into multiple layers:
 
 ### Быстрый старт
 
-# Dev
+```bash
+# Dev (запускает infra → core → gateway → frontends и затем seed-dev)
 make docker-up ENV=dev
 
 # Test (параллельно с dev, порты не конфликтуют)
@@ -53,8 +54,8 @@ make docker-up ENV=staging
 ### Проверка конфигурации
 
 ```bash
-docker compose --env-file config/.env.dev  -f deploy/docker-compose.yml config > /dev/null
-docker compose --env-file config/.env.test -f deploy/docker-compose.yml config > /dev/null
+docker compose --env-file config/.env.dev  -f deploy/docker-compose.dev.yml config > /dev/null
+docker compose --env-file config/.env.test -f deploy/docker-compose.test.yml config > /dev/null
 docker compose --env-file config/.env.staging -f deploy/docker-compose.yml config > /dev/null
 ```
 
@@ -62,25 +63,27 @@ docker compose --env-file config/.env.staging -f deploy/docker-compose.yml confi
 
 ### 1) Core services only
 
+Run from the repository root (or pass `cd deploy` first):
+
 ```bash
-docker compose up -d
+docker compose --env-file config/.env.dev -f deploy/docker-compose.yml up -d
 ```
 
 ### 2) Core + observability
 
 ```bash
-docker compose \
-  -f docker-compose.yml \
-  -f docker-compose.observability.yml \
+docker compose --env-file config/.env.dev \
+  -f deploy/docker-compose.yml \
+  -f deploy/docker-compose.observability.yml \
   --profile obs up -d
 ```
 
 ### 3) Core + LLM (local Ollama for AI-assisted ontology features)
 
 ```bash
-docker compose \
-  -f docker-compose.yml \
-  -f docker-compose.llm.yaml \
+docker compose --env-file config/.env.dev \
+  -f deploy/docker-compose.yml \
+  -f deploy/docker-compose.llm.yaml \
   --profile llm up -d
 ```
 
@@ -95,9 +98,9 @@ export LLM_PROVIDERS_OLLAMA_MODEL=llama3
 ### 4) Stop and remove containers
 
 ```bash
-docker compose \
-  -f docker-compose.yml \
-  -f docker-compose.observability.yml \
+docker compose --env-file config/.env.dev \
+  -f deploy/docker-compose.yml \
+  -f deploy/docker-compose.observability.yml \
   --profile obs down
 ```
 
@@ -113,6 +116,8 @@ docker compose \
 | Versioning Service | — (internal) | 8083 / 9002 | REST / gRPC |
 | Metrics Service | — (internal) | 8084 | HTTP |
 | Commenting Service | — (internal) | 8085 / 9004 | REST / gRPC |
+| Social Service | — (internal) | 8094 | HTTP |
+| MCP Server | — (internal) | 8095 | HTTP / MCP |
 | Publisher Service | — (internal) | 8086 / 9005 | REST / gRPC |
 | Public Browse API | — (internal) | 8087 / 9011 | REST / gRPC |
 | Ticket API | — (internal) | 8088 / 9010 | HTTP / gRPC |
@@ -214,9 +219,37 @@ docker compose up -d  # restart document-extractor with LLM config
 | `/health` | GET | Health check |
 | `/ready` | GET | Readiness check |
 
+## Operations (diagnostics, backup, restore)
+
+The operator CLI (`apps/vedo-cli`, module `vedo-core/src/cli`) is the single
+entrypoint for incident diagnosis and backup/restore. See the offline runbook
+at `docs/runbooks/operator-runbook.md` for the full procedure.
+
+```bash
+# Incident diagnosis (Tempo -> Loki -> Prometheus)
+make diagnose-trace ID=<trace_id> FORMAT=json
+make diagnose-compose FORMAT=json
+
+# Backup / verify / schedule / restore
+make backup-create NAME=<name> FORMAT=json
+make backup-verify ID=<backup_id> FORMAT=json
+make backup-schedule FORMAT=json
+make restore ID=<backup_id> MFA_CHALLENGE=<fresh_challenge_id> FORMAT=json
+```
+
+Direct CLI equivalents: `vedo-cli diagnose trace --id <trace_id>`,
+`vedo-cli diagnose compose`, `vedo-cli backup create --full --name <name>`,
+`vedo-cli backup verify --id <backup_id>`, `vedo-cli backup schedule`,
+`vedo-cli restore --id <backup_id> --mfa-challenge <id>`.
+`tools/scripts/backup.sh` and `tools/scripts/restore.sh` wrap the backup and
+restore commands. Backups default to `backups/` at the repository root and
+contain the manifest, PostgreSQL `pg_dump -Fc` dumps, Neo4j dump, and MinIO
+snapshot.
+
 ## Notes
 
-- Observability services are inactive by default and start only with `--profile obs`.
+- Observability services are inactive by default and start only with `--profile obs` (using `deploy/docker-compose.observability.yml`).
 - Grafana dashboards are provisioned from `deploy/observability/grafana/dashboards`.
+- Antora docs are built from `docs/antora` by `deploy/docker-compose.docs.yaml` (build context is the repository root; there are no host bind mounts).
 - Для смены окружения используйте соответствующий `--env-file` (`config/.env.dev`, `config/.env.test`, `config/.env.staging`).
 - Контейнерные порты одинаковы во всех окружениях — межсервисное взаимодействие всегда работает через container network.

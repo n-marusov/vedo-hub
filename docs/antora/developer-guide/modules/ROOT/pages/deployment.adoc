@@ -20,16 +20,14 @@ Use `make docker-build` when you want images without starting containers (CI, re
 [source,bash]
 ----
 make docker-build                 # All service images
-make docker-build-rust            # Rust: ontology, versioning, publisher, public-browse
-make docker-build-go              # Go: api-gateway, auth, commenting, tickets, AI
-make docker-build-python          # Python: metrics, document-extractor
-make docker-build-typescript      # TypeScript: frontend, publish-browse-ui
-make docker-build-api-gateway     # Single service via compose
+make docker-build-api-gateway     # Single service via compose (make docker-build-<service>)
+make docker-build-ontology-service
+make docker-build-frontend
 ----
 
 Images are tagged `vedo-core/<service>:latest`.
 
-IMPORTANT: Go services require a `vendor/` directory. Run `make vendor-go` to populate it. Services without `vendor/` are skipped.
+IMPORTANT: Go images are built with the shared `tools/dockerfiles/Dockerfile.go` and its `SERVICE_DIR`/`BINARY_NAME` build args; no manual `vendor/` setup is required for the standard compose build.
 
 == Multi-Environment Setup
 

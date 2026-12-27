@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 export const DASHBOARD_REST_MOCK = {
   widgets: [
     {
+      id: 'review_requested',
       title: 'Review requested',
       count: 2,
       icon: 'git-merge',
@@ -10,6 +11,7 @@ export const DASHBOARD_REST_MOCK = {
       time: '',
     },
     {
+      id: 'mentions',
       title: 'Mentions',
       count: 1,
       icon: 'message-square',
@@ -17,6 +19,7 @@ export const DASHBOARD_REST_MOCK = {
       time: '',
     },
     {
+      id: 'waiting_for_me',
       title: 'Waiting for me',
       count: 3,
       icon: 'user-check',
@@ -24,6 +27,7 @@ export const DASHBOARD_REST_MOCK = {
       time: '',
     },
     {
+      id: 'projects',
       title: 'Projects',
       count: 2,
       icon: 'folder',

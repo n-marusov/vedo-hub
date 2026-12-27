@@ -238,6 +238,8 @@ pub struct PropertySummary {
     pub xsd_type: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub domains: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ranges: Vec<String>,
 }
 
 /// Response for a list operation.
@@ -902,8 +904,11 @@ impl PropertyRepository {
             WHERE ($search = '' OR toLower(p.label) CONTAINS toLower($search)) {type_pred}
             OPTIONAL MATCH (p)-[:DOMAIN]->(d:Class)
             WITH p, collect(DISTINCT d.id) AS domain_ids
+            OPTIONAL MATCH (p)-[:RANGE]->(r:Class)
+            WITH p, domain_ids, collect(DISTINCT r.id) AS range_ids
             RETURN p.id AS id, p.label AS label,
-                   p.property_type AS property_type, p.xsd_type AS xsd_type, domain_ids
+                   p.property_type AS property_type, p.xsd_type AS xsd_type,
+                   domain_ids, range_ids
             ORDER BY p.label SKIP $skip LIMIT $limit
         "
         );
@@ -934,12 +939,14 @@ impl PropertyRepository {
                 let xsd: Option<String> =
                     row.get("xsd_type").ok().filter(|s: &String| !s.is_empty());
                 let domain_ids: Vec<String> = row.get("domain_ids").unwrap_or_default();
+                let range_ids: Vec<String> = row.get("range_ids").unwrap_or_default();
                 items.push(PropertySummary {
                     id,
                     label,
                     property_type: ptype,
                     xsd_type: xsd,
                     domains: domain_ids,
+                    ranges: range_ids,
                 });
             }
         }
@@ -1675,6 +1682,7 @@ mod tests {
                 property_type: PropertyType::Object,
                 xsd_type: None,
                 domains: vec![],
+                ranges: vec!["Person".to_string()],
             }],
             total: 1,
             page: 0,
@@ -1685,6 +1693,7 @@ mod tests {
         assert_eq!(json["page"], 0);
         assert_eq!(json["per_page"], 20);
         assert_eq!(json["items"].as_array().unwrap().len(), 1);
+        assert_eq!(json["items"][0]["ranges"][0], "Person");
     }
 
     // ── Delete Response Tests ───────────────────────────────────────────────

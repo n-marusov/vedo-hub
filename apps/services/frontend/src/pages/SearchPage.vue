@@ -1,6 +1,6 @@
 <!-- @ctx: Search route — opens the global command palette with the query, inline fallback when the palette is unavailable -->
 <template>
-  <PageShell class="search-page" width="narrow" data-testid="search-page">
+  <PageShell class="search-page" data-testid="search-page">
     <PageHeader
       :icon="SearchIcon"
       :title="t('palette.title')"
@@ -11,56 +11,87 @@
       ]"
     />
 
-    <section v-if="showInline" class="search-inline" data-testid="search-inline">
-      <form class="search-inline__form" role="search" @submit.prevent="submitInline">
-        <input
-          v-model="inlineQuery"
-          class="search-inline__input"
-          type="search"
-          data-testid="search-inline-input"
-          :aria-label="t('common.search')"
-          :placeholder="t('palette.placeholder')"
-          @input="runInlineSearch"
-        />
-        <PrimaryButton type="submit">{{ t('common.search') }}</PrimaryButton>
-      </form>
+    <ListPagePanel
+      v-if="showInline"
+      class="search-inline"
+      testid="search-inline"
+      :aria-label="t('palette.title')"
+    >
+      <template #toolbar>
+        <form class="search-inline__form ui-form-inline" role="search" @submit.prevent="submitInline">
+          <input
+            v-model="inlineQuery"
+            class="search-inline__input ui-input"
+            type="search"
+            data-testid="search-inline-input"
+            :aria-label="t('common.search')"
+            :placeholder="t('palette.placeholder')"
+            @input="runInlineSearch"
+          />
+          <PrimaryButton type="submit">{{ t('common.search') }}</PrimaryButton>
+        </form>
+      </template>
 
-      <p v-if="inlineLoading" class="search-inline__state" role="status" data-testid="search-inline-loading">
-        {{ t('palette.loading') }}
-      </p>
-      <div v-else-if="inlineError" class="search-inline__state" role="alert" data-testid="search-inline-error">
-        <span>{{ inlineError }}</span>
-        <button
-          type="button"
-          class="search-inline__retry"
-          data-testid="search-inline-retry"
-          @click="runInlineSearch"
-        >
-          {{ t('common.retry') }}
-        </button>
+      <div
+        v-if="inlineLoading"
+        class="ui-list-state search-inline__state"
+        role="status"
+        aria-busy="true"
+        data-testid="search-inline-loading"
+      >
+        <span>{{ t('palette.loading') }}</span>
+        <Skeleton :lines="2" :height="12" :width="60" />
       </div>
-      <p v-else-if="inlineSeenQuery && inlineResults.length === 0" class="search-inline__state" data-testid="search-inline-empty">
-        {{ t('palette.empty') }}
-      </p>
-      <ul v-else-if="inlineResults.length > 0" class="search-inline__list" data-testid="search-inline-results">
-        <li v-for="item in inlineResults" :key="`${item.type}:${item.id}`" class="search-inline__item">
-          <span class="search-inline__label">{{ item.label }}</span>
-          <span class="search-inline__subtitle">{{ item.subtitle }}</span>
+      <div v-else-if="inlineError" class="ui-list-state search-inline__state" data-testid="search-inline-error">
+        <ErrorState
+          :title="t('common.load_error')"
+          :message="inlineError"
+          :retry-label="t('common.retry')"
+          retry-testid="search-inline-retry"
+          @retry="runInlineSearch"
+        />
+      </div>
+      <div
+        v-else-if="inlineSeenQuery && inlineResults.length === 0"
+        class="ui-list-state search-inline__state"
+        data-testid="search-inline-empty"
+      >
+        <EmptyState :title="t('palette.empty')">
+          <template #actions>
+            <GhostButton size="sm" @click="clearInlineSearch">
+              {{ t('common.clear') }}
+            </GhostButton>
+          </template>
+        </EmptyState>
+      </div>
+      <ul v-else-if="inlineResults.length > 0" class="ui-list search-inline__list" data-testid="search-inline-results">
+        <li v-for="item in inlineResults" :key="`${item.type}:${item.id}`" class="ui-list-row search-inline__item">
+          <span class="ui-list-row-icon" aria-hidden="true"><SearchIcon :size="16" /></span>
+          <span class="ui-list-row-main">
+            <span class="ui-list-row-name search-inline__label">{{ item.label }}</span>
+            <span class="ui-list-row-desc search-inline__subtitle">{{ item.subtitle }}</span>
+          </span>
         </li>
       </ul>
-    </section>
+    </ListPagePanel>
   </PageShell>
 </template>
 
 <script setup lang="ts">
 import { mapApiError } from '@/api/errors'
 import { type SearchResultItem, searchGlobal } from '@/api/search'
+import ListPagePanel from '@/components/layout/ListPagePanel.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useCommandPalette } from '@/composables/useCommandPalette'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError } from '@/utils/user-facing-error'
 import { Search as SearchIcon } from '@lucide/vue'
 import { nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -106,13 +137,21 @@ async function runInlineSearch(): Promise<void> {
     logUiEvent('search.submit', { scope: 'all', queryLength: text.length }, 'debug')
   } catch (err: unknown) {
     const mapped = mapApiError(err)
-    inlineError.value = mapped.code === 'unavailable' ? t('palette.unavailable') : mapped.message
+    inlineError.value =
+      mapped.code === 'unavailable' ? t('palette.unavailable') : describeApiError(err, t, 'search')
     inlineResults.value = []
     inlineSeenQuery.value = true
-    logUiEvent('search.submit.failed', { scope: 'all', errorCode: mapped.code }, 'warn')
+    logUiEvent('search.submit.failed', { scope: 'all', errorCode: mapped.code }, 'debug')
   } finally {
     inlineLoading.value = false
   }
+}
+
+function clearInlineSearch(): void {
+  inlineQuery.value = ''
+  inlineResults.value = []
+  inlineError.value = null
+  inlineSeenQuery.value = false
 }
 
 function submitInline(): void {
@@ -162,33 +201,17 @@ watch(
 </script>
 
 <style scoped>
-.search-inline {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-}
-
 .search-inline__form {
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: wrap;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  align-items: center;
 }
 
 .search-inline__input {
   flex: 1;
   min-width: 0;
-  min-height: var(--control-height-md);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
-  color: var(--text-primary);
-  padding: 0 var(--space-3);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
 }
 
 .search-inline__state {
@@ -197,43 +220,8 @@ watch(
   font-size: var(--font-size-sm);
 }
 
-.search-inline__retry {
-  margin-left: var(--space-2);
-  min-height: var(--target-min-size);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--card);
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
 .search-inline__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-}
-
-.search-inline__item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--surface-secondary);
-}
-
-.search-inline__label {
-  color: var(--text-primary);
-  font-weight: var(--font-weight-medium);
-}
-
-.search-inline__subtitle {
-  color: var(--text-muted);
-  font-size: var(--font-size-xs);
 }
 </style>

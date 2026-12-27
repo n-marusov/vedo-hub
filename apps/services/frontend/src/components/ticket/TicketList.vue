@@ -17,7 +17,7 @@
     <!-- Empty state -->
     <div v-else-if="filteredTickets.length === 0" class="ticket-list__empty">
       <p>{{ t('tickets.empty') }}</p>
-      <button class="btn btn--sm btn--primary" @click="$emit('create')">{{ t('tickets.create') }}</button>
+      <PrimaryButton size="sm" @click="$emit('create')">{{ t('tickets.create') }}</PrimaryButton>
     </div>
 
     <!-- Ticket table -->
@@ -47,10 +47,10 @@
           <td class="ticket-list__cell ticket-list__cell--id">{{ shortId(ticket.id) }}</td>
           <td class="ticket-list__cell">{{ ticket.title }}</td>
           <td class="ticket-list__cell">
-            <span class="badge" :class="`badge--${ticket.status}`">{{ statusLabel(ticket.status) }}</span>
+            <Badge :text="statusLabel(ticket.status)" :variant="statusVariant(ticket.status)" />
           </td>
           <td class="ticket-list__cell">
-            <span class="badge badge--priority">{{ ticket.system_priority?.toUpperCase() }}</span>
+            <Badge :text="ticket.system_priority?.toUpperCase() || ''" variant="error" />
           </td>
           <td class="ticket-list__cell">{{ catLabel(ticket.category) }}</td>
           <td class="ticket-list__cell ticket-list__cell--date">{{ formatDate(ticket.created_at) }}</td>
@@ -66,6 +66,8 @@
 </template>
 
 <script setup lang="ts">
+import Badge from '@/components/ui-kit/Badge.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { computed, ref } from 'vue'
 import TicketFilters from './TicketFilters.vue'
@@ -149,6 +151,20 @@ function statusLabel(status: string): string {
   return statusLabels.value[status] || status
 }
 
+function statusVariant(status: string): 'default' | 'info' | 'warning' | 'success' | 'error' {
+  switch (status) {
+    case 'new':
+      return 'info'
+    case 'in_progress':
+    case 'reopened':
+      return 'warning'
+    case 'resolved':
+      return 'success'
+    default:
+      return 'default'
+  }
+}
+
 function catLabel(category: string): string {
   return catLabels.value[category] || category
 }
@@ -185,29 +201,4 @@ function onSelect(ticket: TicketListItem) {
 .ticket-list__cell--id { font-family: var(--font-family-mono); font-size: var(--font-size-xs); }
 .ticket-list__cell--date { color: var(--text-muted); font-size: var(--font-size-xs); }
 .ticket-list__pagination { font-size: var(--font-size-xs); color: var(--text-muted); text-align: center; }
-.badge { font-family: var(--font-family-sans); font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); padding: 2px var(--space-2); border-radius: var(--radius-full); border: 1px solid transparent; }
-.badge--new { background: var(--status-info-bg); color: var(--info); }
-.badge--in_progress { background: var(--status-warning-bg); color: var(--warning); }
-.badge--resolved { background: var(--status-success-bg); color: var(--success); }
-.badge--closed { background: var(--muted); color: var(--text-secondary); }
-.badge--reopened { background: var(--status-warning-bg); color: var(--warning); }
-.badge--priority { background: var(--status-error-bg); color: var(--destructive-text); }
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-md);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition: background-color var(--transition-fast);
-}
-.btn--primary { background: var(--primary); border-color: var(--primary-border); color: var(--primary-foreground); }
-.btn--primary:hover:not(:disabled) { background: var(--primary-hover); }
-.btn:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
-.btn--sm { min-height: var(--control-height-sm); padding: 0 var(--space-3); font-size: var(--font-size-sm); }
 </style>

@@ -8,6 +8,7 @@
 - [ ] `pnpm token-contrast` — текст ≥ 4.5:1, границы/focus ≥ 3.0:1 в dark/light.
 - [ ] `pnpm token-lint` — нет новых raw hex/rgba, hardcoded font stacks, undefined CSS variables и raw `var()` fallbacks.
 - [ ] `pnpm manifest:check` — `design/manifest.json` соответствует SFC.
+- [ ] `pnpm style:unification` — детерминированный гейт: все компоненты, страницы и формы используют общие UI-примитивы; нет локальных дублей базовых control-классов, raw `<button>` на страницах/в формах и raw form-контролов без shared-класса.
 - [ ] `pnpm gui-tree:validate` — `design/gui-tree.yaml` не содержит `.pen`-источников и согласован с manifest.
 - [ ] `pnpm typecheck`, `pnpm lint:ci`, `pnpm build`, `pnpm test` — зелёные.
 - [ ] `tools/scripts/specs-validate.sh --fast` — зелёный после изменений `specs/`.
@@ -47,3 +48,4 @@
 4. Не создавайте `.pen`-файлы и не добавляйте живые ссылки на `design/archive/pen/`.
 5. Внешний редактор — только черновик; итоговая копия дизайна должна быть в Git.
 6. В MR приложите команды проверок и результат (скриншоты/логи — в артефактах CI или описании MR).
+7. Новые и изменённые страницы/формы не создают локальных базовых `.btn*`/`.tab*`/`.form-*`/`.ui-*` стилей и raw-кнопок; `pnpm style:unification` является обязательным гейтом (`design:validate`).

@@ -10,8 +10,8 @@ import { UNIVERSITY_ONTOLOGY } from '../../ontology-test-data';
 // @skip — commenting-service and API-level comment flows exist, but the current
 // frontend workspace only exposes navigation/count placeholders; no entity comment
 // panel/input/reply UI (`comments-panel`, `comment-input`, `comment-feed`) is wired.
-// Roadmap: M5 still lists entity/project comments as an MVP gap; M10 expands this
-// to full threaded collaboration/review workflows.
+// Milestones: M10 (Collaboration & Review 1.0 — threaded comment UI).
+// Disposition (M7 Task 5): post-MVP suite — stays skipped until the comments panel is wired.
 // AI-agent note: wire comments UI to the existing commenting service before unskipping.
 test.describe.skip('Commenting Flow E2E', () => {
   let workspace: OntologyWorkspacePage;

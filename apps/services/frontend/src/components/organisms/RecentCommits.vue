@@ -2,47 +2,87 @@
 <!-- @ctx: Organism/RecentCommits — recent commits list with pill tabs, no card wrapper -->
 <!-- Matches design/manifest.json RecentCommits (Organism/RecentCommits) -->
 <template>
-    <div class="recent-commits" role="region" :aria-label="t('versioning.recent_commits_label')">
-        <div class="rc-tabs">
-            <Tab v-model="activeTab" :tabs="tabs" :label="t('versioning.commit_filter')" />
-        </div>
+  <ListPagePanel
+    class="recent-commits"
+    testid="recent-commits-panel"
+    :aria-label="t('versioning.recent_commits_label')"
+    :tabs-label="t('versioning.commit_filter')"
+  >
+    <template #tabs>
+      <div class="rc-tabs">
+        <Tab v-model="activeTab" :tabs="tabs" :label="t('versioning.commit_filter')" />
+      </div>
+    </template>
 
-        <div
-            class="rc-timeline"
-            role="tabpanel"
-            :id="'rc-tabpanel-' + activeTab"
-            :aria-label="t('versioning.commit_filter') + ': ' + activeTab"
-        >
-            <CommitItem
-                v-for="commit in filteredCommits"
-                :key="commit.sha"
-                :author="commit.author"
-                :handle="commit.handle"
-                :timestamp="commit.timestamp"
-                :action="commit.action"
-                :sha="commit.sha"
-                :commit-message="commit.commitMessage"
-                :more-info="commit.moreInfo"
-            />
-        </div>
+    <div
+      class="ui-list rc-timeline"
+      role="tabpanel"
+      :id="'rc-tabpanel-' + activeTab"
+      :aria-label="t('versioning.commit_filter') + ': ' + activeTab"
+    >
+      <div
+        v-if="loading"
+        class="ui-list-state rc-state"
+        role="status"
+        aria-busy="true"
+        data-testid="recent-commits-loading"
+      >
+        <span>{{ t('common.loading') }}</span>
+        <Skeleton :lines="3" :height="16" :width="70" />
+      </div>
+
+      <div v-else-if="error" class="ui-list-state rc-state" data-testid="recent-commits-error">
+        <ErrorState
+          :title="t('common.load_error')"
+          :message="error"
+          :retry-label="t('recent_commits.retry')"
+          retry-testid="recent-commits-retry"
+          @retry="loadCommits"
+        />
+      </div>
+
+      <div v-else-if="filteredCommits.length === 0" class="ui-list-state rc-state" data-testid="recent-commits-empty">
+        <EmptyState :title="emptyTitle" :description="emptyDescription">
+          <template #actions>
+            <GhostButton size="sm" class="rc-refresh" data-testid="recent-commits-refresh" @click="loadCommits">
+              {{ t('common.refresh') }}
+            </GhostButton>
+          </template>
+        </EmptyState>
+      </div>
+
+      <template v-else>
+        <CommitItem
+          v-for="commit in filteredCommits"
+          :key="commit.sha"
+          :author="commit.author"
+          :handle="commit.handle"
+          :timestamp="commit.timestamp"
+          :action="commit.action"
+          :sha="commit.sha"
+          :commit-message="commit.commitMessage"
+          :more-info="commit.moreInfo"
+        />
+      </template>
     </div>
+  </ListPagePanel>
 </template>
 
 <script setup lang="ts">
+import { listRecentCommits } from '@/api/versioning'
+import ListPagePanel from '@/components/layout/ListPagePanel.vue'
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
+import { useCurrentUser } from '@/composables/useCurrentUser'
 import { useI18n } from '@/composables/useI18n'
-import { computed, ref } from 'vue'
+import { formatDateTimeValue } from '@/utils/presentation'
+import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
+import { computed, onMounted, ref } from 'vue'
 import Tab from '../ui-kit/Tab.vue'
 import CommitItem from './CommitItem.vue'
-
-// @hlv:sec [INPUT_VALIDATION] — tab filter IDs are static enum, no dynamic injection
-const { t } = useI18n()
-const tabs = computed(() => [
-  { value: 'all', label: t('versioning.filter_all') },
-  { value: 'my', label: t('versioning.filter_my_projects') },
-  { value: 'starred', label: t('versioning.filter_starred') }
-])
-
-const activeTab = ref('all')
 
 interface CommitEntry {
   author: string
@@ -55,63 +95,85 @@ interface CommitEntry {
   moreInfo?: string
 }
 
-// @hlv:sec [INPUT_VALIDATION] — mock data, replaced with Apollo query in production
-const commits = computed<CommitEntry[]>(() => [
-  {
-    author: 'Nikolay Marusov',
-    handle: '@nikomaru',
-    timestamp: t('versioning.mock_minutes_ago', { n: '39' }),
-    action: t('versioning.mock_pushed_to', { branch: 'main', project: 'VEDO / VEDO Core' }),
-    sha: 'b178461f',
-    commitMessage: t('versioning.mock_commit_1'),
-    moreInfo: t('versioning.mock_more_commits', { count: '1', range: '9af554d7...b178461f' })
-  },
-  {
-    author: 'Anna Petrova',
-    handle: '@anna',
-    timestamp: t('versioning.mock_hours_ago', { n: '2' }),
-    action: t('versioning.mock_pushed_to', { branch: 'develop', project: 'VEDO / VEDO Core' }),
-    sha: '7c3d5f1',
-    commitMessage: t('versioning.mock_commit_2'),
-    moreInfo: t('versioning.mock_compare', { range: '7c3d5f1...9af554d7' })
-  },
-  {
-    author: 'Ivan Sidorov',
-    handle: '@ivan',
-    timestamp: t('versioning.mock_hours_ago', { n: '5' }),
-    action: t('versioning.mock_pushed_to', {
-      branch: 'fix/validation',
-      project: 'VEDO / VEDO Core'
-    }),
-    sha: 'd4e6f2a',
-    commitMessage: t('versioning.mock_commit_3'),
-    moreInfo: t('versioning.mock_compare', { range: 'd4e6f2a...b178461f' })
-  }
+const { t, locale } = useI18n()
+const { displayName } = useCurrentUser()
+
+const tabs = computed(() => [
+  { value: 'all', label: t('versioning.filter_all') },
+  { value: 'my', label: t('versioning.filter_my_projects') },
+  { value: 'starred', label: t('versioning.filter_starred') }
 ])
 
-const filteredCommits = computed(() => {
-  // @hlv ACTIVE_TAB_FILTER
-  // For MVP, show all commits regardless of tab filter
-  return commits.value
+const activeTab = ref('all')
+const loading = ref(false)
+const error = ref<string | null>(null)
+const commits = ref<CommitEntry[]>([])
+
+function formatTimestamp(value: string): string {
+  if (!value) return ''
+  return formatDateTimeValue(value, locale.value)
+}
+
+async function loadCommits(): Promise<void> {
+  loading.value = true
+  error.value = null
+  logUiEvent('recent_commits.load.start', {}, 'debug')
+  try {
+    const result = await listRecentCommits(0, 50)
+    commits.value = result.items.map((commit) => ({
+      author: commit.authorName || t('recent_commits.unknown_project'),
+      handle: commit.authorId ? `@${commit.authorId}` : '',
+      timestamp: formatTimestamp(commit.createdAt),
+      action: t('recent_commits.action_pushed', {
+        project: commit.branchId || t('recent_commits.unknown_project')
+      }),
+      sha: commit.id,
+      commitMessage: commit.message
+    }))
+    logUiEvent('recent_commits.load.done', { count: commits.value.length }, 'debug')
+  } catch (err) {
+    error.value = describeApiError(err, t, 'recent-commits')
+    logUiEvent('recent_commits.load.failed', { errorCode: errorCodeOf(err) }, 'debug')
+  } finally {
+    loading.value = false
+  }
+}
+
+const filteredCommits = computed<CommitEntry[]>(() => {
+  if (activeTab.value === 'all') return commits.value
+  if (activeTab.value === 'my') {
+    const current = displayName.value.toLowerCase()
+    return commits.value.filter((commit) => commit.author.toLowerCase() === current)
+  }
+  // Starred commit metadata is not exposed by the repository API yet.
+  return []
 })
+
+const emptyTitle = computed(() => {
+  if (activeTab.value === 'my') return t('versioning.empty_my')
+  if (activeTab.value === 'starred') return t('versioning.empty_starred')
+  return t('commits.no_commits')
+})
+
+const emptyDescription = computed(() =>
+  activeTab.value === 'all' ? t('recent_commits.empty_hint') : ''
+)
+
+onMounted(loadCommits)
 </script>
 
 <style scoped>
 .recent-commits {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 0;
+  width: 100%;
 }
 
 .rc-tabs {
-    display: flex;
+  display: flex;
+  align-items: center;
 }
 
-/* Timeline */
 .rc-timeline {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
+  display: flex;
+  flex-direction: column;
 }
 </style>

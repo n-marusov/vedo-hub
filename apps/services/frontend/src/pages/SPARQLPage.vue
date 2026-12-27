@@ -1,30 +1,22 @@
 <!-- @ctx: SPARQL page per design/gui-tree.yaml SPARQLPage -->
 <template>
-  <PageShell class="spq-page" :aria-label="t('sparql.page_label')">
-    <PageHeader
-      :icon="Search"
-      :title="t('sparql.title')"
-      :hint="t('sparql.page_hint')"
-      :breadcrumbs="[
-        { label: t('nav.workspace'), to: '/dashboard/home' },
-        { label: t('nav.projects'), to: '/dashboard/projects' },
-        { label: projectLabel, to: { name: 'ontology-workspace', params: { id: projectId } } },
-        { label: t('sparql.title') }
-      ]"
-    >
-      <template #actions>
-        <span class="spq-readonly">{{ t('sparql.readonly_note') }}</span>
-      </template>
-    </PageHeader>
+  <ProjectPage
+    class="spq-page"
+    :aria-label="t('sparql.page_label')"
+    :icon="Search"
+    :title="t('sparql.title')"
+    :hint="t('sparql.page_hint')"
+    :breadcrumbs="breadcrumbs"
+  >
+    <template #actions>
+      <StatusBadge :label="t('sparql.readonly_note')" tone="info" />
+    </template>
 
-    <section class="spq-context" :aria-label="t('sparql.ontology_context')">
-      <Folder :size="14" class="muted" />
-      <span class="context-label">{{ t('sparql.querying_ontology') }}</span>
-      <span class="context-badge context-badge--primary" data-testid="spq-project-id">{{ projectLabel }}</span>
-      <GitBranch :size="14" class="muted" />
-      <span class="context-badge" data-testid="spq-branch">{{ branch }}</span>
-      <span v-if="commit" class="context-badge" data-testid="spq-commit">{{ commit }}</span>
-    </section>
+    <ProjectContextBar
+      class="spq-context"
+      :aria-label="t('sparql.ontology_context')"
+      :items="contextItems"
+    />
 
     <div class="spq-workspace">
       <aside class="spq-side">
@@ -34,7 +26,15 @@
           :disabled="schemaLoading"
           @update:query="onBuilderQuery"
         />
-        <p v-if="schemaError" class="spq-schema-error" role="alert">{{ schemaError }}</p>
+        <div v-if="schemaError" class="spq-schema-error" data-testid="spq-schema-error">
+          <ErrorState
+            :title="t('common.load_error')"
+            :message="schemaError"
+            :retry-label="t('common.retry')"
+            retry-testid="spq-schema-retry"
+            @retry="loadSchema"
+          />
+        </div>
         <SavedQueryLibrary
           :queries="savedQueries"
           :loading="savedLoading"
@@ -43,10 +43,11 @@
           @load="onLoadSavedQuery"
           @save="onSaveQuery"
           @remove="onRemoveSavedQuery"
+          @retry="loadSavedQueries"
         />
       </aside>
 
-      <section class="spq-editor card">
+      <Panel class="spq-editor" flush>
         <SPARQLQueryEditor
           :query="queryText"
           :loading="loading"
@@ -58,11 +59,12 @@
           @format="onFormatQuery"
           @export="onExportQuery"
         />
-      </section>
+      </Panel>
     </div>
 
-    <div v-if="loading" class="spq-loading" role="status" aria-live="polite">
+    <div v-if="loading" class="spq-loading" role="status" aria-live="polite" aria-busy="true">
       <span class="spq-loading-text">{{ t('sparql.executing') }}</span>
+      <Skeleton :lines="1" :height="12" :width="35" />
     </div>
 
     <div v-if="results" class="query-results-table">
@@ -78,11 +80,20 @@
       />
     </div>
 
-    <p v-if="error && !results" class="spq-error" role="alert" aria-live="assertive">{{ error }}</p>
-  </PageShell>
+    <div v-if="error && !results" class="spq-error" data-testid="spq-error">
+      <ErrorState
+        :title="t('common.load_error')"
+        :message="error"
+        :retry-label="t('common.retry')"
+        retry-testid="spq-retry"
+        @retry="onRunQuery()"
+      />
+    </div>
+  </ProjectPage>
 </template>
 
 <script setup lang="ts">
+import { mapApiError } from '@/api/errors'
 // @aif — Migrated from Apollo GraphQL `SPARQL_EXECUTE_QUERY` (sparqlQuery resolver)
 // to REST `POST /api/v1/sparql`. Per ADR-DES.API.rest-graphql-mutation-boundary.md,
 // SPARQL execution is REST-only so it goes through the gateway DoS defenses
@@ -97,15 +108,18 @@ import {
   listSavedQueries
 } from '@/api/query-library'
 import { executeSparql } from '@/api/sparql'
-import PageHeader from '@/components/layout/PageHeader.vue'
-import PageShell from '@/components/layout/PageShell.vue'
+import ProjectContextBar, { type ContextBarItem } from '@/components/layout/ProjectContextBar.vue'
+import ProjectPage from '@/components/layout/ProjectPage.vue'
 import QueryResultView from '@/components/organisms/QueryResultView.vue'
 import SPARQLQueryEditor from '@/components/organisms/SPARQLQueryEditor.vue'
 import SavedQueryLibrary from '@/components/organisms/SavedQueryLibrary.vue'
 import SparqlBuilder from '@/components/organisms/SparqlBuilder.vue'
-import { useErrorPresentation } from '@/composables/useErrorPresentation'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
+import StatusBadge from '@/components/ui-kit/StatusBadge.vue'
 import { useI18n } from '@/composables/useI18n'
-import { useProjectContext } from '@/composables/useProjectContext'
+import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
 import { type SparqlExportFormat, downloadSparqlResults } from '@/utils/sparql-export'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
@@ -116,9 +130,19 @@ import { useRoute } from 'vue-router'
 const { t } = useI18n()
 const route = useRoute()
 const projectId = computed(() => String(route.params.id ?? ''))
-const { label: projectLabel } = useProjectContext(projectId)
+const { projectLabel, projectBreadcrumbs } = useProjectBreadcrumbs(projectId)
+const breadcrumbs = computed(() => [...projectBreadcrumbs.value, { label: t('sparql.title') }])
 const branch = computed(() => String(route.query.branch ?? route.query.ref ?? 'main'))
 const commit = computed(() => (route.query.commit ? String(route.query.commit) : ''))
+const contextItems = computed<ContextBarItem[]>(() => {
+  const items: ContextBarItem[] = [
+    { icon: Folder, text: t('sparql.querying_ontology') },
+    { badge: projectLabel.value, primary: true, testid: 'spq-project-id' },
+    { icon: GitBranch, badge: branch.value, testid: 'spq-branch' }
+  ]
+  if (commit.value) items.push({ badge: commit.value, testid: 'spq-commit' })
+  return items
+})
 
 const error = ref<string | null>(null)
 const queryText = ref('')
@@ -139,8 +163,6 @@ const savedQueries = ref<SavedQuery[]>([])
 const savedLoading = ref(false)
 const savedError = ref<string | null>(null)
 const savedSaving = ref(false)
-
-const { addError } = useErrorPresentation()
 
 // Transform REST columns/rows format → SPARQL JSON format (head.vars / results.bindings)
 const resultsData = computed(() => {
@@ -285,17 +307,16 @@ async function onRunQuery(q?: string): Promise<void> {
       executionTimeMs: data.executionTimeMs || 0
     }
   } catch (err) {
-    const message = describeApiError(err, t, 'sparql')
+    const mapped = mapApiError(err)
+    const message =
+      mapped.domainCode === 'GATEWAY-QUERY-READONLY'
+        ? t('sparql.readonly_error')
+        : describeApiError(err, t, 'sparql')
     error.value = message
-    addError('SPARQL_EXECUTION_ERROR', message)
-    console.error(
-      JSON.stringify({
-        level: 'error',
-        msg: 'sparql.query.failed',
-        ontologyId: projectId.value,
-        errorCode: errorCodeOf(err),
-        ts: new Date().toISOString()
-      })
+    logUiEvent(
+      'sparql.query.failed',
+      { ontologyId: projectId.value, errorCode: errorCodeOf(err) },
+      'debug'
     )
   } finally {
     loading.value = false
@@ -351,49 +372,6 @@ function onFormatQuery(q: string): void {
 </script>
 
 <style scoped>
-.spq-readonly {
-  border-radius: var(--radius-full);
-  border: 1px solid var(--info);
-  color: var(--info);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  padding: 4px var(--space-3);
-}
-
-.spq-context {
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  background: var(--surface-secondary);
-  padding: var(--space-3) var(--space-4);
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.context-label {
-  color: var(--text-secondary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-}
-
-.context-badge {
-  border-radius: var(--radius-full);
-  border: 1px solid var(--border-default);
-  background: var(--surface-sunken);
-  padding: 2px var(--space-2);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
-}
-
-.context-badge--primary {
-  border-color: var(--primary-border);
-  color: var(--primary-text);
-}
-
 .spq-workspace {
   display: grid;
   grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
@@ -410,28 +388,15 @@ function onFormatQuery(q: string): void {
 
 .spq-schema-error {
   margin: 0;
-  font-size: var(--font-size-xs);
-  color: var(--destructive-text);
 }
 
 .spq-editor {
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-default);
-  background: var(--card);
   overflow: hidden;
-  box-shadow: var(--shadow-sm);
   min-width: 0;
 }
 
 .spq-error {
   margin: 0;
-  color: var(--destructive-text);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-}
-
-.card {
-  border-radius: var(--radius-lg);
 }
 
 .muted { color: var(--text-muted); }
@@ -444,6 +409,10 @@ function onFormatQuery(q: string): void {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+.spq-loading :deep(.skeleton) {
+  width: 140px;
 }
 
 .spq-loading-text {
@@ -461,7 +430,6 @@ function onFormatQuery(q: string): void {
 }
 
 @media (max-width: 1023px) {
-  .spq-context { flex-wrap: wrap; }
   .spq-workspace { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

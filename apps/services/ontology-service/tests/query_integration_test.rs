@@ -51,7 +51,7 @@ async fn test_sparql_rejects_mutation_keyword() {
     let resp = app
         .oneshot(post_json(
             "/api/v1/sparql",
-            r#"{"query":"INSERT DATA { <a> <b> <c> }"}"#,
+            r#"{"query":"INSERT DATA { <a> <b> <c> }","ontology_id":"ont-1"}"#,
         ))
         .await
         .unwrap();
@@ -66,7 +66,7 @@ async fn test_cypher_rejects_mutation_keyword() {
     let resp = app
         .oneshot(post_json(
             "/api/v1/cypher",
-            r#"{"query":"CREATE (n:Foo {name: 'bar'})"}"#,
+            r#"{"query":"CREATE (n:Foo {name: 'bar'})","ontology_id":"ont-1"}"#,
         ))
         .await
         .unwrap();
@@ -83,7 +83,7 @@ async fn test_cypher_rejects_class_named_createresource() {
     let resp = app
         .oneshot(post_json(
             "/api/v1/cypher",
-            r#"{"query":"MATCH (n:CreateResource) RETURN n LIMIT 5"}"#,
+            r#"{"query":"MATCH (n:CreateResource) RETURN n LIMIT 5","ontology_id":"ont-1"}"#,
         ))
         .await
         .unwrap();
@@ -100,7 +100,7 @@ async fn test_sparql_rejects_unsupported_filter_clause() {
     let resp = app
         .oneshot(post_json(
             "/api/v1/sparql",
-            r#"{"query":"SELECT ?s ?p ?o WHERE { ?s ?p ?o . FILTER(?s = <a>) }"}"#,
+            r#"{"query":"SELECT ?s ?p ?o WHERE { ?s ?p ?o . FILTER(?s = <a>) }","ontology_id":"ont-1"}"#,
         ))
         .await
         .unwrap();
@@ -115,7 +115,7 @@ async fn test_cypher_returns_neo4j_not_configured_when_no_db() {
     let resp = app
         .oneshot(post_json(
             "/api/v1/cypher",
-            r#"{"query":"MATCH (n) RETURN n LIMIT 5"}"#,
+            r#"{"query":"MATCH (n) RETURN n LIMIT 5","ontology_id":"ont-1"}"#,
         ))
         .await
         .unwrap();
@@ -139,6 +139,24 @@ async fn test_sparql_missing_query_field_returns_4xx() {
 }
 
 #[tokio::test]
+async fn test_sparql_missing_ontology_scope_returns_400() {
+    let app = app_no_db();
+    for uri in ["/api/v1/sparql", "/api/v1/cypher"] {
+        let resp = app
+            .clone()
+            .oneshot(post_json(
+                uri,
+                r#"{"query":"SELECT ?s ?p ?o WHERE { ?s ?p ?o }"}"#,
+            ))
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
+        let body = body_json(resp).await;
+        assert_eq!(body["error"], "ONT-QUERY-ONTOLOGY-REQUIRED");
+    }
+}
+
+#[tokio::test]
 async fn test_cypher_executes_against_real_neo4j() {
     let (app, pool) = common::create_test_app().await;
     let oid = common::test_ontology_id("cypher_query");
@@ -159,7 +177,7 @@ async fn test_cypher_executes_against_real_neo4j() {
         .oneshot(post_json(
             "/api/v1/cypher",
             &format!(
-                r#"{{"query":"MATCH (c:Class) WHERE c.ontology_id = '{oid}' RETURN c.label AS label LIMIT 5"}}"#,
+                r#"{{"query":"MATCH (c:Class) WHERE c.ontology_id = '{oid}' RETURN c.label AS label LIMIT 5","ontology_id":"{oid}"}}"#,
             ),
         ))
         .await
@@ -184,7 +202,7 @@ async fn test_cypher_db_error_sanitized() {
     let resp = app
         .oneshot(post_json(
             "/api/v1/cypher",
-            r#"{"query":"MATCH (n) RETURN n.`non-existent-prop` LIMIT 1"}"#,
+            r#"{"query":"MATCH (n) RETURN n.`non-existent-prop` LIMIT 1","ontology_id":"ont-1"}"#,
         ))
         .await
         .unwrap();

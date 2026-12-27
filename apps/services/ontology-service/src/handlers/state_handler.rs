@@ -86,6 +86,11 @@ pub async fn materialize_state_handler(
     )
 }
 
+fn rows_param(rows: Vec<serde_json::Value>) -> neo4rs::BoltType {
+    neo4rs::BoltType::try_from(serde_json::Value::Array(rows))
+        .expect("materialization rows are valid Bolt values")
+}
+
 async fn apply_state(
     pool: &crate::neo4j::Neo4jPool,
     ontology_id: &str,
@@ -107,7 +112,16 @@ async fn apply_state(
             .push(triple);
     }
 
-    // Pass 1: create entity nodes.
+    let mut class_rows = Vec::new();
+    let mut property_rows = Vec::new();
+    let mut individual_rows = Vec::new();
+    let mut instance_rows = Vec::new();
+    let mut subclass_rows = Vec::new();
+    let mut domain_rows = Vec::new();
+    let mut range_rows = Vec::new();
+    let mut literal_rows = Vec::new();
+    let mut ref_rows = Vec::new();
+
     for (subject, group) in &by_subject {
         let types: Vec<&str> = group
             .iter()
@@ -122,29 +136,22 @@ async fn apply_state(
             .iter()
             .find(|t| t.p == RDFS_COMMENT)
             .map_or("", |t| t.o.as_str());
-        let entity_annotations: Vec<serde_json::Value> = group
+        let annotations: Vec<serde_json::Value> = group
             .iter()
             .filter_map(|t| {
                 t.p.strip_prefix(VEDO_ANNOTATION_PREFIX)
                     .map(|iri| serde_json::json!({"property_iri": iri, "value": t.o}))
             })
             .collect();
-        let entity_annotations_json =
-            serde_json::to_string(&entity_annotations).unwrap_or_default();
+        let annotations_json = serde_json::to_string(&annotations).unwrap_or_default();
 
         if types.contains(&OWL_CLASS) {
-            execute(
-                pool,
-                neo4rs::query(
-                    "CREATE (c:Class {id: $id, label: $label, comment: $comment, ontology_id: $ontology_id, annotations: $annotations})",
-                )
-                .param("id", *subject)
-                .param("label", label)
-                .param("comment", comment)
-                .param("ontology_id", ontology_id)
-                .param("annotations", entity_annotations_json.clone()),
-            )
-            .await?;
+            class_rows.push(serde_json::json!({
+                "id": subject,
+                "label": label,
+                "comment": comment,
+                "annotations": annotations_json,
+            }));
         } else if types.iter().any(|t| {
             matches!(
                 *t,
@@ -168,154 +175,216 @@ async fn apply_state(
                 .map_or("{}", |t| t.o.as_str());
             let chars: serde_json::Value =
                 serde_json::from_str(chars_json).unwrap_or_else(|_| serde_json::json!({}));
-            let annotations: Vec<serde_json::Value> = group
-                .iter()
-                .filter_map(|t| {
-                    t.p.strip_prefix(VEDO_ANNOTATION_PREFIX)
-                        .map(|iri| serde_json::json!({"property_iri": iri, "value": t.o}))
-                })
-                .collect();
-            let annotations_json = serde_json::to_string(&annotations).unwrap_or_default();
-            execute(
-                pool,
-                neo4rs::query(
-                    "CREATE (p:Property {id: $id, label: $label, comment: $comment, ontology_id: $ontology_id, \
-                     property_type: $property_type, is_datatype: $is_datatype, xsd_type: $xsd_type, \
-                     functional: $functional, inverse_functional: $inverse_functional, \
-                     transitive: $transitive, symmetric: $symmetric, \
-                     min_cardinality: $min_cardinality, max_cardinality: $max_cardinality, \
-                     annotations: $annotations})",
-                )
-                .param("id", *subject)
-                .param("label", label)
-                .param("comment", comment)
-                .param("ontology_id", ontology_id)
-                .param("property_type", property_type)
-                .param("is_datatype", property_type == "datatype")
-                .param("xsd_type", xsd_type)
-                .param("functional", chars["functional"].as_bool().unwrap_or(false))
-                .param("inverse_functional", chars["inverse_functional"].as_bool().unwrap_or(false))
-                .param("transitive", chars["transitive"].as_bool().unwrap_or(false))
-                .param("symmetric", chars["symmetric"].as_bool().unwrap_or(false))
-                .param("min_cardinality", chars["min_cardinality"].as_i64())
-                .param("max_cardinality", chars["max_cardinality"].as_i64())
-                .param("annotations", annotations_json),
-            )
-            .await?;
+            property_rows.push(serde_json::json!({
+                "id": subject,
+                "label": label,
+                "comment": comment,
+                "property_type": property_type,
+                "is_datatype": property_type == "datatype",
+                "xsd_type": xsd_type,
+                "functional": chars["functional"].as_bool().unwrap_or(false),
+                "inverse_functional": chars["inverse_functional"].as_bool().unwrap_or(false),
+                "transitive": chars["transitive"].as_bool().unwrap_or(false),
+                "symmetric": chars["symmetric"].as_bool().unwrap_or(false),
+                "min_cardinality": chars["min_cardinality"].as_i64(),
+                "max_cardinality": chars["max_cardinality"].as_i64(),
+                "annotations": annotations_json,
+            }));
         } else if let Some(class_id) = types.iter().find(|t| {
             !matches!(
                 **t,
                 OWL_CLASS | OWL_OBJECT_PROPERTY | OWL_DATATYPE_PROPERTY | OWL_ANNOTATION_PROPERTY
             )
         }) {
-            execute(
-                pool,
-                neo4rs::query(
-                    "CREATE (i:Individual {id: $id, label: $label, comment: $comment, ontology_id: $ontology_id, annotations: $annotations})",
-                )
-                .param("id", *subject)
-                .param("label", label)
-                .param("comment", comment)
-                .param("ontology_id", ontology_id)
-                .param("annotations", entity_annotations_json),
-            )
-            .await?;
-            execute(
-                pool,
-                neo4rs::query(
-                    "MATCH (i:Individual {id: $id, ontology_id: $ontology_id}) \
-                     MATCH (c:Class {id: $class_id, ontology_id: $ontology_id}) \
-                     CREATE (i)-[:INSTANCE_OF]->(c)",
-                )
-                .param("id", *subject)
-                .param("class_id", *class_id)
-                .param("ontology_id", ontology_id),
-            )
-            .await?;
+            individual_rows.push(serde_json::json!({
+                "id": subject,
+                "label": label,
+                "comment": comment,
+                "annotations": annotations_json,
+            }));
+            instance_rows.push(serde_json::json!({
+                "id": subject,
+                "class_id": class_id,
+            }));
         }
-    }
 
-    // Pass 2: create relationships and property values.
-    for (subject, group) in &by_subject {
         for triple in group {
             if triple.p == RDFS_SUBCLASS_OF {
-                execute(
-                    pool,
-                    neo4rs::query(
-                        "MATCH (c:Class {id: $id, ontology_id: $ontology_id}) \
-                         MATCH (p:Class {id: $parent, ontology_id: $ontology_id}) \
-                         CREATE (c)-[:CHILD_OF]->(p)",
-                    )
-                    .param("id", *subject)
-                    .param("parent", triple.o.as_str())
-                    .param("ontology_id", ontology_id),
-                )
-                .await?;
+                subclass_rows.push(serde_json::json!({
+                    "child": subject,
+                    "parent": triple.o,
+                }));
             } else if triple.p == RDFS_DOMAIN {
-                execute(
-                    pool,
-                    neo4rs::query(
-                        "MATCH (p:Property {id: $id, ontology_id: $ontology_id}) \
-                         MATCH (c:Class {id: $class_id, ontology_id: $ontology_id}) \
-                         CREATE (p)-[:DOMAIN]->(c)",
-                    )
-                    .param("id", *subject)
-                    .param("class_id", triple.o.as_str())
-                    .param("ontology_id", ontology_id),
-                )
-                .await?;
+                domain_rows.push(serde_json::json!({
+                    "prop_id": subject,
+                    "class_id": triple.o,
+                }));
             } else if triple.p == RDFS_RANGE {
-                execute(
-                    pool,
-                    neo4rs::query(
-                        "MATCH (p:Property {id: $id, ontology_id: $ontology_id}) \
-                         MATCH (c:Class {id: $class_id, ontology_id: $ontology_id}) \
-                         CREATE (p)-[:RANGE]->(c)",
-                    )
-                    .param("id", *subject)
-                    .param("class_id", triple.o.as_str())
-                    .param("ontology_id", ontology_id),
-                )
-                .await?;
+                range_rows.push(serde_json::json!({
+                    "prop_id": subject,
+                    "class_id": triple.o,
+                }));
             } else if let Some(prop_id) = triple.p.strip_prefix(VEDO_LITERAL_PREFIX) {
                 let xsd_type = group
                     .iter()
                     .find(|t| t.p == format!("{VEDO_LITERAL_TYPE_PREFIX}{prop_id}"))
                     .map_or("string", |t| t.o.as_str());
-                let value_id = uuid::Uuid::new_v4().to_string();
-                execute(
-                    pool,
-                    neo4rs::query(
-                        "MATCH (i:Individual {id: $id, ontology_id: $ontology_id}) \
-                         CREATE (i)-[:HAS_VALUE {value_id: $value_id}]-> \
-                         (:LiteralValue {id: $value_id, property_id: $prop_id, value: $value, xsd_type: $xsd_type})",
-                    )
-                    .param("id", *subject)
-                    .param("ontology_id", ontology_id)
-                    .param("value_id", value_id)
-                    .param("prop_id", prop_id)
-                    .param("value", triple.o.as_str())
-                    .param("xsd_type", xsd_type),
-                )
-                .await?;
+                literal_rows.push(serde_json::json!({
+                    "id": subject,
+                    "value_id": uuid::Uuid::new_v4().to_string(),
+                    "prop_id": prop_id,
+                    "value": triple.o,
+                    "xsd_type": xsd_type,
+                }));
             } else if let Some(prop_id) = triple.p.strip_prefix(VEDO_REF_PREFIX) {
-                let edge_id = uuid::Uuid::new_v4().to_string();
-                execute(
-                    pool,
-                    neo4rs::query(
-                        "MATCH (i:Individual {id: $id, ontology_id: $ontology_id}) \
-                         MATCH (target:Individual {id: $target_id, ontology_id: $ontology_id}) \
-                         CREATE (i)-[:HAS_REF {edge_id: $edge_id, property_id: $prop_id}]->(target)",
-                    )
-                    .param("id", *subject)
-                    .param("ontology_id", ontology_id)
-                    .param("target_id", triple.o.as_str())
-                    .param("edge_id", edge_id)
-                    .param("prop_id", prop_id),
-                )
-                .await?;
+                ref_rows.push(serde_json::json!({
+                    "id": subject,
+                    "edge_id": uuid::Uuid::new_v4().to_string(),
+                    "prop_id": prop_id,
+                    "target_id": triple.o,
+                }));
             }
         }
+    }
+
+    let ontology = ontology_id.to_string();
+
+    if !class_rows.is_empty() {
+        execute(
+            pool,
+            neo4rs::query(
+                "UNWIND $rows AS row \
+                 CREATE (c:Class {id: row.id, label: row.label, comment: row.comment, \
+                 ontology_id: $ontology_id, annotations: row.annotations})",
+            )
+            .param("rows", rows_param(class_rows))
+            .param("ontology_id", ontology.clone()),
+        )
+        .await?;
+    }
+
+    if !property_rows.is_empty() {
+        execute(
+            pool,
+            neo4rs::query(
+                "UNWIND $rows AS row \
+                 CREATE (p:Property {id: row.id, label: row.label, comment: row.comment, \
+                 ontology_id: $ontology_id, property_type: row.property_type, \
+                 is_datatype: row.is_datatype, xsd_type: row.xsd_type, \
+                 functional: row.functional, inverse_functional: row.inverse_functional, \
+                 transitive: row.transitive, symmetric: row.symmetric, \
+                 min_cardinality: row.min_cardinality, max_cardinality: row.max_cardinality, \
+                 annotations: row.annotations})",
+            )
+            .param("rows", rows_param(property_rows))
+            .param("ontology_id", ontology.clone()),
+        )
+        .await?;
+    }
+
+    if !individual_rows.is_empty() {
+        execute(
+            pool,
+            neo4rs::query(
+                "UNWIND $rows AS row \
+                 CREATE (i:Individual {id: row.id, label: row.label, comment: row.comment, \
+                 ontology_id: $ontology_id, annotations: row.annotations})",
+            )
+            .param("rows", rows_param(individual_rows))
+            .param("ontology_id", ontology.clone()),
+        )
+        .await?;
+    }
+
+    if !instance_rows.is_empty() {
+        execute(
+            pool,
+            neo4rs::query(
+                "UNWIND $rows AS row \
+                 MATCH (i:Individual {id: row.id, ontology_id: $ontology_id}) \
+                 MATCH (c:Class {id: row.class_id, ontology_id: $ontology_id}) \
+                 CREATE (i)-[:INSTANCE_OF]->(c)",
+            )
+            .param("rows", rows_param(instance_rows))
+            .param("ontology_id", ontology.clone()),
+        )
+        .await?;
+    }
+
+    if !subclass_rows.is_empty() {
+        execute(
+            pool,
+            neo4rs::query(
+                "UNWIND $rows AS row \
+                 MATCH (c:Class {id: row.child, ontology_id: $ontology_id}) \
+                 MATCH (p:Class {id: row.parent, ontology_id: $ontology_id}) \
+                 CREATE (c)-[:CHILD_OF]->(p)",
+            )
+            .param("rows", rows_param(subclass_rows))
+            .param("ontology_id", ontology.clone()),
+        )
+        .await?;
+    }
+
+    if !domain_rows.is_empty() {
+        execute(
+            pool,
+            neo4rs::query(
+                "UNWIND $rows AS row \
+                 MATCH (p:Property {id: row.prop_id, ontology_id: $ontology_id}) \
+                 MATCH (c:Class {id: row.class_id, ontology_id: $ontology_id}) \
+                 CREATE (p)-[:DOMAIN]->(c)",
+            )
+            .param("rows", rows_param(domain_rows))
+            .param("ontology_id", ontology.clone()),
+        )
+        .await?;
+    }
+
+    if !range_rows.is_empty() {
+        execute(
+            pool,
+            neo4rs::query(
+                "UNWIND $rows AS row \
+                 MATCH (p:Property {id: row.prop_id, ontology_id: $ontology_id}) \
+                 MATCH (c:Class {id: row.class_id, ontology_id: $ontology_id}) \
+                 CREATE (p)-[:RANGE]->(c)",
+            )
+            .param("rows", rows_param(range_rows))
+            .param("ontology_id", ontology.clone()),
+        )
+        .await?;
+    }
+
+    if !literal_rows.is_empty() {
+        execute(
+            pool,
+            neo4rs::query(
+                "UNWIND $rows AS row \
+                 MATCH (i:Individual {id: row.id, ontology_id: $ontology_id}) \
+                 CREATE (i)-[:HAS_VALUE {value_id: row.value_id}]-> \
+                 (:LiteralValue {id: row.value_id, property_id: row.prop_id, \
+                 value: row.value, xsd_type: row.xsd_type})",
+            )
+            .param("rows", rows_param(literal_rows))
+            .param("ontology_id", ontology.clone()),
+        )
+        .await?;
+    }
+
+    if !ref_rows.is_empty() {
+        execute(
+            pool,
+            neo4rs::query(
+                "UNWIND $rows AS row \
+                 MATCH (i:Individual {id: row.id, ontology_id: $ontology_id}) \
+                 MATCH (target:Individual {id: row.target_id, ontology_id: $ontology_id}) \
+                 CREATE (i)-[:HAS_REF {edge_id: row.edge_id, property_id: row.prop_id}]->(target)",
+            )
+            .param("rows", rows_param(ref_rows))
+            .param("ontology_id", ontology),
+        )
+        .await?;
     }
 
     Ok(())

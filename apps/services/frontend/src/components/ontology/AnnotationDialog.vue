@@ -1,8 +1,15 @@
-<!-- @m4 — Annotation Dialog -->
+<!-- @m4 — Annotation Dialog (real create-only annotation API) -->
 <!-- @hlv:artifact annotation-dialog implements GUI-OW-001 -->
 <template>
   <Dialog :open="open" :title="t('annotation.title')" size="sm" :modal="true" @close="$emit('close')">
     <div class="annotation-form">
+      <div class="form-group">
+        <span class="form-label">{{ t('annotation.target') }}</span>
+        <p class="annotation-target" data-testid="dialog-annotation-target">
+          {{ targetId || '—' }}
+        </p>
+      </div>
+
       <div class="form-group">
         <Select
           v-model="annotationProperty"
@@ -21,92 +28,114 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label">{{ t('annotation.value') }}</label>
+        <label class="form-label" for="annotation-value">{{ t('annotation.value') }}</label>
         <input
+          id="annotation-value"
           v-model="value"
           type="text"
           class="form-input"
           :placeholder="t('annotation.value_placeholder')"
           :disabled="submitting"
+          @keyup.enter="submit"
         />
       </div>
 
-      <div class="form-group">
-        <label class="form-label">{{ t('annotation.language') }}</label>
-        <input
-          v-model="language"
-          type="text"
-          class="form-input form-input--sm"
-          :placeholder="t('annotation.language_placeholder')"
-          maxlength="5"
-          :disabled="submitting"
-        />
-      </div>
+      <p
+        v-if="errorMessage"
+        class="annotation-error"
+        role="alert"
+        data-testid="dialog-annotation-error"
+      >
+        {{ errorMessage }}
+      </p>
     </div>
 
     <template #footer>
-      <GhostButton :disabled="submitting" @click="$emit('close')">{{ t('common.cancel') }}</GhostButton>
-      <PrimaryButton :loading="submitting" @click="submit">{{ t('common.save') }}</PrimaryButton>
+      <GhostButton :disabled="submitting" data-testid="dialog-annotation-cancel" @click="$emit('close')">
+        {{ t('common.cancel') }}
+      </GhostButton>
+      <PrimaryButton
+        :loading="submitting"
+        data-testid="dialog-annotation-submit"
+        @click="submit"
+      >
+        {{ t('common.save') }}
+      </PrimaryButton>
     </template>
   </Dialog>
 </template>
 
 <script setup lang="ts">
+import { createAnnotation } from '@/api/annotations'
 import Dialog from '@/components/ui-kit/Dialog.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Select from '@/components/ui-kit/Select.vue'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'
 import { useI18n } from '@/composables/useI18n'
+import { errorCodeOf } from '@/utils/user-facing-error'
 import { ref } from 'vue'
 
-defineProps<{ open: boolean }>()
+const props = withDefaults(
+  defineProps<{
+    open: boolean
+    ontologyId?: string
+    targetId?: string
+    refName?: string
+  }>(),
+  { ontologyId: '', targetId: '', refName: '' }
+)
 const emit = defineEmits<{ close: []; saved: [] }>()
 
-const { addError } = useErrorPresentation()
+const { addError, addApiError } = useErrorPresentation()
 const { t } = useI18n()
 
 const annotationProperty = ref('')
 const value = ref('')
-const language = ref('')
 const submitting = ref(false)
+const errorMessage = ref('')
 
 async function submit(): Promise<void> {
-  console.debug(
-    JSON.stringify({
-      level: 'debug',
-      msg: 'Annotation.submitted',
-      property: annotationProperty.value,
-      ts: new Date().toISOString()
-    })
-  )
-
+  errorMessage.value = ''
+  if (!props.ontologyId || !props.targetId) {
+    errorMessage.value = t('annotation.target_required')
+    addError('ANNOTATION-VALIDATION', errorMessage.value)
+    return
+  }
   if (!annotationProperty.value || !value.value.trim()) {
-    addError('ANNOTATION-VALIDATION', t('annotation.required'))
+    errorMessage.value = t('annotation.required')
+    addError('ANNOTATION-VALIDATION', errorMessage.value)
     return
   }
 
   submitting.value = true
   try {
-    await new Promise((resolve) => setTimeout(resolve, 500))
-    console.debug(
+    await createAnnotation({
+      ontologyId: props.ontologyId,
+      targetId: props.targetId,
+      propertyIri: annotationProperty.value,
+      value: value.value.trim(),
+      ref: props.refName || undefined
+    })
+    console.info(
       JSON.stringify({
-        level: 'debug',
+        level: 'info',
         msg: 'Annotation.success',
         property: annotationProperty.value,
+        targetId: props.targetId,
         ts: new Date().toISOString()
       })
     )
     emit('saved')
     reset()
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e)
-    addError('ANNOTATION-FAILED', msg)
+    const message = addApiError(e, t, 'annotation')
+    errorMessage.value = message
     console.error(
       JSON.stringify({
         level: 'error',
         msg: 'Annotation.failed',
-        error: msg,
+        errorCode: errorCodeOf(e),
         ts: new Date().toISOString()
       })
     )
@@ -118,7 +147,7 @@ async function submit(): Promise<void> {
 function reset(): void {
   annotationProperty.value = ''
   value.value = ''
-  language.value = ''
+  errorMessage.value = ''
 }
 </script>
 
@@ -129,51 +158,17 @@ function reset(): void {
   gap: var(--space-4);
 }
 
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+.annotation-target {
+  margin: 0;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+  word-break: break-all;
 }
 
-.form-label {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
-}
-
-.form-input,
-.form-select {
-  min-height: var(--control-height-md);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  background: var(--surface-sunken);
-  color: var(--text-primary);
-  padding: 0 var(--space-3);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  outline: none;
-  transition: border-color var(--transition-fast);
-}
-
-.form-input:hover:not(:disabled),
-.form-select:hover:not(:disabled) {
-  border-color: var(--primary-border);
-}
-
-.form-input:focus-visible,
-.form-select:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.form-input::placeholder {
-  color: var(--text-muted);
-}
-
-.form-input--sm {
-  width: 128px;
-  min-height: var(--control-height-sm);
+.annotation-error {
+  margin: 0;
+  color: var(--destructive-text);
   font-size: var(--font-size-sm);
 }
 </style>

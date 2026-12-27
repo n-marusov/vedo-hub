@@ -1,4 +1,4 @@
-//! Merge request repository — PostgreSQL data access.
+//! Merge request repository — `PostgreSQL` data access.
 
 use chrono::Utc;
 use sqlx::{PgPool, Row};
@@ -64,8 +64,8 @@ impl MergeRequestRepository {
         .bind(project_id)
         .bind(state)
         .bind(search)
-        .bind(per_page as i64)
-        .bind(offset as i64)
+        .bind(i64::try_from(per_page).unwrap_or(i64::MAX))
+        .bind(i64::try_from(offset).unwrap_or(i64::MAX))
         .fetch_all(&self.pool)
         .await?;
 
@@ -73,7 +73,7 @@ impl MergeRequestRepository {
             .iter()
             .map(row_to_merge_request)
             .collect::<Result<Vec<_>, _>>()?;
-        Ok((items, total as u64))
+        Ok((items, u64::try_from(total).unwrap_or(0)))
     }
 
     pub async fn get(&self, project_id: Uuid, iid: i64) -> Result<MergeRequest, VersionError> {

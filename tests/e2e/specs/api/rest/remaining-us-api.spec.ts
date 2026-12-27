@@ -26,16 +26,17 @@ let proposalId = '';
 
 test.describe('Remaining user stories — REST API', () => {
   test.beforeAll(async ({ request }) => {
+    const stamp = Date.now();
     const groupRes = await request.post(`${API}/groups`, {
-      data: { label: `RemainingUS-${Date.now()}`, description: 'API spec project' },
-      headers: AUTH,
+      data: { name: `RemainingUS-${stamp}`, description: 'API spec project', visibility: 'internal' },
+      headers: { ...AUTH, 'Idempotency-Key': `remaining-us-group-${stamp}` },
     });
     const groupBody = await groupRes.json();
     groupId = groupBody?.data?.id ?? '';
 
     const projectRes = await request.post(`${API}/projects`, {
-      data: { name: 'Remaining US Project', group_id: groupId, visibility: 'internal' },
-      headers: AUTH,
+      data: { name: `Remaining US Project ${stamp}`, group_id: groupId, visibility: 'internal' },
+      headers: { ...AUTH, 'Idempotency-Key': `remaining-us-project-${stamp}` },
     });
     const projectBody = await projectRes.json();
     projectId = projectBody?.data?.id ?? projectBody?.id ?? `proj-${Date.now()}`;
@@ -97,7 +98,7 @@ test.describe('Remaining user stories — REST API', () => {
     expect((await updateRes.json()).name).toBe('Renamed query');
 
     const deleteRes = await page.request.delete(`${API}/projects/${projectId}/saved_queries/${created.id}`, {
-      headers: AUTH,
+      headers: { ...AUTH, 'Idempotency-Key': `us-queue-delete-${created.id}` },
     });
     expect(deleteRes.status()).toBe(204);
 

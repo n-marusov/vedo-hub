@@ -68,8 +68,9 @@ gui:
         - read-only public ontology viewer without auth
         - unavailable fallback message and CTA
 
-  shell:
-    layout:
+    shell:
+      error_center: 'ErrorCenter (layout): единственный глобальный центр ошибок из useErrorPresentation (activeErrors/hasErrors), code + mapped message, dismiss/clear, role="alert" по severity, data-testid="ui-kit-error-center"'
+      layout:
       sidebar:
         width_expanded: 240px # var(--sidebar-width)
         width_collapsed: 64px # var(--sidebar-compact-width)
@@ -199,7 +200,7 @@ gui:
               icon: project logo
               route: /project/:id/overview
             - divider
-            - label: Workspace
+            - label: Editor
               icon: PencilRuler
               route: /project/:id/workspace
             - label: Overview
@@ -284,6 +285,10 @@ gui:
         quick_access:
           - tab: Recently viewed
           - tab: Merge requests
+        quick_start:
+          - ForkQuickStart: typed demoProjects (id, name, description, classCount?, propertyCount?, domain?)
+          - states: loading | empty | cards | forking | error
+          - card action: data-testid="dashboard-fork-quick-start-fork" → POST /projects/{id}/fork → navigate to created project
 
       - page: GroupsPage
         route: /dashboard/groups
@@ -291,40 +296,25 @@ gui:
         header:
           - Groups
           - New group button
-        widgets:
-          - card: Merge requests
-            value: 0
-            sub: "Waiting for review"
-            icon: GitMerge
-          - card: Merge requests
-            value: 0
-            sub: "Assigned to you"
-            icon: UserCheck
-          - card: Active Comments
-            value: 3
-            sub: "Awaiting your reply"
-            icon: MessageSquare
-        recent_ontologies:
-          - name: ProductOntology
-            modified: "2h ago"
-            owner: "Alice Smith"
-          - name: OrganizationOntology
-            modified: "yesterday"
-            owner: "Bob Johnson"
-          - name: CustomerOntology
-            modified: "3d ago"
-            owner: "Alice Smith"
-          - name: SupplyChainOntology
-            modified: "1w ago"
-            owner: "Bob Johnson"
-        activity:
-          - "Alice merged MR-42"
-          - "Bob pushed to main"
-          - "Anna added comment"
-          - "System validated"
-        quick_access:
-          - tab: Recently viewed
-          - tab: Merge requests
+        children:
+          - GitLab-like panel with Member/Inactive tabs, search and sort toolbar
+          - group rows link to /dashboard/groups/:id (data-testid="page-groups-row-link")
+          - nested groups expand with 24px indent per nesting level
+          - nested projects are not rendered in the groups tree; leaf groups have no expand toggle
+          - row shows type icon, avatar, name, visibility icon, role badge, description, counters, created time and actions menu
+          - subgroup, project and member counter icons show hover/focus tooltips
+          - group row shows localized relative created time under counters (Created 3 months ago / Создано 3 месяца назад)
+          - loading / empty / inactive-empty / error+retry states
+
+      - page: GroupDetailPage
+        route: /dashboard/groups/:id
+        breadcrumbs: Your work / Groups / group name
+        children:
+          - group header (name, description, visibility)
+          - GroupSidebar (group context, not project navigation with group id)
+          - projects list: links to /project/:id/overview, data-testid="page-group-detail-projects"
+          - members list: data-testid="page-group-detail-members"
+          - loading / empty / error+retry states
 
       - page: OntologyWorkspace
         route: /project/:id/workspace
@@ -354,6 +344,10 @@ gui:
                   - PropertyPanel (var(--workspace-inspector-width) 340px):
                       - tabs: Properties | Restrictions | Usage | Annotations | Metadata
                       - individuals: Name | Type | Actions
+                      - actions: Edit (data-testid="organism-property-panel-edit") | Delete (organism-property-panel-delete → ConfirmDialog) | Add annotation (organism-property-panel-add-annotation → AnnotationDialog)
+                      - inline edit: Save (organism-property-panel-save) | Cancel (organism-property-panel-cancel); edit works for class, property, individual; individual property values add/remove (organism-property-panel-value-add / organism-property-panel-value-remove)
+                      - class properties list: GET /ontologies/:id/properties; property rows selectable (organism-property-panel-property-link → select-property) so property edit/delete/annotate are reachable in the inspector
+                  - ClassTree move feedback: organism-class-tree-move-status (data-state=pending|success|error); inherited-property loss confirmation before apply
         responsive:
           - breakpoint: 1024px (var(--drawer-breakpoint))
           - tree: collapses into left drawer (focus trap, Esc close, returns focus to trigger)
@@ -396,11 +390,14 @@ gui:
         contract: design/manifest.json
         # Specs: US-social.cicd.deploy-on-push, REQ-FR-ui.experience.release-publishing
         children:
-          - title + stopped filter
+          - title + single stopped filter (data-testid="page-deployments-show-stopped", controlled by DeploymentsPage.includeStopped)
           - Deployments / DeploymentCard:
-              - deployment status, commit/tag, version, environment URL
+              - readable ontology/project name (data-testid="deployments-row-name"), never UUID
+              - readable author (data-testid="deployments-row-author"), never raw user id
+              - status once (data-testid="deployments-row-status")
+              - commit/tag, version, environment URL
               - failure reason and previous published version availability
-              - loading / error / retry states
+              - delete confirmation (ConfirmDialog) + loading / error / retry states
 
       - page: IssuesPage
         route: /project/:id/issues
@@ -478,12 +475,15 @@ gui:
         children:
           - title + Users icon + Badge(4)
           - context_bar: "Only owners can manage members"
+          - AddMemberForm: user id/username + role select (Owner | Maintainer | Developer | Reporter | Guest)
+              - data-testid="page-members-add" / "page-members-add-submit"
+              - states: closed | open | submitting | validation-error | error | success
           - table:
               - Nikolay Marusov   Owner      n.marusov@…
               - Alice Smith       Maintainer a.smith@…
-              - Bob Johnson       Editor     b.johnson@…
-              - Anna Petrova      Viewer     a.petrova@…
-          - actions: Edit / Remove per row
+              - Bob Johnson       Developer  b.johnson@…
+              - Anna Petrova      Reporter   a.petrova@…
+          - actions: Edit / Remove per row; role labels match Overview (Owner/Maintainer/Developer/Reporter/Guest)
 
       - page: ValidationPage
         route: /project/:id/validation
@@ -663,16 +663,22 @@ gui:
     - Badge
     - BadgeInfo
     - Checkbox
+    - ConfirmDialog
     - Dialog
     - Divider
+    - EmptyState
+    - ErrorCenter
+    - ErrorState
     - ExpandableSection
     - GhostButton
     - IconButton
     - OAuthButton
     - PrimaryButton
     - Radio
+    - RouteErrorBoundary
     - SearchInput
     - Select
+    - Skeleton
     - Spacer
     - Tab
     - TableColumn
@@ -686,7 +692,7 @@ gui:
     - Create Property
     - Create Individual
     - Create Group
-    - Annotation
+    - Annotation (AnnotationDialog: props ontologyId/targetId/refName, real POST /ontologies/:id/annotations, opened from PropertyPanel; data-testid="dialog-annotation-target", "dialog-annotation-submit", "dialog-annotation-error")
     - Import
     - MFA Challenge
     - Publish Snapshot

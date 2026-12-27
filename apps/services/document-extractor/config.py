@@ -30,7 +30,10 @@ class Settings(BaseSettings):
 
     # ─── LLM ─────────────────────────────────────────────────────────────────
     LLM_PROVIDER: str = "openai"
-    """LLM provider name: openai, anthropic, or custom-compatible API."""
+    """LLM provider name: openai, anthropic, custom-compatible API, or stub (test only)."""
+
+    DOC_EXTRACTOR_TEST_MODE: bool = False
+    """Enable deterministic test-only providers. Must be true to use LLM_PROVIDER=stub."""
 
     LLM_API_KEY: str = ""
     """API key for the LLM provider."""

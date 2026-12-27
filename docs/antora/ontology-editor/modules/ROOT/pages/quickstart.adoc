@@ -20,7 +20,7 @@ and making your first commit.
 . Optionally add a description.
 . Click *Create*.
 
-The ontology workspace opens with a default `owl:Thing` class and a main branch.
+The ontology editor opens with a default `owl:Thing` class and a main branch.
 
 == Step 2: Add Classes
 

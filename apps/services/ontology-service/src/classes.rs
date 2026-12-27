@@ -16,6 +16,7 @@ use axum::{
     Json,
 };
 use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use thiserror::Error;
 use tracing::{debug, error, info, warn};
@@ -77,6 +78,27 @@ pub struct UpdateClassRequest {
     pub parents: Vec<String>,
 }
 
+/// Query parameters for updating a class.
+#[derive(Debug, Deserialize)]
+pub struct UpdateClassParams {
+    /// Return inherited-property loss predictions without committing.
+    #[serde(default)]
+    pub precheck: bool,
+    /// Apply the move even when inherited properties would be lost.
+    #[serde(default)]
+    pub confirm: bool,
+    #[serde(flatten)]
+    pub mutation: MutationParams,
+}
+
+/// Response for `PUT /classes/{class_id}?precheck=true`.
+#[derive(Debug, Serialize)]
+pub struct ClassPrecheckResponse {
+    pub class_id: String,
+    pub new_parents: Vec<String>,
+    pub lost_properties: Vec<String>,
+}
+
 /// Query parameters for listing classes.
 #[derive(Debug, Deserialize)]
 pub struct ListClassesParams {
@@ -132,6 +154,18 @@ pub enum ClassError {
     #[error("Parent class not found: {0}")]
     ParentNotFound(String),
 
+    #[error("Class hierarchy cycle detected for {class_id}")]
+    CycleDetected {
+        class_id: String,
+        cycle_path: Vec<String>,
+    },
+
+    #[error("Moving {class_id} would lose inherited properties")]
+    InheritedPropertiesLost {
+        class_id: String,
+        lost_properties: Vec<String>,
+    },
+
     #[error("Class has {dependent_count} dependent classes and {property_count} referencing properties; delete with cascade=true to force")]
     HasDependents {
         class_id: String,
@@ -161,6 +195,10 @@ impl axum::response::IntoResponse for ClassError {
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "ONT-CLASS-PARENT-NOT-FOUND",
             ),
+            ClassError::CycleDetected { .. } => (StatusCode::CONFLICT, "ONT-CLASS-CYCLE"),
+            ClassError::InheritedPropertiesLost { .. } => {
+                (StatusCode::CONFLICT, "ONT-CLASS-INHERITED-PROPERTIES-LOST")
+            }
             ClassError::HasDependents { .. } => (StatusCode::CONFLICT, "ONT-CLASS-HAS-DEPENDENTS"),
             ClassError::CascadeError(_) => {
                 (StatusCode::INTERNAL_SERVER_ERROR, "ONT-CLASS-CASCADE-ERROR")
@@ -187,10 +225,22 @@ impl axum::response::IntoResponse for ClassError {
             }
             _ => self.to_string(),
         };
-        let body = serde_json::json!({
+        let details = match &self {
+            ClassError::CycleDetected { cycle_path, .. } => {
+                Some(serde_json::json!({ "cycle_path": cycle_path }))
+            }
+            ClassError::InheritedPropertiesLost {
+                lost_properties, ..
+            } => Some(serde_json::json!({ "lost_properties": lost_properties })),
+            _ => None,
+        };
+        let mut body = serde_json::json!({
             "error": code,
             "detail": detail,
         });
+        if let Some(details) = details {
+            body["details"] = details;
+        }
         (status, Json(body)).into_response()
     }
 }
@@ -520,6 +570,81 @@ impl ClassRepository {
         })
     }
 
+    /// Returns the full class hierarchy for an ontology as a forest of roots.
+    pub async fn get_class_tree(
+        &self,
+        ontology_id: &str,
+    ) -> Result<Vec<ClassTreeNode>, ClassError> {
+        let query = r"
+            MATCH (c:Class {ontology_id: $ontology_id})
+            OPTIONAL MATCH (c)-[:CHILD_OF]->(p:Class {ontology_id: $ontology_id})
+            RETURN c.id AS id, c.label AS label, collect(DISTINCT p.id) AS parent_ids
+            ORDER BY c.label
+        ";
+
+        let mut result = self
+            .pool
+            .graph()
+            .execute(
+                neo4rs::Query::new(query.to_string()).param("ontology_id", ontology_id.to_owned()),
+            )
+            .await
+            .map_err(|e| {
+                error!(error = %e, ontology_id, "Failed to get class tree");
+                ClassError::Database(e.to_string())
+            })?;
+
+        let mut nodes: std::collections::HashMap<String, (String, Vec<String>)> =
+            std::collections::HashMap::new();
+        while let Ok(Some(row)) = result.next().await {
+            if let Ok(id) = row.get::<String>("id") {
+                let label: String = row.get("label").unwrap_or_default();
+                let parent_ids: Vec<String> = row.get("parent_ids").unwrap_or_default();
+                nodes.insert(id, (label, parent_ids));
+            }
+        }
+
+        let mut children_map: std::collections::HashMap<String, Vec<ClassTreeNode>> =
+            std::collections::HashMap::new();
+        let mut roots: Vec<ClassTreeNode> = Vec::new();
+        for (id, (label, parent_ids)) in &nodes {
+            let node = ClassTreeNode {
+                id: id.clone(),
+                label: label.clone(),
+                children: Vec::new(),
+            };
+            let valid_parents: Vec<&String> = parent_ids
+                .iter()
+                .filter(|parent| nodes.contains_key(*parent))
+                .collect();
+            if valid_parents.is_empty() {
+                roots.push(node);
+            } else {
+                for parent in valid_parents {
+                    children_map
+                        .entry(parent.clone())
+                        .or_default()
+                        .push(node.clone());
+                }
+            }
+        }
+
+        fn attach_children(
+            nodes: &mut [ClassTreeNode],
+            children_map: &std::collections::HashMap<String, Vec<ClassTreeNode>>,
+        ) {
+            for node in nodes.iter_mut() {
+                if let Some(mut kids) = children_map.get(&node.id).cloned() {
+                    attach_children(&mut kids, children_map);
+                    node.children = kids;
+                }
+            }
+        }
+        attach_children(&mut roots, &children_map);
+        roots.sort_by(|a, b| a.label.cmp(&b.label));
+        Ok(roots)
+    }
+
     /// Returns root classes (no parent).
     pub async fn get_root_classes(
         &self,
@@ -634,6 +759,57 @@ impl ClassRepository {
     }
 
     // ── Internal helpers ────────────────────────────────────────────────────
+
+    /// Lists direct parent edges (`child_id -> [parent_id, ...]`) for cycle and
+    /// inherited-property validation.
+    pub async fn list_parent_edges(
+        &self,
+        ontology_id: &str,
+    ) -> Result<HashMap<String, Vec<String>>, ClassError> {
+        let query = "\
+            MATCH (c:Class {ontology_id: $ontology_id})-[:CHILD_OF]->(p:Class {ontology_id: $ontology_id}) \
+            RETURN c.id AS child_id, p.id AS parent_id\
+        ";
+        let q = neo4rs::Query::new(query.to_string()).param("ontology_id", ontology_id);
+        let mut result = self.pool.graph().execute(q).await.map_err(|e| {
+            error!(error = %e, ontology_id, "Failed to list class parent edges");
+            ClassError::Database(e.to_string())
+        })?;
+        let mut edges: HashMap<String, Vec<String>> = HashMap::new();
+        while let Ok(Some(row)) = result.next().await {
+            if let (Ok(child_id), Ok(parent_id)) = (
+                row.get::<String>("child_id"),
+                row.get::<String>("parent_id"),
+            ) {
+                edges.entry(child_id).or_default().push(parent_id);
+            }
+        }
+        Ok(edges)
+    }
+
+    /// Lists property domains (`property_id -> [domain_class_id, ...]`).
+    pub async fn list_property_domains(
+        &self,
+        ontology_id: &str,
+    ) -> Result<HashMap<String, Vec<String>>, ClassError> {
+        let query = "\
+            MATCH (p:Property {ontology_id: $ontology_id})-[:DOMAIN]->(c:Class {ontology_id: $ontology_id}) \
+            RETURN p.id AS property_id, collect(DISTINCT c.id) AS domain_ids\
+        ";
+        let q = neo4rs::Query::new(query.to_string()).param("ontology_id", ontology_id);
+        let mut result = self.pool.graph().execute(q).await.map_err(|e| {
+            error!(error = %e, ontology_id, "Failed to list property domains");
+            ClassError::Database(e.to_string())
+        })?;
+        let mut domains: HashMap<String, Vec<String>> = HashMap::new();
+        while let Ok(Some(row)) = result.next().await {
+            if let Ok(property_id) = row.get::<String>("property_id") {
+                let domain_ids: Vec<String> = row.get("domain_ids").unwrap_or_default();
+                domains.insert(property_id, domain_ids);
+            }
+        }
+        Ok(domains)
+    }
 
     async fn exists(&self, ontology_id: &str, class_id: &str) -> Result<bool, ClassError> {
         let query =
@@ -1291,26 +1467,155 @@ pub async fn get_class_children_handler(
     Ok(Json(result))
 }
 
+/// Finds a cycle path when re-parenting `class_id` under any of `new_parents`.
+/// Returns the cycle path starting and ending at `class_id`, if one exists.
+fn find_cycle_path(
+    class_id: &str,
+    new_parents: &[String],
+    parent_edges: &HashMap<String, Vec<String>>,
+) -> Option<Vec<String>> {
+    for parent in new_parents {
+        let mut visited: HashSet<String> = HashSet::new();
+        let mut stack: Vec<(String, Vec<String>)> =
+            vec![(parent.clone(), vec![class_id.to_string(), parent.clone()])];
+        while let Some((node, path)) = stack.pop() {
+            if node == class_id {
+                return Some(path);
+            }
+            if !visited.insert(node.clone()) {
+                continue;
+            }
+            if let Some(parents) = parent_edges.get(&node) {
+                for next in parents {
+                    if !visited.contains(next) {
+                        let mut next_path = path.clone();
+                        next_path.push(next.clone());
+                        stack.push((next.clone(), next_path));
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Collects the roots and all transitive ancestors reachable via `CHILD_OF`.
+fn collect_ancestor_ids(
+    roots: &[String],
+    parent_edges: &HashMap<String, Vec<String>>,
+) -> HashSet<String> {
+    let mut ancestors: HashSet<String> = HashSet::new();
+    let mut stack: Vec<String> = roots.to_vec();
+    while let Some(node) = stack.pop() {
+        if !ancestors.insert(node.clone()) {
+            continue;
+        }
+        if let Some(parents) = parent_edges.get(&node) {
+            for parent in parents {
+                stack.push(parent.clone());
+            }
+        }
+    }
+    ancestors
+}
+
+/// Computes property IDs that would no longer be inherited after re-parenting.
+/// Own-domain properties (domain == `class_id`) are always retained.
+fn compute_lost_properties(
+    class_id: &str,
+    old_parents: &[String],
+    new_parents: &[String],
+    parent_edges: &HashMap<String, Vec<String>>,
+    property_domains: &HashMap<String, Vec<String>>,
+) -> Vec<String> {
+    let mut before = collect_ancestor_ids(old_parents, parent_edges);
+    let mut after = collect_ancestor_ids(new_parents, parent_edges);
+    before.insert(class_id.to_string());
+    after.insert(class_id.to_string());
+
+    let mut lost: Vec<String> = property_domains
+        .iter()
+        .filter_map(|(property_id, domains)| {
+            let inherited_before = domains.iter().any(|domain| before.contains(domain));
+            let inherited_after = domains.iter().any(|domain| after.contains(domain));
+            (inherited_before && !inherited_after).then(|| property_id.clone())
+        })
+        .collect();
+    lost.sort();
+    lost
+}
+
 /// PUT `/api/v1/ontologies/{ontology_id}/classes/{class_id}`
 pub async fn update_class_handler(
     State(state): State<Arc<AppState>>,
     Path((ontology_id, class_id)): Path<(String, String)>,
-    Query(params): Query<MutationParams>,
+    Query(params): Query<UpdateClassParams>,
     Json(req): Json<UpdateClassRequest>,
 ) -> Result<axum::response::Response, ClassError> {
-    debug!(ontology_id, %class_id, ref_name = %params.branch_name(), "PUT update class handler invoked");
+    debug!(
+        ontology_id,
+        %class_id,
+        ref_name = %params.mutation.branch_name(),
+        precheck = params.precheck,
+        confirm = params.confirm,
+        "PUT update class handler invoked"
+    );
     let repo = repo_from_state(&state)?;
     let existing = repo.get(&ontology_id, &class_id).await?;
     for parent in &req.parents {
-        if parent == &class_id {
-            return Err(ClassError::CascadeError(
-                "A class cannot be its own parent".to_string(),
-            ));
-        }
         if !repo.exists(&ontology_id, parent).await? {
             return Err(ClassError::ParentNotFound(parent.clone()));
         }
     }
+
+    let parent_edges = repo.list_parent_edges(&ontology_id).await?;
+    if let Some(cycle_path) = find_cycle_path(&class_id, &req.parents, &parent_edges) {
+        warn!(
+            ontology_id,
+            class_id = %class_id,
+            parent_ids = ?req.parents,
+            cycle_path = ?cycle_path,
+            code = "ONT-CLASS-CYCLE",
+            "Class move rejected: cycle detected"
+        );
+        return Err(ClassError::CycleDetected {
+            class_id,
+            cycle_path,
+        });
+    }
+
+    let property_domains = repo.list_property_domains(&ontology_id).await?;
+    let lost_properties = compute_lost_properties(
+        &class_id,
+        &existing.parents,
+        &req.parents,
+        &parent_edges,
+        &property_domains,
+    );
+    info!(
+        ontology_id,
+        class_id = %class_id,
+        parent_ids = ?req.parents,
+        lost_properties = ?lost_properties,
+        precheck = params.precheck,
+        "Class move validation completed"
+    );
+    if params.precheck {
+        let response = Json(ClassPrecheckResponse {
+            class_id,
+            new_parents: req.parents,
+            lost_properties,
+        })
+        .into_response();
+        return Ok(response);
+    }
+    if !lost_properties.is_empty() && !params.confirm {
+        return Err(ClassError::InheritedPropertiesLost {
+            class_id,
+            lost_properties,
+        });
+    }
+
     let next = OwlClass {
         id: class_id.clone(),
         label: req.label.clone(),
@@ -1325,7 +1630,7 @@ pub async fn update_class_handler(
     let commit_id = record_class_commit(
         &state,
         &ontology_id,
-        &params,
+        &params.mutation,
         "Class updated:",
         &class_id,
         &delta,
@@ -1749,5 +2054,149 @@ mod tests {
         let params: DeleteClassParams =
             serde_json::from_value(serde_json::json!({"cascade": true})).unwrap();
         assert!(params.cascade);
+    }
+
+    // ── Move validation tests ───────────────────────────────────────────────
+
+    fn edges(pairs: &[(&str, &str)]) -> HashMap<String, Vec<String>> {
+        let mut map: HashMap<String, Vec<String>> = HashMap::new();
+        for (child, parent) in pairs {
+            map.entry((*child).to_string())
+                .or_default()
+                .push((*parent).to_string());
+        }
+        map
+    }
+
+    fn domains(pairs: &[(&str, &[&str])]) -> HashMap<String, Vec<String>> {
+        pairs
+            .iter()
+            .map(|(property, list)| {
+                (
+                    (*property).to_string(),
+                    list.iter().map(|value| (*value).to_string()).collect(),
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn self_parent_move_returns_cycle_path() {
+        let cycle = find_cycle_path("Person", &["Person".to_string()], &HashMap::new());
+        assert_eq!(
+            cycle,
+            Some(vec!["Person".to_string(), "Person".to_string()])
+        );
+    }
+
+    #[test]
+    fn indirect_cycle_move_returns_cycle_path() {
+        // A -> B -> C (A child of B, B child of C); moving C under A would close C -> A -> B -> C.
+        let parent_edges = edges(&[("A", "B"), ("B", "C")]);
+        let cycle = find_cycle_path("C", &["A".to_string()], &parent_edges);
+        assert_eq!(
+            cycle,
+            Some(vec![
+                "C".to_string(),
+                "A".to_string(),
+                "B".to_string(),
+                "C".to_string()
+            ])
+        );
+    }
+
+    #[test]
+    fn valid_reparent_returns_no_cycle() {
+        let parent_edges = edges(&[("Dog", "Mammal"), ("Mammal", "Animal")]);
+        assert_eq!(
+            find_cycle_path("Dog", &["Animal".to_string()], &parent_edges),
+            None
+        );
+    }
+
+    #[test]
+    fn moving_dog_to_animal_reports_lost_mammal_property() {
+        let parent_edges = edges(&[("Dog", "Mammal"), ("Mammal", "Animal"), ("Cat", "Mammal")]);
+        let property_domains = domains(&[
+            ("hasFur", &["Mammal"]),
+            ("hasName", &["Animal"]),
+            ("barks", &["Dog"]),
+            ("hasTail", &["Mammal", "Animal"]),
+        ]);
+        let lost = compute_lost_properties(
+            "Dog",
+            &["Mammal".to_string()],
+            &["Animal".to_string()],
+            &parent_edges,
+            &property_domains,
+        );
+        assert_eq!(lost, vec!["hasFur".to_string()]);
+    }
+
+    #[test]
+    fn moving_to_root_loses_inherited_but_keeps_own_properties() {
+        let parent_edges = edges(&[("Dog", "Mammal")]);
+        let property_domains = domains(&[("hasFur", &["Mammal"]), ("barks", &["Dog"])]);
+        let lost = compute_lost_properties(
+            "Dog",
+            &["Mammal".to_string()],
+            &[],
+            &parent_edges,
+            &property_domains,
+        );
+        assert_eq!(lost, vec!["hasFur".to_string()]);
+    }
+
+    #[test]
+    fn test_update_class_params_precheck_confirm_ref() {
+        let params: UpdateClassParams = serde_json::from_value(serde_json::json!({
+            "precheck": true,
+            "confirm": true,
+            "ref": "feature"
+        }))
+        .unwrap();
+        assert!(params.precheck);
+        assert!(params.confirm);
+        assert_eq!(params.mutation.ref_name, "feature");
+    }
+
+    #[test]
+    fn test_update_class_params_defaults() {
+        let params: UpdateClassParams = serde_json::from_value(serde_json::json!({})).unwrap();
+        assert!(!params.precheck);
+        assert!(!params.confirm);
+        assert_eq!(params.mutation.branch_name(), "main");
+    }
+
+    #[tokio::test]
+    async fn test_class_error_cycle_response_includes_details() {
+        let response = ClassError::CycleDetected {
+            class_id: "C".to_string(),
+            cycle_path: vec!["C".to_string(), "A".to_string(), "C".to_string()],
+        }
+        .into_response();
+        assert_eq!(response.status(), StatusCode::CONFLICT);
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(json["error"], "ONT-CLASS-CYCLE");
+        assert_eq!(json["details"]["cycle_path"][1], "A");
+    }
+
+    #[tokio::test]
+    async fn test_class_error_lost_properties_response_includes_details() {
+        let response = ClassError::InheritedPropertiesLost {
+            class_id: "Dog".to_string(),
+            lost_properties: vec!["hasFur".to_string()],
+        }
+        .into_response();
+        assert_eq!(response.status(), StatusCode::CONFLICT);
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(json["error"], "ONT-CLASS-INHERITED-PROPERTIES-LOST");
+        assert_eq!(json["details"]["lost_properties"][0], "hasFur");
     }
 }

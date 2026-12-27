@@ -70,14 +70,21 @@
 							<Folder :size="18" class="fork-card-icon" />
 							<h3 class="fork-card-name">{{ project.name }}</h3>
 							<p class="fork-card-desc">{{ project.description }}</p>
-							<div class="fork-card-meta">
-								<span class="fork-card-badge">
+							<div
+								v-if="
+									project.classCount !== undefined ||
+									project.propertyCount !== undefined ||
+									project.domain
+								"
+								class="fork-card-meta"
+							>
+								<span v-if="project.classCount !== undefined" class="fork-card-badge">
 									<Box :size="10" />{{ t('fork_dialog.classes', { count: String(project.classCount) }) }}
 								</span>
-								<span class="fork-card-badge">
+								<span v-if="project.propertyCount !== undefined" class="fork-card-badge">
 									<Pencil :size="10" />{{ t('fork_dialog.properties', { count: String(project.propertyCount) }) }}
 								</span>
-								<span class="fork-card-badge">
+								<span v-if="project.domain" class="fork-card-badge">
 									<Tag :size="10" />{{ project.domain }}
 								</span>
 							</div>

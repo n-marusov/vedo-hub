@@ -87,7 +87,9 @@ describe('Public author profile and public ontology', () => {
     })
     listPublicOntologiesMock.mockResolvedValue([
       {
-        id: 'o1',
+        id: 'proj-atlas',
+        project_id: 'proj-atlas',
+        ontology_id: 'ont-atlas',
         name: 'Atlas',
         description: 'Knowledge graph',
         visibility: 'public',
@@ -125,7 +127,9 @@ describe('Public author profile and public ontology', () => {
 
   it('should separate ontology name and description in author profile', async () => {
     const AuthorProfilePage = (await import('@/pages/AuthorProfilePage.vue')).default
-    const wrapper = mountWithProviders(AuthorProfilePage)
+    const wrapper = mountWithProviders(AuthorProfilePage, {
+      global: { stubs: { 'router-link': false } }
+    })
     await waitForQuery()
     await flushPromises()
     await nextTick()
@@ -135,6 +139,7 @@ describe('Public author profile and public ontology', () => {
     expect(name.text()).toBe('Atlas')
     expect(description.text()).toBe('Knowledge graph')
     expect(name.element).not.toBe(description.element)
+    expect(name.attributes('href')).toMatch(/\/project\/proj-atlas\/overview$/)
     wrapper.unmount()
   })
 

@@ -2,67 +2,88 @@
 <!-- @ctx: Merge Requests page — aligned to design/gui-tree.yaml MergeRequestsPage -->
 <!-- @m4 — Wired to LIST_MERGE_REQUESTS_QUERY via Apollo GraphQL, filtered by tab -->
 <template>
-    <PageShell class="mr-page" :aria-label="t('merge_requests.page_label')">
-        <PageHeader
-            :icon="GitMerge"
-            title-class="mr-title"
-            :title="t('merge_requests.title')"
-            :hint="t('merge_requests.page_hint')"
-            :breadcrumbs="[
-                { label: t('nav.workspace'), to: '/dashboard/home' },
-                { label: t('merge_requests.title') }
-            ]"
-        >
-            <template #actions>
-                <Select
-                    v-model="selectedProjectId"
-                    class="mr-project-select"
-                    data-testid="mr-project-select"
-                    :label="t('merge_requests.select_project')"
-                    hide-label
-                    :options="[
-                        { value: '', label: t('merge_requests.all_projects') },
-                        ...projects.map((project) => ({ value: project.id, label: project.name }))
-                    ]"
-                    @update:model-value="handleProjectChange"
-                />
-            </template>
-        </PageHeader>
-
+  <ProjectPage
+    class="mr-page"
+    :aria-label="t('merge_requests.page_label')"
+    :icon="GitMerge"
+    title-class="mr-title"
+    :title="t('merge_requests.title')"
+    :hint="t('merge_requests.page_hint')"
+    :breadcrumbs="breadcrumbs"
+  >
+    <ListPagePanel
+      class="mr-section"
+      testid="mr-panel"
+      :aria-label="t('merge_requests.title')"
+      :tabs-label="t('merge_requests.tab_label')"
+    >
+      <template #tabs>
         <Tab v-model="activeTab" :tabs="tabs" :label="t('merge_requests.tab_label')" />
+      </template>
 
-        <!-- @m4 Loading state -->
-        <div v-if="loading" class="mr-section">
-            <div class="skeleton-card" v-for="n in 3" :key="n">
-                <div class="skeleton-line skeleton-line--wide"></div>
-                <div class="skeleton-line skeleton-line--med"></div>
-            </div>
-        </div>
-
-        <!-- @m4 Planned state (M10 MR workflow not implemented yet) -->
-        <div v-else-if="planned" class="mr-section" data-testid="mr-planned">
-            <div class="error-state" role="status">
-                <p>{{ t('merge_requests.planned_notice') }}</p>
-                <button class="retry-btn" type="button" @click="fetchMRs">{{ t('common.retry') }}</button>
-            </div>
-        </div>
-
-        <!-- @m4 Error state -->
-        <div v-else-if="error" class="mr-section">
-            <div class="error-state" role="alert">
-                <p>{{ t('merge_requests.load_error') }}: {{ error }}</p>
-                <button class="retry-btn" type="button" @click="fetchMRs">{{ t('common.retry') }}</button>
-            </div>
-        </div>
-
-        <!-- @m4 Data state — pass filtered MRs to organism -->
-        <MergeRequests
-            v-else
-            class="mr-section"
-            :merge-requests="filteredMRs"
-            :project-id="effectiveProjectId"
+      <template #toolbar>
+        <Select
+          v-model="selectedProjectId"
+          class="mr-project-select"
+          data-testid="mr-project-select"
+          :label="t('merge_requests.select_project')"
+          hide-label
+          :options="[
+            { value: '', label: t('merge_requests.all_projects') },
+            ...projects.map((project) => ({ value: project.id, label: project.name }))
+          ]"
+          @update:model-value="handleProjectChange"
         />
-    </PageShell>
+      </template>
+
+      <div
+        v-if="loading"
+        class="ui-list mr-list"
+        role="status"
+        aria-busy="true"
+        data-testid="mr-loading"
+      >
+        <span class="sr-only">{{ t('common.loading') }}</span>
+        <div v-for="n in 3" :key="n" class="ui-list-skeleton-row skeleton-card">
+          <Skeleton :lines="2" :height="14" :width="65" />
+        </div>
+      </div>
+
+      <div v-else-if="planned" class="ui-list-state" data-testid="mr-planned">
+        <EmptyState :title="t('merge_requests.planned_notice')">
+          <template #actions>
+            <GhostButton size="sm" type="button" @click="fetchMRs">{{ t('common.retry') }}</GhostButton>
+          </template>
+        </EmptyState>
+      </div>
+
+      <div v-else-if="error" class="ui-list-state" data-testid="mr-error-state">
+        <ErrorState
+          :title="t('merge_requests.load_error')"
+          :message="error"
+          :retry-label="t('common.retry')"
+          retry-testid="mr-retry"
+          @retry="fetchMRs"
+        />
+      </div>
+
+      <div v-else-if="filteredMRs.length === 0" class="ui-list-state" data-testid="mr-empty">
+        <EmptyState :title="t('merge_requests.empty')">
+          <template #actions>
+            <GhostButton size="sm" type="button" @click="fetchMRs">
+              {{ t('common.refresh') }}
+            </GhostButton>
+          </template>
+        </EmptyState>
+      </div>
+
+      <MergeRequests
+        v-else
+        :merge-requests="filteredMRs"
+        :project-id="effectiveProjectId"
+      />
+    </ListPagePanel>
+  </ProjectPage>
 </template>
 
 <script setup lang="ts">
@@ -70,13 +91,19 @@ import { mapApiError } from '@/api/errors'
 import { listMergeRequests } from '@/api/merge-requests'
 import type { MergeRequestInfo } from '@/api/merge-requests'
 import { type ProjectInfo, listProjects } from '@/api/org'
-import PageHeader from '@/components/layout/PageHeader.vue'
-import PageShell from '@/components/layout/PageShell.vue'
+import ListPagePanel from '@/components/layout/ListPagePanel.vue'
+import ProjectPage from '@/components/layout/ProjectPage.vue'
 import MergeRequests from '@/components/organisms/MergeRequests.vue'
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import Select from '@/components/ui-kit/Select.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import Tab from '@/components/ui-kit/Tab.vue'
 import { useI18n } from '@/composables/useI18n'
+import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
 import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError } from '@/utils/user-facing-error'
 import { GitMerge } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -91,7 +118,7 @@ const tabs = computed(() => [
   { value: 'all', label: t('merge_requests.tab_all') }
 ])
 
-const activeTab = ref('active')
+const activeTab = ref('all')
 
 const loading = ref(false)
 const error = ref<string | null>(null)
@@ -101,6 +128,12 @@ const projects = ref<ProjectInfo[]>([])
 const selectedProjectId = ref(String(route.params.id || route.query.projectId || ''))
 
 const effectiveProjectId = computed(() => selectedProjectId.value || String(route.params.id || ''))
+const { projectBreadcrumbs } = useProjectBreadcrumbs(effectiveProjectId)
+
+const breadcrumbs = computed(() => [
+  ...projectBreadcrumbs.value,
+  { label: t('merge_requests.title') }
+])
 
 async function fetchProjects() {
   try {
@@ -116,9 +149,10 @@ async function fetchMRs() {
   error.value = null
   planned.value = false
   try {
+    // Fetch every state once so the Open / Merged / Closed sections agree
+    // with the project Overview; tabs filter client-side.
     mrData.value = await listMergeRequests({
-      projectId: effectiveProjectId.value || undefined,
-      state: activeTab.value === 'all' ? undefined : activeTab.value
+      projectId: effectiveProjectId.value || undefined
     })
   } catch (e: unknown) {
     const mapped = mapApiError(e)
@@ -126,7 +160,7 @@ async function fetchMRs() {
       planned.value = true
       mrData.value = []
     } else {
-      error.value = mapped.message
+      error.value = describeApiError(e, t, 'merge-requests')
     }
     logUiEvent(
       'review.action_failed',
@@ -160,9 +194,7 @@ onMounted(() => {
   void initPage()
 })
 
-watch(activeTab, () => {
-  fetchMRs()
-})
+// Tabs filter the already-loaded project MR list client-side.
 
 const filteredMRs = computed<MergeRequestInfo[]>(() => {
   const mrs = mrData.value
@@ -192,91 +224,18 @@ watch(filteredMRs, (val) => {
 
 watch(error, (err) => {
   if (err) {
-    console.error(
-      JSON.stringify({
-        level: 'error',
-        msg: 'merge_requests.query.error',
-        error: String(err),
-        ts: new Date().toISOString()
-      })
-    )
+    logUiEvent('merge_requests.query.error', { page: 'merge_requests' }, 'debug')
   }
 })
 </script>
 
 <style scoped>
 .mr-project-select {
-  min-height: var(--control-height-md);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  padding: 0 var(--space-3);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  color: var(--text-primary);
-  background: var(--surface-sunken);
+  min-width: 240px;
 }
 
-.mr-select-chevron {
-  flex-shrink: 0;
-  color: var(--text-muted);
-}
-
-.mr-section {
-  width: 100%;
-}
-
-.skeleton-card {
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--border-default);
+.mr-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  animation: pulse 1.5s ease-in-out infinite;
 }
-
-.skeleton-line {
-  height: 12px;
-  border-radius: var(--radius-sm);
-  background: var(--muted);
-}
-.skeleton-line--wide { width: 70%; }
-.skeleton-line--med { width: 40%; }
-
-@keyframes pulse {
-  0%, 100% { opacity: 0.45; }
-  50% { opacity: 0.8; }
-}
-
-.error-state {
-  padding: var(--space-8);
-  text-align: center;
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  color: var(--text-secondary);
-}
-
-.retry-btn {
-  margin-top: var(--space-3);
-  min-height: var(--control-height-sm);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  padding: 0 var(--space-3);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  background: var(--card);
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-.retry-btn:hover { background: var(--surface-hover); }
-
-.retry-btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
 </style>

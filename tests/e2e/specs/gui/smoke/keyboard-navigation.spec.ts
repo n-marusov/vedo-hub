@@ -61,14 +61,14 @@ async function setupAuth(page) {
 test.describe('Keyboard Navigation', () => {
   test('login page — OAuth buttons reachable via Tab', async ({ page }) => {
     await page.goto('/login')
+    // Wait for the login screen to hydrate before keyboard interaction.
+    const buttons = page.locator('button.oauth-btn')
+    await expect(buttons).toHaveCount(5)
+
     // Tab through all interactive elements
     await page.keyboard.press('Tab')
     const focused = await page.locator(':focus').count()
     expect(focused).toBeGreaterThan(0)
-
-    // All 5 OAuth buttons should be reachable
-    const buttons = page.locator('button.oauth-btn')
-    await expect(buttons).toHaveCount(5)
   })
 
   test('dashboard — widgets focusable', async ({ page }) => {

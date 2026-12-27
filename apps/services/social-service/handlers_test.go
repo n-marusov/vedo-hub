@@ -1,7 +1,10 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -16,17 +19,17 @@ import (
 
 func newSocialTestServer(t *testing.T, paymentsEnabled bool) http.Handler {
 	t.Helper()
-	s := &server{store: NewStore(), paymentsEnabled: paymentsEnabled}
+	return newSocialTestServerWithStore(t, paymentsEnabled, newMemoryStore())
+}
+
+func newSocialTestServerWithStore(t *testing.T, paymentsEnabled bool, store SocialStore) http.Handler {
+	t.Helper()
+	s := &server{store: store, paymentsEnabled: paymentsEnabled}
 	return s.routes()
 }
 
 func doSocial(handler http.Handler, method, path, user, body string) *httptest.ResponseRecorder {
-	var reader *strings.Reader
-	if body == "" {
-		reader = strings.NewReader("")
-	} else {
-		reader = strings.NewReader(body)
-	}
+	reader := strings.NewReader(body)
 	req := httptest.NewRequest(method, path, reader)
 	if body != "" {
 		req.Header.Set("Content-Type", "application/json")
@@ -39,8 +42,9 @@ func doSocial(handler http.Handler, method, path, user, body string) *httptest.R
 	return w
 }
 
-// TestStars_ToggleIdempotent verifies star/unstar are idempotent and counted.
-func TestStars_ToggleIdempotent(t *testing.T) {
+// TestWhenSameUserStarsTwice_StarCountStaysOne_AndUnstarIsIdempotent verifies
+// star/unstar are idempotent and counted.
+func TestWhenSameUserStarsTwice_StarCountStaysOne_AndUnstarIsIdempotent(t *testing.T) {
 	// given: a social handler
 	handler := newSocialTestServer(t, true)
 
@@ -72,8 +76,9 @@ func TestStars_ToggleIdempotent(t *testing.T) {
 	}
 }
 
-// TestIssues_CreateAndValidateTitle verifies title validation and listing.
-func TestIssues_CreateAndValidateTitle(t *testing.T) {
+// TestWhenIssueTitleIsBlank_CreateIssue_ReturnsBadRequest_AndValidIssueIsListed
+// verifies title validation, creation, listing and detail lookup.
+func TestWhenIssueTitleIsBlank_CreateIssue_ReturnsBadRequest_AndValidIssueIsListed(t *testing.T) {
 	// given: a social handler
 	handler := newSocialTestServer(t, true)
 
@@ -108,9 +113,9 @@ func extractID(t *testing.T, w *httptest.ResponseRecorder) string {
 	return id
 }
 
-// TestPublicProfile_AccessibleWithoutAuthAndHidesPrivateFields verifies the
-// public profile is available without auth and omits private fields.
-func TestPublicProfile_AccessibleWithoutAuthAndHidesPrivateFields(t *testing.T) {
+// TestWhenProfileRequestedWithoutAuth_PublicFieldsAreReturned_PrivateFieldsHidden
+// verifies the public profile is available without auth and omits private fields.
+func TestWhenProfileRequestedWithoutAuth_PublicFieldsAreReturned_PrivateFieldsHidden(t *testing.T) {
 	// given: a social handler
 	handler := newSocialTestServer(t, true)
 
@@ -133,14 +138,82 @@ func TestPublicProfile_AccessibleWithoutAuthAndHidesPrivateFields(t *testing.T) 
 			t.Errorf("profile leaks private field %q: %s", forbidden, body)
 		}
 	}
-	if ontologies.Code != http.StatusOK || !strings.Contains(ontologies.Body.String(), "demo-product") {
-		t.Errorf("ontologies status=%d body=%s", ontologies.Code, ontologies.Body.String())
+	if ontologies.Code != http.StatusOK {
+		t.Fatalf("ontologies status=%d body=%s", ontologies.Code, ontologies.Body.String())
+	}
+	// then: ontology links expose the real project/ontology IDs
+	ontologyBody := ontologies.Body.String()
+	for _, want := range []string{testProjectID, testOntologyID, `"project_id":"` + testProjectID + `"`, `"ontology_id":"` + testOntologyID + `"`} {
+		if !strings.Contains(ontologyBody, want) {
+			t.Errorf("ontologies missing %q: %s", want, ontologyBody)
+		}
 	}
 }
 
-// TestSponsorship_UsesTierAndReportsUnavailable verifies sponsorship creation
-// and the explicit unavailable state.
-func TestSponsorship_UsesTierAndReportsUnavailable(t *testing.T) {
+// TestWhenAuthorOntologyRegistered_ProfileOntologiesExposeRealLink verifies
+// author ontology registration is persisted and returned on the public profile.
+func TestWhenAuthorOntologyRegistered_ProfileOntologiesExposeRealLink(t *testing.T) {
+	// given: a social handler
+	handler := newSocialTestServer(t, true)
+	body := `{"project_id":"` + testProjectID2 + `","ontology_id":"` + testOntologyID2 +
+		`","name":"Process","description":"Processes and activities","visibility":"public","release_count":1}`
+
+	// when: the link is registered twice (idempotent upsert)
+	first := doSocial(handler, http.MethodPut, "/api/v1/authors/bob/ontologies", "user-123", body)
+	second := doSocial(handler, http.MethodPut, "/api/v1/authors/bob/ontologies", "user-123", body)
+
+	// then: both succeed and the public profile lists exactly one link
+	if first.Code != http.StatusOK || second.Code != http.StatusOK {
+		t.Fatalf("upsert statuses = %d, %d; bodies=%s | %s", first.Code, second.Code, first.Body.String(), second.Body.String())
+	}
+	ontologies := doSocial(handler, http.MethodGet, "/api/v1/public/profiles/bob/ontologies", "", "")
+	if ontologies.Code != http.StatusOK {
+		t.Fatalf("ontologies status=%d body=%s", ontologies.Code, ontologies.Body.String())
+	}
+	var items []PublishedOntology
+	if err := json.Unmarshal(ontologies.Body.Bytes(), &items); err != nil {
+		t.Fatalf("decode ontologies: %v", err)
+	}
+	if len(items) != 1 {
+		t.Fatalf("ontologies count=%d, want 1: %s", len(items), ontologies.Body.String())
+	}
+	got := items[0]
+	if got.ID != testProjectID2 || got.ProjectID != testProjectID2 || got.OntologyID != testOntologyID2 {
+		t.Errorf("ontology identifiers = %+v, want project=%s ontology=%s", got, testProjectID2, testOntologyID2)
+	}
+	if got.Name != "Process" || got.Visibility != "public" || got.ReleaseCount != 1 {
+		t.Errorf("ontology fields = %+v", got)
+	}
+}
+
+// TestWhenAuthorOntologyInvalid_RegistrationIsRejected verifies request
+// validation and unknown-handle handling.
+func TestWhenAuthorOntologyInvalid_RegistrationIsRejected(t *testing.T) {
+	// given: a social handler
+	handler := newSocialTestServer(t, true)
+
+	// when: required fields are missing, visibility is invalid, and handle is unknown
+	missing := doSocial(handler, http.MethodPut, "/api/v1/authors/alice/ontologies", "user-123", `{"name":"Product"}`)
+	badVisibility := doSocial(handler, http.MethodPut, "/api/v1/authors/alice/ontologies", "user-123",
+		`{"project_id":"`+testProjectID2+`","ontology_id":"`+testOntologyID2+`","name":"Process","visibility":"secret"}`)
+	unknownHandle := doSocial(handler, http.MethodPut, "/api/v1/authors/ghost/ontologies", "user-123",
+		`{"project_id":"`+testProjectID2+`","ontology_id":"`+testOntologyID2+`","name":"Process"}`)
+
+	// then: invalid payloads return 400 and unknown handles return 404
+	if missing.Code != http.StatusBadRequest {
+		t.Errorf("missing fields status=%d, want 400", missing.Code)
+	}
+	if badVisibility.Code != http.StatusBadRequest {
+		t.Errorf("bad visibility status=%d, want 400", badVisibility.Code)
+	}
+	if unknownHandle.Code != http.StatusNotFound {
+		t.Errorf("unknown handle status=%d, want 404", unknownHandle.Code)
+	}
+}
+
+// TestWhenSponsorshipTierSelected_CreatedOrRejected_AndDisabledProviderUnavailable
+// verifies sponsorship creation and the explicit unavailable state.
+func TestWhenSponsorshipTierSelected_CreatedOrRejected_AndDisabledProviderUnavailable(t *testing.T) {
 	// given: enabled and disabled payment providers
 	enabled := newSocialTestServer(t, true)
 	disabled := newSocialTestServer(t, false)
@@ -162,8 +235,9 @@ func TestSponsorship_UsesTierAndReportsUnavailable(t *testing.T) {
 	}
 }
 
-// TestCommissions_PayoutOwnerOnly verifies owner-scoped payout (IDOR denial).
-func TestCommissions_PayoutOwnerOnly(t *testing.T) {
+// TestWhenPayoutRequested_NonOwnerDenied_OwnerSucceeds_DuplicateConflicts
+// verifies owner-scoped payout (IDOR denial).
+func TestWhenPayoutRequested_NonOwnerDenied_OwnerSucceeds_DuplicateConflicts(t *testing.T) {
 	// given: a commission owned by alice
 	handler := newSocialTestServer(t, true)
 
@@ -189,5 +263,41 @@ func TestCommissions_PayoutOwnerOnly(t *testing.T) {
 	// then: only her commissions are returned
 	if list.Code != http.StatusOK || !strings.Contains(list.Body.String(), "com-alice-1") || strings.Contains(list.Body.String(), "com-bob") {
 		t.Errorf("commissions list=%s", list.Body.String())
+	}
+}
+
+// TestWhenStoreFails_PersistenceErrorReturns500AndLogsContext verifies handler
+// error mapping and the ERROR log contract (operation + entity id, no secrets).
+func TestWhenStoreFails_PersistenceErrorReturns500AndLogsContext(t *testing.T) {
+	// given: a store that fails persistence operations and captured logs
+	var logBuf bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelDebug})))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+
+	store := newMemoryStore()
+	store.failWith = errors.New("connection refused for secret-dsn")
+	handler := newSocialTestServerWithStore(t, true, store)
+
+	// when: a star write fails
+	w := doSocial(handler, http.MethodPost, "/api/v1/projects/"+testProjectID+"/star", "viewer-1", "")
+
+	// then: the handler returns 500 without leaking internals
+	if w.Code != http.StatusInternalServerError {
+		t.Fatalf("status=%d, want 500", w.Code)
+	}
+	if !strings.Contains(w.Body.String(), "PERSISTENCE_ERROR") {
+		t.Errorf("body = %s", w.Body.String())
+	}
+	if strings.Contains(w.Body.String(), "secret-dsn") {
+		t.Errorf("response leaked persistence details: %s", w.Body.String())
+	}
+
+	// then: the ERROR log carries operation and entity id
+	logOutput := logBuf.String()
+	for _, want := range []string{`"level":"ERROR"`, `"operation":"star"`, `"entity_id":"` + testProjectID + `"`} {
+		if !strings.Contains(logOutput, want) {
+			t.Errorf("log missing %q: %s", want, logOutput)
+		}
 	}
 }

@@ -54,6 +54,10 @@ export interface RefInfo {
   commitId: string | null
   isProtected: boolean
   isHead?: boolean
+  /** Commit message/author/date for commit refs rendered in switchers. */
+  message?: string | null
+  authorName?: string | null
+  createdAt?: string | null
 }
 
 export interface ProtectedBranchInfo {
@@ -162,6 +166,38 @@ export async function getCommitCount(): Promise<number> {
     url: '/versioning/commits?per_page=1'
   })
   return asNumber(data.total, Array.isArray(data.items) ? data.items.length : 0)
+}
+
+/**
+ * List recent commits across the repository (legacy global commit feed).
+ * Used by the /commits page; project-scoped history uses listCommits.
+ */
+export async function listRecentCommits(
+  page = 0,
+  perPage = 20
+): Promise<{
+  items: CommitSummary[]
+  total: number
+  page: number
+  perPage: number
+}> {
+  const url = withQuery('/versioning/commits', { page, per_page: perPage })
+  const data = await apiRequest<RawRecord>(
+    'versioning',
+    'listRecentCommits',
+    {
+      method: 'GET',
+      url
+    },
+    { page, perPage }
+  )
+  const items = extractList(data.items ?? data.commits ?? data, normalizeCommit)
+  return {
+    items,
+    total: asNumber(data.total, items.length),
+    page: asNumber(data.page, page),
+    perPage: asNumber(data.perPage ?? data.per_page, perPage)
+  }
 }
 
 export async function listCommits(

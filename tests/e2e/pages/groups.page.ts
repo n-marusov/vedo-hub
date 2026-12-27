@@ -23,7 +23,7 @@ export class GroupsPage {
   }
 
   async search(query: string) {
-    await this.page.locator('.gp-search-input').fill(query);
+    await this.page.getByRole('searchbox', { name: /search groups/i }).fill(query);
     await this.page.keyboard.press('Enter');
   }
 
@@ -33,6 +33,54 @@ export class GroupsPage {
 
   getChildGroups() {
     return this.page.locator('.group-child-row');
+  }
+
+  getGroupRow(name: string) {
+    return this.page.locator('.gp-row', { hasText: name });
+  }
+
+  getGroupLink(name: string) {
+    return this.getGroupRow(name).locator('.gp-row-name-link');
+  }
+
+  getProjectRows() {
+    return this.page.locator('.gp-row--project');
+  }
+
+  getIndentWidth(name: string) {
+    return this.getGroupRow(name).locator('.gp-row-indent');
+  }
+
+  getRoleBadge(name: string) {
+    return this.getGroupRow(name).locator('.gp-row-role');
+  }
+
+  getRowActions(name: string) {
+    return this.getGroupRow(name).locator('[data-testid="page-groups-row-actions"]');
+  }
+
+  getTab(tab: 'member' | 'inactive') {
+    return this.page.locator(`[data-testid="groups-tab-${tab}"]`);
+  }
+
+  getFolderIcon(name: string) {
+    return this.getGroupRow(name).locator('.gp-row-folder-icon');
+  }
+
+  getCreatedLabel(name: string) {
+    return this.getGroupRow(name).locator('.gp-row-created');
+  }
+
+  getCounter(rowName: string, kind: 'subgroups' | 'projects' | 'members') {
+    return this.getGroupRow(rowName).locator(`.gp-counter--${kind}`);
+  }
+
+  getCounterTooltip(rowName: string, kind: 'subgroups' | 'projects' | 'members') {
+    return this.getCounter(rowName, kind).locator('.gp-tooltip');
+  }
+
+  async hoverCounterIcon(rowName: string, kind: 'subgroups' | 'projects' | 'members') {
+    await this.getCounter(rowName, kind).locator('svg').hover();
   }
 
   getGroupCount(): Promise<number> {

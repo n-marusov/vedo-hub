@@ -22,7 +22,7 @@ test.describe('SPARQL builder and results', () => {
     const sparql = new SparqlPage(page);
     await sparql.goto('ont-123');
 
-    await expect(page.locator('.spq-title')).toContainText('SPARQL');
+    await expect(page.getByRole('heading', { name: /SPARQL Query Builder/i })).toBeVisible();
     await sparql.enterQuery('select ?s ?p ?o where { ?s ?p ?o } limit 10');
     await sparql.formatQuery();
 

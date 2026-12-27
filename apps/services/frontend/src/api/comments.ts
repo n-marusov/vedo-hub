@@ -7,6 +7,7 @@ export interface CommentInfo {
   author: string
   authorName: string
   text: string
+  ontologyId?: string
   entityId: string
   entityType: string
   parentCommentId: string | null
@@ -35,6 +36,7 @@ function normalizeComment(raw: RawRecord): CommentInfo {
     author,
     authorName: asString(raw.authorName ?? raw.author_name ?? raw.author),
     text: asString(raw.text ?? raw.body),
+    ontologyId: asString(raw.ontologyId ?? raw.ontology_id) || undefined,
     entityId: asString(raw.entityId ?? raw.entity_id),
     entityType: asString(raw.entityType ?? raw.entity_type ?? 'class'),
     parentCommentId: (raw.parentCommentId ?? raw.parent_comment_id ?? null) as string | null,
@@ -46,24 +48,29 @@ function normalizeComment(raw: RawRecord): CommentInfo {
   }
 }
 
-export async function listComments(
-  ontologyId: string,
+function commentScopeUrl(scope: 'ontologies' | 'projects', scopeId: string, suffix = ''): string {
+  return `/${scope}/${encodeURIComponent(scopeId)}/comments${suffix}`
+}
+
+async function listCommentsForScope(
+  scope: 'ontologies' | 'projects',
+  scopeId: string,
   entityId: string,
-  page = 1,
-  pageSize = 20
+  page: number,
+  pageSize: number
 ): Promise<CommentListResult> {
   const data = await apiRequest<RawRecord>(
     'comments',
     'list',
     {
       method: 'GET',
-      url: withQuery(`/ontologies/${encodeURIComponent(ontologyId)}/comments`, {
+      url: withQuery(commentScopeUrl(scope, scopeId), {
         entity_id: entityId,
         page,
         page_size: pageSize
       })
     },
-    { ontologyId, entityId, page, pageSize }
+    { ontologyId: scopeId, projectId: scopeId, entityId, page, pageSize }
   )
   const comments = extractList(data.comments ?? data.items ?? data, normalizeComment)
   return {
@@ -74,8 +81,9 @@ export async function listComments(
   }
 }
 
-export async function createComment(
-  ontologyId: string,
+async function createCommentForScope(
+  scope: 'ontologies' | 'projects',
+  scopeId: string,
   entityId: string,
   text: string,
   options: { parentCommentId?: string; entityType?: string } = {}
@@ -85,18 +93,59 @@ export async function createComment(
     'create',
     {
       method: 'POST',
-      url: `/ontologies/${encodeURIComponent(ontologyId)}/comments`,
+      url: commentScopeUrl(scope, scopeId),
       headers: { 'Idempotency-Key': newIdempotencyKey() },
       data: {
         entity_id: entityId,
         entity_type: options.entityType ?? 'class',
         body: text,
-        parent_comment_id: options.parentCommentId
+        parent_id: options.parentCommentId
       }
     },
-    { ontologyId, entityId, parentCommentId: options.parentCommentId }
+    {
+      ontologyId: scopeId,
+      projectId: scopeId,
+      entityId,
+      parentCommentId: options.parentCommentId
+    }
   )
   return normalizeComment(data.comment ? (data.comment as RawRecord) : data)
+}
+
+export async function listComments(
+  ontologyId: string,
+  entityId: string,
+  page = 1,
+  pageSize = 20
+): Promise<CommentListResult> {
+  return listCommentsForScope('ontologies', ontologyId, entityId, page, pageSize)
+}
+
+export async function listProjectComments(
+  projectId: string,
+  entityId: string,
+  page = 1,
+  pageSize = 20
+): Promise<CommentListResult> {
+  return listCommentsForScope('projects', projectId, entityId, page, pageSize)
+}
+
+export async function createComment(
+  ontologyId: string,
+  entityId: string,
+  text: string,
+  options: { parentCommentId?: string; entityType?: string } = {}
+): Promise<CommentInfo> {
+  return createCommentForScope('ontologies', ontologyId, entityId, text, options)
+}
+
+export async function createProjectComment(
+  projectId: string,
+  entityId: string,
+  text: string,
+  options: { parentCommentId?: string; entityType?: string } = {}
+): Promise<CommentInfo> {
+  return createCommentForScope('projects', projectId, entityId, text, options)
 }
 
 export async function resolveCommentThread(

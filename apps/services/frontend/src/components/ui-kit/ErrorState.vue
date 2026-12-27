@@ -1,26 +1,41 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
 <!-- @ctx: Shared error state primitive with retry action -->
 <template>
-  <div class="error-state" role="alert">
-    <AlertCircle :size="24" class="error-state__icon" aria-hidden="true" />
+  <div
+    class="error-state"
+    :class="{ 'error-state--offline': offline }"
+    role="alert"
+    data-testid="ui-kit-error-state"
+    :data-state="offline ? 'offline' : 'error'"
+  >
+    <WifiOff v-if="offline" :size="24" class="error-state__icon" aria-hidden="true" />
+    <AlertCircle v-else :size="24" class="error-state__icon" aria-hidden="true" />
     <p class="error-state__title">{{ title }}</p>
     <p v-if="message" class="error-state__message">{{ message }}</p>
-    <button v-if="retryLabel" type="button" class="error-state__retry" @click="$emit('retry')">
+    <button
+      v-if="retryLabel"
+      type="button"
+      class="error-state__retry"
+      :data-testid="retryTestid"
+      @click="$emit('retry')"
+    >
       {{ retryLabel }}
     </button>
   </div>
 </template>
 
 <script setup lang="ts">
-import { AlertCircle } from '@lucide/vue'
+import { AlertCircle, WifiOff } from '@lucide/vue'
 
 withDefaults(
   defineProps<{
     title: string
     message?: string
     retryLabel?: string
+    retryTestid?: string
+    offline?: boolean
   }>(),
-  { retryLabel: '' }
+  { retryLabel: '', retryTestid: 'ui-kit-error-state-retry', offline: false }
 )
 
 defineEmits<{ retry: [] }>()

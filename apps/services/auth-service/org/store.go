@@ -6,6 +6,7 @@ package org
 import (
 	"fmt"
 	"sync"
+	"time"
 )
 
 // @hlv:sec [AUTH_BOUNDARY] — Store holds all authorization data; must maintain invariants.
@@ -168,6 +169,13 @@ func (m *MemStore) GetScope(id string) (*ScopeNode, error) {
 func (m *MemStore) UpsertScope(s ScopeNode) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if s.CreatedAt.IsZero() {
+		if existing, ok := m.scopes[s.ID]; ok && !existing.CreatedAt.IsZero() {
+			s.CreatedAt = existing.CreatedAt
+		} else {
+			s.CreatedAt = time.Now().UTC()
+		}
+	}
 	m.scopes[s.ID] = &s
 	if s.Visibility != "" {
 		m.visibility[s.ID] = s.Visibility

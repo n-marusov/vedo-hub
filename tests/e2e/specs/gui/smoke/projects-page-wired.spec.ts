@@ -10,7 +10,7 @@ test.describe('Projects Page — Real API', () => {
     const count = await projects.getProjectCount();
     expect(count).toBeGreaterThan(0);
     // Verify no error state is shown
-    await expect(page.locator('.pp-error-state')).toHaveCount(0);
+    await expect(page.getByTestId('projects-error-state')).toHaveCount(0);
   });
 
   test('should sort projects by name from real API', async ({ page }) => {

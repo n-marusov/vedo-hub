@@ -4,6 +4,7 @@
 // @aif — Migrated from Apollo `createClass` mutation to REST `@/api/ontology`
 // per ADR-DES.API.rest-graphql-mutation-boundary.md.
 import { mountWithProviders, waitForQuery } from '@/__tests__/setup/mock-providers'
+import { createClass } from '@/api/ontology'
 import CreateClassDialog from '@/components/ontology/CreateClassDialog.vue'
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
@@ -36,6 +37,35 @@ vi.mock('@/api/ontology', () => ({
 const TeleportStub = { template: '<div><slot /></div>' }
 
 describe('CreateClassDialog', () => {
+  it('should submit all selected parents when creating a class', async () => {
+    const wrapper = mountWithProviders(CreateClassDialog, {
+      props: {
+        open: true,
+        ontologyId: 'test-onto-id',
+        availableClasses: [
+          { id: 'Animal', label: 'Animal' },
+          { id: 'Pet', label: 'Pet' }
+        ]
+      },
+      global: { stubs: { Teleport: TeleportStub } }
+    })
+    await nextTick()
+    await wrapper.get('.form-input').setValue('Cat')
+    await wrapper.get('#create-class-parents').setValue(['Animal', 'Pet'])
+    await wrapper.find('.btn--primary').trigger('click')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(createClass).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ontologyId: 'test-onto-id',
+        id: 'Cat',
+        label: 'Cat',
+        parents: ['Animal', 'Pet']
+      })
+    )
+    wrapper.unmount()
+  })
+
   it('should render when open is true', async () => {
     const wrapper = mountWithProviders(CreateClassDialog, {
       props: { open: true, ontologyId: 'test-onto-id' },

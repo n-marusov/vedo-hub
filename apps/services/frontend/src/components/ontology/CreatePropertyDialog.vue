@@ -2,34 +2,34 @@
 <!-- @hlv:artifact create-property-dialog implements GUI-OW-001 -->
 <template>
   <Dialog :open="open" :title="t('create_property.title')" size="md" :modal="true" @close="$emit('close')">
-    <div class="create-property-form">
-      <div class="form-tabs">
-        <button
-          :class="['tab', { 'tab--active': activeTab === 'config' }]"
-          @click="activeTab = 'config'"
-        >
-          {{ t('create_property.config') }}
-        </button>
-        <button
-          :class="['tab', { 'tab--active': activeTab === 'preview' }]"
-          @click="activeTab = 'preview'"
-        >
-          {{ t('create_property.preview') }}
-        </button>
-      </div>
+    <div class="create-property-form ui-form">
+      <Tab
+        :model-value="activeTab"
+        :tabs="tabItems"
+        :label="t('create_property.title')"
+        @update:model-value="activeTab = $event as 'config' | 'preview'"
+      />
 
       <div v-if="activeTab === 'config'" class="tab-content">
         <div class="form-group">
-          <label class="form-label">{{ t('create_property.name') }}</label>
+          <label class="form-label" for="create-property-name">{{ t('create_property.name') }}</label>
           <input
+            id="create-property-name"
             v-model="propertyName"
             type="text"
             class="form-input"
             :placeholder="t('create_property.name_placeholder')"
             :disabled="submitting"
+            :aria-invalid="validationError?.field === 'name' ? 'true' : undefined"
+            :aria-describedby="validationError?.field === 'name' ? 'create-property-name-error' : undefined"
             @keyup.enter="submit"
           />
-          <p v-if="validationError?.field === 'name'" class="form-error">{{ validationError.message }}</p>
+          <p
+            v-if="validationError?.field === 'name'"
+            id="create-property-name-error"
+            class="form-error"
+            role="alert"
+          >{{ validationError.message }}</p>
         </div>
 
         <div class="form-group">
@@ -47,8 +47,9 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label">{{ t('create_property.domain') }}</label>
+          <label class="form-label" for="create-property-domain">{{ t('create_property.domain') }}</label>
           <input
+            id="create-property-domain"
             v-model="domain"
             type="text"
             class="form-input"
@@ -58,8 +59,9 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label">{{ t('create_property.range') }}</label>
+          <label class="form-label" for="create-property-range">{{ t('create_property.range') }}</label>
           <input
+            id="create-property-range"
             v-model="range"
             type="text"
             class="form-input"
@@ -86,14 +88,15 @@
 <script setup lang="ts">
 // @aif — Migrated from Apollo GraphQL `CREATE_PROPERTY_MUTATION` to REST
 // `POST /api/v1/ontologies/:id/properties` per ADR-DES.API.rest-graphql-mutation-boundary.md.
-import { createProperty } from '@/api/ontology'
+import { type PropertyType, createProperty } from '@/api/ontology'
 import Dialog from '@/components/ui-kit/Dialog.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Select from '@/components/ui-kit/Select.vue'
+import Tab from '@/components/ui-kit/Tab.vue'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'
 import { useI18n } from '@/composables/useI18n'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 const props = defineProps<{ open: boolean; ontologyId: string }>()
 const emit = defineEmits<{ close: []; created: [propertyName: string] }>()
@@ -102,8 +105,12 @@ const { addError } = useErrorPresentation()
 const { t } = useI18n()
 
 const activeTab = ref<'config' | 'preview'>('config')
+const tabItems = computed(() => [
+  { value: 'config', label: t('create_property.config') },
+  { value: 'preview', label: t('create_property.preview') }
+])
 const propertyName = ref('')
-const propertyType = ref('object')
+const propertyType = ref<PropertyType>('object')
 const domain = ref('')
 const range = ref('')
 const submitting = ref(false)
@@ -146,12 +153,17 @@ async function submit(): Promise<void> {
 
   submitting.value = true
   try {
+    const label = propertyName.value.trim()
+    const domainList = domain.value.trim() ? [domain.value.trim()] : []
+    const rangeList = range.value.trim() ? [range.value.trim()] : []
     const property = await createProperty({
       ontologyId: props.ontologyId,
-      label: propertyName.value.trim(),
+      id: label.replace(/\s+/g, '_'),
+      label,
       propertyType: propertyType.value,
-      domain: domain.value.trim() || undefined,
-      range: range.value.trim() || undefined
+      domains: domainList,
+      ranges: rangeList,
+      xsdType: propertyType.value === 'datatype' ? range.value.trim() || 'string' : undefined
     })
 
     console.info(
@@ -198,95 +210,10 @@ function reset(): void {
   gap: var(--space-4);
 }
 
-.form-tabs {
-  display: flex;
-  gap: var(--space-1);
-  border-bottom: 1px solid var(--border-default);
-}
-
-.tab {
-  padding: var(--space-2) var(--space-3);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  background: none;
-  border: none;
-  color: var(--text-secondary);
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  transition:
-    color var(--transition-fast),
-    border-color var(--transition-fast);
-}
-
-.tab:hover {
-  color: var(--text-primary);
-}
-
-.tab:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.tab--active {
-  color: var(--text-primary);
-  border-bottom-color: var(--primary);
-}
-
 .tab-content {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.form-label {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
-}
-
-.form-input,
-.form-select {
-  min-height: var(--control-height-md);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  background: var(--surface-sunken);
-  color: var(--text-primary);
-  padding: 0 var(--space-3);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  outline: none;
-  transition: border-color var(--transition-fast);
-}
-
-.form-input:hover:not(:disabled),
-.form-select:hover:not(:disabled) {
-  border-color: var(--primary-border);
-}
-
-.form-input:focus-visible,
-.form-select:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.form-input::placeholder {
-  color: var(--text-muted);
-}
-
-.form-error {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  color: var(--destructive-text);
-  margin: 0;
 }
 
 .turtle-preview {

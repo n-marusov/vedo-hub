@@ -130,11 +130,12 @@ func (s *OrgService) CheckAccess(userID, scope, action string) error {
 	}
 
 	// Public visibility: allow read actions without role check
-	if scopeNode.Visibility == VisibilityPublic && action == "read_members" {
+	if scopeNode.Visibility == VisibilityPublic && (action == "read_members" || action == "read_scope") {
 		return nil
 	}
 	// Internal visibility: allow read actions for any authenticated user without role check
-	if scopeNode.Visibility == VisibilityInternal && userID != "" && action == "read_members" {
+	if scopeNode.Visibility == VisibilityInternal && userID != "" &&
+		(action == "read_members" || action == "read_scope") {
 		return nil
 	}
 	// Private visibility: require explicit role
@@ -749,6 +750,8 @@ func (s *OrgService) hasRequiredRole(role string, action string) bool {
 
 	requiredRole := map[string]string{
 		"read_members":      "Viewer",
+		"read_scope":        "Viewer",
+		"write_scope":       "Developer",
 		"update_membership": "Owner",
 		"read_policies":     "Viewer",
 		"save_policy":       "Owner",

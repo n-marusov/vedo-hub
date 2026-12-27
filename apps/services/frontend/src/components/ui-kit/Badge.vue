@@ -11,12 +11,15 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{
-  text: string
-  variant?: 'default' | 'success' | 'warning' | 'error' | 'info'
-  dot?: boolean
-  label?: string
-}>()
+withDefaults(
+  defineProps<{
+    text: string
+    variant?: 'default' | 'success' | 'warning' | 'error' | 'info'
+    dot?: boolean
+    label?: string
+  }>(),
+  { variant: 'default', dot: false, label: undefined }
+)
 </script>
 
 <style scoped>

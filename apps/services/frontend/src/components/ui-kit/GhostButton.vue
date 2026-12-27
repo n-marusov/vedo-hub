@@ -2,8 +2,14 @@
 <!-- @ctx: UI-Kit GhostButton component — Lattice secondary action primitive -->
 <template>
   <button
+    ref="buttonRef"
     :type="type"
-    :class="['btn', 'btn--ghost', `btn--${size}`, { 'btn--disabled': disabled }]"
+    :class="[
+      'btn',
+      'btn--ghost',
+      `btn--${size}`,
+      { 'btn--disabled': disabled, 'btn--danger': variant === 'danger' }
+    ]"
     :disabled="disabled"
     :aria-disabled="disabled"
     @click="$emit('click', $event)"
@@ -13,18 +19,27 @@
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue'
+
 withDefaults(
   defineProps<{
     disabled?: boolean
     size?: 'sm' | 'md' | 'lg'
     type?: 'button' | 'submit' | 'reset'
+    variant?: 'default' | 'danger'
   }>(),
-  { size: 'md', type: 'button' }
+  { size: 'md', type: 'button', variant: 'default' }
 )
 
 defineEmits<{
   click: [event: MouseEvent]
 }>()
+
+const buttonRef = ref<HTMLButtonElement | null>(null)
+
+defineExpose({
+  focus: () => buttonRef.value?.focus()
+})
 </script>
 
 <style scoped>
@@ -69,6 +84,18 @@ defineEmits<{
 .btn--ghost:active:not(.btn--disabled) {
   background-color: var(--surface-active);
   box-shadow: none;
+}
+
+.btn--danger,
+.btn--ghost.btn--danger {
+  color: var(--destructive-text);
+  border-color: var(--border-error);
+  background: transparent;
+}
+
+.btn--danger:hover:not(.btn--disabled) {
+  background: var(--status-error-bg);
+  border-color: var(--border-error);
 }
 
 .btn:focus-visible {

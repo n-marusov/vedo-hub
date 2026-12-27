@@ -14,6 +14,7 @@ import router from './router'
 import './styles/tokens.css'
 import './styles/fonts.css'
 import './styles/global.css'
+import './styles/unification.css'
 import './styles/customer-overrides.css'
 
 async function bootstrap(): Promise<void> {

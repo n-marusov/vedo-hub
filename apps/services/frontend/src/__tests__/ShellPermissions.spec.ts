@@ -104,7 +104,7 @@ describe('Shell navigation and permissions', () => {
     const active = wrapper.findAll('.sidebar-item--active')
     expect(active.length).toBeGreaterThan(0)
     const activeTexts = active.map((item) => item.text())
-    expect(activeTexts.some((text) => text.includes('Workspace'))).toBe(true)
+    expect(activeTexts.some((text) => text.includes('Editor'))).toBe(true)
     wrapper.unmount()
   })
 
@@ -119,7 +119,7 @@ describe('Shell navigation and permissions', () => {
     const sidebarText = wrapper.find('.shell-sidebar').text()
     for (const label of [
       'Overview',
-      'Workspace',
+      'Editor',
       'Releases',
       'Query',
       'Members',
@@ -133,13 +133,15 @@ describe('Shell navigation and permissions', () => {
     wrapper.unmount()
   })
 
-  it('should omit zero-count badges from sidebar and topbar', async () => {
+  it('should render zero-count sidebar badges and omit zero topbar badges', async () => {
     const App = (await import('@/App.vue')).default
     const wrapper = mountWithProviders(App)
     await nextTick()
     await waitForQuery()
 
-    expect(wrapper.findAll('.sidebar-badge').length).toBe(0)
+    const sidebarBadges = wrapper.findAll('.sidebar-badge')
+    expect(sidebarBadges.length).toBe(7)
+    expect(sidebarBadges.every((badge) => badge.text() === '0')).toBe(true)
     expect(wrapper.findAll('.header-pill-badge').length).toBe(0)
     wrapper.unmount()
   })

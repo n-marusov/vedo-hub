@@ -51,6 +51,7 @@
     @navigate="navigate"
   />
   <Toast />
+  <ErrorCenter />
   <CommandPalette v-if="showShell" />
 </template>
 
@@ -69,6 +70,7 @@ import RouteProgress from '@/components/layout/RouteProgress.vue'
 import SkipLink from '@/components/layout/SkipLink.vue'
 import WorkspaceSidebar, { type SidebarNavItem } from '@/components/layout/WorkspaceSidebar.vue'
 import CommandPalette from '@/components/organisms/CommandPalette.vue'
+import ErrorCenter from '@/components/ui-kit/ErrorCenter.vue'
 import Toast from '@/components/ui-kit/Toast.vue'
 import { useCommandPalette } from '@/composables/useCommandPalette'
 import { useCurrentUser } from '@/composables/useCurrentUser'
@@ -90,6 +92,7 @@ import {
   LayoutDashboard,
   MessageSquare,
   Moon,
+  PencilRuler,
   Rocket,
   Shield,
   Sun,
@@ -239,7 +242,7 @@ const mainItems = computed<SidebarNavItem[]>(() => [
   },
   {
     key: 'nav.merge_requests',
-    label: t('nav.merge_requests'),
+    label: t('nav.merge_requests_all'),
     icon: GitMerge,
     to: '/dashboard/merge_requests',
     matches: ['/dashboard/merge_requests'],
@@ -271,10 +274,36 @@ const mainItems = computed<SidebarNavItem[]>(() => [
   }
 ])
 
+const groupNavItems = computed<SidebarNavItem[]>(() => {
+  const id = String(route.params.id ?? '')
+  if (route.name !== 'group-detail' || !id) return []
+  const base = `/dashboard/groups/${id}`
+  const section = t('nav.group_section')
+  return [
+    {
+      key: 'group.overview',
+      label: t('nav.group_overview'),
+      icon: Layers,
+      to: base,
+      matches: [base],
+      section
+    },
+    {
+      key: 'group.all_groups',
+      label: t('nav.all_groups'),
+      icon: Folder,
+      to: '/dashboard/groups',
+      matches: ['/dashboard/groups']
+    }
+  ]
+})
+
 const projectNavItems = computed<SidebarNavItem[]>(() => {
   const id = String(route.params.id ?? '')
-  if (!id) return []
+  const isProjectPath = /^\/(?:project|ontology)\/[^/]+/.test(route.path)
+  if (!id || !isProjectPath) return []
   const base = `/project/${id}`
+  const projectSection = t('nav.project_section')
   return [
     {
       key: 'project.overview',
@@ -284,9 +313,9 @@ const projectNavItems = computed<SidebarNavItem[]>(() => {
       matches: [`${base}/overview`]
     },
     {
-      key: 'project.workspace',
-      label: t('nav.workspace'),
-      icon: Layers,
+      key: 'project.editor',
+      label: t('nav.project_editor'),
+      icon: PencilRuler,
       to: `${base}/workspace`,
       matches: [`${base}/workspace`]
     },
@@ -346,13 +375,13 @@ const projectNavItems = computed<SidebarNavItem[]>(() => {
       to: `${base}/merge_requests`,
       matches: [`${base}/merge_requests`]
     }
-  ]
+  ].map((item) => ({ ...item, section: projectSection }))
 })
 
-const sidebarItems = computed<SidebarNavItem[]>(() => [
-  ...mainItems.value,
-  ...projectNavItems.value
-])
+const sidebarItems = computed<SidebarNavItem[]>(() => {
+  if (projectNavItems.value.length > 0) return projectNavItems.value
+  return [...mainItems.value, ...groupNavItems.value]
+})
 
 function navigate(to: string): void {
   const resolved = router.resolve(to)

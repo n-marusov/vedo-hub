@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"crypto/rand"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/csv"
 	"encoding/hex"
 	"encoding/json"
@@ -21,6 +22,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/lib/pq"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 
@@ -62,27 +64,32 @@ type SavedQuery struct {
 type QueryExportJob struct {
 	JobID       string    `json:"job_id"`
 	UserID      string    `json:"user_id"`
+	ProjectID   string    `json:"-"`
 	Status      string    `json:"status"`
 	DownloadURL string    `json:"download_url,omitempty"`
 	Filename    string    `json:"filename,omitempty"`
 	CreatedAt   time.Time `json:"-"`
 	ExpiresAt   time.Time `json:"-"`
 	Archive     []byte    `json:"-"`
+	QueryCount  int       `json:"-"`
 	Error       string    `json:"error,omitempty"`
 	CreatedAtS  string    `json:"created_at"`
 	ExpiresAtS  string    `json:"expires_at"`
 }
 
-// QueryLibraryStore is the in-memory query library and export job store.
+// QueryLibraryStore is the query library and export job store. When db is set
+// it persists to vedo_queries (001_query_library.sql + 002_query_export_archive)
+// and reloads persisted state on AttachDB; nil db keeps the in-memory fallback.
 type QueryLibraryStore struct {
 	mu      sync.RWMutex
 	queries map[string]*SavedQuery
 	exports map[string]*QueryExportJob
 	created map[string][]time.Time
 	now     func() time.Time
+	db      *sql.DB
 }
 
-// NewQueryLibraryStore creates an empty store.
+// NewQueryLibraryStore creates an empty in-memory store.
 func NewQueryLibraryStore() *QueryLibraryStore {
 	return &QueryLibraryStore{
 		queries: make(map[string]*SavedQuery),
@@ -90,6 +97,126 @@ func NewQueryLibraryStore() *QueryLibraryStore {
 		created: make(map[string][]time.Time),
 		now:     time.Now,
 	}
+}
+
+// NewQueryLibraryStoreWithDB creates a query library store backed by
+// PostgreSQL when db is non-nil, reloading saved queries and export jobs.
+func NewQueryLibraryStoreWithDB(db *sql.DB) *QueryLibraryStore {
+	store := NewQueryLibraryStore()
+	store.AttachDB(db)
+	return store
+}
+
+// AttachDB attaches the vedo_queries pool and loads persisted saved queries
+// and query export jobs. A nil pool keeps the in-memory fallback.
+func (s *QueryLibraryStore) AttachDB(db *sql.DB) {
+	if db == nil {
+		return
+	}
+	s.db = db
+	s.loadSavedQueries()
+	s.loadExports()
+}
+
+func (s *QueryLibraryStore) loadSavedQueries() {
+	rows, err := s.db.Query(`
+		SELECT id::text, user_id, project_id::text, name, dialect, query_text,
+		       visibility, tags, created_at, updated_at
+		FROM saved_queries
+		ORDER BY created_at ASC, id ASC`)
+	if err != nil {
+		slog.Error("saved_query.load_failed", "error", err)
+		return
+	}
+	defer rows.Close()
+
+	loaded := 0
+	for rows.Next() {
+		var (
+			q                    SavedQuery
+			tags                 []string
+			createdAt, updatedAt time.Time
+		)
+		if err := rows.Scan(&q.ID, &q.UserID, &q.ProjectID, &q.Name, &q.Dialect,
+			&q.QueryText, &q.Visibility, pq.Array(&tags), &createdAt, &updatedAt); err != nil {
+			slog.Error("saved_query.load_failed", "error", err)
+			return
+		}
+		q.Tags = tags
+		if q.Tags == nil {
+			q.Tags = []string{}
+		}
+		q.IsPublic = q.Visibility == "project"
+		q.CreatedAt = formatPGTime(createdAt)
+		q.UpdatedAt = formatPGTime(updatedAt)
+		s.mu.Lock()
+		s.queries[q.ID] = &q
+		s.mu.Unlock()
+		loaded++
+	}
+	if err := rows.Err(); err != nil {
+		slog.Error("saved_query.load_failed", "error", err)
+		return
+	}
+	slog.Info("saved_query.loaded", "count", loaded)
+}
+
+func (s *QueryLibraryStore) loadExports() {
+	rows, err := s.db.Query(`
+		SELECT job_id, user_id, project_id::text, status, error_message,
+		       filename, archive_bytes, query_count, created_at, expires_at
+		FROM query_exports
+		ORDER BY created_at ASC, job_id ASC`)
+	if err != nil {
+		slog.Error("query_export.load_failed", "error", err)
+		return
+	}
+	defer rows.Close()
+
+	loaded := 0
+	for rows.Next() {
+		var (
+			job          QueryExportJob
+			status       string
+			errorMessage sql.NullString
+			archive      []byte
+			createdAt    time.Time
+			expiresAt    sql.NullTime
+		)
+		if err := rows.Scan(&job.JobID, &job.UserID, &job.ProjectID, &status,
+			&errorMessage, &job.Filename, &archive, &job.QueryCount, &createdAt, &expiresAt); err != nil {
+			slog.Error("query_export.load_failed", "error", err)
+			return
+		}
+		if status == "completed" {
+			status = "ready"
+		}
+		job.Status = status
+		if errorMessage.Valid {
+			job.Error = errorMessage.String
+		}
+		job.Archive = archive
+		job.CreatedAt = createdAt.UTC()
+		if expiresAt.Valid {
+			job.ExpiresAt = expiresAt.Time.UTC()
+		} else {
+			job.ExpiresAt = job.CreatedAt.Add(exportDownloadTTL)
+		}
+		job.CreatedAtS = formatPGTime(job.CreatedAt)
+		job.ExpiresAtS = formatPGTime(job.ExpiresAt)
+		if job.Status == "ready" && job.Archive != nil {
+			job.DownloadURL = "/api/v1/user/queries/export/" + job.JobID + "/download"
+		}
+		s.mu.Lock()
+		s.exports[job.JobID] = &job
+		s.mu.Unlock()
+		loaded++
+	}
+	if err := rows.Err(); err != nil {
+		slog.Error("query_export.load_failed", "error", err)
+		return
+	}
+	slog.Info("query_export.loaded", "count", loaded)
 }
 
 // SetClock overrides the clock (tests only).
@@ -107,21 +234,162 @@ func randomID(prefix string) string {
 	return prefix + "-" + hex.EncodeToString(buf)
 }
 
-// Cleanup applies 7-day download expiry and 30-day purge retention.
+// Cleanup applies 7-day download expiry and 30-day purge retention, mirroring
+// transitions to PostgreSQL when configured.
 func (s *QueryLibraryStore) Cleanup(now time.Time) {
+	var expiredIDs, purgedIDs []string
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	for id, job := range s.exports {
 		if now.Sub(job.CreatedAt) > exportPurgeTTL {
 			delete(s.exports, id)
+			purgedIDs = append(purgedIDs, id)
 			continue
 		}
 		if job.Status == "ready" && now.After(job.ExpiresAt) {
 			job.Status = "expired"
 			job.Archive = nil
 			job.DownloadURL = ""
+			expiredIDs = append(expiredIDs, id)
 		}
 	}
+	s.mu.Unlock()
+
+	if s.db == nil {
+		return
+	}
+	for _, id := range expiredIDs {
+		if _, err := s.db.Exec(
+			`UPDATE query_exports SET status = 'expired', archive_bytes = NULL WHERE job_id = $1`, id); err != nil {
+			slog.Error("query_export.expire_failed", "job_id", id, "error", err)
+			continue
+		}
+		slog.Debug("query_export.write", "operation", "expire", "job_id", id)
+	}
+	for _, id := range purgedIDs {
+		if _, err := s.db.Exec(`DELETE FROM query_exports WHERE job_id = $1`, id); err != nil {
+			slog.Error("query_export.purge_failed", "job_id", id, "error", err)
+			continue
+		}
+		slog.Debug("query_export.write", "operation", "purge", "job_id", id)
+	}
+}
+
+// newSavedQueryID returns a UUID id for DB-backed storage (saved_queries.id is
+// UUID) and the existing prefixed random id for the in-memory fallback.
+func (s *QueryLibraryStore) newSavedQueryID() string {
+	if s.db != nil {
+		return uuidV4()
+	}
+	return randomID("q")
+}
+
+// persistSavedQuery upserts a saved query into vedo_queries.saved_queries.
+func (s *QueryLibraryStore) persistSavedQuery(q *SavedQuery, operation string) {
+	if s.db == nil {
+		return
+	}
+	if !isUUID(q.ID) || !isUUID(q.ProjectID) {
+		slog.Error("saved_query.write_failed",
+			"operation", operation,
+			"query_id", q.ID,
+			"project_id", q.ProjectID,
+			"error", "saved_queries requires UUID id and project_id",
+		)
+		return
+	}
+	tags := q.Tags
+	if tags == nil {
+		tags = []string{}
+	}
+	_, err := s.db.Exec(`
+		INSERT INTO saved_queries
+			(id, user_id, project_id, name, dialect, query_text, visibility, tags, created_at, updated_at)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+		ON CONFLICT (id) DO UPDATE SET
+			name = EXCLUDED.name,
+			dialect = EXCLUDED.dialect,
+			query_text = EXCLUDED.query_text,
+			visibility = EXCLUDED.visibility,
+			tags = EXCLUDED.tags,
+			updated_at = EXCLUDED.updated_at`,
+		q.ID, q.UserID, q.ProjectID, q.Name, q.Dialect, q.QueryText, q.Visibility,
+		pq.Array(tags), parsePGTime(q.CreatedAt), parsePGTime(q.UpdatedAt))
+	if err != nil {
+		slog.Error("saved_query.write_failed",
+			"operation", operation,
+			"query_id", q.ID,
+			"project_id", q.ProjectID,
+			"error", err,
+		)
+		return
+	}
+	slog.Debug("saved_query.write",
+		"operation", operation,
+		"query_id", q.ID,
+		"project_id", q.ProjectID,
+		"user_id", q.UserID,
+	)
+}
+
+// deleteSavedQuery removes a saved query from vedo_queries.saved_queries.
+func (s *QueryLibraryStore) deleteSavedQuery(id string) {
+	if s.db == nil || !isUUID(id) {
+		return
+	}
+	if _, err := s.db.Exec(`DELETE FROM saved_queries WHERE id = $1`, id); err != nil {
+		slog.Error("saved_query.write_failed", "operation", "delete", "query_id", id, "error", err)
+		return
+	}
+	slog.Debug("saved_query.write", "operation", "delete", "query_id", id)
+}
+
+// persistExport upserts a query export job (metadata + archive payload).
+func (s *QueryLibraryStore) persistExport(job *QueryExportJob, operation string) {
+	if s.db == nil {
+		return
+	}
+	var errorMessage any
+	if job.Error != "" {
+		errorMessage = job.Error
+	}
+	status := job.Status
+	if status == "ready" {
+		status = "completed"
+	}
+	var completedAt any
+	if status == "completed" && !job.CreatedAt.IsZero() {
+		completedAt = job.CreatedAt
+	}
+	_, err := s.db.Exec(`
+		INSERT INTO query_exports
+			(job_id, user_id, project_id, query_text, format, status, error_message,
+			 archive_bytes, filename, query_count, created_at, completed_at, expires_at)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+		ON CONFLICT (job_id) DO UPDATE SET
+			status = EXCLUDED.status,
+			error_message = EXCLUDED.error_message,
+			archive_bytes = EXCLUDED.archive_bytes,
+			filename = EXCLUDED.filename,
+			query_count = EXCLUDED.query_count,
+			completed_at = EXCLUDED.completed_at,
+			expires_at = EXCLUDED.expires_at`,
+		job.JobID, job.UserID, uuidOrZero(job.ProjectID), "", "json", status, errorMessage,
+		job.Archive, job.Filename, job.QueryCount, job.CreatedAt, completedAt, job.ExpiresAt)
+	if err != nil {
+		slog.Error("query_export.write_failed",
+			"operation", operation,
+			"job_id", job.JobID,
+			"user_id", job.UserID,
+			"error", err,
+		)
+		return
+	}
+	slog.Debug("query_export.write",
+		"operation", operation,
+		"job_id", job.JobID,
+		"user_id", job.UserID,
+		"bytes", len(job.Archive),
+	)
 }
 
 // QueryLibraryHandler serves saved-query CRUD and query export endpoints.
@@ -242,7 +510,7 @@ func (h *QueryLibraryHandler) HandleCreateSavedQuery(c *gin.Context) {
 	}
 	now := h.store.now().UTC().Format(time.RFC3339)
 	q := &SavedQuery{
-		ID:         randomID("q"),
+		ID:         h.store.newSavedQueryID(),
 		UserID:     userID,
 		ProjectID:  projectID,
 		Name:       payload.Name,
@@ -257,6 +525,7 @@ func (h *QueryLibraryHandler) HandleCreateSavedQuery(c *gin.Context) {
 	h.store.mu.Lock()
 	h.store.queries[q.ID] = q
 	h.store.mu.Unlock()
+	h.store.persistSavedQuery(q, "create")
 	slog.Info("saved_query.created", "query_id", q.ID, "project_id", projectID, "user_id", userID, "dialect", q.Dialect)
 	c.JSON(http.StatusCreated, q)
 }
@@ -329,6 +598,7 @@ func (h *QueryLibraryHandler) HandleUpdateSavedQuery(c *gin.Context) {
 	q.UpdatedAt = h.store.now().UTC().Format(time.RFC3339)
 	updated := *q
 	h.store.mu.Unlock()
+	h.store.persistSavedQuery(&updated, "update")
 	slog.Info("saved_query.updated", "query_id", updated.ID, "user_id", userID)
 	c.JSON(http.StatusOK, updated)
 }
@@ -348,6 +618,7 @@ func (h *QueryLibraryHandler) HandleDeleteSavedQuery(c *gin.Context) {
 	h.store.mu.Lock()
 	delete(h.store.queries, q.ID)
 	h.store.mu.Unlock()
+	h.store.deleteSavedQuery(q.ID)
 	slog.Info("saved_query.deleted", "query_id", q.ID, "user_id", userID)
 	c.Status(http.StatusNoContent)
 }
@@ -422,18 +693,21 @@ func (h *QueryLibraryHandler) HandleCreateExport(c *gin.Context) {
 	job := &QueryExportJob{
 		JobID:       jobID,
 		UserID:      userID,
+		ProjectID:   body.ProjectID,
 		Status:      "ready",
 		DownloadURL: "/api/v1/user/queries/export/" + jobID + "/download",
 		Filename:    filename,
 		CreatedAt:   now,
 		ExpiresAt:   now.Add(exportDownloadTTL),
 		Archive:     archive,
+		QueryCount:  manifest.QueryCount,
 		CreatedAtS:  now.Format(time.RFC3339),
 		ExpiresAtS:  now.Add(exportDownloadTTL).Format(time.RFC3339),
 	}
 	h.store.mu.Lock()
 	h.store.exports[jobID] = job
 	h.store.mu.Unlock()
+	h.store.persistExport(job, "create")
 	slog.Info("query_export.created",
 		"job_id", jobID,
 		"user_id", userID,

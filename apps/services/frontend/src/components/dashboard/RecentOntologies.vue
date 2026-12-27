@@ -1,7 +1,7 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-dash-001 -->
 <!-- @ctx: Recent ontologies list with semantic buttons and keyboard access -->
 <template>
-  <article class="card quick-card">
+  <article class="card quick-card ui-card">
     <header class="section-header">
       <h2>{{ title }}</h2>
     </header>
@@ -45,12 +45,8 @@ defineEmits<{ open: [id: string] }>()
 </script>
 
 <style scoped>
-.card {
-  background: var(--card);
-  border: 1px solid var(--border-subtle);
-  border-radius: 16px;
+.quick-card {
   padding: var(--space-4);
-  box-shadow: var(--shadow-sm);
 }
 .section-header {
   display: flex;

@@ -1,12 +1,27 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
 <!-- @ctx: Molecule CustomEdge — Vue Flow custom edge with styled path -->
 <template>
-  <path
-    :d="edgePath"
-    class="custom-edge"
-    :style="computedStyle"
-    fill="none"
-  />
+  <g
+    class="custom-edge__group"
+    :aria-label="label"
+    @mouseenter="onHover"
+    @mousemove="onHover"
+    @mouseleave="onLeave"
+  >
+    <path
+      class="custom-edge__hit"
+      :d="edgePath"
+      fill="none"
+      stroke="transparent"
+      stroke-width="16"
+    />
+    <path
+      :d="edgePath"
+      class="custom-edge"
+      :style="computedStyle"
+      fill="none"
+    />
+  </g>
 </template>
 
 <script setup lang="ts">
@@ -18,8 +33,24 @@ const props = defineProps<{
   sourceY: number
   targetX: number
   targetY: number
+  label?: string
   style?: Partial<CSSStyleDeclaration>
 }>()
+
+const emit = defineEmits<{
+  hover: [payload: { event: MouseEvent; label: string }]
+  leave: []
+}>()
+
+function onHover(event: MouseEvent) {
+  if (props.label) {
+    emit('hover', { event, label: props.label })
+  }
+}
+
+function onLeave() {
+  emit('leave')
+}
 
 const edgePath = computed(() => {
   const dx = props.targetX - props.sourceX
@@ -37,5 +68,10 @@ const computedStyle = computed(() => ({
 <style scoped>
 .custom-edge {
   pointer-events: none;
+}
+
+.custom-edge__hit {
+  pointer-events: stroke;
+  cursor: help;
 }
 </style>

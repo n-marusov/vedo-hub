@@ -2,58 +2,101 @@
 <!-- @ctx: Deployments page — aligned to design/gui-tree.yaml DeploymentsPage -->
 <!-- @m4 — Wired to LIST_DEPLOYMENTS_QUERY via Apollo GraphQL -->
 <template>
-    <PageShell class="dp-page" :aria-label="t('deployments.page_label')">
-        <PageHeader
-            :icon="Cloud"
-            title-class="dp-page-title"
-            :title="t('nav.deployments')"
-            :hint="t('deployments.page_hint')"
-            :breadcrumbs="[
-                { label: t('nav.workspace'), to: '/dashboard/home' },
-                { label: t('nav.projects'), to: '/dashboard/projects' },
-                { label: t('nav.deployments') }
-            ]"
-        >
-            <template #actions>
-                <label class="dp-stopped-filter">
-                    <input
-                        v-model="includeStopped"
-                        type="checkbox"
-                        data-testid="deployments-show-stopped"
-                        @change="fetchDeployments"
-                    />
-                    <span>{{ t('deployments.show_stopped') }}</span>
-                </label>
-            </template>
-        </PageHeader>
+  <PageShell class="dp-page" :aria-label="t('deployments.page_label')">
+    <PageHeader
+      :icon="Cloud"
+      title-class="dp-page-title"
+      :title="t('nav.deployments')"
+      :hint="t('deployments.page_hint')"
+      :breadcrumbs="[
+        { label: t('nav.workspace'), to: '/dashboard/home' },
+        { label: t('nav.projects'), to: '/dashboard/projects' },
+        { label: t('nav.deployments') }
+      ]"
+    />
 
-        <!-- @m4 Loading state -->
-        <div v-if="loading" class="dp-section">
-            <div class="skeleton-card" v-for="n in 3" :key="n">
-                <div class="skeleton-line skeleton-line--wide"></div>
-                <div class="skeleton-line skeleton-line--med"></div>
-            </div>
+    <ListPagePanel
+      class="dp-section"
+      testid="deployments-panel"
+      :aria-label="t('deployments.region_label')"
+    >
+      <template #toolbar>
+        <Checkbox
+          v-model="includeStopped"
+          :label="t('deployments.show_stopped')"
+          input-class="dp-show-stopped"
+          testid="page-deployments-show-stopped"
+          @update:model-value="fetchDeployments"
+        />
+      </template>
+
+      <div
+        v-if="loading"
+        class="ui-list dp-list"
+        role="status"
+        aria-busy="true"
+        data-testid="deployments-loading"
+      >
+        <span class="sr-only">{{ t('common.loading') }}</span>
+        <div v-for="n in 3" :key="n" class="ui-list-skeleton-row dp-skeleton-row">
+          <Skeleton :lines="2" :height="14" :width="65" />
         </div>
+      </div>
 
-        <!-- @m4 Error state -->
-        <div v-else-if="error" class="dp-section">
-            <div class="error-state">
-                <p>{{ t('deployments.load_error') }}</p>
-                <button class="retry-btn" type="button" @click="fetchDeployments()">{{ t('common.retry') }}</button>
-            </div>
-        </div>
+      <div v-else-if="error" class="ui-list-state" data-testid="deployments-error-state">
+        <ErrorState
+          :title="t('deployments.load_error')"
+          :message="error"
+          :retry-label="t('common.retry')"
+          retry-testid="deployments-retry"
+          @retry="fetchDeployments()"
+        />
+      </div>
 
-        <!-- @m4 Data state — pass API deployments to organism -->
-        <Deployments v-else class="dp-section" :deployments="resolvedDeployments" @delete="handleDelete" />
-    </PageShell>
+      <div v-else-if="resolvedDeployments.length === 0" class="ui-list-state" data-testid="deployments-empty">
+        <EmptyState :title="t('deployments.empty')" :description="t('deployments.empty_hint')">
+          <template #actions>
+            <GhostButton size="sm" data-testid="deployments-refresh" @click="fetchDeployments()">
+              {{ t('common.refresh') }}
+            </GhostButton>
+          </template>
+        </EmptyState>
+      </div>
+
+      <Deployments
+        v-else
+        :deployments="resolvedDeployments"
+        :include-stopped="includeStopped"
+        @delete="handleDelete"
+      />
+    </ListPagePanel>
+
+    <ConfirmDialog
+      :open="pendingDeleteId !== null"
+      :title="t('deployments.delete_confirm_title')"
+      :description="t('deployments.delete_confirm_description', { id: pendingDeleteId || '' })"
+      test-id="deployment-delete-confirm"
+      @confirm="confirmDelete"
+      @cancel="pendingDeleteId = null"
+    />
+  </PageShell>
 </template>
 
 <script setup lang="ts">
-import { type DeploymentInfo, listDeployments } from '@/api/deployments'
+import { type DeploymentInfo, deleteDeployment, listDeployments } from '@/api/deployments'
+import ListPagePanel from '@/components/layout/ListPagePanel.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import Deployments from '@/components/organisms/Deployments.vue'
+import Checkbox from '@/components/ui-kit/Checkbox.vue'
+import ConfirmDialog from '@/components/ui-kit/ConfirmDialog.vue'
+import EmptyState from '@/components/ui-kit/EmptyState.vue'
+import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
+import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
+import { logUiEvent } from '@/utils/structured-logger'
+import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
 import { Cloud } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 
@@ -71,7 +114,8 @@ async function fetchDeployments() {
   try {
     depsData.value = await listDeployments(includeStopped.value)
   } catch (e: unknown) {
-    error.value = e instanceof Error ? e.message : t('deployments.load_error')
+    error.value = describeApiError(e, t, 'deployments')
+    logUiEvent('deployments.load.failed', { errorCode: errorCodeOf(e) }, 'debug')
   } finally {
     loading.value = false
   }
@@ -84,11 +128,15 @@ interface DeploymentEntry {
   status: string
   url: string
   version: string
+  commitId?: string
   ontologyId: string
   ontologyName: string
   deployedAt: string
   deployedBy: string
   stopped?: boolean
+  failureReason?: string | null
+  previousVersion?: string | null
+  previousAvailable?: boolean
 }
 
 const resolvedDeployments = computed<DeploymentEntry[]>(() => {
@@ -98,89 +146,30 @@ const resolvedDeployments = computed<DeploymentEntry[]>(() => {
   }))
 })
 
+const pendingDeleteId = ref<string | null>(null)
+
 function handleDelete(deploymentId: string): void {
-  console.debug(
-    JSON.stringify({
-      level: 'debug',
-      msg: 'deployments.delete',
-      deploymentId,
-      ts: new Date().toISOString()
-    })
-  )
-  // In a full implementation, this would call a DELETE endpoint
-  // For now, refetch the list to reflect the deletion
-  fetchDeployments()
+  pendingDeleteId.value = deploymentId
+}
+
+async function confirmDelete(): Promise<void> {
+  const deploymentId = pendingDeleteId.value
+  pendingDeleteId.value = null
+  if (!deploymentId) return
+  try {
+    await deleteDeployment(deploymentId)
+    logUiEvent('deployments.delete.success', { deploymentId }, 'info')
+    await fetchDeployments()
+  } catch (e: unknown) {
+    error.value = describeApiError(e, t, 'deployments')
+    logUiEvent('deployments.delete.failed', { deploymentId, errorCode: errorCodeOf(e) }, 'warn')
+  }
 }
 </script>
 
 <style scoped>
-.dp-stopped-filter {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
-  font-size: var(--font-size-sm);
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-
-.dp-section {
-  width: 100%;
-}
-
-.skeleton-card {
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--border-default);
+.dp-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  animation: pulse 1.5s ease-in-out infinite;
 }
-
-.skeleton-line {
-  height: 12px;
-  border-radius: var(--radius-sm);
-  background: var(--muted);
-}
-.skeleton-line--wide { width: 70%; }
-.skeleton-line--med { width: 40%; }
-
-@keyframes pulse {
-  0%, 100% { opacity: 0.45; }
-  50% { opacity: 0.8; }
-}
-
-.error-state {
-  padding: var(--space-8);
-  text-align: center;
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  color: var(--text-secondary);
-}
-
-.retry-btn {
-  margin-top: var(--space-3);
-  min-height: var(--control-height-sm);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  padding: 0 var(--space-3);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  background: var(--card);
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-.retry-btn:hover { background: var(--surface-hover); }
-
-.retry-btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
 </style>

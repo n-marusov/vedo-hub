@@ -1006,7 +1006,7 @@ impl IndividualRepository {
         let query = "\
             MATCH (i:Individual {id: $id, ontology_id: $ontology_id})\
             MATCH (i)-[r:HAS_VALUE]->(lv:LiteralValue)\
-            OPTIONAL MATCH (p:Property {id: lv.property_id})\
+            OPTIONAL MATCH (p:Property {id: lv.property_id, ontology_id: $ontology_id})\
             RETURN lv.id AS value_id, lv.property_id AS property_id, \
                    p.label AS property_label, lv.value AS value, lv.xsd_type AS xsd_type\
         ";
@@ -1046,7 +1046,7 @@ impl IndividualRepository {
         let query = "\
             MATCH (i:Individual {id: $id, ontology_id: $ontology_id})\
             MATCH (i)-[r:HAS_REF]->(target:Individual)\
-            OPTIONAL MATCH (p:Property {id: r.property_id})\
+            OPTIONAL MATCH (p:Property {id: r.property_id, ontology_id: $ontology_id})\
             RETURN r.edge_id AS edge_id, r.property_id AS property_id, \
                    p.label AS property_label, target.id AS target_id, target.label AS target_label\
         ";

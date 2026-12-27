@@ -42,6 +42,11 @@ const MOCK_SESSION: UserSession = {
 
 // Decode the exp claim (seconds) from a JWT payload without verifying the
 // signature — used only to seed expiresAt for the dev-minted token.
+function looksLikeJwt(token: string): boolean {
+  const parts = token.split('.')
+  return parts.length === 3 && parts.every(Boolean)
+}
+
 function decodeJwtExpiry(token: string): number {
   try {
     const payload = token.split('.')[1]
@@ -83,20 +88,29 @@ export function getSession(): UserSession | null {
   // (e.g. tests that set sessionStorage.vedo_session to control roles),
   // then the dev-minted JWT (DEV_JWT_TOKEN), then the mock session.
   if (SKIP_AUTH) {
+    const devToken = window.__VEDO_CONFIG__?.DEV_JWT_TOKEN
     const raw = sessionStorage.getItem(SESSION_KEY)
     if (raw) {
       try {
         const parsed = JSON.parse(raw) as UserSession
-        // Keep localStorage in sync so API clients carry the token.
-        if (parsed.accessToken) {
-          localStorage.setItem('vedo-jwt-token', parsed.accessToken)
+        // In the dev/test overlay a leftover Keycloak/OIDC JWT cannot be
+        // verified by the auth-service's dev key and causes 500 on org reads.
+        // Prefer the host-minted dev JWT while preserving non-JWT injected
+        // test sessions (tests control roles with plain token strings).
+        const staleOidcSession =
+          Boolean(devToken) && parsed.accessToken !== devToken && looksLikeJwt(parsed.accessToken)
+        if (!staleOidcSession) {
+          // Keep localStorage in sync so API clients carry the token.
+          if (parsed.accessToken) {
+            localStorage.setItem('vedo-jwt-token', parsed.accessToken)
+          }
+          return parsed
         }
-        return parsed
+        sessionStorage.removeItem(SESSION_KEY)
       } catch {
         // fall through to dev token / mock
       }
     }
-    const devToken = window.__VEDO_CONFIG__?.DEV_JWT_TOKEN
     if (devToken) {
       // Save via saveSession to sync both storage backends — API clients
       // (Apollo, Axios) read localStorage.vedo-jwt-token for the header.

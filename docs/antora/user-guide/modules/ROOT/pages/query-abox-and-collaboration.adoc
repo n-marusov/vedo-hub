@@ -12,7 +12,7 @@ user-scoped export job API (`/user/queries/export`).
 
 == ABox Search, Bulk Edit, and Navigation
 
-The workspace ABox view supports:
+The editor ABox view supports:
 
 * Server-side search (`GET /projects/{id}/abox/search?q=...`) with
   class filtering and autocomplete.

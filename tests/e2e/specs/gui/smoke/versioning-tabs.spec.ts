@@ -47,15 +47,31 @@ test.describe('Versioning Tabs', () => {
     await expect(branches.first()).toBeVisible()
   })
 
-  // @skip — Timing-dependent: mocked data responds in ~200ms making loading state
-  // flaky; loading/empty/error states are part of M7 (Empty/error/loading states)
-  // verification. Backlog: ROADMAP M7.
-  test.skip('should show loading state while versioning data loads', async ({ page }) => {
-    // Mock data responds in ~200ms making loading state timing-dependent.
-    // Class names for loading state vary between Vue component versions.
+  test('should show loading state while versioning data loads when the commits request is pending', async ({ page }) => {
+    const commitsGate = Promise.withResolvers<void>()
+    let held = false
+    await page.route('**/api/v1/projects/*/repository/commits*', async (route) => {
+      if (route.request().method() !== 'GET') {
+        await route.fallback()
+        return
+      }
+      if (!held) {
+        held = true
+        await commitsGate.promise
+      }
+      await route.fallback()
+    })
+
     const versioning = new VersioningPage(page)
     await versioning.goto('ont-123', 'commits')
-    const loadingOrData = page.locator('.loading-indicator, .spinner, .commit-list')
-    await expect(loadingOrData.first()).toBeVisible({ timeout: 5000 })
+
+    const loading = page.getByTestId('versioning-loading')
+    await expect(loading).toBeVisible()
+    await expect(loading).toHaveAttribute('role', 'status')
+    await expect(loading.getByTestId('ui-kit-skeleton').first()).toBeVisible()
+
+    commitsGate.resolve()
+    await expect(page.getByTestId('versioning-loading')).toHaveCount(0)
+    await expect(versioning.getCommits().first()).toBeVisible()
   })
 })

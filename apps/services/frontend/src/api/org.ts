@@ -38,6 +38,8 @@ export interface GroupInfo {
   visibility: string
   memberCount: number
   projectCount: number
+  createdAt?: string | null
+  role?: string | null
 }
 
 export interface ProjectInfo {
@@ -71,7 +73,9 @@ function normalizeGroup(raw: Record<string, unknown>): GroupInfo {
     childCount: Number(raw.childCount ?? raw.child_count ?? childGroups?.length ?? 0),
     visibility: String(raw.visibility ?? 'Private').toLowerCase(),
     memberCount: Number(raw.memberCount ?? raw.member_count ?? 0),
-    projectCount: Number(raw.projectCount ?? raw.project_count ?? 0)
+    projectCount: Number(raw.projectCount ?? raw.project_count ?? 0),
+    createdAt: (raw.createdAt ?? raw.created_at ?? null) as string | null,
+    role: raw.role ? String(raw.role) : null
   }
 }
 
@@ -415,6 +419,31 @@ export async function updateMemberRole(
   }
 }
 
+export async function addMember(
+  projectId: string,
+  userId: string,
+  role: string
+): Promise<MemberInfo> {
+  logUiEvent('org.members.add.request', { projectId, userId, role }, 'debug')
+  try {
+    const { data } = await api.post(`/projects/${encodeURIComponent(projectId)}/members`, {
+      user_id: userId,
+      role
+    })
+    const source = data?.data && typeof data.data === 'object' ? data.data : {}
+    const member = normalizeMember(source as Record<string, unknown>)
+    logUiEvent('org.members.add.success', { projectId, userId, role }, 'info')
+    return member
+  } catch (err: unknown) {
+    logUiEvent(
+      'org.members.add.failed',
+      { projectId, userId, role, errorCode: mapApiError(err).code },
+      'warn'
+    )
+    throw mapApiError(err)
+  }
+}
+
 export async function removeMember(projectId: string, userId: string): Promise<void> {
   logUiEvent('org.members.remove.request', { projectId }, 'debug')
   try {
@@ -427,6 +456,63 @@ export async function removeMember(projectId: string, userId: string): Promise<v
       { projectId, errorCode: err instanceof Error ? err.name : 'unknown' },
       'warn'
     )
+    throw mapApiError(err)
+  }
+}
+
+function normalizeProjectSummary(raw: Record<string, unknown>): ProjectInfo {
+  return {
+    id: String(raw.id ?? ''),
+    slug: String(raw.slug ?? ''),
+    name: String(raw.name ?? raw.label ?? ''),
+    description: (raw.description as string | null) ?? null,
+    visibility: String(raw.visibility ?? 'Private').toLowerCase(),
+    ontologyId: String(raw.ontologyId ?? raw.ontology_id ?? ''),
+    memberCount: Number(raw.memberCount ?? raw.member_count ?? 0),
+    stars: Number(raw.stars ?? raw.star_count ?? 0),
+    forks: Number(raw.forks ?? raw.fork_count ?? 0),
+    mergeRequests: Number(raw.mergeRequests ?? raw.merge_requests ?? 0),
+    upstreamProjectId: (raw.upstreamProjectId ?? raw.upstream_project_id ?? null) as string | null,
+    updatedAt: (raw.updated_at as string | null) ?? null
+  }
+}
+
+export async function listGroupProjects(groupId: string): Promise<ProjectInfo[]> {
+  logUiEvent('org.group.projects.request', { groupId }, 'debug')
+  try {
+    const { data } = await api.get(`/groups/${encodeURIComponent(groupId)}/projects`)
+    const list = Array.isArray(data?.projects)
+      ? data.projects
+      : Array.isArray(data?.data?.projects)
+        ? data.data.projects
+        : Array.isArray(data?.data)
+          ? data.data
+          : []
+    const projects = list.map((project: Record<string, unknown>) =>
+      normalizeProjectSummary(project ?? {})
+    )
+    logUiEvent('org.group.projects.success', { groupId, count: projects.length }, 'info')
+    return projects
+  } catch (err: unknown) {
+    logUiEvent('org.group.projects.failed', { groupId, errorCode: mapApiError(err).code }, 'warn')
+    throw mapApiError(err)
+  }
+}
+
+export async function listGroupMembers(groupId: string): Promise<MemberInfo[]> {
+  logUiEvent('org.group.members.request', { groupId }, 'debug')
+  try {
+    const { data } = await api.get(`/groups/${encodeURIComponent(groupId)}/members`)
+    const list = Array.isArray(data?.data)
+      ? data.data
+      : Array.isArray(data?.members)
+        ? data.members
+        : []
+    const members = list.map((member: Record<string, unknown>) => normalizeMember(member ?? {}))
+    logUiEvent('org.group.members.success', { groupId, count: members.length }, 'info')
+    return members
+  } catch (err: unknown) {
+    logUiEvent('org.group.members.failed', { groupId, errorCode: mapApiError(err).code }, 'warn')
     throw mapApiError(err)
   }
 }
@@ -454,13 +540,7 @@ export async function listMembers(projectId: string): Promise<MemberInfo[]> {
     )
     // Map API snake_case fields to the camelCase MemberInfo interface.
     // The members endpoint returns user_id; username/avatarUrl are absent.
-    return (data.data ?? []).map((m: Record<string, unknown>) => ({
-      userId: String(m.user_id ?? ''),
-      username: (m.username as string | null) ?? null,
-      avatarUrl: (m.avatar_url as string | null) ?? null,
-      role: String(m.role ?? 'Viewer'),
-      addedAt: (m.added_at as string | null) ?? null
-    }))
+    return (data.data ?? []).map((m: Record<string, unknown>) => normalizeMember(m ?? {}))
   } catch (err: unknown) {
     const msg = extractErrorMessage(err, 'Failed to list members')
     console.error(

@@ -2,7 +2,7 @@
 // branch/commit writes, bulk edit/delete, XLSX export, linked individuals).
 
 import { mapApiError } from '@/api/errors'
-import { api } from '@/api/http'
+import { api, newIdempotencyKey } from '@/api/http'
 
 export interface IndividualDetail {
   id: string
@@ -15,12 +15,14 @@ export interface IndividualDetail {
     property_label?: string
     value: string
     xsd_type?: string
+    value_id?: string
   }>
   reference_values?: Array<{
     property_id: string
     property_label?: string
     target_id: string
     target_label?: string
+    edge_id?: string
   }>
   commit_id?: string
 }
@@ -57,6 +59,77 @@ export async function getIndividual(
   return response.data
 }
 
+export interface UpdateIndividualPayload {
+  label?: string
+  comment?: string
+  addLiterals?: Array<{ propertyId: string; value: string; xsdType?: string }>
+  addReferences?: Array<{ propertyId: string; targetId: string }>
+  removeLiteralIds?: string[]
+  removeReferenceIds?: string[]
+}
+
+export interface UpdateIndividualResult {
+  id: string
+  label?: string
+  comment?: string | null
+  commit_id?: string
+}
+
+/** PUT /projects/:id/abox/individuals/:individualId — single individual update. */
+export async function updateIndividual(
+  projectId: string,
+  individualId: string,
+  payload: UpdateIndividualPayload,
+  ref?: string
+): Promise<UpdateIndividualResult> {
+  const body: Record<string, unknown> = {
+    label: payload.label,
+    comment: payload.comment,
+    add_literals: (payload.addLiterals ?? []).map((value) => ({
+      property_id: value.propertyId,
+      value: value.value,
+      xsd_type: value.xsdType
+    })),
+    add_references: (payload.addReferences ?? []).map((value) => ({
+      property_id: value.propertyId,
+      target_id: value.targetId
+    })),
+    remove_literal_ids: payload.removeLiteralIds ?? [],
+    remove_reference_ids: payload.removeReferenceIds ?? []
+  }
+  const response = await api.put<UpdateIndividualResult>(
+    projectPath(projectId, `/individuals/${encodeURIComponent(individualId)}`),
+    body,
+    {
+      params: ref ? { ref } : undefined,
+      headers: { 'Idempotency-Key': newIdempotencyKey() }
+    }
+  )
+  return response.data
+}
+
+export interface DeleteIndividualResult {
+  deleted?: boolean
+  individual_id?: string
+  warning?: string
+  commit_id?: string
+}
+
+/** DELETE /projects/:id/abox/individuals/:individualId — single individual delete. */
+export async function deleteIndividual(
+  projectId: string,
+  individualId: string,
+  ref?: string
+): Promise<DeleteIndividualResult> {
+  const response = await api.request<DeleteIndividualResult>({
+    method: 'DELETE',
+    url: projectPath(projectId, `/individuals/${encodeURIComponent(individualId)}`),
+    params: ref ? { ref } : undefined,
+    headers: { 'Idempotency-Key': newIdempotencyKey() }
+  })
+  return response.data ?? {}
+}
+
 export async function bulkEditIndividuals(
   projectId: string,
   payload: { individual_ids: string[]; changes: Record<string, unknown> },
@@ -67,7 +140,8 @@ export async function bulkEditIndividuals(
   commit_id?: string
 }> {
   const response = await api.post(projectPath(projectId, '/bulk_edit'), payload, {
-    params: ref ? { ref } : undefined
+    params: ref ? { ref } : undefined,
+    headers: { 'Idempotency-Key': newIdempotencyKey() }
   })
   return response.data
 }

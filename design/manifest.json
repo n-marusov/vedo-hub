@@ -35,7 +35,7 @@
     "OnboardingChecklist",
     "ReleaseList"
   ],
-  "componentCount": 164,
+  "componentCount": 173,
   "components": [
     {
       "name": "App",
@@ -97,7 +97,10 @@
       "source": "apps/services/frontend/src/components/ontology/AnnotationDialog.vue",
       "core": false,
       "props": [
-        "open"
+        "open",
+        "ontologyId",
+        "targetId",
+        "refName"
       ],
       "slots": [],
       "events": [
@@ -107,7 +110,12 @@
       "states": [
         "open"
       ],
-      "testids": []
+      "testids": [
+        "dialog-annotation-cancel",
+        "dialog-annotation-error",
+        "dialog-annotation-submit",
+        "dialog-annotation-target"
+      ]
     },
     {
       "name": "ApplyProgressModal",
@@ -312,7 +320,8 @@
       "core": false,
       "props": [
         "open",
-        "ontologyId"
+        "ontologyId",
+        "availableClasses"
       ],
       "slots": [],
       "events": [
@@ -428,7 +437,54 @@
       "slots": [],
       "events": [],
       "states": [],
-      "testids": []
+      "testids": [
+        "dashboard-fork-quick-start-error",
+        "dashboard-fork-quick-start-fork"
+      ]
+    },
+    {
+      "name": "GroupRow",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/groups/GroupRow.vue",
+      "core": false,
+      "props": [
+        "row"
+      ],
+      "slots": [],
+      "events": [
+        "toggle",
+        "action"
+      ],
+      "states": [],
+      "testids": [
+        "page-groups-row-actions",
+        "page-groups-row-link"
+      ]
+    },
+    {
+      "name": "ListPagePanel",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/layout/ListPagePanel.vue",
+      "core": false,
+      "props": [
+        "ariaLabel",
+        "tabsLabel",
+        "testid",
+        "showToolbar",
+        "bodyId",
+        "bodyRole",
+        "bodyAriaLabelledby"
+      ],
+      "slots": [
+        "tabs",
+        "toolbar",
+        "default"
+      ],
+      "events": [],
+      "states": [],
+      "testids": [
+        "testid"
+      ]
     },
     {
       "name": "MetadataPreview",
@@ -491,6 +547,7 @@
       "core": false,
       "props": [
         "title",
+        "titleId",
         "subtitle",
         "hint",
         "eyebrow",
@@ -521,6 +578,24 @@
       "testids": []
     },
     {
+      "name": "ProjectContextBar",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/layout/ProjectContextBar.vue",
+      "core": false,
+      "props": [
+        "items",
+        "hint",
+        "hintIcon",
+        "ariaLabel"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": [
+        "item.testid"
+      ]
+    },
+    {
       "name": "ProjectEmptyState",
       "layer": "feature",
       "source": "apps/services/frontend/src/components/projects/ProjectEmptyState.vue",
@@ -530,10 +605,40 @@
         "title",
         "description"
       ],
-      "slots": [],
+      "slots": [
+        "actions"
+      ],
       "events": [
         "retry"
       ],
+      "states": [],
+      "testids": [
+        "projects-empty-state",
+        "projects-error-state"
+      ]
+    },
+    {
+      "name": "ProjectPage",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/layout/ProjectPage.vue",
+      "core": false,
+      "props": [
+        "title",
+        "titleId",
+        "titleClass",
+        "subtitle",
+        "hint",
+        "eyebrow",
+        "icon",
+        "breadcrumbs",
+        "width"
+      ],
+      "slots": [
+        "actions",
+        "tabs",
+        "default"
+      ],
+      "events": [],
       "states": [],
       "testids": []
     },
@@ -915,6 +1020,7 @@
         "agent-denied-scopes",
         "agent-gate-status",
         "agent-policy-boundary",
+        "agent-policy-error",
         "agent-policy-view"
       ]
     },
@@ -945,6 +1051,8 @@
         "`agent-sandbox-${sandbox.id}`",
         "agent-sandbox-create",
         "agent-sandbox-empty",
+        "agent-sandbox-empty-create",
+        "agent-sandbox-error",
         "agent-sandbox-panel"
       ]
     },
@@ -957,7 +1065,9 @@
         "branches"
       ],
       "slots": [],
-      "events": [],
+      "events": [
+        "delete"
+      ],
       "states": [],
       "testids": []
     },
@@ -992,6 +1102,7 @@
         "checks-blocking-note",
         "checks-details-link",
         "checks-empty",
+        "checks-error-state",
         "checks-history",
         "checks-list",
         "checks-summary",
@@ -1007,7 +1118,8 @@
       "props": [
         "nodes",
         "selectedId",
-        "readonly"
+        "readonly",
+        "moveStatus"
       ],
       "slots": [],
       "events": [
@@ -1020,7 +1132,9 @@
         "filtered",
         "error"
       ],
-      "testids": []
+      "testids": [
+        "organism-class-tree-move-status"
+      ]
     },
     {
       "name": "CollapsedGroupSidebar",
@@ -1141,7 +1255,9 @@
         "`commission-item-${item.id}`",
         "commission-request-payout",
         "commissions-empty",
+        "commissions-error",
         "commissions-panel",
+        "commissions-refresh",
         "commissions-unavailable"
       ]
     },
@@ -1232,10 +1348,14 @@
         "sourceY",
         "targetX",
         "targetY",
+        "label",
         "style"
       ],
       "slots": [],
-      "events": [],
+      "events": [
+        "hover",
+        "leave"
+      ],
       "states": [],
       "testids": []
     },
@@ -1245,21 +1365,28 @@
       "source": "apps/services/frontend/src/components/organisms/DeploymentCard.vue",
       "core": false,
       "props": [
+        "name",
+        "author",
         "status",
         "url",
-        "classes",
-        "individuals",
+        "version",
+        "commit",
         "created",
-        "updated",
-        "expiry",
-        "stopped"
+        "stopped",
+        "failureReason",
+        "previousVersion",
+        "previousAvailable"
       ],
       "slots": [],
       "events": [
         "delete"
       ],
       "states": [],
-      "testids": []
+      "testids": [
+        "deployments-row-author",
+        "deployments-row-name",
+        "deployments-row-status"
+      ]
     },
     {
       "name": "Deployments",
@@ -1267,7 +1394,8 @@
       "source": "apps/services/frontend/src/components/organisms/Deployments.vue",
       "core": false,
       "props": [
-        "deployments"
+        "deployments",
+        "includeStopped"
       ],
       "slots": [],
       "events": [
@@ -1412,7 +1540,9 @@
         "entityId",
         "entityLabel",
         "entityIri",
-        "currentRef"
+        "currentRef",
+        "embedded",
+        "tab"
       ],
       "slots": [],
       "events": [],
@@ -1435,6 +1565,7 @@
         "entity-history-diff",
         "entity-history-empty",
         "entity-history-panel",
+        "entity-history-retry",
         "entity-history-tab"
       ]
     },
@@ -1489,9 +1620,10 @@
       "testids": [
         "`inbox-item-${item.id}`",
         "inbox-empty",
+        "inbox-empty-refresh",
+        "inbox-error-state",
         "inbox-mark-done",
-        "inbox-mark-read",
-        "inbox-retry"
+        "inbox-mark-read"
       ]
     },
     {
@@ -1597,7 +1729,9 @@
       "testids": [
         "`issue-item-${issue.id}`",
         "issue-list",
-        "issues-empty"
+        "issues-empty",
+        "issues-empty-create",
+        "issues-error-state"
       ]
     },
     {
@@ -1647,13 +1781,12 @@
       "core": false,
       "props": [
         "mr",
-        "activeTab"
+        "breadcrumbs"
       ],
       "slots": [],
       "events": [],
       "states": [],
       "testids": [
-        "`mr-tab-${tab.id}`",
         "mr-detail-header"
       ]
     },
@@ -1722,14 +1855,16 @@
       "events": [
         "add",
         "resolve",
-        "unresolve"
+        "unresolve",
+        "retry"
       ],
       "states": [
         "loading",
         "error"
       ],
       "testids": [
-        "mr-timeline"
+        "mr-timeline",
+        "mr-timeline-error"
       ]
     },
     {
@@ -1836,7 +1971,11 @@
         "currentRef"
       ],
       "slots": [],
-      "events": [],
+      "events": [
+        "save",
+        "delete",
+        "annotate"
+      ],
       "states": [
         "loading",
         "empty",
@@ -1848,7 +1987,23 @@
         "error"
       ],
       "testids": [
-        "`property-panel-tab-${tab.id}`"
+        "`property-panel-tab-${tab.id}`",
+        "organism-property-panel-add-annotation",
+        "organism-property-panel-cancel",
+        "organism-property-panel-delete",
+        "organism-property-panel-description-input",
+        "organism-property-panel-edit",
+        "organism-property-panel-label-input",
+        "organism-property-panel-literal-property",
+        "organism-property-panel-literal-value",
+        "organism-property-panel-property-link",
+        "organism-property-panel-reference-add",
+        "organism-property-panel-reference-property",
+        "organism-property-panel-reference-target",
+        "organism-property-panel-save",
+        "organism-property-panel-validation",
+        "organism-property-panel-value-add",
+        "organism-property-panel-value-remove"
       ]
     },
     {
@@ -1877,6 +2032,7 @@
         "`query-results-export-${fmt}`",
         "query-result-view",
         "query-results-empty",
+        "query-results-error",
         "query-results-graph",
         "query-results-graph-view",
         "query-results-summary",
@@ -1893,7 +2049,12 @@
       "slots": [],
       "events": [],
       "states": [],
-      "testids": []
+      "testids": [
+        "recent-commits-empty",
+        "recent-commits-error",
+        "recent-commits-loading",
+        "recent-commits-refresh"
+      ]
     },
     {
       "name": "ReleaseList",
@@ -1904,7 +2065,9 @@
         "releases",
         "projectId"
       ],
-      "slots": [],
+      "slots": [
+        "actions"
+      ],
       "events": [],
       "states": [
         "loading",
@@ -2030,7 +2193,8 @@
       "events": [
         "load",
         "save",
-        "remove"
+        "remove",
+        "retry"
       ],
       "states": [
         "loading",
@@ -2040,6 +2204,7 @@
       "testids": [
         "`saved-query-${item.id}`",
         "saved-queries-empty",
+        "saved-queries-error",
         "saved-query-library",
         "saved-query-name",
         "saved-query-save"
@@ -2292,7 +2457,11 @@
       "events": [],
       "states": [],
       "testids": [
+        "author-ontology-link",
         "author-profile",
+        "author-profile-error",
+        "author-profile-loading",
+        "author-profile-ontologies-empty",
         "sponsorship-result"
       ]
     },
@@ -2306,6 +2475,10 @@
       "events": [],
       "states": [],
       "testids": [
+        "comments-empty",
+        "comments-empty-cta",
+        "comments-error",
+        "comments-loading",
         "comments-no-project"
       ]
     },
@@ -2342,7 +2515,9 @@
       "slots": [],
       "events": [],
       "states": [],
-      "testids": []
+      "testids": [
+        "create-group-submit-error"
+      ]
     },
     {
       "name": "CreateProjectPage",
@@ -2354,7 +2529,9 @@
       "events": [],
       "states": [],
       "testids": [
-        "create-project-error-summary"
+        "create-project-error-summary",
+        "create-project-groups-error",
+        "create-project-submit-error"
       ]
     },
     {
@@ -2380,7 +2557,10 @@
       "events": [],
       "states": [],
       "testids": [
-        "deployments-show-stopped"
+        "deployments-empty",
+        "deployments-error-state",
+        "deployments-loading",
+        "deployments-refresh"
       ]
     },
     {
@@ -2394,11 +2574,16 @@
       "states": [],
       "testids": [
         "gdp-create-project-cta",
+        "gdp-error",
         "gdp-invite-member-cta",
+        "gdp-loading",
         "gdp-members-empty",
         "gdp-members-section",
         "gdp-projects-empty",
-        "gdp-projects-section"
+        "gdp-projects-section",
+        "page-group-detail-members",
+        "page-group-detail-project-link",
+        "page-group-detail-projects"
       ]
     },
     {
@@ -2410,7 +2595,15 @@
       "slots": [],
       "events": [],
       "states": [],
-      "testids": []
+      "testids": [
+        "groups-empty-create",
+        "groups-empty-state",
+        "groups-error-state",
+        "groups-inactive-empty-state",
+        "groups-loading",
+        "groups-sort-dir",
+        "groups-sort-field"
+      ]
     },
     {
       "name": "HelpPage",
@@ -2433,7 +2626,6 @@
       "events": [],
       "states": [],
       "testids": [
-        "`inbox-filter-${filter.value}`",
         "inbox-page",
         "inbox-result-count",
         "inbox-unread-count"
@@ -2477,7 +2669,15 @@
       "events": [],
       "states": [],
       "testids": [
-        "members-project-name"
+        "members-empty",
+        "members-error-state",
+        "members-loading",
+        "members-refresh",
+        "page-members-add",
+        "page-members-add-form",
+        "page-members-add-role",
+        "page-members-add-submit",
+        "page-members-add-user"
       ]
     },
     {
@@ -2493,6 +2693,7 @@
         "mr-changes",
         "mr-checks",
         "mr-commits",
+        "mr-commits-empty",
         "mr-conversation",
         "mr-detail",
         "mr-load-error",
@@ -2509,6 +2710,9 @@
       "events": [],
       "states": [],
       "testids": [
+        "mr-empty",
+        "mr-error-state",
+        "mr-loading",
         "mr-planned",
         "mr-project-select"
       ]
@@ -2523,8 +2727,11 @@
       "events": [],
       "states": [],
       "testids": [
+        "metrics-error",
         "metrics-invalid-context",
-        "metrics-landing"
+        "metrics-landing",
+        "metrics-landing-loading",
+        "metrics-loading"
       ]
     },
     {
@@ -2549,7 +2756,9 @@
       "states": [],
       "testids": [
         "overview-checklist-skipped",
+        "overview-error",
         "overview-last-validation",
+        "overview-loading",
         "overview-members",
         "overview-open-workspace",
         "overview-page",
@@ -2587,13 +2796,13 @@
         "abox-row-checkbox",
         "abox-row-open",
         "abox-search-input",
-        "ai-tab-document",
-        "ai-tab-nl-to-owl",
         "nl-to-owl-generate",
         "nl-to-owl-input",
         "refinement-input",
         "refinement-submit",
-        "workspace-drawer-scrim"
+        "workspace-drawer-scrim",
+        "workspace-error",
+        "workspace-loading"
       ]
     },
     {
@@ -2605,7 +2814,10 @@
       "slots": [],
       "events": [],
       "states": [],
-      "testids": []
+      "testids": [
+        "projects-empty-create",
+        "projects-loading"
+      ]
     },
     {
       "name": "PublicOntologyPage",
@@ -2616,7 +2828,10 @@
       "slots": [],
       "events": [],
       "states": [],
-      "testids": []
+      "testids": [
+        "public-classes-empty",
+        "public-properties-empty"
+      ]
     },
     {
       "name": "RecentCommitsPage",
@@ -2639,8 +2854,11 @@
       "events": [],
       "states": [],
       "testids": [
+        "release-empty-publish",
         "release-publish-button",
         "release-role-explanation",
+        "releases-error",
+        "releases-loading",
         "releases-page"
       ]
     },
@@ -2655,13 +2873,11 @@
       "states": [],
       "testids": [
         "command-palette",
-        "search-inline",
         "search-inline-empty",
         "search-inline-error",
         "search-inline-input",
         "search-inline-loading",
         "search-inline-results",
-        "search-inline-retry",
         "search-page"
       ]
     },
@@ -2674,7 +2890,12 @@
       "slots": [],
       "events": [],
       "states": [],
-      "testids": []
+      "testids": [
+        "shacl-empty",
+        "shacl-empty-run",
+        "shacl-error",
+        "shacl-validation-result"
+      ]
     },
     {
       "name": "SPARQLPage",
@@ -2686,9 +2907,8 @@
       "events": [],
       "states": [],
       "testids": [
-        "spq-branch",
-        "spq-commit",
-        "spq-project-id"
+        "spq-error",
+        "spq-schema-error"
       ]
     },
     {
@@ -2701,7 +2921,6 @@
       "events": [],
       "states": [],
       "testids": [
-        "validation-branch",
         "validation-empty",
         "validation-error",
         "validation-loading"
@@ -2716,7 +2935,15 @@
       "slots": [],
       "events": [],
       "states": [],
-      "testids": []
+      "testids": [
+        "versioning-branches-empty",
+        "versioning-commits-empty",
+        "versioning-error",
+        "versioning-graph-empty",
+        "versioning-loading",
+        "versioning-mr-empty",
+        "versioning-tags-empty"
+      ]
     },
     {
       "name": "Avatar",
@@ -2798,14 +3025,49 @@
       "props": [
         "modelValue",
         "label",
-        "disabled"
+        "disabled",
+        "id",
+        "testid",
+        "inputClass"
       ],
       "slots": [],
       "events": [],
       "states": [
         "disabled"
       ],
-      "testids": []
+      "testids": [
+        "testid"
+      ]
+    },
+    {
+      "name": "ConfirmDialog",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/ConfirmDialog.vue",
+      "core": false,
+      "props": [
+        "open",
+        "title",
+        "description",
+        "confirmLabel",
+        "cancelLabel",
+        "danger",
+        "requireTyped",
+        "busy",
+        "testId"
+      ],
+      "slots": [],
+      "events": [
+        "confirm",
+        "cancel"
+      ],
+      "states": [
+        "open"
+      ],
+      "testids": [
+        "`${testId}-cancel`",
+        "`${testId}-confirm`",
+        "`${testId}-input`"
+      ]
     },
     {
       "name": "DataTable",
@@ -2928,7 +3190,25 @@
       ],
       "events": [],
       "states": [],
-      "testids": []
+      "testids": [
+        "ui-kit-empty-state"
+      ]
+    },
+    {
+      "name": "ErrorCenter",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/ErrorCenter.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": [
+        "ui-kit-error-center",
+        "ui-kit-error-center-clear",
+        "ui-kit-error-center-dismiss",
+        "ui-kit-error-center-item"
+      ]
     },
     {
       "name": "ErrorState",
@@ -2938,14 +3218,19 @@
       "props": [
         "title",
         "message",
-        "retryLabel"
+        "retryLabel",
+        "retryTestid",
+        "offline"
       ],
       "slots": [],
       "events": [
         "retry"
       ],
       "states": [],
-      "testids": []
+      "testids": [
+        "retryTestid",
+        "ui-kit-error-state"
+      ]
     },
     {
       "name": "ExpandableSection",
@@ -2978,7 +3263,8 @@
       "props": [
         "disabled",
         "size",
-        "type"
+        "type",
+        "variant"
       ],
       "slots": [
         "default"
@@ -3060,6 +3346,24 @@
       "testids": []
     },
     {
+      "name": "LinkButton",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/LinkButton.vue",
+      "core": false,
+      "props": [
+        "to",
+        "variant"
+      ],
+      "slots": [
+        "default"
+      ],
+      "events": [],
+      "states": [
+        "variant"
+      ],
+      "testids": []
+    },
+    {
       "name": "OAuthButton",
       "layer": "ui-kit",
       "source": "apps/services/frontend/src/components/ui-kit/OAuthButton.vue",
@@ -3080,6 +3384,24 @@
       "states": [
         "disabled"
       ],
+      "testids": []
+    },
+    {
+      "name": "Panel",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/Panel.vue",
+      "core": false,
+      "props": [
+        "title",
+        "flush"
+      ],
+      "slots": [
+        "header",
+        "actions",
+        "default"
+      ],
+      "events": [],
+      "states": [],
       "testids": []
     },
     {
@@ -3206,12 +3528,15 @@
         "lines",
         "height",
         "width",
-        "circle"
+        "circle",
+        "label"
       ],
       "slots": [],
       "events": [],
       "states": [],
-      "testids": []
+      "testids": [
+        "ui-kit-skeleton"
+      ]
     },
     {
       "name": "Spacer",
@@ -3227,6 +3552,21 @@
       "states": [
         "size"
       ],
+      "testids": []
+    },
+    {
+      "name": "StatCard",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/StatCard.vue",
+      "core": false,
+      "props": [
+        "label",
+        "value",
+        "sub"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
       "testids": []
     },
     {
@@ -3260,7 +3600,9 @@
         "active",
         "disabled"
       ],
-      "testids": []
+      "testids": [
+        "tab.testid"
+      ]
     },
     {
       "name": "TableColumn",

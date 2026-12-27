@@ -1,7 +1,8 @@
 <!-- @ctx: HelpPage — unified help landing with guides, shortcuts and consistent Lattice surfaces -->
 <template>
-  <PageShell class="help-page" width="narrow">
+  <PageShell class="help-page">
     <PageHeader
+      title-id="help-title"
       :icon="CircleHelp"
       :title="t('help.title')"
       :subtitle="t('help.subtitle')"
@@ -12,61 +13,71 @@
     />
 
     <div class="help-grid">
-      <article class="help-card">
-        <header class="help-card__header">
-          <span class="help-card__icon" aria-hidden="true">
-            <BookOpen :size="18" />
-          </span>
-          <h2 class="help-card-title">{{ t('help.guides_title') }}</h2>
-        </header>
-        <ul class="help-list">
+      <Panel class="help-card" flush>
+        <template #header>
+          <div class="help-card__header">
+            <span class="help-card__icon" aria-hidden="true">
+              <BookOpen :size="18" />
+            </span>
+            <h2 class="help-card-title">{{ t('help.guides_title') }}</h2>
+          </div>
+        </template>
+        <ul class="ui-list help-list">
           <li>
             <a
-              class="help-link"
+              class="help-link ui-list-row"
               :href="userGuideUrl"
               target="_blank"
               rel="noopener noreferrer"
             >
-              <span>{{ t('help.user_guide') }}</span>
-              <ExternalLink :size="14" aria-hidden="true" />
+              <span class="ui-list-row-icon" aria-hidden="true"><BookOpen :size="16" /></span>
+              <span class="ui-list-row-main">
+                <span class="ui-list-row-name">{{ t('help.user_guide') }}</span>
+              </span>
+              <ExternalLink :size="14" class="help-link__icon" aria-hidden="true" />
             </a>
           </li>
           <li>
             <a
-              class="help-link"
+              class="help-link ui-list-row"
               :href="developerGuideUrl"
               target="_blank"
               rel="noopener noreferrer"
             >
-              <span>{{ t('help.developer_guide') }}</span>
-              <ExternalLink :size="14" aria-hidden="true" />
+              <span class="ui-list-row-icon" aria-hidden="true"><BookOpen :size="16" /></span>
+              <span class="ui-list-row-main">
+                <span class="ui-list-row-name">{{ t('help.developer_guide') }}</span>
+              </span>
+              <ExternalLink :size="14" class="help-link__icon" aria-hidden="true" />
             </a>
           </li>
         </ul>
-      </article>
+      </Panel>
 
-      <article class="help-card">
-        <header class="help-card__header">
-          <span class="help-card__icon" aria-hidden="true">
-            <Keyboard :size="18" />
-          </span>
-          <h2 class="help-card-title">{{ t('help.shortcuts_title') }}</h2>
-        </header>
-        <dl class="help-shortcuts">
-          <div class="help-shortcut">
+      <Panel class="help-card" flush>
+        <template #header>
+          <div class="help-card__header">
+            <span class="help-card__icon" aria-hidden="true">
+              <Keyboard :size="18" />
+            </span>
+            <h2 class="help-card-title">{{ t('help.shortcuts_title') }}</h2>
+          </div>
+        </template>
+        <dl class="ui-list help-shortcuts">
+          <div class="help-shortcut ui-list-row">
             <dt><kbd>/</kbd> <kbd>Ctrl</kbd>+<kbd>K</kbd></dt>
             <dd>{{ t('help.shortcut_palette') }}</dd>
           </div>
-          <div class="help-shortcut">
+          <div class="help-shortcut ui-list-row">
             <dt><kbd>Ctrl</kbd>+<kbd>B</kbd></dt>
             <dd>{{ t('help.shortcut_sidebar') }}</dd>
           </div>
-          <div class="help-shortcut">
+          <div class="help-shortcut ui-list-row">
             <dt><kbd>Esc</kbd></dt>
             <dd>{{ t('help.shortcut_close') }}</dd>
           </div>
         </dl>
-      </article>
+      </Panel>
     </div>
   </PageShell>
 </template>
@@ -74,6 +85,7 @@
 <script setup lang="ts">
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
 import { useI18n } from '@/composables/useI18n'
 import { BookOpen, CircleHelp, ExternalLink, Keyboard } from '@lucide/vue'
 import { computed } from 'vue'
@@ -94,20 +106,9 @@ const developerGuideUrl = computed(() => `${docsBaseUrl.value}/developer-guide/`
 <style scoped>
 .help-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
   gap: var(--space-4);
   align-items: start;
-}
-
-.help-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-6);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  box-shadow: var(--shadow-sm);
 }
 
 .help-card__header {
@@ -120,8 +121,8 @@ const developerGuideUrl = computed(() => `${docsBaseUrl.value}/developer-guide/`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   border-radius: var(--radius-md);
   background: var(--primary-muted);
   color: var(--primary-text);
@@ -130,80 +131,45 @@ const developerGuideUrl = computed(() => `${docsBaseUrl.value}/developer-guide/`
 
 .help-card-title {
   margin: 0;
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-base);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
   color: var(--text-primary);
 }
 
 .help-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
 }
 
 .help-link {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
   text-decoration: none;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast),
-    color var(--transition-fast);
+  cursor: pointer;
 }
 
 .help-link:hover {
-  border-color: var(--primary-border);
   background: var(--surface-hover);
-  color: var(--primary-text);
-  text-decoration: none;
 }
 
 .help-link:focus-visible {
   outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
-.help-link svg {
-  flex-shrink: 0;
+.help-link__icon {
   color: var(--text-muted);
-}
-
-.help-link:hover svg {
-  color: var(--primary-text);
+  flex-shrink: 0;
 }
 
 .help-shortcuts {
-  margin: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  margin: 0;
 }
 
 .help-shortcut {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  min-height: var(--control-height-md);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
 }
 
 .help-shortcut dt {
@@ -241,10 +207,6 @@ kbd {
 }
 
 @media (max-width: 640px) {
-  .help-card {
-    padding: var(--space-4);
-  }
-
   .help-shortcut {
     flex-direction: column;
     align-items: flex-start;

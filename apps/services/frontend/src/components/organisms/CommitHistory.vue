@@ -1,7 +1,7 @@
 <!-- CommitHistory.vue -->
 <template>
   <div class="commit-history" role="region" :aria-label="t('versioning.commit_history_label')">
-    <table class="commit-history__table">
+    <table class="ui-table commit-history__table">
       <thead>
         <tr>
           <th scope="col">{{ t('versioning.col_author') }}</th>
@@ -21,7 +21,7 @@
         </tr>
       </tbody>
     </table>
-    <div v-if="!commits.length" class="commit-history__empty">
+    <div v-if="!commits.length" class="ui-list-state commit-history__empty">
       {{ t('versioning.no_commits_hint') }}
     </div>
   </div>
@@ -29,24 +29,32 @@
 
 <script setup lang="ts">
 import { useI18n } from '@/composables/useI18n'
+import { formatDateValue } from '@/utils/presentation'
 import Avatar from '../ui-kit/Avatar.vue'
 import Badge from '../ui-kit/Badge.vue'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 defineProps<{
   commits: Array<{ author: string; message: string; sha: string; date: string; branch: string }>
 }>()
 
 function formatDate(date: string): string {
-  return new Date(date).toLocaleDateString()
+  return formatDateValue(date, locale.value)
 }
 </script>
 
 <style scoped>
-.commit-history { padding: var(--space-4); }
-.commit-history__table { font-size: var(--font-size-sm); }
-.commit-history__table th, .commit-history__table td { padding: var(--space-2); border-bottom: 1px solid var(--border-default); text-align: left; }
-.commit-history__sha { font-family: var(--font-family-mono); font-size: var(--font-size-xs); background: var(--surface-secondary); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); }
-.commit-history__empty { padding: var(--space-8); text-align: center; color: var(--text-muted); }
+.commit-history__sha {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  background: var(--surface-secondary);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+}
+
+.commit-history__empty {
+  text-align: center;
+  color: var(--text-muted);
+}
 </style>

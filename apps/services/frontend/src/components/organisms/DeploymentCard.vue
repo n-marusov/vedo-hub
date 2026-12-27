@@ -1,62 +1,88 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
-<!-- @ctx: Molecule/DeploymentCard — individual deployment entry with status, URL, classes/individuals, metadata, and delete action -->
+<!-- @ctx: Molecule/DeploymentCard — individual deployment entry with readable name, author, single status and metadata -->
 <!-- Matches design/manifest.json DeploymentCard (Molecule/DeploymentCard) -->
 <template>
-    <div
-        class="deployment-card"
-        role="listitem"
-        :aria-label="t('deployments.card_label', { url })"
-    >
-        <div class="dc-header">
-            <span :class="['dc-status', { 'dc-status--stopped': stopped }]">{{
-                status
-            }}</span>
-            <span class="dc-url">{{ url }}</span>
-        </div>
+  <div
+    :class="['deployment-card', 'ui-list-row', { stopped }]"
+    role="listitem"
+    :aria-label="t('deployments.card_label', { url })"
+  >
+    <span class="ui-list-row-icon" aria-hidden="true">
+      <Cloud :size="16" />
+    </span>
 
-        <div class="dc-divider"></div>
+    <div class="ui-list-row-main">
+      <div class="ui-list-row-top">
+        <span class="ui-list-row-name dc-name" data-testid="deployments-row-name">{{ name }}</span>
+        <Badge
+          :text="status"
+          :variant="stopped ? 'default' : 'success'"
+          data-testid="deployments-row-status"
+        />
+        <span class="dc-url">{{ url }}</span>
+      </div>
 
-        <div class="dc-meta-row">
-            <span class="dc-meta">{{ classes }}</span>
-            <span class="dc-meta-dot">·</span>
-            <span class="dc-meta">{{ individuals }}</span>
-        </div>
+      <p v-if="failureReason" class="dc-failure" role="alert">{{ failureReason }}</p>
 
-        <div class="dc-footer">
-            <span class="dc-meta">{{ created }}</span>
-            <span class="dc-meta-dot">·</span>
-            <span class="dc-meta">{{ updated }}</span>
-            <span class="dc-meta-dot">·</span>
-            <span class="dc-meta dc-meta--expiry">{{ expiry }}</span>
-            <span class="dc-footer-spacer"></span>
-            <button
-                class="dc-delete-btn"
-                type="button"
-                :aria-label="t('deployments.delete_label', { url })"
-                @click="$emit('delete')"
-            >
-                <Trash2 :size="14" />
-            </button>
-        </div>
+      <p class="ui-list-row-desc dc-meta-row">
+        <span v-if="version" class="dc-meta">{{ version }}</span>
+        <span v-if="version && commit" class="dc-meta-dot">·</span>
+        <span v-if="commit" class="dc-meta">{{ commit }}</span>
+        <span v-if="(version || commit) && author" class="dc-meta-dot">·</span>
+        <span v-if="author" class="dc-meta" data-testid="deployments-row-author">{{ author }}</span>
+        <span v-if="created" class="dc-meta-dot">·</span>
+        <span v-if="created" class="dc-meta">{{ created }}</span>
+        <template v-if="previousAvailable">
+          <span class="dc-meta-dot">·</span>
+          <span class="dc-meta">{{ previousVersion ? t('deployments.previous_version', { version: previousVersion }) : t('deployments.previous_available') }}</span>
+        </template>
+      </p>
     </div>
+
+    <div class="ui-list-row-actions">
+      <IconButton
+        class="dc-delete-btn"
+        size="sm"
+        :label="t('deployments.delete_label', { url })"
+        @click="$emit('delete')"
+      >
+        <Trash2 :size="15" aria-hidden="true" />
+      </IconButton>
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
+import Badge from '@/components/ui-kit/Badge.vue'
+import IconButton from '@/components/ui-kit/IconButton.vue'
 import { useI18n } from '@/composables/useI18n'
-import { Trash2 } from '@lucide/vue'
+import { Cloud, Trash2 } from '@lucide/vue'
 
 const { t } = useI18n()
 
-defineProps<{
-  status: string
-  url: string
-  classes: string
-  individuals: string
-  created: string
-  updated: string
-  expiry: string
-  stopped?: boolean
-}>()
+withDefaults(
+  defineProps<{
+    name: string
+    author: string
+    status: string
+    url: string
+    version?: string
+    commit?: string
+    created: string
+    stopped?: boolean
+    failureReason?: string | null
+    previousVersion?: string | null
+    previousAvailable?: boolean
+  }>(),
+  {
+    version: '',
+    commit: '',
+    stopped: false,
+    failureReason: null,
+    previousVersion: null,
+    previousAvailable: false
+  }
+)
 
 defineEmits<{
   delete: []
@@ -64,98 +90,61 @@ defineEmits<{
 </script>
 
 <style scoped>
-.deployment-card {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--border-subtle);
-    transition: background var(--transition-fast, 0.15s ease);
-}
-
-.deployment-card:hover {
-    background: var(--muted);
-}
-
-.dc-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.dc-status {
-    font-family: var(--font-family-sans);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-semibold);
-    color: var(--status-done);
-}
-
-.dc-status--stopped {
-    color: var(--muted-foreground);
-}
-
 .dc-url {
-    font-family: var(--font-family-mono);
-    font-size: 11px;
-    color: var(--primary);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  color: var(--primary-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.dc-divider {
-    width: 100%;
-    height: 1px;
-    background: var(--border);
+.dc-failure {
+  margin: 0;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  color: var(--destructive-text);
 }
 
 .dc-meta-row {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.dc-footer {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    flex-wrap: wrap;
-}
-
-.dc-footer-spacer {
-    flex: 1;
-    min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
 }
 
 .dc-meta {
-    font-family: var(--font-family-sans);
-    font-size: var(--font-size-xs);
-    color: var(--text-secondary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
 }
 
 .dc-meta-dot {
-    font-family: var(--font-family-sans);
-    font-size: var(--font-size-xs);
-    color: var(--text-muted);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
 }
 
 .dc-delete-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    border: none;
-    background: transparent;
-    color: var(--muted-foreground);
-    cursor: pointer;
-    border-radius: 4px;
-    transition:
-        color 0.15s,
-        background 0.15s;
-    flex-shrink: 0;
+  color: var(--text-muted);
 }
 
-.dc-delete-btn:hover {
-    color: var(--destructive);
-    background: var(--muted);
+.dc-delete-btn:hover:not(:disabled) {
+  color: var(--destructive-text);
+}
+
+@media (max-width: 720px) {
+  .deployment-card {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .deployment-card .ui-list-row-main {
+    flex-basis: calc(100% - 48px);
+  }
+
+  .deployment-card .ui-list-row-actions {
+    margin-left: auto;
+  }
 }
 </style>

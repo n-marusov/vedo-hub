@@ -293,11 +293,11 @@ class TextParser(BaseParser):
                     continue
                 break
 
-            if bullet_match:
+            if bullet_match is not None:
                 indent = len(bullet_match.group(1))
                 text = bullet_match.group(2).strip()
                 items.append(ListItem(text=text, level=indent // 2, ordered=False))
-            else:
+            elif numbered_match is not None:
                 indent = len(numbered_match.group(1))
                 text = numbered_match.group(2).strip()
                 items.append(

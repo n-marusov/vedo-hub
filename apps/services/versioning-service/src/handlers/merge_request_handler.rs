@@ -384,6 +384,8 @@ pub async fn merge_merge_request_handler(
     if mr.state == "merged" {
         return Ok(Json(mr));
     }
+    let approvals = repo.list_approvals(mr.id).await?;
+    validate_merge_preconditions(&mr, &approvals)?;
     let Some(source_branch_id) = repo
         .branch_id_by_name(project_id, &mr.source_branch)
         .await?
@@ -407,14 +409,54 @@ pub async fn merge_merge_request_handler(
                 "Merge branch '{}' into '{}'",
                 mr.source_branch, mr.target_branch
             ),
-            author_id,
-            author_name,
+            author_id: author_id.clone(),
+            author_name: author_name.clone(),
+            // Protected targets may only be merged through the MR workflow.
+            allow_protected: true,
         })
         .await?;
     let updated = repo
         .mark_merged(mr.id, merge_response.merge_commit_id)
         .await?;
+    tracing::info!(
+        audit_event = "merge_request.merged",
+        project_id = %project_id,
+        iid = iid,
+        merge_request_id = %mr.id,
+        target_branch = %mr.target_branch,
+        merge_commit_id = %merge_response.merge_commit_id,
+        user_id = %author_id,
+        "Merge request merged"
+    );
     Ok(Json(updated))
+}
+
+/// Validates server-side merge preconditions (BR-action.merge-request-workflow):
+/// all required approvals present and checks passed.
+pub(crate) fn validate_merge_preconditions(
+    mr: &MergeRequest,
+    approvals: &[MergeRequestApproval],
+) -> Result<(), VersionError> {
+    if mr.checks_status != "passed" {
+        return Err(VersionError::MergePreconditionFailed(format!(
+            "checks_status={}",
+            mr.checks_status
+        )));
+    }
+    let approved = i32::try_from(
+        approvals
+            .iter()
+            .filter(|approval| approval.state == "approved")
+            .count(),
+    )
+    .unwrap_or(i32::MAX);
+    let required = mr.required_approvals.max(0);
+    if approved < required {
+        return Err(VersionError::MergePreconditionFailed(format!(
+            "insufficient approvals: {approved}/{required}"
+        )));
+    }
+    Ok(())
 }
 
 // ── Diffs / Checks / Approvals ──────────────────────────────────────────
@@ -552,4 +594,86 @@ pub async fn create_merge_request_note_handler(
         StatusCode::CREATED,
         Json(json!({ "comment": note_to_json(&note) })),
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::Utc;
+
+    fn merge_request(checks_status: &str, required_approvals: i32) -> MergeRequest {
+        let now = Utc::now();
+        MergeRequest {
+            id: Uuid::new_v4(),
+            project_id: Uuid::new_v4(),
+            iid: 1,
+            title: "MR".to_string(),
+            description: String::new(),
+            source_branch: "feature".to_string(),
+            target_branch: "main".to_string(),
+            author_id: "author".to_string(),
+            author_name: "Author".to_string(),
+            state: "open".to_string(),
+            merge_status: "mergeable".to_string(),
+            checks_status: checks_status.to_string(),
+            required_approvals,
+            merge_commit_id: None,
+            created_at: now,
+            updated_at: now,
+        }
+    }
+
+    fn approval(state: &str) -> MergeRequestApproval {
+        MergeRequestApproval {
+            merge_request_id: Uuid::new_v4(),
+            user_id: Uuid::new_v4().to_string(),
+            user_name: "Reviewer".to_string(),
+            state: state.to_string(),
+            created_at: Utc::now(),
+        }
+    }
+
+    // Validates: BR-action.merge-request-workflow
+    #[test]
+    fn failed_checks_merge_precondition_returns_error() {
+        let mr = merge_request("failed", 1);
+        let result = validate_merge_preconditions(&mr, &[approval("approved")]);
+        assert!(matches!(
+            result,
+            Err(VersionError::MergePreconditionFailed(_))
+        ));
+    }
+
+    // Validates: BR-action.merge-request-workflow
+    #[test]
+    fn insufficient_approvals_merge_precondition_returns_error() {
+        let mr = merge_request("passed", 2);
+        let result = validate_merge_preconditions(&mr, &[approval("approved")]);
+        assert!(matches!(
+            result,
+            Err(VersionError::MergePreconditionFailed(_))
+        ));
+    }
+
+    // Validates: BR-action.merge-request-workflow
+    #[test]
+    fn passed_checks_and_required_approvals_merge_precondition_succeeds() {
+        let mr = merge_request("passed", 1);
+        let result = validate_merge_preconditions(&mr, &[approval("approved")]);
+        assert!(result.is_ok());
+    }
+
+    // Validates: BR-integrity.branch-protection
+    #[test]
+    fn direct_merge_request_defaults_allow_protected_false() {
+        let json = serde_json::json!({
+            "source_branch_id": Uuid::new_v4().to_string(),
+            "target_branch_id": Uuid::new_v4().to_string(),
+            "message": "merge",
+            "author_id": "u",
+            "author_name": "U",
+        });
+        let req: MergeBranchesRequest = serde_json::from_value(json).unwrap();
+        assert!(!req.allow_protected);
+    }
 }

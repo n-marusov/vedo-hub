@@ -1,12 +1,13 @@
 // @hlv:artifact mcp-audit-handler implements REQ-FR-integration.boundary.audit-api
 // @ctx: Tenant-admin MCP audit API (list/filter, detail, export) with access
 // auditing and Prometheus metrics. Reads audit rows from the MCP server via
-// HTTP and records every access attempt in the in-process access log
-// (mcp_audit_access_log schema).
+// HTTP and records every access attempt in the access log, persisted to
+// vedo_gateway.mcp_audit_access_logs (in-memory fallback when no DB is set).
 package handlers
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
@@ -81,6 +82,7 @@ type McpAuditHandler struct {
 
 	mu         sync.RWMutex
 	accessLogs []McpAuditAccess
+	db         *sql.DB
 }
 
 // NewMcpAuditHandler creates a handler backed by the MCP server audit store.
@@ -95,6 +97,54 @@ func NewMcpAuditHandler(mcpBaseURL string) *McpAuditHandler {
 	}
 }
 
+// AttachDB attaches the vedo_gateway pool and loads persisted MCP audit
+// access logs. A nil pool keeps the in-memory fallback.
+func (h *McpAuditHandler) AttachDB(db *sql.DB) {
+	if db == nil {
+		return
+	}
+	h.db = db
+	rows, err := db.Query(`
+		SELECT id, tenant_id, actor_id, action, filter, audit_log_id, trace_id, created_at
+		FROM mcp_audit_access_logs
+		ORDER BY created_at ASC, id ASC`)
+	if err != nil {
+		slog.Error("audit.mcp.access_load_failed", "error", err)
+		return
+	}
+	defer rows.Close()
+
+	loaded := make([]McpAuditAccess, 0)
+	for rows.Next() {
+		var (
+			entry     McpAuditAccess
+			filter    []byte
+			createdAt time.Time
+		)
+		if err := rows.Scan(&entry.ID, &entry.TenantID, &entry.ActorID, &entry.Action,
+			&filter, &entry.AuditLogID, &entry.TraceID, &createdAt); err != nil {
+			slog.Error("audit.mcp.access_load_failed", "error", err)
+			return
+		}
+		if len(filter) > 0 {
+			if err := json.Unmarshal(filter, &entry.Filter); err != nil {
+				slog.Error("audit.mcp.access_load_failed", "access_id", entry.ID, "error", err)
+				return
+			}
+		}
+		entry.CreatedAt = formatPGTime(createdAt)
+		loaded = append(loaded, entry)
+	}
+	if err := rows.Err(); err != nil {
+		slog.Error("audit.mcp.access_load_failed", "error", err)
+		return
+	}
+	h.mu.Lock()
+	h.accessLogs = append(loaded, h.accessLogs...)
+	h.mu.Unlock()
+	slog.Info("audit.mcp.access_loaded", "count", len(loaded))
+}
+
 // AccessLogs returns recorded audit-log access entries (tests).
 func (h *McpAuditHandler) AccessLogs() []McpAuditAccess {
 	h.mu.RLock()
@@ -102,6 +152,39 @@ func (h *McpAuditHandler) AccessLogs() []McpAuditAccess {
 	out := make([]McpAuditAccess, len(h.accessLogs))
 	copy(out, h.accessLogs)
 	return out
+}
+
+// persistAccessLog writes one access log entry to vedo_gateway.
+func (h *McpAuditHandler) persistAccessLog(entry McpAuditAccess) {
+	if h.db == nil {
+		return
+	}
+	filterBytes, err := marshalJSON(entry.Filter)
+	if err != nil {
+		slog.Error("audit.mcp.access_write_failed", "access_id", entry.ID, "error", err)
+		return
+	}
+	_, err = h.db.Exec(`
+		INSERT INTO mcp_audit_access_logs
+			(id, tenant_id, actor_id, action, filter, audit_log_id, trace_id, created_at)
+		VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7,$8)
+		ON CONFLICT (id) DO NOTHING`,
+		entry.ID, entry.TenantID, entry.ActorID, entry.Action, nullableJSON(filterBytes),
+		entry.AuditLogID, entry.TraceID, parsePGTime(entry.CreatedAt))
+	if err != nil {
+		slog.Error("audit.mcp.access_write_failed",
+			"access_id", entry.ID,
+			"actor_id", entry.ActorID,
+			"action", entry.Action,
+			"error", err,
+		)
+		return
+	}
+	slog.Debug("audit.mcp.access_write",
+		"access_id", entry.ID,
+		"actor_id", entry.ActorID,
+		"action", entry.Action,
+	)
 }
 
 func (h *McpAuditHandler) recordAccess(c *gin.Context, action, auditLogID string, filter map[string]any) {
@@ -123,6 +206,7 @@ func (h *McpAuditHandler) recordAccess(c *gin.Context, action, auditLogID string
 	h.mu.Lock()
 	h.accessLogs = append(h.accessLogs, entry)
 	h.mu.Unlock()
+	h.persistAccessLog(entry)
 	slog.Info("audit.mcp.access",
 		"access_id", entry.ID,
 		"actor_id", entry.ActorID,

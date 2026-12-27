@@ -92,7 +92,7 @@ func TestRBAC_BFLA_PrivilegeEscalation_Returns403(t *testing.T) {
 			body := readBody(t, resp)
 
 			// Then: HTTP 403 with FORBIDDEN_INSUFFICIENT_ROLE.
-			assertStatus(t, resp, 403, tc.tcID+": "+tc.name)
+			assertStatusStrict(t, resp, 403, tc.tcID+": "+tc.name)
 			assertBodyContains(t, body, errInsufficientRole, tc.tcID+": error code")
 		})
 	}
@@ -113,16 +113,17 @@ func TestRBAC_TC013_OwnerAddsMember_Returns201(t *testing.T) {
 		return
 	}
 
-	// When: Owner POSTs a new member to the project.
-	payload := fmt.Sprintf(`{"userId":"%s","role":"Viewer"}`, userOutsiderA)
-	resp := doRequest(t, "POST", apiBase+"/projects/"+projPrivateA+"/members", []byte(payload), jwt, "66666666-6666-6666-6666-666666666666")
+	// When: Owner POSTs a new member to the project (dedicated fixture user
+	// so shared users keep their seeded roles for later tests).
+	payload := fmt.Sprintf(`{"user_id":"%s","role":"Viewer"}`, "u_tc013_member")
+	resp := doRequest(t, "POST", apiBase+"/projects/"+projPrivateA+"/members", []byte(payload), jwt, idemKey("tc013-"+randomSuffix()))
 	if resp == nil {
 		return
 	}
 	defer resp.Body.Close()
 
 	// Then: HTTP 201 (or 200) — member added successfully.
-	assertStatusOneOf(t, resp, "TC-013: Owner adds member", 200, 201)
+	assertStatusOneOfStrict(t, resp, "TC-013: Owner adds member", 200, 201)
 }
 
 // TestRBAC_TC014_OwnerChangesMemberRole_Returns200 validates that an Owner
@@ -136,16 +137,23 @@ func TestRBAC_TC014_OwnerChangesMemberRole_Returns200(t *testing.T) {
 		return
 	}
 
-	// When: Owner PUTs a role change for u_viewer_A.
+	// Ensure a dedicated member exists, then change its role.
+	addPayload := `{"user_id":"u_tc014_member","role":"Viewer"}`
+	addResp := doRequest(t, "POST", apiBase+"/projects/"+projPrivateA+"/members", []byte(addPayload), jwt, idemKey("tc014-add-"+randomSuffix()))
+	if addResp != nil {
+		addResp.Body.Close()
+	}
+
+	// When: Owner PUTs a role change for the dedicated member.
 	payload := `{"role":"Editor"}`
-	resp := doRequest(t, "PUT", apiBase+"/projects/"+projPrivateA+"/members/"+userViewerA, []byte(payload), jwt, "77777777-7777-7777-7777-777777777777")
+	resp := doRequest(t, "PUT", apiBase+"/projects/"+projPrivateA+"/members/u_tc014_member", []byte(payload), jwt, idemKey("tc014-put-"+randomSuffix()))
 	if resp == nil {
 		return
 	}
 	defer resp.Body.Close()
 
 	// Then: HTTP 200 — role updated.
-	assertStatus(t, resp, 200, "TC-014: Owner changes member role")
+	assertStatusStrict(t, resp, 200, "TC-014: Owner changes member role")
 }
 
 // TestRBAC_TC015_OwnerRemovesMember_Returns200 validates that an Owner can
@@ -159,15 +167,22 @@ func TestRBAC_TC015_OwnerRemovesMember_Returns200(t *testing.T) {
 		return
 	}
 
-	// When: Owner DELETEs the member.
-	resp := doRequest(t, "DELETE", apiBase+"/projects/"+projPrivateA+"/members/"+userEditorA, nil, jwt, "88888888-8888-8888-8888-888888888888")
+	// Ensure a dedicated member exists, then remove it.
+	addPayload := `{"user_id":"u_tc015_member","role":"Viewer"}`
+	addResp := doRequest(t, "POST", apiBase+"/projects/"+projPrivateA+"/members", []byte(addPayload), jwt, idemKey("tc015-add-"+randomSuffix()))
+	if addResp != nil {
+		addResp.Body.Close()
+	}
+
+	// When: Owner DELETEs the dedicated member.
+	resp := doRequest(t, "DELETE", apiBase+"/projects/"+projPrivateA+"/members/u_tc015_member", nil, jwt, idemKey("tc015-del-"+randomSuffix()))
 	if resp == nil {
 		return
 	}
 	defer resp.Body.Close()
 
 	// Then: HTTP 200 or 204 — member removed.
-	assertStatusOneOf(t, resp, "TC-015: Owner removes member", 200, 204)
+	assertStatusOneOfStrict(t, resp, "TC-015: Owner removes member", 200, 204)
 }
 
 // TestRBAC_TC016_ViewerRemovesMember_Returns403 validates that a Viewer
@@ -181,8 +196,8 @@ func TestRBAC_TC016_ViewerRemovesMember_Returns403(t *testing.T) {
 		return
 	}
 
-	// When: Viewer DELETEs u_editor_A from the project.
-	resp := doRequest(t, "DELETE", apiBase+"/projects/"+projPrivateA+"/members/"+userEditorA, nil, jwt, "99999999-9999-9999-9999-999999999999")
+	// When: Viewer DELETEs an existing member (u_developer_A) from the project.
+	resp := doRequest(t, "DELETE", apiBase+"/projects/"+projPrivateA+"/members/"+userDeveloperA, nil, jwt, idemKey("tc016-"+randomSuffix()))
 	if resp == nil {
 		return
 	}
@@ -190,7 +205,7 @@ func TestRBAC_TC016_ViewerRemovesMember_Returns403(t *testing.T) {
 	body := readBody(t, resp)
 
 	// Then: HTTP 403 — Viewer cannot manage members.
-	assertStatus(t, resp, 403, "TC-016: Viewer removes member")
+	assertStatusStrict(t, resp, 403, "TC-016: Viewer removes member")
 	assertBodyContains(t, body, errInsufficientRole, "TC-016: error code")
 }
 
@@ -204,8 +219,8 @@ func TestRBAC_TC016_ViewerRemovesMember_Returns403(t *testing.T) {
 //
 // TC-017: User with Owner in parent Group and Viewer in Subgroup gets Owner.
 func TestRBAC_TC017_MaxRoleWins_OwnerInParentViewerInSubgroup_OwnerEffective(t *testing.T) {
-	// Given: u_user has Owner on group_parent and Viewer on subgroup_child.
-	jwt, ok := setupTest(t, userViewerA)
+	// Given: u_maxrole_A has Owner on group_parent and Viewer on subgroup_child.
+	jwt, ok := setupTest(t, userMaxRoleA)
 	if !ok {
 		return
 	}
@@ -217,10 +232,10 @@ func TestRBAC_TC017_MaxRoleWins_OwnerInParentViewerInSubgroup_OwnerEffective(t *
 	}
 	resp.Body.Close()
 	// Then: Read succeeds via inherited role.
-	assertStatus(t, resp, 200, "TC-017: read via inherited role")
+	assertStatusStrict(t, resp, 200, "TC-017: read via inherited role")
 
 	// When: User attempts Owner-only operation (add member).
-	payload := fmt.Sprintf(`{"userId":"new_member","role":"Viewer"}`)
+	payload := fmt.Sprintf(`{"user_id":"new_member","role":"Viewer"}`)
 	resp2 := doRequest(t, "POST", apiBase+"/projects/"+projInChild+"/members", []byte(payload), jwt, "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
 	if resp2 == nil {
 		return
@@ -228,7 +243,7 @@ func TestRBAC_TC017_MaxRoleWins_OwnerInParentViewerInSubgroup_OwnerEffective(t *
 	defer resp2.Body.Close()
 
 	// Then: Max-role-wins → effective Owner, operation succeeds.
-	assertStatusOneOf(t, resp2, "TC-017: Owner-only member-add via max-role-wins", 200, 201)
+	assertStatusOneOfStrict(t, resp2, "TC-017: Owner-only member-add via max-role-wins", 200, 201)
 }
 
 // TestRBAC_TC018_ViewerInheritance_FromParentGroup_AppliesToSubProject
@@ -237,8 +252,8 @@ func TestRBAC_TC017_MaxRoleWins_OwnerInParentViewerInSubgroup_OwnerEffective(t *
 //
 // TC-018: Viewer role inheritance from parent Group applies to Subgroup Project.
 func TestRBAC_TC018_ViewerInheritance_FromParentGroup_AppliesToSubProject(t *testing.T) {
-	// Given: u_viewer_A has Viewer on group_parent (no explicit role on subgroup_child).
-	jwt, ok := setupTest(t, userViewerA)
+	// Given: u_inherit_viewer_A has Viewer on group_parent (no explicit role on subgroup_child).
+	jwt, ok := setupTest(t, userInheritViewerA)
 	if !ok {
 		return
 	}
@@ -250,7 +265,7 @@ func TestRBAC_TC018_ViewerInheritance_FromParentGroup_AppliesToSubProject(t *tes
 	}
 	resp.Body.Close()
 	// Then: Read succeeds via inherited Viewer role.
-	assertStatus(t, resp, 200, "TC-018: read via inherited Viewer role")
+	assertStatusStrict(t, resp, 200, "TC-018: read via inherited Viewer role")
 
 	// When: User attempts a write operation (create class).
 	payload := `{"name":"TestClass"}`
@@ -261,5 +276,5 @@ func TestRBAC_TC018_ViewerInheritance_FromParentGroup_AppliesToSubProject(t *tes
 	defer resp2.Body.Close()
 
 	// Then: HTTP 403 — inherited Viewer does NOT grant Editor permission.
-	assertStatus(t, resp2, 403, "TC-018: write via inherited Viewer role (must be denied)")
+	assertStatusStrict(t, resp2, 403, "TC-018: write via inherited Viewer role (must be denied)")
 }

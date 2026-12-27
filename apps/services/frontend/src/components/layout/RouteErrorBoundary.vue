@@ -1,6 +1,12 @@
 <!-- @ctx: Route-level render error boundary — contains page errors without blanking the shell -->
 <template>
-  <div v-if="renderError || chunkError" class="route-error-boundary" data-testid="layout-route-error-boundary">
+  <div
+    v-if="renderError || chunkError"
+    class="route-error-boundary"
+    data-testid="layout-route-error-boundary"
+    data-state="error"
+    :data-error-kind="chunkError ? 'chunk' : 'render'"
+  >
     <ErrorState
       :title="t('route.error_title')"
       :message="chunkError ? t('route.chunk_error') : t('route.error_message')"
