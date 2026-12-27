@@ -61,6 +61,24 @@ describe('PropertyPanel', () => {
     expect(wrapper.emitted('delete')).toBeTruthy()
   })
 
+  it('should emit select-property when a class property link is clicked', async () => {
+    const wrapper = mountWithProviders(PropertyPanel, {
+      props: {
+        entity: {
+          ...classEntity,
+          properties: [{ id: 'hasName', name: 'has name', type: 'datatype', value: 'Person' }]
+        },
+        ontologyId: 'ont-1'
+      },
+      global: { stubs: { Teleport: TeleportStub } }
+    })
+    await nextTick()
+    await wrapper.get('[data-testid="property-panel-tab-properties"]').trigger('click')
+    await nextTick()
+    await wrapper.get('[data-testid="organism-property-panel-property-link"]').trigger('click')
+    expect(wrapper.emitted('select-property')?.[0]).toEqual(['hasName'])
+  })
+
   it('should emit annotate when add annotation is clicked', async () => {
     const wrapper = mountWithProviders(PropertyPanel, {
       props: { entity: classEntity, ontologyId: 'ont-1' },

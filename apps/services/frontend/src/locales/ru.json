@@ -1440,5 +1440,6 @@
   "deployments.unknown_ontology": "Онтология",
   "deployments.unknown_author": "Неизвестный автор",
   "deployments.previous_version": "Предыдущая версия: {version}",
-  "deployments.previous_available": "Доступна предыдущая версия"
+  "deployments.previous_available": "Доступна предыдущая версия",
+  "property_panel.domains": "Домены"
 }

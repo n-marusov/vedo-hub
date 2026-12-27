@@ -134,7 +134,18 @@
           </thead>
           <tbody>
             <tr v-for="prop in entity.properties" :key="prop.id || `${prop.name}-${prop.value}`">
-              <td>{{ prop.name }}</td>
+              <td>
+                <button
+                  v-if="entity.type === 'class' && prop.id"
+                  type="button"
+                  class="property-panel__link"
+                  data-testid="organism-property-panel-property-link"
+                  @click="emit('select-property', prop.id)"
+                >
+                  {{ prop.name }}
+                </button>
+                <template v-else>{{ prop.name }}</template>
+              </td>
               <td>{{ prop.type }}</td>
               <td>{{ prop.value }}</td>
               <td v-if="entity.type === 'individual' && !readonly">
@@ -288,6 +299,7 @@ const emit = defineEmits<{
   save: [payload: { label: string; description: string }]
   delete: []
   annotate: []
+  'select-property': [propertyId: string]
   'update-values': [
     payload: {
       addLiterals?: Array<{ propertyId: string; value: string }>
@@ -379,6 +391,7 @@ function addReference(): void {
 <style scoped>
 .property-inspector {
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
   min-height: 0;
   background: transparent;
@@ -570,6 +583,22 @@ function addReference(): void {
 .property-panel__edit-actions {
   display: flex;
   gap: var(--space-2);
+}
+
+.property-panel__link {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--primary-text);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.property-panel__link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
 .property-panel__remove {

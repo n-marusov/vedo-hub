@@ -394,6 +394,7 @@
                   @save="onEntitySave"
                   @delete="onEntityDelete"
                   @annotate="openAnnotationDialog"
+                  @select-property="selectProperty"
                   @update-values="onIndividualValuesUpdate"
                 />
                 <div class="panel-title">{{ t('ontology_workspace.individuals') }}</div>
@@ -646,9 +647,12 @@ import {
 } from '@/api/abox'
 import { ApiError } from '@/api/errors'
 import {
+  type PropertySummary,
   deleteClass,
   deleteProperty,
   getClass,
+  getProperty,
+  listProperties,
   precheckClassMove,
   updateClass,
   updateProperty
@@ -700,7 +704,9 @@ const { t } = useI18n()
 const { addApiError } = useErrorPresentation()
 const ontologyId = ref((route.params.id as string) || 'default')
 const selectedClassId = ref<string | null>(null)
+const selectedPropertyId = ref<string | null>(null)
 const selectedIndividualId = ref<string | null>(null)
+const ontologyProperties = ref<PropertySummary[]>([])
 const leftDrawerOpen = ref(false)
 const rightDrawerOpen = ref(false)
 const navigationState = useNavigationState()
@@ -863,6 +869,7 @@ function onPropertyCreated(_name: string) {
   }
   showCreateProperty.value = false
   draftState.trackChange('create:property', null, _name)
+  void loadOntologyProperties()
 }
 
 function onIndividualCreated(_name: string) {
@@ -1113,16 +1120,54 @@ const selectedClass = computed(
   () => flatClasses.value.find((c) => c.id === selectedClassId.value) ?? null
 )
 
+const classProperties = computed(() => {
+  const classId = selectedClassId.value
+  if (!classId) return []
+  return ontologyProperties.value
+    .filter((property) => property.domains.length === 0 || property.domains.includes(classId))
+    .map((property) => ({
+      id: property.id,
+      name: property.label,
+      type: property.propertyType,
+      value: property.domains.join(', ') || '—'
+    }))
+})
+
 const selectedClassEntity = computed(() =>
   selectedClass.value
     ? {
         id: selectedClass.value.id,
         label: selectedClass.value.label,
         type: 'class',
-        description: selectedClass.value.comment ?? undefined
+        description: selectedClass.value.comment ?? undefined,
+        properties: classProperties.value
       }
     : null
 )
+
+const selectedProperty = computed(
+  () =>
+    ontologyProperties.value.find((property) => property.id === selectedPropertyId.value) ?? null
+)
+
+const selectedPropertyEntity = computed(() => {
+  const property = selectedProperty.value
+  if (!property) return null
+  return {
+    id: property.id,
+    label: property.label,
+    type: 'property',
+    description: property.xsdType ? `xsd:${property.xsdType}` : undefined,
+    properties: [
+      { name: t('property_panel.type'), type: property.propertyType, value: property.propertyType },
+      {
+        name: t('property_panel.domains'),
+        type: 'class',
+        value: property.domains.join(', ') || '—'
+      }
+    ]
+  }
+})
 
 function onGraphNodeClick(node: { id: string; label: string; type: string }) {
   if (node.type === 'individual') {
@@ -1413,6 +1458,7 @@ async function fetchOntologyMeta() {
   navigationState.setSelectedRef(currentRef.value)
   draftState.setOntologyContext(ontologyId.value)
   await loadRefs(ontologyId.value)
+  await loadOntologyProperties()
 }
 
 const treeToggleRef = ref<HTMLButtonElement | null>(null)
@@ -1667,7 +1713,26 @@ const selectedIndividualEntity = computed(() => {
   }
 })
 
-const inspectorEntity = computed(() => selectedIndividualEntity.value ?? selectedClassEntity.value)
+const inspectorEntity = computed(
+  () => selectedIndividualEntity.value ?? selectedPropertyEntity.value ?? selectedClassEntity.value
+)
+
+async function loadOntologyProperties(): Promise<void> {
+  try {
+    const result = await listProperties(ontologyId.value, { perPage: 100 })
+    ontologyProperties.value = result.items
+  } catch (err) {
+    ontologyProperties.value = []
+    addApiError(err, t, 'workspace')
+  }
+}
+
+function selectProperty(propertyId: string): void {
+  selectedPropertyId.value = propertyId
+  selectedIndividualId.value = null
+  selectedIndividualDetail.value = null
+  logUiEvent('workspace.entity.select', { type: 'property', id: propertyId }, 'debug')
+}
 
 async function onEntitySave(payload: { label: string; description: string }): Promise<void> {
   const entity = inspectorEntity.value
@@ -1687,14 +1752,21 @@ async function onEntitySave(payload: { label: string; description: string }): Pr
       draftState.trackChange('update:class', null, entity.id)
       refetchClassTree()
     } else if (entity.type === 'property') {
+      const current = await getProperty(ontologyId.value, entity.id, ref)
       await updateProperty({
         ontologyId: ontologyId.value,
         propertyId: entity.id,
         label: payload.label,
         comment: payload.description || undefined,
+        domains: current.domains,
+        ranges: current.ranges,
+        xsdType: current.xsdType ?? undefined,
+        characteristics: current.characteristics,
+        annotations: current.annotations,
         ref
       })
       draftState.trackChange('update:property', null, entity.id)
+      await loadOntologyProperties()
       refetchClassTree()
     } else if (entity.type === 'individual') {
       await updateIndividual(
@@ -1725,7 +1797,9 @@ async function onEntityDelete(): Promise<void> {
       refetchClassTree()
     } else if (entity.type === 'property') {
       await deleteProperty({ ontologyId: ontologyId.value, propertyId: entity.id, ref })
+      selectedPropertyId.value = null
       draftState.trackChange('delete:property', entity.id, null)
+      await loadOntologyProperties()
       refetchClassTree()
     } else if (entity.type === 'individual') {
       await deleteIndividual(ontologyId.value, entity.id, ref)
@@ -1780,6 +1854,7 @@ async function onAnnotationSaved(): Promise<void> {
   if (selectedIndividualId.value) {
     await openIndividual(selectedIndividualId.value)
   } else {
+    await loadOntologyProperties()
     refetchClassTree()
   }
 }
@@ -1967,6 +2042,7 @@ async function onExportIndividuals(payload: {
 
 function selectClass(classId: string) {
   selectedClassId.value = classId
+  selectedPropertyId.value = null
   selectedIndividualId.value = null
   navigationState.setSelectedEntityId(classId)
   if (typeof route.query.entity !== 'string' || route.query.entity !== classId) {
@@ -1978,6 +2054,11 @@ watch(selectedClassId, () => {
   if (selectedClassId.value) {
     refetchIndividuals()
   }
+})
+
+watch(currentRef, () => {
+  selectedPropertyId.value = null
+  void loadOntologyProperties()
 })
 </script>
 

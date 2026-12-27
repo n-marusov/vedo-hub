@@ -117,16 +117,16 @@ const (
 	userViewerA        = "u_viewer_A"         // Viewer (Guest=10), tenant_A, member of proj_private_A
 	userInheritViewerA = "u_inherit_viewer_A" // Viewer on group_parent only (inheritance test)
 	userMaxRoleA       = "u_maxrole_A"        // Owner on group_parent, Viewer on subgroup_child (max-role-wins)
-	userGuestA      = "u_guest_A"      // Guest (10), tenant_A, member of proj_private_A (alias)
-	userReporterA   = "u_reporter_A"   // Reporter (20), tenant_A, member of proj_private_A
-	userEditorA     = "u_editor_A"     // Editor (Developer=30), tenant_A, member of proj_private_A
-	userDeveloperA  = "u_developer_A"  // Developer (30), tenant_A, member of proj_private_A (alias)
-	userMaintainerA = "u_maintainer_A" // Maintainer (40), tenant_A, member of proj_private_A
-	userOwnerA      = "u_owner_A"      // Owner (50), tenant_A, member of proj_private_A
-	userOutsiderA   = "u_outsider_A"   // No role, tenant_A, authenticated but not a member
-	userViewerB     = "u_viewer_B"     // Viewer (Guest=10), tenant_B (cross-tenant)
-	userOwnerB      = "u_owner_B"      // Owner (50), tenant_B (cross-tenant)
-	userAnon        = "u_anon"         // Unauthenticated, no JWT
+	userGuestA         = "u_guest_A"          // Guest (10), tenant_A, member of proj_private_A (alias)
+	userReporterA      = "u_reporter_A"       // Reporter (20), tenant_A, member of proj_private_A
+	userEditorA        = "u_editor_A"         // Editor (Developer=30), tenant_A, member of proj_private_A
+	userDeveloperA     = "u_developer_A"      // Developer (30), tenant_A, member of proj_private_A (alias)
+	userMaintainerA    = "u_maintainer_A"     // Maintainer (40), tenant_A, member of proj_private_A
+	userOwnerA         = "u_owner_A"          // Owner (50), tenant_A, member of proj_private_A
+	userOutsiderA      = "u_outsider_A"       // No role, tenant_A, authenticated but not a member
+	userViewerB        = "u_viewer_B"         // Viewer (Guest=10), tenant_B (cross-tenant)
+	userOwnerB         = "u_owner_B"          // Owner (50), tenant_B (cross-tenant)
+	userAnon           = "u_anon"             // Unauthenticated, no JWT
 )
 
 // Test project and ontology aliases.

@@ -220,6 +220,20 @@ export interface CreatePropertyRequest {
   ref?: string
 }
 
+export interface PropertyCharacteristics {
+  functional?: boolean
+  inverse_functional?: boolean
+  transitive?: boolean
+  symmetric?: boolean
+  min_cardinality?: number | null
+  max_cardinality?: number | null
+}
+
+export interface PropertyAnnotation {
+  property_iri: string
+  value: string
+}
+
 export interface UpdatePropertyRequest {
   ontologyId: string
   propertyId: string
@@ -228,7 +242,22 @@ export interface UpdatePropertyRequest {
   domains?: string[]
   ranges?: string[]
   xsdType?: string
+  characteristics?: PropertyCharacteristics
+  annotations?: PropertyAnnotation[]
   ref?: string
+}
+
+export interface PropertySummary {
+  id: string
+  label: string
+  propertyType: string
+  xsdType?: string | null
+  domains: string[]
+}
+
+export interface PropertyList {
+  items: PropertySummary[]
+  total: number
 }
 
 export interface DeletePropertyRequest {
@@ -245,6 +274,37 @@ export interface PropertyResult {
   domains: string[]
   ranges: string[]
   xsdType: string | null
+  characteristics: PropertyCharacteristics
+  annotations: PropertyAnnotation[]
+}
+
+function propertyCharacteristics(raw: unknown): PropertyCharacteristics {
+  const record = asRecord(raw)
+  return {
+    functional: record.functional === true,
+    inverse_functional: record.inverse_functional === true,
+    transitive: record.transitive === true,
+    symmetric: record.symmetric === true,
+    min_cardinality:
+      record.min_cardinality === null || record.min_cardinality === undefined
+        ? null
+        : asNumber(record.min_cardinality, 0),
+    max_cardinality:
+      record.max_cardinality === null || record.max_cardinality === undefined
+        ? null
+        : asNumber(record.max_cardinality, 0)
+  }
+}
+
+function propertyAnnotations(raw: unknown): PropertyAnnotation[] {
+  if (!Array.isArray(raw)) return []
+  return raw.map((item) => {
+    const record = asRecord(item)
+    return {
+      property_iri: asString(record.property_iri),
+      value: asString(record.value)
+    }
+  })
 }
 
 function propertyPayload(
@@ -268,8 +328,75 @@ function propertyPayload(
     propertyType: asString(raw.property_type ?? raw.propertyType ?? fallback.propertyType),
     domains: stringList(raw.domains, fallback.domains),
     ranges: stringList(raw.ranges, fallback.ranges),
-    xsdType: (raw.xsd_type ?? raw.xsdType ?? fallback.xsdType ?? null) as string | null
+    xsdType: (raw.xsd_type ?? raw.xsdType ?? fallback.xsdType ?? null) as string | null,
+    characteristics: propertyCharacteristics(raw.characteristics),
+    annotations: propertyAnnotations(raw.annotations)
   }
+}
+
+export async function listProperties(
+  ontologyId: string,
+  options: { page?: number; perPage?: number; q?: string } = {}
+): Promise<PropertyList> {
+  const data = await apiRequest<Record<string, unknown>>(
+    'ontology',
+    'listProperties',
+    {
+      method: 'GET',
+      url: withQuery(`/ontologies/${encodeURIComponent(ontologyId)}/properties`, {
+        page: options.page ?? 0,
+        per_page: options.perPage ?? 100,
+        q: options.q
+      })
+    },
+    { ontologyId, ...options }
+  )
+  const unwrapped = asRecord(data)
+  const rawItems = Array.isArray(unwrapped.items) ? unwrapped.items : []
+  const items = rawItems.map((raw) => {
+    const record = asRecord(raw)
+    return {
+      id: asString(record.id),
+      label: asString(record.label),
+      propertyType: asString(record.property_type ?? record.propertyType),
+      xsdType:
+        record.xsd_type === null || record.xsd_type === undefined
+          ? null
+          : asString(record.xsd_type),
+      domains: Array.isArray(record.domains) ? record.domains.map(String) : []
+    }
+  })
+  return {
+    items,
+    total: asNumber(unwrapped.total, items.length)
+  }
+}
+
+export async function getProperty(
+  ontologyId: string,
+  propertyId: string,
+  ref?: string
+): Promise<PropertyResult> {
+  const data = await apiRequest<Record<string, unknown>>(
+    'ontology',
+    'getProperty',
+    {
+      method: 'GET',
+      url: withQuery(
+        `/ontologies/${encodeURIComponent(ontologyId)}/properties/${encodeURIComponent(propertyId)}`,
+        { ref: ref ?? undefined }
+      )
+    },
+    { ontologyId, entityId: propertyId, ref }
+  )
+  return propertyPayload(data, {
+    id: propertyId,
+    label: propertyId,
+    propertyType: '',
+    domains: [],
+    ranges: [],
+    xsdType: undefined
+  })
 }
 
 export async function createProperty(req: CreatePropertyRequest): Promise<PropertyResult> {
@@ -324,7 +451,9 @@ export async function updateProperty(req: UpdatePropertyRequest): Promise<Proper
         comment: req.comment,
         domains,
         ranges,
-        xsd_type: req.xsdType
+        xsd_type: req.xsdType,
+        characteristics: req.characteristics,
+        annotations: req.annotations
       }
     },
     { ontologyId: req.ontologyId, entityId: req.propertyId, ref: req.ref }

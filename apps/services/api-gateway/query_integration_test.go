@@ -1,3 +1,6 @@
+//go:build integration
+// +build integration
+
 package main
 
 // Validates: REQ-NFR.SECURITY.bola-bfla-negative-tests

@@ -145,20 +145,42 @@ async function mockWorkspace(page: Page, options: { cycle?: boolean } = {}) {
   return requests;
 }
 
+async function expandAnimalAndMammal(page: Page) {
+  await expect(page.locator('.class-tree__label', { hasText: 'Animal' })).toBeVisible();
+  const animalToggle = page
+    .locator('.class-tree__node', { hasText: 'Animal' })
+    .locator('.class-tree__toggle')
+    .first();
+  if (await animalToggle.isVisible().catch(() => false)) {
+    await animalToggle.click();
+  }
+  await expect(page.locator('.class-tree__label', { hasText: 'Mammal' })).toBeVisible();
+  const mammalToggle = page
+    .locator('.class-tree__node', { hasText: 'Mammal' })
+    .locator('.class-tree__toggle')
+    .first();
+  await mammalToggle.click();
+}
+
+test.use({ viewport: { width: 1440, height: 900 } })
+
 test.describe('Class hierarchy move E2E', () => {
   test('should warn before losing inherited properties and persist confirmed move when confirmed', async ({ page }) => {
     const requests = await mockWorkspace(page);
     const workspace = new OntologyWorkspacePage(page);
-    await workspace.openOntology('University');
+    await workspace.openOntology('University')
+    await workspace.ensureClassTreeVisible();
+    await expandAnimalAndMammal(page);
     await expect(page.locator('.class-tree__label', { hasText: 'Dog' })).toBeVisible();
 
     await page
-      .locator('.class-tree__node', { hasText: 'Dog' })
-      .dragTo(page.locator('.class-tree__node', { hasText: 'Animal' }));
+      .locator('li[role="treeitem"]', { hasText: 'Dog' })
+      .last()
+      .dragTo(page.locator('.class-tree__node', { hasText: 'Animal' }).first());
 
     const confirm = page.getByTestId('workspace-class-move-confirm-confirm');
     await expect(confirm).toBeVisible();
-    await expect(page.locator('.dialog__description, [role="dialog"]')).toContainText('hasFur');
+    await expect(page.locator('.dialog__description')).toContainText('hasFur');
     await confirm.click();
 
     await expect(page.locator('[data-testid="organism-class-tree-move-status"]')).toHaveAttribute(
@@ -174,12 +196,15 @@ test.describe('Class hierarchy move E2E', () => {
   test('should show a visible cycle error when the backend rejects a cyclic target', async ({ page }) => {
     await mockWorkspace(page, { cycle: true });
     const workspace = new OntologyWorkspacePage(page);
-    await workspace.openOntology('University');
+    await workspace.openOntology('University')
+    await workspace.ensureClassTreeVisible();
+    await expandAnimalAndMammal(page);
     await expect(page.locator('.class-tree__label', { hasText: 'Dog' })).toBeVisible();
 
     await page
-      .locator('.class-tree__node', { hasText: 'Dog' })
-      .dragTo(page.locator('.class-tree__node', { hasText: 'Animal' }));
+      .locator('li[role="treeitem"]', { hasText: 'Dog' })
+      .last()
+      .dragTo(page.locator('.class-tree__node', { hasText: 'Animal' }).first());
 
     const status = page.locator('[data-testid="organism-class-tree-move-status"]');
     await expect(status).toHaveAttribute('data-state', 'error');

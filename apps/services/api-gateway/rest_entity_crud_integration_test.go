@@ -1,3 +1,6 @@
+//go:build integration
+// +build integration
+
 package main
 
 // Validates: REQ-FUN.API.graphql-sparql (REST write boundary)

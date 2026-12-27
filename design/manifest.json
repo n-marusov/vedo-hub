@@ -1905,6 +1905,7 @@
         "organism-property-panel-label-input",
         "organism-property-panel-literal-property",
         "organism-property-panel-literal-value",
+        "organism-property-panel-property-link",
         "organism-property-panel-reference-add",
         "organism-property-panel-reference-property",
         "organism-property-panel-reference-target",

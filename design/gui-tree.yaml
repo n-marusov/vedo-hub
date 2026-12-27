@@ -340,6 +340,7 @@ gui:
                       - individuals: Name | Type | Actions
                       - actions: Edit (data-testid="organism-property-panel-edit") | Delete (organism-property-panel-delete → ConfirmDialog) | Add annotation (organism-property-panel-add-annotation → AnnotationDialog)
                       - inline edit: Save (organism-property-panel-save) | Cancel (organism-property-panel-cancel); edit works for class, property, individual; individual property values add/remove (organism-property-panel-value-add / organism-property-panel-value-remove)
+                      - class properties list: GET /ontologies/:id/properties; property rows selectable (organism-property-panel-property-link → select-property) so property edit/delete/annotate are reachable in the inspector
                   - ClassTree move feedback: organism-class-tree-move-status (data-state=pending|success|error); inherited-property loss confirmation before apply
         responsive:
           - breakpoint: 1024px (var(--drawer-breakpoint))

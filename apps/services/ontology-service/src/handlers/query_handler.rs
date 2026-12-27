@@ -798,7 +798,7 @@ fn scope_cypher_query(query: &str) -> Result<String, String> {
     let match_part = trimmed[..split].trim_end();
     let tail = trimmed[split..].trim_start();
     let where_idx = find_top_level_keyword(match_part, "WHERE");
-    let pattern_part = where_idx.map(|i| &match_part[..i]).unwrap_or(match_part);
+    let pattern_part = where_idx.map_or(match_part, |i| &match_part[..i]);
     let aliases = extract_node_aliases(pattern_part)?;
     if aliases.is_empty() {
         return Err("no node patterns found to scope".into());

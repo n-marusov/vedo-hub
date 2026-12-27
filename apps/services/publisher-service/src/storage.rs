@@ -291,8 +291,7 @@ impl SnapshotStore {
         let resolved_ontology_name = ontology_name
             .map(str::trim)
             .filter(|name| !name.is_empty())
-            .map(str::to_string)
-            .unwrap_or_else(|| project_id.to_string());
+            .map_or_else(|| project_id.to_string(), str::to_string);
         let (status, failure_reason) = if commit.is_empty() {
             (
                 "failed".to_string(),

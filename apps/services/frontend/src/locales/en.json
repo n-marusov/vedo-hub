@@ -1440,5 +1440,6 @@
   "deployments.unknown_ontology": "Ontology",
   "deployments.unknown_author": "Unknown author",
   "deployments.previous_version": "Previous version: {version}",
-  "deployments.previous_available": "Previous version available"
+  "deployments.previous_available": "Previous version available",
+  "property_panel.domains": "Domains"
 }

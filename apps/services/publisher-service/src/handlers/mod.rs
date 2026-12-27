@@ -280,8 +280,7 @@ fn actor_from_headers(headers: &axum::http::HeaderMap, fallback: &str) -> String
                 .map(str::trim)
                 .filter(|id| !id.is_empty())
         })
-        .map(str::to_string)
-        .unwrap_or_else(|| fallback.to_string())
+        .map_or_else(|| fallback.to_string(), str::to_string)
 }
 
 fn has_publish_role(headers: &axum::http::HeaderMap) -> bool {

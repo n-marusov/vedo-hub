@@ -1,8 +1,9 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
 <!-- @ctx: Global ErrorCenter — renders useErrorPresentation entries once in AppShell -->
 <template>
-  <section
-    v-if="hasErrors"
+  <Teleport to="body">
+    <section
+      v-if="hasErrors"
     class="error-center"
     role="region"
     :aria-label="t('error_center.label')"
@@ -39,8 +40,9 @@
           ×
         </button>
       </li>
-    </ul>
-  </section>
+      </ul>
+    </section>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
@@ -67,7 +69,7 @@ function clearErrors(): void {
   position: fixed;
   right: var(--space-4);
   bottom: var(--space-4);
-  z-index: 1000;
+  z-index: var(--z-toast);
   width: min(420px, calc(100vw - var(--space-8)));
   display: flex;
   flex-direction: column;

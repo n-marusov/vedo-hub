@@ -31,6 +31,8 @@ import {
   createProperty,
   deleteClass,
   deleteProperty,
+  getProperty,
+  listProperties,
   precheckClassMove,
   updateClass,
   updateProperty
@@ -185,7 +187,9 @@ describe('ontology API contract', () => {
       label: 'name',
       domains: ['Person'],
       ranges: ['string'],
-      xsdType: 'string'
+      xsdType: 'string',
+      characteristics: { functional: true, inverse_functional: false },
+      annotations: [{ property_iri: 'skos:note', value: 'kept' }]
     })
     const [, , config] = apiRequestMock.mock.calls[0]
     expect(config.method).toBe('PUT')
@@ -195,7 +199,9 @@ describe('ontology API contract', () => {
       comment: undefined,
       domains: ['Person'],
       ranges: ['string'],
-      xsd_type: 'string'
+      xsd_type: 'string',
+      characteristics: { functional: true, inverse_functional: false },
+      annotations: [{ property_iri: 'skos:note', value: 'kept' }]
     })
 
     await deleteProperty({ ontologyId: 'ont-1', propertyId: 'hasName' })
@@ -203,6 +209,55 @@ describe('ontology API contract', () => {
     expect(deleteConfig.method).toBe('DELETE')
     expect(deleteConfig.url).toBe('/ontologies/ont-1/properties/hasName')
     expect(deleteConfig.headers['Idempotency-Key']).toBeTruthy()
+  })
+
+  it('should list and get properties with domain metadata for the inspector', async () => {
+    apiRequestMock.mockResolvedValueOnce({
+      items: [
+        {
+          id: 'hasName',
+          label: 'has name',
+          property_type: 'datatype',
+          xsd_type: 'string',
+          domains: ['Person']
+        }
+      ],
+      total: 1
+    })
+    const list = await listProperties('ont-1')
+    const [module, op, config] = apiRequestMock.mock.calls[0]
+    expect(module).toBe('ontology')
+    expect(op).toBe('listProperties')
+    expect(config.method).toBe('GET')
+    expect(config.url).toBe('/ontologies/ont-1/properties?page=0&per_page=100')
+    expect(list.items).toEqual([
+      {
+        id: 'hasName',
+        label: 'has name',
+        propertyType: 'datatype',
+        xsdType: 'string',
+        domains: ['Person']
+      }
+    ])
+
+    apiRequestMock.mockResolvedValueOnce({
+      id: 'hasName',
+      label: 'has name',
+      comment: 'kept comment',
+      property_type: 'datatype',
+      domains: ['Person'],
+      ranges: [],
+      xsd_type: 'string',
+      characteristics: { functional: true },
+      annotations: [{ property_iri: 'skos:note', value: 'kept' }]
+    })
+    const detail = await getProperty('ont-1', 'hasName', 'main')
+    const [, detailOp, detailConfig] = apiRequestMock.mock.calls[1]
+    expect(detailOp).toBe('getProperty')
+    expect(detailConfig.method).toBe('GET')
+    expect(detailConfig.url).toBe('/ontologies/ont-1/properties/hasName?ref=main')
+    expect(detail.characteristics.functional).toBe(true)
+    expect(detail.annotations).toEqual([{ property_iri: 'skos:note', value: 'kept' }])
   })
 
   it('should create annotations with target_id/property_iri/value', async () => {
