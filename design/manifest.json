@@ -1781,13 +1781,12 @@
       "core": false,
       "props": [
         "mr",
-        "activeTab"
+        "breadcrumbs"
       ],
       "slots": [],
       "events": [],
       "states": [],
       "testids": [
-        "`mr-tab-${tab.id}`",
         "mr-detail-header"
       ]
     },

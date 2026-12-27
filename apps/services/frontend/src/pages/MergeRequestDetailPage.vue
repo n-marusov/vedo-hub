@@ -1,10 +1,13 @@
 <!-- @ctx: Merge request detail page — header, tabs, timeline, semantic diff, checks, merge box -->
 <template>
-  <ProjectPage
-    class="mr-detail-page"
-    :aria-label="t('merge_requests.detail_page_label')"
-    :breadcrumbs="breadcrumbs"
-  >
+  <PageShell class="mr-detail-page" :aria-label="t('merge_requests.detail_page_label')">
+    <PageHeader
+      v-if="!mr"
+      :icon="GitMerge"
+      :eyebrow="t('merge_requests.title')"
+      :title="t('merge_requests.title')"
+      :breadcrumbs="breadcrumbs"
+    />
 
     <Panel v-if="loading" class="mr-detail-page__state" flush>
       <div class="ui-list-state" data-testid="mr-loading" role="status" aria-busy="true">
@@ -27,89 +30,106 @@
 
     <template v-else-if="mr">
       <div data-testid="mr-detail" class="mr-detail-page__content">
-        <MergeRequestHeader v-model:active-tab="activeTab" :mr="mr" />
+        <MergeRequestHeader :mr="mr" :breadcrumbs="breadcrumbs" />
 
-        <div class="mr-detail-page__layout">
-          <div class="mr-detail-page__main">
-            <section v-if="activeTab === 'conversation'" data-testid="mr-conversation">
-              <MergeRequestTimeline
-                :comments="comments"
-                :loading="commentsLoading"
-                :error="commentsError"
-                @add="handleAddComment"
-                @resolve="handleResolve"
-                @unresolve="handleUnresolve"
-                @retry="retryComments"
-              />
-            </section>
+        <ListPagePanel
+          class="mr-detail-page__panel"
+          testid="mr-detail-panel"
+          :aria-label="t('merge_requests.detail_page_label')"
+          :tabs-label="t('merge_requests.tabs_label')"
+        >
+          <template #tabs>
+            <Tab
+              :model-value="activeTab"
+              :tabs="tabItems"
+              :label="t('merge_requests.tabs_label')"
+              @update:model-value="activeTab = $event"
+            />
+          </template>
 
-            <section v-else-if="activeTab === 'commits'" data-testid="mr-commits">
-              <h2 class="mr-detail-page__section-title">{{ t('merge_requests.commits_title') }}</h2>
-              <div v-if="commits.length === 0" data-testid="mr-commits-empty">
-                <EmptyState :title="t('merge_requests.no_commits')">
-                  <template #actions>
-                    <router-link
-                      class="ui-btn-secondary"
-                      :to="`/project/${projectId}/versioning/commits`"
-                    >
-                      {{ t('overview.open_commits') }}
-                    </router-link>
-                  </template>
-                </EmptyState>
-              </div>
-              <ul v-else class="mr-detail-page__commit-list">
-                <li v-for="commit in commits" :key="commit.id" class="mr-detail-page__commit">
-                  <code>{{ commit.id.slice(0, 7) }}</code>
-                  <span>{{ commit.message }}</span>
-                  <span class="mr-detail-page__muted">{{ commit.authorName }}</span>
-                </li>
-              </ul>
-            </section>
+          <div class="mr-detail-page__layout">
+            <div class="mr-detail-page__main">
+              <section v-if="activeTab === 'conversation'" data-testid="mr-conversation">
+                <MergeRequestTimeline
+                  :comments="comments"
+                  :loading="commentsLoading"
+                  :error="commentsError"
+                  @add="handleAddComment"
+                  @resolve="handleResolve"
+                  @unresolve="handleUnresolve"
+                  @retry="retryComments"
+                />
+              </section>
 
-            <section v-else-if="activeTab === 'changes'" data-testid="mr-changes">
-              <SemanticDiffView
-                :changes="semanticDiffs"
-                :base-ref="mr.targetBranch"
-                :target-ref="mr.sourceBranch"
-                :ontology-id="projectId"
-                :project-id="projectId"
-                :merge-request-iid="mr.iid"
-                :mr-id="mr.iid"
-                :show-create-mr="false"
-              />
-            </section>
+              <section v-else-if="activeTab === 'commits'" data-testid="mr-commits">
+                <div v-if="commits.length === 0" class="ui-list-state" data-testid="mr-commits-empty">
+                  <EmptyState :title="t('merge_requests.no_commits')">
+                    <template #actions>
+                      <LinkButton :to="`/project/${projectId}/versioning/commits`">
+                        {{ t('overview.open_commits') }}
+                      </LinkButton>
+                    </template>
+                  </EmptyState>
+                </div>
+                <ul v-else class="ui-list mr-detail-page__commit-list">
+                  <li v-for="commit in commits" :key="commit.id" class="ui-list-row mr-detail-page__commit">
+                    <span class="ui-list-row-icon" aria-hidden="true"><GitMerge :size="16" /></span>
+                    <span class="ui-list-row-main">
+                      <span class="ui-list-row-name">{{ commit.message }}</span>
+                      <span class="ui-list-row-desc">
+                        <code>{{ commit.id.slice(0, 7) }}</code>
+                        <span v-if="commit.authorName"> · {{ commit.authorName }}</span>
+                      </span>
+                    </span>
+                  </li>
+                </ul>
+              </section>
 
-            <section v-else data-testid="mr-checks">
-              <ChecksList
-                :checks="checks"
-                :loading="checksLoading"
-                :error="checksError"
-                :busy="busy"
-                :validation-url="`/project/${projectId}/validation`"
-                :history="checksHistory"
-                @rerun="handleRerunChecks"
-              />
-            </section>
+              <section v-else-if="activeTab === 'changes'" data-testid="mr-changes">
+                <SemanticDiffView
+                  :changes="semanticDiffs"
+                  :base-ref="mr.targetBranch"
+                  :target-ref="mr.sourceBranch"
+                  :ontology-id="projectId"
+                  :project-id="projectId"
+                  :merge-request-iid="mr.iid"
+                  :mr-id="mr.iid"
+                  :show-create-mr="false"
+                />
+              </section>
+
+              <section v-else data-testid="mr-checks">
+                <ChecksList
+                  :checks="checks"
+                  :loading="checksLoading"
+                  :error="checksError"
+                  :busy="busy"
+                  :validation-url="`/project/${projectId}/validation`"
+                  :history="checksHistory"
+                  @rerun="handleRerunChecks"
+                />
+              </section>
+            </div>
+
+            <MergeRequestSidebar
+              :mr="mr"
+              :checks="checks"
+              :approvals="approvals"
+              :can-review="canReview"
+              :can-merge="canMerge"
+              :blocked-reason="blockedReason"
+              :role-explanation="roleExplanation"
+              :action-error="actionError"
+              :busy="busy"
+              :required-approvals="requiredApprovals"
+              @approve="handleApprove"
+              @request-changes="handleRequestChanges"
+              @comment="handleComment"
+              @merge="requestMerge"
+              @open-conflicts="showConflictResolver = true"
+            />
           </div>
-
-          <MergeRequestSidebar
-            :mr="mr"
-            :checks="checks"
-            :approvals="approvals"
-            :can-review="canReview"
-            :can-merge="canMerge"
-            :blocked-reason="blockedReason"
-            :role-explanation="roleExplanation"
-            :action-error="actionError"
-            :busy="busy"
-            :required-approvals="requiredApprovals"
-            @approve="handleApprove"
-            @request-changes="handleRequestChanges"
-            @comment="handleComment"
-            @merge="requestMerge"
-            @open-conflicts="showConflictResolver = true"
-          />
-        </div>
+        </ListPagePanel>
       </div>
 
       <ConflictResolver
@@ -130,7 +150,7 @@
         @cancel="showMergeConfirm = false"
       />
     </template>
-  </ProjectPage>
+  </PageShell>
 </template>
 
 <script setup lang="ts">
@@ -159,7 +179,9 @@ import { listMembers } from '@/api/org'
 import { type ValidationHistoryEntry, getValidationHistory } from '@/api/validation'
 import { type CommitSummary, type RevisionChange, listCommits } from '@/api/versioning'
 import { getSession, getUserRole } from '@/auth/session'
-import ProjectPage from '@/components/layout/ProjectPage.vue'
+import ListPagePanel from '@/components/layout/ListPagePanel.vue'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import PageShell from '@/components/layout/PageShell.vue'
 import ConflictResolver from '@/components/ontology/ConflictResolver.vue'
 import ChecksList from '@/components/organisms/ChecksList.vue'
 import MergeRequestHeader from '@/components/organisms/MergeRequestHeader.vue'
@@ -169,14 +191,17 @@ import SemanticDiffView from '@/components/organisms/SemanticDiffView.vue'
 import ConfirmDialog from '@/components/ui-kit/ConfirmDialog.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import LinkButton from '@/components/ui-kit/LinkButton.vue'
 import Panel from '@/components/ui-kit/Panel.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
+import Tab from '@/components/ui-kit/Tab.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
 import type { SemanticChange } from '@/types/diff'
 import type { ConflictResolution } from '@/types/extraction'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError } from '@/utils/user-facing-error'
+import { GitMerge } from '@lucide/vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -208,6 +233,16 @@ const commentsError = ref<string | null>(null)
 const diffs = ref<RevisionChange[]>([])
 const allCommits = ref<CommitSummary[]>([])
 const activeTab = ref('conversation')
+const tabItems = computed(() => [
+  {
+    value: 'conversation',
+    label: t('merge_requests.tab_conversation'),
+    testid: 'mr-tab-conversation'
+  },
+  { value: 'commits', label: t('merge_requests.tab_commits'), testid: 'mr-tab-commits' },
+  { value: 'changes', label: t('merge_requests.tab_changes'), testid: 'mr-tab-changes' },
+  { value: 'checks', label: t('merge_requests.tab_checks'), testid: 'mr-tab-checks' }
+])
 const busy = ref(false)
 const actionError = ref<string | null>(null)
 const showConflictResolver = ref(false)
@@ -630,67 +665,34 @@ onMounted(() => {
   gap: var(--space-4);
 }
 
+.mr-detail-page__panel {
+  min-width: 0;
+}
+
 .mr-detail-page__layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
-  gap: var(--space-4);
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  align-items: stretch;
+  min-width: 0;
 }
 
 .mr-detail-page__main {
   min-width: 0;
-}
-
-.mr-detail-page__section-title {
-  margin: 0 0 var(--space-2);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-}
-
-.mr-detail-page__commit-list,
-.mr-detail-page__checks-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
 }
 
-.mr-detail-page__commit,
-.mr-detail-page__check {
+.mr-detail-page__commit-list {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-  padding: var(--space-2);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--card);
-  font-size: var(--font-size-sm);
+  flex-direction: column;
 }
 
-.mr-detail-page__muted {
-  color: var(--text-muted);
+.mr-detail-page__commit code {
+  font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
-}
-
-.mr-detail-page__check-status {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-}
-
-.mr-detail-page__check-status--passed {
-  color: var(--status-success);
-}
-
-.mr-detail-page__check-status--failed {
-  color: var(--status-error);
-}
-
-.mr-detail-page__check-status--warning {
-  color: var(--status-warning);
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-secondary);
 }
 
 @media (max-width: 900px) {
@@ -698,5 +700,4 @@ onMounted(() => {
     grid-template-columns: 1fr;
   }
 }
-
 </style>

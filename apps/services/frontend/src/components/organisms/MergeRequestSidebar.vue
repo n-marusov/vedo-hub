@@ -59,28 +59,28 @@
 
     <section class="mr-sidebar__section mr-sidebar__merge-box" data-testid="mr-merge-box">
       <h2 class="mr-sidebar__heading">{{ t('merge_requests.merge_box_title') }}</h2>
-      <p v-if="blockedReason" class="mr-sidebar__blocked" data-testid="mr-merge-blocked-reason" role="status">
+      <p v-if="blockedReason" class="ui-help mr-sidebar__blocked" data-testid="mr-merge-blocked-reason" role="status">
         {{ blockedReason }}
       </p>
-      <button
-        class="mr-sidebar__btn mr-sidebar__btn--primary"
-        type="button"
+      <PrimaryButton
+        class="mr-sidebar__merge-btn"
         data-testid="mr-merge-button"
         :disabled="!canMerge || busy || isMerged"
+        :loading="busy"
         @click="$emit('merge')"
       >
         {{ isMerged ? t('merge_requests.state_merged') : t('merge_requests.merge_button') }}
-      </button>
-      <button
+      </PrimaryButton>
+      <GhostButton
         v-if="hasConflicts"
-        class="mr-sidebar__link"
-        type="button"
+        size="sm"
+        class="mr-sidebar__conflict-btn"
         data-testid="mr-conflict-link"
         @click="$emit('openConflicts')"
       >
         {{ t('merge_requests.conflict_link') }}
-      </button>
-      <p v-if="actionError" class="mr-sidebar__error" role="alert" data-testid="mr-action-error">
+      </GhostButton>
+      <p v-if="actionError" class="ui-error-text" role="alert" data-testid="mr-action-error">
         {{ actionError }}
       </p>
     </section>
@@ -94,6 +94,8 @@ import type {
   MergeRequestInfo
 } from '@/api/merge-requests'
 import ReviewActions from '@/components/organisms/ReviewActions.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { formatDateTimeValue } from '@/utils/presentation'
 import { computed } from 'vue'
@@ -157,10 +159,8 @@ function formatDate(value: string): string {
 .mr-sidebar {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
+  min-width: 0;
+  border-left: 1px solid var(--border-subtle);
   background: var(--card);
 }
 
@@ -168,21 +168,22 @@ function formatDate(value: string): string {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--border-default);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .mr-sidebar__section:last-child {
   border-bottom: 0;
-  padding-bottom: 0;
 }
 
 .mr-sidebar__heading {
   margin: 0;
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
-  text-transform: uppercase;
+  font-weight: var(--font-weight-semibold);
   letter-spacing: 0.05em;
-  color: var(--text-secondary);
+  text-transform: uppercase;
+  color: var(--text-muted);
 }
 
 .mr-sidebar__meta {
@@ -199,70 +200,39 @@ function formatDate(value: string): string {
 
 .mr-sidebar__meta dd {
   margin: 0;
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
+  color: var(--text-primary);
   word-break: break-word;
 }
 
-.mr-sidebar__line,
-.mr-sidebar__blocked,
-.mr-sidebar__explanation,
-.mr-sidebar__error {
-  margin: 0;
+.mr-sidebar__meta code {
+  font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-secondary);
 }
 
-.mr-sidebar__blocked,
-.mr-sidebar__explanation {
+.mr-sidebar__line {
+  margin: 0;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
   color: var(--text-secondary);
 }
 
-.mr-sidebar__error {
-  color: var(--destructive-text);
+.mr-sidebar__merge-btn {
+  width: 100%;
 }
 
-.mr-sidebar__actions {
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: wrap;
+.mr-sidebar__conflict-btn {
+  align-self: flex-start;
 }
 
-.mr-sidebar__btn {
-  min-height: var(--control-height-sm);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--card);
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-}
-
-.mr-sidebar__btn--primary {
-  background: var(--primary);
-  border-color: var(--primary-border);
-  color: var(--primary-foreground);
-}
-
-.mr-sidebar__btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.mr-sidebar__btn:focus-visible,
-.mr-sidebar__link:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.mr-sidebar__link {
-  border: 0;
-  background: transparent;
-  padding: 0;
-  color: var(--primary-text);
-  font-size: var(--font-size-xs);
-  text-align: left;
-  cursor: pointer;
+@media (max-width: 900px) {
+  .mr-sidebar {
+    border-left: 0;
+    border-top: 1px solid var(--border-subtle);
+  }
 }
 </style>
