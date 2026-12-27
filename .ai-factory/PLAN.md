@@ -30,7 +30,7 @@ Rules:
 
 ### Phase 0 — Shared terminology contract (specs, design contract, i18n)
 
-- [ ] **Task 1: Update the SDD glossary via `sdd`**
+- [x] **Task 1: Update the SDD glossary via `sdd`**
   - Spec artifact: `glossary` → `specs/glossary.md`.
   - Ensure the write-capable `sdd-specs-write` MCP server (`--allow-write`, per `.mcp.json`) is available; `specs_meta` must report `index_state=fresh`.
   - Add under `### Платформа VEDO Core (VEDO Core)` (as `####` entries, following the existing `> aliases:` + backticked-slug format) and add nested TOC entries:
@@ -41,7 +41,7 @@ Rules:
   - Workflow: `specs_artifact {id:"glossary"}` → full content + `file_sha` → `specs_upsert {id:"glossary", content, replace:true, expected_sha256, dry_run:true}` → show diff → write → `specs_meta` (`fresh`). Do not edit `specs/` manually.
   - Logging: record sdd response fields (`operation`, `path`, `sha256`, `index_state`); no runtime logs.
 
-- [ ] **Task 2: Align FR artifacts via `sdd`**
+- [x] **Task 2: Align FR artifacts via `sdd`**
   - `REQ-FR-ui.experience.gui-implementation` → `specs/fun-req/REQ-FR-ui.experience.gui-implementation.yaml`:
     - Replace «Ontology Workspace» / «рабочая область онтологии» with «Редактор онтологии (Ontology Editor)» in F1, F3, description and AC-1.
     - Add keyFact F7 with `source: UC-org.projects.manage-project-lifecycle` and acceptance criterion AC-7 defining the terminology: user-level «Рабочее пространство» / Workspace for `/dashboard/*`; project sidebar item «Редактор» / Editor; page title «Редактор онтологии» / Ontology Editor; route `/project/:id/workspace` unchanged.
@@ -56,7 +56,7 @@ Rules:
   - Workflow per artifact: `specs_artifact` → full content + `file_sha` → `specs_upsert {replace:true, expected_sha256, dry_run:true}` → show diff → write → `specs_meta` (`fresh`).
   - Logging: record per-artifact operation/path/sha256/diff summary; no runtime logs.
 
-- [ ] **Task 3: Align US/UC wording via `sdd`**
+- [x] **Task 3: Align US/UC wording via `sdd`**
   - `US-org.projects.create` → `specs/user-stories/US-org.projects.create.feature`:
     - Scenarios at lines 31 and 60–61: «workspace проекта» / «workspace созданного проекта» → «редактор онтологии проекта» / «редактор онтологии созданного проекта»; keep route literal `/project/:id/workspace`.
   - `UC-org.projects.manage-project-lifecycle` → `specs/use-cases/UC-org.projects.manage-project-lifecycle.puml`:
@@ -64,7 +64,7 @@ Rules:
   - Workflow: same sdd dry_run → write → `specs_meta`; `.puml` uses full-content upsert only (no `specs_status_transition`).
   - Logging: record sdd operations; no runtime logs.
 
-- [ ] **Task 4: Align conflicting ADR and remaining spec wording via `sdd`**
+- [x] **Task 4: Align conflicting ADR and remaining spec wording via `sdd`**
   - `ADR-DES.API.organization-rest-endpoints` → `specs/adr/ADR-DES.API.organization-rest-endpoints.md` line 110: replace «Project — это workspace-контейнер» with «Project — это контейнер проекта (project container)»; preserve the ADR decision and its Russian status field.
   - `ADR-DES.API.rest-graphql-mutation-boundary` → `specs/adr/ADR-DES.API.rest-graphql-mutation-boundary.md` line 104: replace «write-операция на workspace» with «write-операция в редакторе онтологии».
   - Audit all spec occurrences: `rg -n -i "workspace" specs --glob '!specs/index/**' --glob '!specs/archive/**' --glob '!specs/known-issues.md'`.
@@ -73,7 +73,7 @@ Rules:
   - Workflow: `specs_artifact` → `specs_upsert {replace:true, expected_sha256, dry_run:true}` → diff → write → `specs_meta` (`fresh`); ADR status is not changed via `specs_status_transition`.
   - Logging: record sdd operations and the audit grep result; no runtime logs.
 
-- [ ] **Task 5: Update the design contract first**
+- [x] **Task 5: Update the design contract first**
   - Files: `design/gui-tree.yaml`, `design/component-states.md`; preserve the refactoring's `design/manifest.json` and shared-primitive entries.
   - `design/gui-tree.yaml:203`: `ProjectSidebar` item `label: Workspace` → `label: Editor` (route stays `/project/:id/workspace`).
   - `design/component-states.md`: update the editor-screen references at line 25 («Workspace загружает `GET /ontologies/:id/properties`…» → «Редактор онтологии загружает…») and line 98 («Workspace desktop grid» → «Редактор онтологии: desktop grid»); reword the new `Panel` row at line 10 («плоская workspace-поверхность» → «плоская поверхность панели») so a generic shared primitive does not reuse the product-level Workspace term; keep line 99 («без навигации авторизованного workspace») and `design/gui-tree.yaml:420` («workspace shell») because they describe the global authenticated shell; keep `--workspace-*` tokens, component names, internal comments (`workspace-style`/`workspace-aligned`) and `.pen` archive references untouched.
@@ -81,7 +81,7 @@ Rules:
   - Specs: `REQ-FR-ui.experience.gui-implementation` (`specs/fun-req/REQ-FR-ui.experience.gui-implementation.yaml`), `REQ-NFR-ui.usability.style-unification` (`specs/nonfun-req/REQ-NFR-ui.usability.style-unification.yaml`), `REQ-NFR-ui.usability.design-system-consistency` (`specs/nonfun-req/REQ-NFR-ui.usability.design-system-consistency.yaml`), `ADR-DES.UI.design-system-contract` (`specs/adr/ADR-DES.UI.design-system-contract.md`), `glossary` (`specs/glossary.md`).
   - Logging: record `pnpm -C apps/services/frontend design:validate` command and exit code (it now runs `manifest:check`, `style:unification` and `gui-tree:validate`); regenerate `design/manifest.json` with `pnpm manifest:generate` only if a component contract changes.
 
-- [ ] **Task 6: Update the i18n dictionary**
+- [x] **Task 6: Update the i18n dictionary**
   - Files: `apps/services/frontend/src/locales/ru.json`, `apps/services/frontend/src/locales/en.json`.
   - Add `nav.project_editor`: `"Редактор"` / `"Editor"`.
   - Update:

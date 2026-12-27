@@ -200,7 +200,7 @@ gui:
               icon: project logo
               route: /project/:id/overview
             - divider
-            - label: Workspace
+            - label: Editor
               icon: PencilRuler
               route: /project/:id/workspace
             - label: Overview
