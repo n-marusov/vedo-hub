@@ -92,6 +92,7 @@ import {
   LayoutDashboard,
   MessageSquare,
   Moon,
+  PencilRuler,
   Rocket,
   Shield,
   Sun,
@@ -314,7 +315,7 @@ const projectNavItems = computed<SidebarNavItem[]>(() => {
     {
       key: 'project.editor',
       label: t('nav.project_editor'),
-      icon: Layers,
+      icon: PencilRuler,
       to: `${base}/workspace`,
       matches: [`${base}/workspace`]
     },
