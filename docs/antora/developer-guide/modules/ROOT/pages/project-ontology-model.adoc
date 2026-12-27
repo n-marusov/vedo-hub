@@ -1,7 +1,7 @@
 = Project ↔ Ontology Model
 :author: VEDO Core Team
 :revnumber: 0.2.0
-:description: The 1:1 Project ↔ Ontology model — Project is the workspace container, Ontology is the graph content.
+:description: The 1:1 Project ↔ Ontology model — Project is the project container, Ontology is the graph content.
 
 == Overview
 
@@ -14,7 +14,7 @@ The two are linked by a **1:1 invariant**: one Project contains exactly one Onto
 
 == Why 1:1
 
-The 1:1 invariant mirrors GitLab's «one repository = one Project» model. In GitLab, a Project *is* the repository. In VEDO, the Project is the workspace and the Ontology is the content — but the access/versioning boundary is the same: one Project, one unit of work.
+The 1:1 invariant mirrors GitLab's «one repository = one Project» model. In GitLab, a Project *is* the repository. In VEDO, the Project is the project container and the Ontology is the content — but the access/versioning boundary is the same: one Project, one unit of work.
 
 Allowing a Project to contain multiple ontologies would break the GitLab-aligned access model: membership, visibility, and policies are scoped to the Project, and a Project with multiple ontologies would have no clear answer for «which ontology does this member have access to?». The 1:1 invariant keeps the access boundary unambiguous.
 
@@ -25,7 +25,7 @@ Allowing a Project to contain multiple ontologies would break the GitLab-aligned
 | Concept | Responsibility
 
 | Project
-| Workspace container: members, visibility, ABAC policies, Git-like repository, audit events. Created/deleted/moved via `/api/v1/projects/...`. The unit of access and versioning.
+| Project container: members, visibility, ABAC policies, Git-like repository, audit events. Created/deleted/moved via `/api/v1/projects/...`. The unit of access and versioning.
 
 | Ontology
 | Graph content: TBox/ABox, classes, properties, individuals, axioms. Reached via `/api/v1/ontologies/{id}` where `{id}` is the ontology id. Inherits access/visibility from its Project via the 1:1 link.

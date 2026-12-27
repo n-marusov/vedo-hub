@@ -10,7 +10,7 @@ They represent categories or types of things in the domain.
 
 To create a new class:
 
-. Open the ontology workspace.
+. Open the ontology editor.
 . In the *Class Tree* panel, locate the parent class.
 . Click the + icon to add a child class.
 . Enter the class ID and label.

@@ -142,7 +142,7 @@ Rules:
 
 ### Phase 2 — Documentation and traceability
 
-- [ ] **Task 10: Update documentation references**
+- [x] **Task 10: Update documentation references**
   - `docs/antora/user-guide/modules/ROOT/pages/versioning.adoc`: lines 8, 20, 23, 26 and 136 — replace editor-screen «workspace» / «workspace toolbar» with «editor» / «editor toolbar»; keep line 177 «authenticated workspace shell» (global shell) unchanged.
   - `docs/antora/user-guide/modules/ROOT/pages/query-abox-and-collaboration.adoc:15`: «The workspace ABox view supports» → «The editor ABox view supports».
   - `docs/antora/ontology-editor/modules/ROOT/pages/classes.adoc:13`: «Open the ontology workspace.» → «Open the ontology editor.»
@@ -155,7 +155,7 @@ Rules:
   - Specs: `glossary` (`specs/glossary.md`), `REQ-FR-ui.experience.gui-implementation` (`specs/fun-req/REQ-FR-ui.experience.gui-implementation.yaml`).
   - Logging: none.
 
-- [ ] **Task 11: Update traceability for the modified tests**
+- [x] **Task 11: Update traceability for the modified tests**
   - Inspect `specs/traceability.yaml` `verifiedBy` for `REQ-FR-ui.experience.gui-implementation`; add `apps/services/frontend/src/__tests__/AppShellStandalone.spec.ts` and `apps/services/frontend/src/__tests__/ShellPermissions.spec.ts` if missing; preserve traceability entries for the refactoring's shared-component tests (`Panel.spec.ts`, `ProjectPage.spec.ts`, `ProjectContextBar.spec.ts`, `StatCard.spec.ts`) and add them if the refactoring left them untracked; remove stale triples for changed/renamed test files if any. Note: `tests/e2e/pages/ontology-workspace.page.ts` is a page object, not a test suite — do not add it as a `test_path`; record that decision if checked.
   - Preserve the dirty `specs/` submodule baseline from the GUI/style-unification refactoring (`REQ-FR-ui.experience.gui-implementation` AC-2/F6/AC-6, `REQ-NFR-ui.usability.style-unification`, `REQ-NFR-ui.usability.design-system-consistency`, `ADR-DES.UI.design-system-contract`) when running sdd upserts/reindex.
   - Run `specs_reindex {check:true, write:true}` via sdd and confirm `specs_meta` reports `index_state=fresh`; if `drift.manifest` remains, regenerate `specs/manifest.json` and `specs/index/` with `python3 scripts/ci/build_manifest.py` and `python3 scripts/ci/build_index.py` per `specs/AGENTS.md`.

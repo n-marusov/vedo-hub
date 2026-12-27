@@ -19,7 +19,7 @@ Architecture: `auth-service` owns org data (PostgreSQL), exposes gRPC API. `api-
 * Inheritance: memberships propagate from parent to child (max-role-wins)
 * Max Role Wins: highest role across inherited and direct memberships
 
-See xref:project-ontology-model.adoc[Project ↔ Ontology Model] for the dedicated explanation of the 1:1 invariant and the responsibility split between Project (workspace) and Ontology (graph content).
+See xref:project-ontology-model.adoc[Project ↔ Ontology Model] for the dedicated explanation of the 1:1 invariant and the responsibility split between Project (container) and Ontology (graph content).
 
 == Role Hierarchy
 

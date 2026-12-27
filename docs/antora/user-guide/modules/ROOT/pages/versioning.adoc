@@ -5,7 +5,7 @@
 
 VEDO Core provides Git-like versioning for ontologies through the dedicated Versioning Service. Ontology data itself is served by REST/GraphQL APIs, while review, validation, and release flows degrade with an explicit unavailable message when the current backend does not expose the endpoint.
 
-The workspace exposes these flows:
+The editor exposes these flows:
 
 * *Revision context* — switch branches, tags, or commits from the toolbar.
 * *Commits* — create commits and proposal branches from the editor.
@@ -17,13 +17,13 @@ The workspace exposes these flows:
 
 == Revision Context
 
-The toolbar revision switcher (`RevisionContextSwitcher`) controls which branch, tag, or commit the workspace shows.
+The toolbar revision switcher (`RevisionContextSwitcher`) controls which branch, tag, or commit the editor shows.
 
 * Selecting `main` or another branch restores the editable working context.
-* Selecting a tag or commit switch the workspace into a read-only snapshot; editing actions are disabled and the read-only banner is shown.
+* Selecting a tag or commit switches the editor into a read-only snapshot; editing actions are disabled and the read-only banner is shown.
 * *Return to branch* restores the working branch used before the snapshot.
 * Switching away from uncommitted local changes asks for confirmation before discarding the draft state.
-* The selected reference is written to the workspace URL as `?ref=<name>` so the view can be shared or restored on reload.
+* The selected reference is written to the editor URL as `?ref=<name>` so the view can be shared or restored on reload.
 
 == Commits
 
@@ -133,7 +133,7 @@ Open a class, property, or individual and switch the property panel to the *Hist
 
 == Project Overview
 
-Open `/project/:id/overview` from the workspace toolbar.
+Open `/project/:id/overview` from the editor toolbar.
 
 * Shows the project description and ontology metrics (classes, properties, individuals, axioms); unavailable metrics are reported without blocking the page.
 * Shows the last validation result, recent commits, recent merge requests, and members with links to the corresponding pages.
