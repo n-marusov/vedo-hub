@@ -10,17 +10,31 @@ column/row result set with table/graph views and client-side CSV, JSON, or
 Turtle export. Bulk export of saved queries is available through the
 user-scoped export job API (`/user/queries/export`).
 
-== ABox Search, Bulk Edit, and Navigation
+== ABox Objects View, Toolbar, and Graph
 
-The editor ABox view supports:
+The center of the Ontology Editor switches between *Individuals* (Objects) and *Graph*.
+The Objects view supports:
 
-* Server-side search (`GET /projects/{id}/abox/search?q=...`) with
-  class filtering and autocomplete.
-* Multi-select bulk edit and delete (`/projects/{id}/abox/bulk_edit`,
-  `/projects/{id}/abox/bulk_delete`), which route through the branch/commit
-  write path and return the resulting commit id.
-* XLSX export of selected individuals (`/projects/{id}/abox/export_xlsx`).
-* Linked-individual navigation from an individual detail to related entities.
+* ArchiGraph.MIR-style individuals panel toolbar: create individual (selected class
+  preselected), column chooser (Name/Type/Id, persisted per ontology), sort
+  (Name/Type/Id asc/desc/reset), filter popover (name search + class selector + clear),
+  page size (10/25/50/100), and previous/next pagination with page info.
+* Class selector/filter: selecting a class in the Class Tree or in the toolbar class
+  selector filters the list; when the selected class has no individuals, the empty state
+  names the class and offers *Show all individuals*.
+* Contextual bulk actions that appear only after selection: *Edit selected*,
+  *Export selected*, *Delete selected*, and *Clear selection*. Bulk edit/delete route
+  through the branch/commit write path and return the resulting commit id; export
+  produces XLSX (`/projects/{id}/abox/export_xlsx`).
+* Compact linked-individual preview with `IndividualReferenceLink` navigation; editable
+  individual fields live in the right entity card (PropertyPanel), not duplicated in the
+  center list.
+
+Switching the center to *Graph* shows the ABox or TBox graph (TBox/ABox kind toggle,
+2D/3D view toggle, 2D scope full/class neighborhood, layout Dagre/Grid/Circular, edge
+legend, table fallback). In ABox mode, clicking an individual node opens its entity card;
+clicking a class node selects that class. The selected class stays centered in the 2D
+neighborhood scope, and nodes can be expanded/collapsed progressively.
 
 == Releases, DOI, and Deployments
 

@@ -24,18 +24,21 @@ The ontology editor opens with a default `owl:Thing` class and a main branch.
 
 == Step 2: Add Classes
 
-. In the left *Class Tree* panel, click the + icon next to the root node.
+. In the left *Class Tree* panel toolbar, click *Create class*.
 . Enter a class name (e.g., `Person`).
 . Click *Create*.
 . Repeat to add more classes: `Organization`, `Product`, `Order`.
+. Use the class panel toolbar to switch Tree/List view, toggle favorites, or expand/collapse
+  all branches. The class tree remains visible while you work in the center view.
 
 TIP: Classes can have multiple parents. Use the class edit dialog to add parent
-relationships.
+relationships; the currently selected class is preselected as parent.
 
 == Step 3: Add Properties
 
-. Switch to the *Properties* tab in the right panel.
-. Click *Create Property*.
+. Select a class in the class tree.
+. In the right entity card, open the *Properties* tab and click *Create property*
+  (`Create Property`).
 . Choose property type:
    * *ObjectProperty* — relates individuals to individuals (e.g., `hasEmployee`)
    * *DatatypeProperty* — relates individuals to literal values (e.g., `age`)
@@ -45,10 +48,17 @@ relationships.
 == Step 4: Create Individuals
 
 . Select a class in the class tree (e.g., `Person`).
-. In the right panel, click *Add Individual*.
+. In the center view switch, choose *Individuals* (Objects).
+. Click *Create individual* in the Objects toolbar; the selected class is preselected.
 . Enter a label (e.g., `Alice_Johnson`).
 . Optionally add property values.
 . Click *Create*.
+
+Switch the center view to *Graph* to inspect the selected class neighborhood in 2D:
+choose *Class neighborhood* scope, toggle *TBox*/*ABox* graph kinds, and use the edge legend
+and node expand/collapse controls. Selecting a node or an Objects row opens the entity card
+on the right; use *Back* there to return to the previous entity context. The panel resize
+handles and the toolbar *Fullscreen* toggle adjust the editor layout.
 
 == Step 5: Commit Changes
 

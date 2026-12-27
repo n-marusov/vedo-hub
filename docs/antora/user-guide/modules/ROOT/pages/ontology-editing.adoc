@@ -1,29 +1,53 @@
 = Ontology Editing
-:description: Working with classes, properties, and relationships in the VEDO Core editor.
+:description: Working with classes, properties, individuals, and graph views in the VEDO Core Ontology Editor.
 
 == Ontology Editor
 
-The ontology editor provides a visual graph interface powered by Vue Flow. It supports:
+The Ontology Editor (`/project/:id/workspace`) uses a three-panel layout:
 
-* Drag-and-drop node creation and positioning
-* Class and property editing panels
-* Relationship drawing between classes
-* Real-time collaboration with other users
+* *Left — Class Tree*: classic recursive TreeView with a class panel toolbar (create class,
+  favorites filter, tree/list view, expand/collapse all), search/filter, drag-and-drop move
+  feedback, and keyboard navigation (Arrows, Home/End, Enter/Space). The class tree remains
+  visible on desktop across center modes and opens as a drawer on narrow screens.
+* *Center — Objects / Graph*: switches between the selected class individuals list and the
+  graph visualization. Graph controls include TBox/ABox kind, 2D/3D view, 2D scope
+  (Full graph / Class neighborhood), neighborhood depth, layout (Dagre default, Grid,
+  Circular), edge legend, table fallback, and an expand toggle.
+* *Right — Entity card*: the PropertyPanel for the selected entity with tabs
+  General/Properties/Relations/History/Blame, inline editing, delete confirmation,
+  annotations, class-property creation, and Back navigation. AI suggestions for the selected
+  class are available in a collapsible section (open by default).
+
+The toolbar holds the revision switcher, AI Import trigger, fullscreen toggle,
+Publish/Commit (inline on wide screens, in the overflow menu below 1280 px), and Save
+(the only primary action). The editor keeps its full-bleed shell; panel resize sliders
+between the three panels support pointer drag and keyboard adjustment and reset on
+double-click.
 
 == Classes
 
 === Creating a Class
 
-. Right-click on the canvas and select *Add Class*.
-. Enter a class name (IRI label).
-. Optionally add a description.
-. The class node appears on the canvas.
+. Select a parent class in the Class Tree (optional).
+. In the class panel toolbar, click *Create class*.
+. Enter a class name (IRI label) and optionally a description.
+. The selected class is preselected as parent; multiple inheritance is supported.
+. Click *Create*.
 
 === Editing a Class
 
-. Click on a class node to open the properties panel.
-. Edit the label, description, or annotations.
-. Changes are saved to the current working branch.
+. Click a class in the Class Tree; the selected class stays highlighted while you inspect
+  properties or individuals.
+. In the right entity card, click *Edit*.
+. Edit the label or description.
+. Click *Save*.
+
+=== Class Panel Toolbar
+
+The class panel toolbar provides create class, favorites filter, Tree/List view toggle,
+expand all, and collapse all. The classic TreeView uses chevrons and indentation instead of
+bullet glyphs, exposes `role="tree"`/`treeitem`/`group` semantics with `aria-level`,
+`aria-expanded`, and `aria-selected`, and supports roving tabindex keyboard navigation.
 
 == Properties
 
@@ -37,19 +61,55 @@ The ontology editor provides a visual graph interface powered by Vue Flow. It su
 
 To add a property:
 
-. Select a class node.
-. In the properties panel, click *Add Property*.
+. Select a class in the Class Tree.
+. In the entity card, open the *Properties* tab and click *Create property*.
 . Choose the property type.
-. Enter the property name and range.
+. Enter the property name, domain, and range.
 
-== Relationships
+== Individuals (Objects View)
 
-Relationships (object properties) are drawn as edges between class nodes:
+The center *Individuals* view lists individuals of the selected class with its own
+ArchiGraph.MIR-style toolbar: create individual (selected class preselected), column chooser
+(Name/Type/Id, persisted per ontology), sort (Name/Type/Id asc/desc/reset), filter popover
+(name search + class selector + clear), page size (10/25/50/100), and pagination. The
+contextual bulk toolbar appears only after selection and offers edit, export, delete, and
+clear. When the selected class has no individuals, the empty state names the class and
+offers *Show all individuals*.
 
-. Hover over a class node — connection handles appear.
-. Drag from the handle to another class node.
-. Enter the relationship name.
-. The edge is created and visible on the canvas.
+== Graph Visualization
+
+Switch the center to *Graph*:
+
+* *Graph kind* — TBox (classes, subClassOf, object properties) or ABox (individuals,
+  rdf:type, reference values).
+* *2D/3D* — 2D is the default. 3D is lazy-loaded; when WebGL is unavailable the 3D option
+  is disabled with an explanation and 2D/table fallback continue to work.
+* *2D scope* — *Full graph* or *Class neighborhood*. In neighborhood scope the selected
+  class is centered and connected nodes appear up to the chosen depth (1/2/3/5/10,
+  default 3). Clicking a node or using its expand/collapse control (Enter/Space)
+  progressively reveals or collapses neighbors; shared paths stay visible and cycles
+  terminate.
+* *Layout* — Dagre (default for directed ontology graphs), Grid, or Circular. Positions are
+  deterministic and the viewport fits the graph after relayout; large graphs compute layout
+  in a Web Worker with a main-thread fallback.
+* *Edge legend* — solid `subClassOf`, dashed object property, dotted datatype property.
+  Node icons use Lucide icons; the table fallback remains available for accessibility.
+* *Expand* — the graph region can be expanded with a toggle; Escape collapses it and
+  returns focus to the toggle.
+
+== Inspector Back Navigation
+
+Selecting a property or individual from a class pushes the previous context. The entity
+card shows a *Back* button that restores the previous class or entity selection while
+keeping the selected class highlighted in the tree. Reloads after save/annotation do not
+create duplicate history entries.
+
+== AI Import Panel
+
+The toolbar *AI Import* trigger toggles the panel, exposes `aria-expanded`/`aria-controls`,
+and shows an active state while open. The panel has a close button that returns focus to
+the trigger. In the Document Import tab, the single/batch upload-mode switch sits above
+the uploader. Upload progress and sequence preview remain intact while the panel is open.
 
 == Real-time Collaboration
 

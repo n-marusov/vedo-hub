@@ -6,75 +6,103 @@
 Individuals (ABox — Assertional Box) are instances of classes. They represent
 specific objects in the domain being modeled.
 
+== Center Objects View
+
+The center of the Ontology Editor switches between *Individuals* (Objects) and *Graph*.
+The Objects view lists individuals of the selected class and provides a toolbar above the
+list:
+
+* *Create individual* — opens the Create Individual dialog with the selected class
+  preselected.
+* *Columns* — chooses visible Name/Type/Id columns; the choice is stored per ontology in
+  the browser.
+* *Sort* — sorts by Name, Type, or Id in ascending/descending order, or resets sorting.
+* *Filter* — opens a popover with name search, class selector, and clear action.
+* *Page size* — 10/25/50/100 rows per page.
+* *Pagination* — previous/next page controls and page information.
+* *Contextual bulk actions* — *Edit selected*, *Export selected*, *Delete selected*, and
+  *Clear selection* appear only after at least one individual is selected.
+
+The right rail is an entity card (PropertyPanel) only; it does not duplicate the
+individuals list or bulk controls.
+
 == Creating Individuals
 
 . Select a class in the *Class Tree* (e.g., `Person`).
-. In the right panel, click *Add Individual*.
+. In the center Objects toolbar, click *Create individual*.
 . Enter a label for the individual (e.g., `Alice_Johnson`).
-. Optionally enter an ID (auto-generated if omitted).
+. The selected class is preselected; optionally choose another class.
 . Optionally add property values:
    * *Literal values* — for DatatypeProperties (e.g., name, age)
    * *Reference values* — for ObjectProperties (e.g., worksFor → Organization)
 . Click *Create*.
 
-== Reading Individuals
+== Reading and Editing Individuals
 
-Select an individual to view its full card:
+Open an individual from the Objects list or by clicking a node in the ABox graph:
 
-* ID and label
-* Class type
-* All literal property values (property → value)
-* All reference property values (property → linked individual)
-* Direct links to navigate to linked individuals
-
-== Editing Individuals
-
-To modify an individual:
-
-. Select the individual.
-. Click *Edit*.
-. Modify the label or comment.
-. Add/remove literal values and reference values.
-. Click *Save*.
+* The center shows a compact linked-reference preview (`IndividualReferenceLink`) with
+  clickable reference values.
+* The right entity card (PropertyPanel) shows the editable individual card with ID, label,
+  class type, literal values, reference values, and tabs for General/Properties/Relations/
+  History/Blame.
+* *Back* in the entity card restores the previous class or entity context; the selected
+  class stays highlighted in the class tree.
 
 === Adding Literal Values
 
-. In the edit dialog, locate *Literal Values*.
-. Select a DatatypeProperty from the dropdown.
-. Enter the value.
-. Click *Add*.
-. The value is saved immediately.
+. Select the individual in the entity card.
+. Open the *Properties* tab.
+. Enter a property ID and literal value.
+. Click *Add literal value*.
 
 === Adding Reference Values
 
-. In the edit dialog, locate *Reference Values*.
-. Select an ObjectProperty from the dropdown.
-. Search for the target individual.
-. Select the target.
-. Click *Add*.
+. Select the individual in the entity card.
+. Open the *Properties* tab.
+. Enter a property ID and target individual ID.
+. Click *Add reference*.
+
+Values are saved immediately through the versioned write path.
 
 == Deleting Individuals
 
-. Select the individual.
-. Click *Delete*.
-. If other individuals reference this one, a warning shows the count.
-. Optionally cascade delete (removes incoming references).
-. Confirm deletion.
+. Select one or more individuals in the Objects list.
+. Click *Delete selected* in the contextual bulk bar (or *Delete* in the entity card for a
+  single individual).
+. Confirm deletion; cascade removal of incoming references is optional.
+. The change is routed through the current branch/commit path.
 
 == Filtering Individuals
 
-The individual list supports:
+The Objects toolbar and list support:
 
-* *Class filter* — show only individuals of a specific class
-* *Text search* — search by label and ID
-* *Property filter* — filter by literal value in format `property_id:operator:value`
+* *Class selector* — show only individuals of a specific class (or *All classes*).
+* *Name search* — search by individual label.
+* *Sort* — Name/Type/Id ascending or descending.
+* *Page size/pagination* — 10/25/50/100 rows per page.
 
-Example property filter: `age:eq:30` — shows individuals with age equal to 30.
+When the selected class has no individuals, the empty state names the class and offers
+*Show all individuals* to reset the filter.
+
+== Graph View (ABox/TBox)
+
+Switch the center to *Graph* to visualize the ontology:
+
+* *Graph kind* — TBox (classes, subClassOf, object properties) or ABox (individuals,
+  rdf:type, reference values).
+* *View* — 2D (default) or lazy-loaded 3D. 3D is disabled with an explanation when WebGL
+  is unavailable; 2D and the table fallback remain usable.
+* *Scope (2D)* — *Full graph* or *Class neighborhood*; the selected class is centered in
+  neighborhood mode and connected nodes appear up to the chosen depth.
+* Node clicks open the individual or select the class; in neighborhood scope a node click
+  also expands/collapses its neighbors progressively.
 
 == Cross-Link Navigation
 
-Reference values are clickable links. Click a linked individual to navigate
-to its full card, enabling exploration of the ontology graph.
+Reference values are clickable links. Click a linked individual to navigate to its entity
+card, then use *Back* to return to the previous context. This enables exploration of the
+ontology graph without losing the selected class.
 
 == Individual Operations Summary
 

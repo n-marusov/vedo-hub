@@ -14,6 +14,19 @@ RDF serialization formats.
 | RDF/XML | `.rdf` | `application/rdf+xml` | ✅ | ✅
 |===
 
+== AI Import Panel
+
+Open the AI Import panel from the toolbar trigger (`AI Import`). The trigger exposes
+`aria-expanded` and `aria-controls`, and shows an active state while the panel is open.
+
+* The panel has `id="workspace-ai-panel"` and a close button. Closing it returns focus to
+  the toolbar AI trigger.
+* In the *Document Import* tab, the upload-mode switch (*Single file* / *Batch upload*)
+  is placed above the uploader so changing mode does not shift the uploader.
+* Upload progress and the extracted sequence preview are preserved while the panel is
+  open. Review the sequence, include/exclude steps, and apply them through the versioned
+  write path.
+
 == Exporting Ontologies
 
 . Open the ontology you want to export.

@@ -10,63 +10,93 @@ They represent categories or types of things in the domain.
 
 To create a new class:
 
-. Open the ontology editor.
-. In the *Class Tree* panel, locate the parent class.
-. Click the + icon to add a child class.
+. Open the Ontology Editor.
+. In the *Class Tree* panel toolbar, click *Create class*.
 . Enter the class ID and label.
 . Optionally add a comment (rdfs:comment).
+. Optionally select one or more parent classes (multiple inheritance); the currently
+  selected class is preselected as the default parent.
 . Click *Create*.
 
 A class can have multiple parents (multiple inheritance). Use the class edit dialog
 to add or remove parent relationships.
 
-== Class Hierarchy
+== Class Panel Toolbar
 
-The class tree displays the hierarchy with nested children:
-- Expand/collapse nodes using the ▶/▼ toggle
-- Select a class to view its details in the property panel
-- Search/filter classes using the search bar
+The class panel toolbar contains:
+
+* *Create class* — opens the Create Class dialog with the selected class as parent.
+* *Favorite classes* — toggles a per-ontology favorites filter; favorites are stored in the
+  browser and the tree shows favorite classes plus their ancestors.
+* *Tree / List* — switches between the classic recursive TreeView and an accessible flat
+  list with the same filter and selection.
+* *Expand all / Collapse all* — expands or collapses visible branches.
+
+In read-only snapshots the create action is disabled.
+
+== Class Tree
+
+The class tree is a classic recursive TreeView for arbitrary depth:
+
+* Rows use Lucide chevrons for expand/collapse and indentation instead of bullet glyphs.
+* Expandable nodes expose accessible toggle labels; leaf nodes use an indentation spacer.
+* The tree uses `role="tree"`, `role="treeitem"`, and `role="group"` with `aria-level`,
+  `aria-expanded`, and `aria-selected` on the same focusable row.
+* Keyboard navigation: Arrow Up/Down move rows, Arrow Right expands or enters a child,
+  Arrow Left collapses or moves to the parent, Home/End jump to first/last, Enter/Space
+  select the focused class.
+* Search/filter classes using the search bar; filtered branches expand automatically.
+* The selected class stays highlighted (high-contrast selected state) while properties or
+  individuals are inspected in the center and right panels.
 
 === Multiple Inheritance
 
 To add additional parents to a class:
 
 . Select the class in the tree.
-. Open the edit dialog.
+. Click *Edit* in the entity card (PropertyPanel).
 . In the *Parents* field, add parent class IDs separated by commas.
-. Click *Update*.
+. Click *Save*.
 
 == Editing Classes
 
 To edit a class:
 
 . Select the class in the tree.
-. Click the *Edit* button in the property panel.
-. Modify the label, comment, or parent relationships.
+. Click *Edit* in the entity card.
+. Modify the label or comment.
 . Click *Save*.
 
-Changes are applied immediately and shown in the tree.
+The entity card tabs are *General*, *Properties*, *Relations*, *History*, and *Blame*.
+Property rows in the Properties tab are selectable; selecting a property pushes the
+previous class context so *Back* returns to the class.
 
 == Deleting Classes
 
 To delete a class:
 
 . Select the class in the tree.
-. Click the *Delete* button.
-. If the class has dependent entities (subclasses, properties referencing it in domain/range),
-   a warning is shown with the count of dependencies.
-. Optionally cascade the deletion.
-. Confirm the deletion.
+. Click *Delete* in the entity card.
+. Confirm the deletion in the dialog.
 
-WARNING: Cascade deletion removes all dependent subclasses. Use with caution.
+WARNING: Deleting a class that has dependent entities can remove or invalidate dependent
+subclasses and property references. Use with caution.
 
-== Graph Neighborhood
+== Class Neighborhood and Graph
 
-Select a class and use the *Graph View* to see:
+Selecting a class in the Class Tree drives the center view:
 
-* Connected classes via ObjectProperties (subject → property → object triples)
-* Configurable depth (1 = directly connected only)
-* Visual graph with nodes and edges
+* In *Individuals* (Objects) view, the list filters to the selected class.
+* In *Graph* view with 2D *Class neighborhood* scope, the selected class is centered and
+  connected classes/individuals appear up to the chosen depth (1/2/3/5/10, default 3).
+* Nodes can be expanded or collapsed progressively by clicking a node or using its
+  accessible expand/collapse control (Enter/Space). Shared paths stay visible when one
+  branch collapses, and cycles terminate.
+* The 2D *Full graph* scope shows the complete TBox or ABox graph. Layout can be switched
+  between *Dagre* (default), *Grid*, and *Circular*; positions are deterministic and the
+  viewport fits the graph after relayout.
+* The edge legend explains `subClassOf` (solid), object property (dashed), and
+  datatype property (dotted) styles.
 
 == Class Operations Summary
 

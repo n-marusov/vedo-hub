@@ -9,11 +9,25 @@ Git-like versioning, and multiple import/export formats.
 
 == Architecture Overview
 
-The ontology editor follows a three-panel layout:
+The Ontology Editor follows a three-panel ArchiGraph.MIR-inspired layout:
 
-* *Class Tree (left)* — hierarchical browser for OWL classes
-* *Graph Panel (center)* — displays individuals and their property values
-* *Property Panel (right)* — detailed view of selected entities
+* *Class Tree (left)* — classic recursive TreeView for OWL classes with a panel toolbar
+  (create class, favorites filter, tree/list view, expand all, collapse all), filter/search,
+  drag-and-drop move feedback, and keyboard navigation. The class tree stays available on
+  desktop across all center modes and becomes a drawer on narrow screens.
+* *Center view (middle)* — switches between the selected class *Individuals* (Objects) list
+  and the *Graph* visualization (TBox/ABox, 2D/3D, 2D scope full/class neighborhood).
+  The Objects view has its own ArchiGraph.MIR-style toolbar (create individual, column chooser,
+  sort, filter, class selector, page size, pagination, contextual bulk actions).
+* *Entity card (right)* — the PropertyPanel for the selected class, property, or individual,
+  with tabs General/Properties/Relations/History/Blame, inline edit/delete/annotation,
+  class-property creation, and Back navigation that restores the previous entity context.
+  AI suggestions for the selected class open in a collapsible section.
+
+The legacy `Class Hierarchy / TBox Graph / ABox Graph` tab toolbar is removed. The editor
+keeps its full-bleed shell and adds a *Fullscreen* toggle; the panel widths are resizable
+with pointer drag or keyboard (Arrow keys, Home/End, double-click reset) and are remembered
+per browser.
 
 == Getting Started
 
@@ -29,7 +43,16 @@ and xref:properties.adoc[Properties].
 
 === ABox Editor
 Create individual instances of classes, assign property values (literals and references),
-and navigate linked individuals. See xref:individuals.adoc[Individuals].
+and navigate linked individuals from the center Objects view or the ABox graph. See
+xref:individuals.adoc[Individuals].
+
+=== Graph Visualization
+The Graph view renders TBox or ABox graphs in 2D (default) or lazy-loaded 3D, with an edge
+legend, Lucide node icons, real deterministic layout (Dagre default, Grid, Circular),
+fit-view after relayout, and a 2D scope switch between the full graph and the selected
+class neighborhood. In neighborhood scope the selected class is centered and nodes can be
+expanded or collapsed progressively by click or keyboard (Enter/Space). 3D is disabled with
+an explanation when WebGL is unavailable, while 2D and the table fallback remain available.
 
 === Versioning
 Built-in Git-like versioning with commits, branches, checkout, and rollback.
@@ -37,7 +60,8 @@ All changes are tracked as deltas. See xref:versioning.adoc[Versioning].
 
 === Import & Export
 Import ontologies from Turtle/RDF/XML files and export to canonical Turtle format.
-xref:import-export.adoc[Learn more →]
+The AI Import panel has a close button that returns focus to the toolbar trigger, and the
+upload-mode switch sits above the uploader. xref:import-export.adoc[Learn more →]
 
 === REST API
 Full REST API for integration: CRUD on classes, properties, individuals, SPARQL and
