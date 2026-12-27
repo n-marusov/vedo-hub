@@ -6,26 +6,24 @@
     :breadcrumbs="breadcrumbs"
   >
 
-    <div
-      v-if="loading"
-      class="mr-detail-page__state"
-      data-testid="mr-loading"
-      role="status"
-      aria-busy="true"
-    >
-      <span>{{ t('merge_requests.loading_detail') }}</span>
-      <Skeleton :lines="4" :height="14" :width="70" />
-    </div>
+    <Panel v-if="loading" class="mr-detail-page__state" flush>
+      <div class="ui-list-state" data-testid="mr-loading" role="status" aria-busy="true">
+        <span>{{ t('merge_requests.loading_detail') }}</span>
+        <Skeleton :lines="4" :height="14" :width="70" />
+      </div>
+    </Panel>
 
-    <div v-else-if="error" class="mr-detail-page__state mr-detail-page__state--error" data-testid="mr-load-error">
-      <ErrorState
-        :title="error === t('merge_requests.planned_notice') ? t('merge_requests.title') : t('common.load_error')"
-        :message="error"
-        :retry-label="t('common.retry')"
-        retry-testid="mr-load-retry"
-        @retry="fetchAll"
-      />
-    </div>
+    <Panel v-else-if="error" class="mr-detail-page__state mr-detail-page__state--error" flush>
+      <div class="ui-list-state" data-testid="mr-load-error">
+        <ErrorState
+          :title="error === t('merge_requests.planned_notice') ? t('merge_requests.title') : t('common.load_error')"
+          :message="error"
+          :retry-label="t('common.retry')"
+          retry-testid="mr-load-retry"
+          @retry="fetchAll"
+        />
+      </div>
+    </Panel>
 
     <template v-else-if="mr">
       <div data-testid="mr-detail" class="mr-detail-page__content">
@@ -171,6 +169,7 @@ import SemanticDiffView from '@/components/organisms/SemanticDiffView.vue'
 import ConfirmDialog from '@/components/ui-kit/ConfirmDialog.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
@@ -625,16 +624,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.mr-detail-page__state {
-  padding: var(--space-6);
-  text-align: center;
-  color: var(--text-muted);
-}
-
-.mr-detail-page__state--error {
-  color: var(--destructive-text);
-}
-
 .mr-detail-page__content {
   display: flex;
   flex-direction: column;

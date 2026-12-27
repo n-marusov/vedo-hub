@@ -2,10 +2,10 @@
 <!-- @ctx: Group row — GitLab-like hierarchy row with identity, counters, created time and actions menu -->
 <template>
   <article
-    :class="['gp-row', 'gp-row--group', { 'group-child-row': row.isChild, 'gp-row--child': row.isChild }]"
+    :class="['ui-list-row', 'gp-row', 'gp-row--group', { 'group-child-row': row.isChild, 'gp-row--child': row.isChild, 'ui-list-row--child': row.isChild }]"
     :data-group-id="row.id"
   >
-    <div class="gp-row-main">
+    <div class="ui-list-row-main gp-row-main">
       <div class="gp-row-top">
         <span class="gp-row-indent" :style="{ width: row.indent + 'px' }" aria-hidden="true"></span>
         <IconButton
@@ -23,7 +23,7 @@
         <span class="gp-row-logo" aria-hidden="true">{{ row.logoLetter }}</span>
         <RouterLink
           :to="`/dashboard/groups/${row.id}`"
-          :class="['gp-row-name', 'gp-row-name-link', { 'gp-row-name-active': row.active }]"
+          :class="['ui-list-row-name', 'gp-row-name', 'gp-row-name-link', { 'gp-row-name-active': row.active }]"
           data-testid="page-groups-row-link"
         >
           {{ row.name }}
@@ -51,15 +51,15 @@
       </div>
       <p
         v-if="row.description"
-        class="gp-row-desc"
+        class="ui-list-row-desc gp-row-desc"
         :style="{ paddingLeft: row.indent + 106 + 'px' }"
       >
         {{ row.description }}
       </p>
     </div>
 
-    <div class="gp-row-meta">
-      <div class="gp-row-counters">
+    <div class="ui-list-row-meta gp-row-meta">
+      <div class="ui-list-row-counters gp-row-counters">
         <div
           class="gp-counter gp-counter--subgroups"
           tabindex="0"
@@ -91,10 +91,10 @@
           </span>
         </div>
       </div>
-      <span v-if="row.created" class="gp-row-created">{{ row.created }}</span>
+      <span v-if="row.created" class="ui-list-row-created gp-row-created">{{ row.created }}</span>
     </div>
 
-    <div class="gp-row-menu">
+    <div class="ui-list-row-actions gp-row-menu">
       <DropdownMenu
         :items="actionItems"
         :label="t('groups.group_actions')"
@@ -178,24 +178,7 @@ function onActionSelect(item: DropdownMenuItem): void {
 
 <style scoped>
 .gp-row {
-  display: flex;
-  flex-direction: row;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--card);
-  transition: background-color var(--transition-fast);
-}
-
-.gp-row:last-child {
-  border-bottom: none;
-  border-bottom-left-radius: calc(var(--radius-lg) - 1px);
-  border-bottom-right-radius: calc(var(--radius-lg) - 1px);
-}
-
-.gp-row:hover {
-  background: var(--surface-hover);
 }
 
 .gp-row--child {
@@ -204,15 +187,6 @@ function onActionSelect(item: DropdownMenuItem): void {
 
 .gp-row--child:hover {
   background: var(--surface-hover);
-}
-
-.gp-row-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  justify-content: center;
 }
 
 .gp-row-top {
@@ -263,17 +237,6 @@ function onActionSelect(item: DropdownMenuItem): void {
   flex-shrink: 0;
 }
 
-.gp-row-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-primary);
-}
-
 .gp-row-name-link {
   text-decoration: none;
 }
@@ -295,40 +258,6 @@ function onActionSelect(item: DropdownMenuItem): void {
 
 .gp-row-role {
   flex-shrink: 0;
-}
-
-.gp-row-desc {
-  margin: 0;
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  line-height: var(--line-height-normal);
-  color: var(--text-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.gp-row-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--space-1);
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.gp-row-counters {
-  display: flex;
-  flex-direction: row;
-  gap: var(--space-3);
-}
-
-.gp-row-created {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
-  text-align: right;
-  white-space: nowrap;
 }
 
 .gp-counter {
@@ -383,12 +312,6 @@ function onActionSelect(item: DropdownMenuItem): void {
 .gp-counter:focus-visible .gp-tooltip {
   visibility: visible;
   opacity: 1;
-}
-
-.gp-row-menu {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
 }
 
 @media (max-width: 768px) {

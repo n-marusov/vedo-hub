@@ -2,53 +2,61 @@
 <!-- @ctx: Molecule/DeploymentCard — individual deployment entry with readable name, author, single status and metadata -->
 <!-- Matches design/manifest.json DeploymentCard (Molecule/DeploymentCard) -->
 <template>
-    <div
-        class="deployment-card"
-        role="listitem"
-        :aria-label="t('deployments.card_label', { url })"
-    >
-        <div class="dc-header">
-            <span
-                :class="['dc-status', { 'dc-status--stopped': stopped }]"
-                data-testid="deployments-row-status"
-            >{{ status }}</span>
-            <span class="dc-name" data-testid="deployments-row-name">{{ name }}</span>
-            <span class="dc-url">{{ url }}</span>
-        </div>
+  <div
+    :class="['deployment-card', 'ui-list-row', { stopped }]"
+    role="listitem"
+    :aria-label="t('deployments.card_label', { url })"
+  >
+    <span class="ui-list-row-icon" aria-hidden="true">
+      <Cloud :size="16" />
+    </span>
 
-        <p v-if="failureReason" class="dc-failure" role="alert">{{ failureReason }}</p>
+    <div class="ui-list-row-main">
+      <div class="ui-list-row-top">
+        <span class="ui-list-row-name dc-name" data-testid="deployments-row-name">{{ name }}</span>
+        <Badge
+          :text="status"
+          :variant="stopped ? 'default' : 'success'"
+          data-testid="deployments-row-status"
+        />
+        <span class="dc-url">{{ url }}</span>
+      </div>
 
-        <div v-if="version || commit" class="dc-meta-row">
-            <span v-if="version" class="dc-meta">{{ version }}</span>
-            <span v-if="version && commit" class="dc-meta-dot">·</span>
-            <span v-if="commit" class="dc-meta">{{ commit }}</span>
-        </div>
+      <p v-if="failureReason" class="dc-failure" role="alert">{{ failureReason }}</p>
 
-        <div class="dc-footer">
-            <span class="dc-meta" data-testid="deployments-row-author">{{ author }}</span>
-            <span class="dc-meta-dot">·</span>
-            <span class="dc-meta">{{ created }}</span>
-            <template v-if="previousAvailable">
-                <span class="dc-meta-dot">·</span>
-                <span class="dc-meta">{{ previousVersion ? t('deployments.previous_version', { version: previousVersion }) : t('deployments.previous_available') }}</span>
-            </template>
-            <span class="dc-footer-spacer"></span>
-            <IconButton
-                class="dc-delete-btn"
-                size="sm"
-                :label="t('deployments.delete_label', { url })"
-                @click="$emit('delete')"
-            >
-                <Trash2 :size="14" aria-hidden="true" />
-            </IconButton>
-        </div>
+      <p class="ui-list-row-desc dc-meta-row">
+        <span v-if="version" class="dc-meta">{{ version }}</span>
+        <span v-if="version && commit" class="dc-meta-dot">·</span>
+        <span v-if="commit" class="dc-meta">{{ commit }}</span>
+        <span v-if="(version || commit) && author" class="dc-meta-dot">·</span>
+        <span v-if="author" class="dc-meta" data-testid="deployments-row-author">{{ author }}</span>
+        <span v-if="created" class="dc-meta-dot">·</span>
+        <span v-if="created" class="dc-meta">{{ created }}</span>
+        <template v-if="previousAvailable">
+          <span class="dc-meta-dot">·</span>
+          <span class="dc-meta">{{ previousVersion ? t('deployments.previous_version', { version: previousVersion }) : t('deployments.previous_available') }}</span>
+        </template>
+      </p>
     </div>
+
+    <div class="ui-list-row-actions">
+      <IconButton
+        class="dc-delete-btn"
+        size="sm"
+        :label="t('deployments.delete_label', { url })"
+        @click="$emit('delete')"
+      >
+        <Trash2 :size="15" aria-hidden="true" />
+      </IconButton>
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
+import Badge from '@/components/ui-kit/Badge.vue'
 import IconButton from '@/components/ui-kit/IconButton.vue'
 import { useI18n } from '@/composables/useI18n'
-import { Trash2 } from '@lucide/vue'
+import { Cloud, Trash2 } from '@lucide/vue'
 
 const { t } = useI18n()
 
@@ -82,94 +90,61 @@ defineEmits<{
 </script>
 
 <style scoped>
-.deployment-card {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--border-subtle);
-    transition: background var(--transition-fast, 0.15s ease);
-}
-
-.deployment-card:hover {
-    background: var(--muted);
-}
-
-.dc-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-}
-
-.dc-status {
-    font-family: var(--font-family-sans);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-semibold);
-    color: var(--status-done);
-}
-
-.dc-status--stopped {
-    color: var(--muted-foreground);
-}
-
-.dc-name {
-    font-family: var(--font-family-sans);
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-semibold);
-    color: var(--text-primary);
-}
-
 .dc-url {
-    font-family: var(--font-family-mono);
-    font-size: 11px;
-    color: var(--primary);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  color: var(--primary-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .dc-failure {
-    margin: 0;
-    font-family: var(--font-family-sans);
-    font-size: var(--font-size-xs);
-    color: var(--destructive-text);
+  margin: 0;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  color: var(--destructive-text);
 }
 
 .dc-meta-row {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.dc-footer {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    flex-wrap: wrap;
-}
-
-.dc-footer-spacer {
-    flex: 1;
-    min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
 }
 
 .dc-meta {
-    font-family: var(--font-family-sans);
-    font-size: var(--font-size-xs);
-    color: var(--text-secondary);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
 }
 
 .dc-meta-dot {
-    font-family: var(--font-family-sans);
-    font-size: var(--font-size-xs);
-    color: var(--text-muted);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
 }
 
 .dc-delete-btn {
-    color: var(--muted-foreground);
-    flex-shrink: 0;
+  color: var(--text-muted);
 }
 
 .dc-delete-btn:hover:not(:disabled) {
-    color: var(--destructive);
+  color: var(--destructive-text);
+}
+
+@media (max-width: 720px) {
+  .deployment-card {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .deployment-card .ui-list-row-main {
+    flex-basis: calc(100% - 48px);
+  }
+
+  .deployment-card .ui-list-row-actions {
+    margin-left: auto;
+  }
 }
 </style>

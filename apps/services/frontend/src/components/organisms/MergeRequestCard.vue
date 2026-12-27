@@ -7,29 +7,36 @@
         <ChevronDown :size="14" :class="['mrc-chevron', { 'mrc-chevron--closed': !open }]" aria-hidden="true" />
         <span class="mrc-title">{{ title }}</span>
       </span>
-      <span v-if="count !== undefined" class="mrc-badge">{{ count }}</span>
+      <Badge v-if="count !== undefined" class="mrc-badge" :text="String(count)" variant="default" />
     </button>
     <div v-if="open" class="mrc-body">
       <div v-if="mergeRequests.length" class="mrc-rows">
         <button
           v-for="mr in mergeRequests"
           :key="mr.id"
-          class="mr-row"
+          class="mr-row ui-list-row"
           type="button"
           :data-testid="`mr-row-${mr.iid}`"
           @click="$emit('select', mr)"
         >
-          <span class="mr-row__title">!{{ mr.iid }} {{ mr.title }}</span>
-          <span class="mr-row__meta">
-            <code>{{ mr.sourceBranch }}</code>
-            <ArrowRight :size="11" aria-hidden="true" />
-            <code>{{ mr.targetBranch }}</code>
-            <span>{{ mr.authorName }}</span>
+          <span class="ui-list-row-icon" aria-hidden="true">
+            <GitMerge :size="16" />
           </span>
-          <Badge
-            :text="mergeRequestStateLabel(mr.state ?? mr.status, t)"
-            :variant="statusVariant(mr.state ?? mr.status)"
-          />
+          <span class="ui-list-row-main">
+            <span class="ui-list-row-name mr-row__title">!{{ mr.iid }} {{ mr.title }}</span>
+            <span class="ui-list-row-desc mr-row__meta">
+              <code>{{ mr.sourceBranch }}</code>
+              <ArrowRight :size="11" aria-hidden="true" />
+              <code>{{ mr.targetBranch }}</code>
+              <span>{{ mr.authorName }}</span>
+            </span>
+          </span>
+          <span class="ui-list-row-meta">
+            <Badge
+              :text="mergeRequestStateLabel(mr.state ?? mr.status, t)"
+              :variant="statusVariant(mr.state ?? mr.status)"
+            />
+          </span>
         </button>
       </div>
       <span v-else class="mrc-empty">{{ emptyText }}</span>
@@ -42,7 +49,7 @@ import type { MergeRequestInfo } from '@/api/merge-requests'
 import Badge from '@/components/ui-kit/Badge.vue'
 import { useI18n } from '@/composables/useI18n'
 import { mergeRequestStateLabel } from '@/utils/presentation'
-import { ArrowRight, ChevronDown } from '@lucide/vue'
+import { ArrowRight, ChevronDown, GitMerge } from '@lucide/vue'
 
 withDefaults(
   defineProps<{
@@ -73,10 +80,13 @@ function statusVariant(status: string): 'success' | 'error' | 'info' | 'default'
 <style scoped>
 .mr-card {
   width: 100%;
-  background: var(--card);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.mr-card:last-child {
+  border-bottom: 0;
 }
 
 .mrc-header {
@@ -84,15 +94,21 @@ function statusVariant(status: string): 'success' | 'error' | 'info' | 'default'
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  background: transparent;
+  background: color-mix(in srgb, var(--surface-sunken) 42%, var(--card));
   border: 0;
-  color: var(--foreground);
+  color: var(--text-primary);
   cursor: pointer;
+  text-align: left;
+}
+
+.mrc-header:hover {
+  background: var(--surface-hover);
 }
 
 .mrc-header:focus-visible {
-  outline: 2px solid var(--ring);
+  outline: 2px solid var(--border-focus);
   outline-offset: -2px;
 }
 
@@ -100,6 +116,7 @@ function statusVariant(status: string): 'success' | 'error' | 'info' | 'default'
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  min-width: 0;
 }
 
 .mrc-chevron {
@@ -114,27 +131,12 @@ function statusVariant(status: string): 'success' | 'error' | 'info' | 'default'
 
 .mrc-title {
   font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-}
-
-.mrc-badge {
-  min-width: 20px;
-  height: 20px;
-  border-radius: 10px;
-  background: var(--muted);
-  padding: 1px 8px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
 }
 
 .mrc-body {
-  padding: 0 var(--space-4) var(--space-3);
+  padding: 0;
 }
 
 .mrc-rows {
@@ -143,17 +145,12 @@ function statusVariant(status: string): 'success' | 'error' | 'info' | 'default'
 }
 
 .mr-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
   width: 100%;
-  padding: var(--space-2);
   border: 0;
-  border-top: 1px solid var(--border-default);
+  border-top: 1px solid var(--border-subtle);
   background: transparent;
-  color: var(--foreground);
+  font: inherit;
+  color: inherit;
   text-align: left;
   cursor: pointer;
 }
@@ -161,25 +158,23 @@ function statusVariant(status: string): 'success' | 'error' | 'info' | 'default'
 .mr-row:hover,
 .mr-row:focus-visible {
   background: var(--surface-hover);
-  outline: none;
 }
 
 .mr-row:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--ring);
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
 }
 
 .mr-row__title {
-  font-weight: var(--font-weight-medium);
-  font-size: var(--font-size-sm);
+  white-space: normal;
 }
 
 .mr-row__meta {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: var(--space-1);
   flex-wrap: wrap;
-  color: var(--text-muted);
-  font-size: var(--font-size-xs);
+  white-space: normal;
 }
 
 .mr-row__meta code {
@@ -188,7 +183,7 @@ function statusVariant(status: string): 'success' | 'error' | 'info' | 'default'
 
 .mrc-empty {
   display: block;
-  padding: var(--space-2) 0;
+  padding: var(--space-3) var(--space-4);
   font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
   color: var(--text-muted);

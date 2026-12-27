@@ -32,25 +32,23 @@
       {{ roleExplanation }}
     </p>
 
-    <div
-      v-if="loading"
-      class="releases-page__state"
-      role="status"
-      aria-busy="true"
-      data-testid="releases-loading"
-    >
-      <span>{{ t('releases.loading') }}</span>
-      <Skeleton :lines="3" :height="14" :width="70" />
-    </div>
-    <div v-else-if="error" class="releases-page__state releases-page__state--error" data-testid="releases-error">
-      <ErrorState
-        :title="t('common.load_error')"
-        :message="error"
-        :retry-label="t('common.retry')"
-        retry-testid="releases-retry"
-        @retry="fetchReleases"
-      />
-    </div>
+    <Panel v-if="loading" class="releases-page__state" flush>
+      <div class="ui-list-state" role="status" aria-busy="true" data-testid="releases-loading">
+        <span>{{ t('releases.loading') }}</span>
+        <Skeleton :lines="3" :height="14" :width="70" />
+      </div>
+    </Panel>
+    <Panel v-else-if="error" class="releases-page__state" flush>
+      <div class="ui-list-state releases-page__state--error" data-testid="releases-error">
+        <ErrorState
+          :title="t('common.load_error')"
+          :message="error"
+          :retry-label="t('common.retry')"
+          retry-testid="releases-retry"
+          @retry="fetchReleases"
+        />
+      </div>
+    </Panel>
     <template v-else>
       <p v-if="unavailable" class="releases-page__explanation" role="status">
         {{ t('releases.unavailable') }}
@@ -107,6 +105,7 @@ import DoiCitationCard from '@/components/organisms/DoiCitationCard.vue'
 import ReleaseList from '@/components/organisms/ReleaseList.vue'
 import StarButton from '@/components/organisms/StarButton.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import Panel from '@/components/ui-kit/Panel.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'

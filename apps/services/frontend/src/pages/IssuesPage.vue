@@ -2,7 +2,6 @@
 <template>
   <ProjectPage
     class="issues-page"
-    width="narrow"
     :aria-label="t('social.issues_page_label')"
     :icon="CircleDot"
     :title="t('social.issues_title')"

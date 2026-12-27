@@ -1,6 +1,6 @@
 <!-- @ctx: Commissions and payouts page (US-social.commissions.earn-commission) -->
 <template>
-  <PageShell class="commissions-page" width="narrow" :aria-label="t('social.commissions_page_label')">
+  <PageShell class="commissions-page" :aria-label="t('social.commissions_page_label')">
     <PageHeader
       :icon="Wallet"
       :title="t('social.commissions_title')"

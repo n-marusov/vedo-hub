@@ -3,7 +3,7 @@
 <template>
   <div
     v-if="tone === 'error'"
-    class="pp-empty pp-error page-state-card"
+    class="pp-empty pp-error ui-list-state"
     data-testid="projects-error-state"
   >
     <ErrorState
@@ -14,7 +14,7 @@
       @retry="$emit('retry')"
     />
   </div>
-  <div v-else class="pp-empty page-state-card" data-testid="projects-empty-state">
+  <div v-else class="pp-empty ui-list-state" data-testid="projects-empty-state">
     <EmptyState
       :title="title || t('projects.no_projects')"
       :description="description || t('projects.empty_hint')"

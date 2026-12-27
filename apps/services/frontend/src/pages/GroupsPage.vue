@@ -17,20 +17,28 @@
       </template>
     </PageHeader>
 
-    <Panel class="gp-panel" flush data-testid="groups-panel">
-      <div class="gp-tabs">
+    <ListPagePanel
+      class="gp-panel"
+      testid="groups-panel"
+      :aria-label="t('groups.page_label')"
+      :tabs-label="t('groups.tabs_label')"
+      body-id="gp-groups-list"
+      body-role="tabpanel"
+      :body-aria-labelledby="`gp-tab-${activeTab}`"
+    >
+      <template #tabs>
         <Tab
           :model-value="activeTab"
           :tabs="tabItems"
           :label="t('groups.tabs_label')"
           @update:model-value="setActiveTab"
         />
-      </div>
+      </template>
 
-      <div class="gp-toolbar">
+      <template #toolbar>
         <SearchInput
           v-model="searchQuery"
-          class="gp-search-wrap"
+          class="ui-list-toolbar__search gp-search-wrap"
           :placeholder="t('groups.search_placeholder')"
           :label="t('groups.search_placeholder')"
           clearable
@@ -54,80 +62,78 @@
         >
           <component :is="sortDir === 'ASC' ? ArrowUp : ArrowDown" :size="16" aria-hidden="true" />
         </IconButton>
-      </div>
+      </template>
 
-      <div id="gp-groups-list" role="tabpanel" :aria-labelledby="`gp-tab-${activeTab}`">
-        <div
-          v-if="loading"
-          class="gp-list"
-          role="status"
-          aria-busy="true"
-          data-testid="groups-loading"
-        >
-          <span class="sr-only">{{ t('common.loading') }}</span>
-          <div v-for="n in 3" :key="n" class="gp-skeleton-row">
-            <Skeleton :lines="1" :height="14" :width="50" />
-          </div>
-        </div>
-
-        <div v-else-if="error" class="gp-error" data-testid="groups-error-state">
-          <ErrorState
-            :title="t('groups.load_error')"
-            :message="error"
-            :retry-label="t('groups.retry')"
-            retry-testid="groups-retry"
-            @retry="fetchGroups"
-          />
-        </div>
-
-        <div
-          v-else-if="activeTab === 'inactive'"
-          class="gp-empty"
-          data-testid="groups-inactive-empty-state"
-        >
-          <EmptyState
-            :title="t('groups.no_inactive')"
-            :description="t('groups.no_inactive_hint')"
-          />
-        </div>
-
-        <div v-else-if="groupRows.length === 0" class="gp-empty" data-testid="groups-empty-state">
-          <EmptyState
-            :title="t('groups.no_groups')"
-            :description="t('groups.empty_hint')"
-          >
-            <template #actions>
-              <PrimaryButton data-testid="groups-empty-create" @click="router.push('/dashboard/groups/new')">
-                <Plus :size="14" aria-hidden="true" />{{ t('groups.new_group') }}
-              </PrimaryButton>
-            </template>
-          </EmptyState>
-        </div>
-
-        <div v-else class="gp-list">
-          <GroupRow
-            v-for="row in groupRows"
-            :key="`group-${row.id || row.name}`"
-            :row="row"
-            @toggle="toggleExpand"
-            @action="onRowAction(row, $event)"
-          />
+      <div
+        v-if="loading"
+        class="ui-list gp-list"
+        role="status"
+        aria-busy="true"
+        data-testid="groups-loading"
+      >
+        <span class="sr-only">{{ t('common.loading') }}</span>
+        <div v-for="n in 3" :key="n" class="ui-list-skeleton-row gp-skeleton-row">
+          <Skeleton :lines="1" :height="14" :width="50" />
         </div>
       </div>
-    </Panel>
+
+      <div v-else-if="error" class="ui-list-state gp-error" data-testid="groups-error-state">
+        <ErrorState
+          :title="t('groups.load_error')"
+          :message="error"
+          :retry-label="t('groups.retry')"
+          retry-testid="groups-retry"
+          @retry="fetchGroups"
+        />
+      </div>
+
+      <div
+        v-else-if="activeTab === 'inactive'"
+        class="ui-list-state gp-empty"
+        data-testid="groups-inactive-empty-state"
+      >
+        <EmptyState
+          :title="t('groups.no_inactive')"
+          :description="t('groups.no_inactive_hint')"
+        />
+      </div>
+
+      <div v-else-if="groupRows.length === 0" class="ui-list-state gp-empty" data-testid="groups-empty-state">
+        <EmptyState
+          :title="t('groups.no_groups')"
+          :description="t('groups.empty_hint')"
+        >
+          <template #actions>
+            <PrimaryButton data-testid="groups-empty-create" @click="router.push('/dashboard/groups/new')">
+              <Plus :size="14" aria-hidden="true" />{{ t('groups.new_group') }}
+            </PrimaryButton>
+          </template>
+        </EmptyState>
+      </div>
+
+      <div v-else class="ui-list gp-list">
+        <GroupRow
+          v-for="row in groupRows"
+          :key="`group-${row.id || row.name}`"
+          :row="row"
+          @toggle="toggleExpand"
+          @action="onRowAction(row, $event)"
+        />
+      </div>
+    </ListPagePanel>
   </PageShell>
 </template>
 
 <script setup lang="ts">
 import { type GroupInfo, listGroups } from '@/api/org'
 import GroupRow, { type GroupRowModel } from '@/components/groups/GroupRow.vue'
+import ListPagePanel from '@/components/layout/ListPagePanel.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import IconButton from '@/components/ui-kit/IconButton.vue'
-import Panel from '@/components/ui-kit/Panel.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import SearchInput from '@/components/ui-kit/SearchInput.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
@@ -364,24 +370,6 @@ function formatCreated(createdAt: string | null | undefined): string {
   flex-shrink: 0;
 }
 
-.gp-panel {
-  overflow: visible;
-}
-
-.gp-tabs {
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.gp-toolbar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--border-subtle);
-  flex-wrap: wrap;
-}
-
 .gp-search-wrap {
   flex: 1;
   min-width: 220px;
@@ -407,26 +395,7 @@ function formatCreated(createdAt: string | null | undefined): string {
   flex-direction: column;
 }
 
-.gp-skeleton-row {
-  padding: var(--space-4);
-  border-bottom: 1px solid var(--border-subtle);
-  opacity: 0.65;
-}
-
-.gp-skeleton-row:last-child {
-  border-bottom: none;
-}
-
-.gp-error,
-.gp-empty {
-  padding: var(--space-6) var(--space-4);
-}
-
 @media (max-width: 768px) {
-  .gp-toolbar {
-    align-items: stretch;
-  }
-
   .gp-search-wrap {
     flex-basis: 100%;
   }

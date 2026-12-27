@@ -1,7 +1,7 @@
 <!-- TagList.vue -->
 <template>
   <div class="tag-list" role="region" :aria-label="t('versioning.tag_list_label')">
-    <table class="tag-list__table">
+    <table class="ui-table tag-list__table">
       <thead>
         <tr>
           <th scope="col">{{ t('versioning.col_tag') }}</th>
@@ -17,7 +17,7 @@
           <td><code>{{ tag.commit.slice(0, 7) }}</code></td>
           <td>{{ tag.description }}</td>
           <td>{{ formatDate(tag.updated) }}</td>
-          <td><GhostButton @click="pendingTag = tag.name">{{ t('common.delete') }}</GhostButton></td>
+          <td><GhostButton size="sm" variant="danger" @click="pendingTag = tag.name">{{ t('common.delete') }}</GhostButton></td>
         </tr>
       </tbody>
     </table>
@@ -61,7 +61,12 @@ function formatDate(date: string): string {
 </script>
 
 <style scoped>
-.tag-list { padding: var(--space-4); }
-.tag-list__table { font-size: var(--font-size-sm); }
-.tag-list__table th, .tag-list__table td { padding: var(--space-2); border-bottom: 1px solid var(--border-default); text-align: left; }
+.tag-list {
+  width: 100%;
+}
+
+.tag-list__table code {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+}
 </style>

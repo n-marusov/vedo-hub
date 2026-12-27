@@ -12,112 +12,113 @@
       <Badge class="members-count" :text="String(members.length)" />
     </template>
 
-    <section class="members-add">
-      <GhostButton
-        type="button"
-        class="retry-btn"
-        data-testid="page-members-add"
-        :aria-expanded="showAddForm"
-        @click="toggleAddForm"
-      >
-        <Plus :size="14" aria-hidden="true" />
-        {{ t('members.add_member') }}
-      </GhostButton>
-      <form
-        v-if="showAddForm"
-        class="members-add-form ui-form-inline"
-        data-testid="page-members-add-form"
-        @submit.prevent="submitAddMember"
-      >
-        <label class="members-add-field ui-field">
-          <span class="members-add-label ui-label">{{ t('members.add_user_id') }}</span>
-          <input
-            v-model="newMemberUserId"
-            class="members-add-input ui-input"
-            type="text"
-            autocomplete="off"
-            data-testid="page-members-add-user"
-            :placeholder="t('members.add_user_placeholder')"
-          />
-        </label>
-        <Select
-          v-model="newMemberRole"
-          class="members-add-role"
-          data-testid="page-members-add-role"
-          :label="t('members.select_role')"
-          :options="roleOptions"
-        />
-        <p v-if="addMemberError" class="members-add-error ui-error-text" role="alert">{{ addMemberError }}</p>
-        <div class="members-add-actions ui-form-actions">
-          <PrimaryButton
-            type="submit"
-            data-testid="page-members-add-submit"
-            :loading="addMemberBusy"
-            :disabled="!newMemberUserId.trim()"
+    <ProjectContextBar
+      v-if="!loading && !error && members.length > 0"
+      class="members-context"
+      :items="contextItems"
+      :hint="t('members.only_owners_note')"
+      :hint-icon="Shield"
+    />
+
+    <ListPagePanel
+      class="members-card"
+      testid="members-panel"
+      :aria-label="t('members.title')"
+    >
+      <template #toolbar>
+        <div class="members-toolbar ui-toolbar">
+          <GhostButton
+            type="button"
+            class="retry-btn"
+            data-testid="page-members-add"
+            :aria-expanded="showAddForm"
+            @click="toggleAddForm"
           >
-            {{ addMemberBusy ? t('members.adding') : t('members.add_submit') }}
-          </PrimaryButton>
-          <GhostButton type="button" @click="cancelAddMember">
-            {{ t('common.cancel') }}
+            <Plus :size="14" aria-hidden="true" />
+            {{ t('members.add_member') }}
           </GhostButton>
+          <form
+            v-if="showAddForm"
+            class="members-add-form ui-form-inline"
+            data-testid="page-members-add-form"
+            @submit.prevent="submitAddMember"
+          >
+            <label class="members-add-field ui-field">
+              <span class="members-add-label ui-label">{{ t('members.add_user_id') }}</span>
+              <input
+                v-model="newMemberUserId"
+                class="members-add-input ui-input"
+                type="text"
+                autocomplete="off"
+                data-testid="page-members-add-user"
+                :placeholder="t('members.add_user_placeholder')"
+              />
+            </label>
+            <Select
+              v-model="newMemberRole"
+              class="members-add-role"
+              data-testid="page-members-add-role"
+              :label="t('members.select_role')"
+              :options="roleOptions"
+            />
+            <p v-if="addMemberError" class="members-add-error ui-error-text" role="alert">{{ addMemberError }}</p>
+            <div class="members-add-actions ui-form-actions">
+              <PrimaryButton
+                type="submit"
+                data-testid="page-members-add-submit"
+                :loading="addMemberBusy"
+                :disabled="!newMemberUserId.trim()"
+              >
+                {{ addMemberBusy ? t('members.adding') : t('members.add_submit') }}
+              </PrimaryButton>
+              <GhostButton type="button" @click="cancelAddMember">
+                {{ t('common.cancel') }}
+              </GhostButton>
+            </div>
+          </form>
         </div>
-      </form>
-    </section>
+      </template>
 
-    <!-- Loading state -->
-    <div v-if="loading" class="members-loading" role="status" aria-busy="true" data-testid="members-loading">
-      <span class="sr-only">{{ t('common.loading') }}</span>
-      <Skeleton v-for="n in 3" :key="n" :lines="1" :height="16" :width="70" />
-    </div>
+      <div v-if="loading" class="ui-list-state members-loading" role="status" aria-busy="true" data-testid="members-loading">
+        <span class="sr-only">{{ t('common.loading') }}</span>
+        <Skeleton v-for="n in 3" :key="n" :lines="1" :height="16" :width="70" />
+      </div>
 
-    <!-- Error state -->
-    <div v-else-if="error" class="members-error" data-testid="members-error-state">
-      <ErrorState
-        :title="t('members.load_error')"
-        :message="error"
-        :retry-label="t('common.retry')"
-        retry-testid="members-retry"
-        @retry="fetchMembers"
-      />
-    </div>
+      <div v-else-if="error" class="ui-list-state members-error" data-testid="members-error-state">
+        <ErrorState
+          :title="t('members.load_error')"
+          :message="error"
+          :retry-label="t('common.retry')"
+          retry-testid="members-retry"
+          @retry="fetchMembers"
+        />
+      </div>
 
-    <!-- Empty state -->
-    <div v-else-if="members.length === 0" class="members-empty" data-testid="members-empty">
-      <EmptyState :title="t('members.no_members')" :description="t('members.empty_hint')">
-        <template #actions>
-          <GhostButton type="button" data-testid="members-refresh" @click="fetchMembers">
-            {{ t('common.refresh') }}
-          </GhostButton>
-        </template>
-      </EmptyState>
-    </div>
+      <div v-else-if="members.length === 0" class="ui-list-state members-empty" data-testid="members-empty">
+        <EmptyState :title="t('members.no_members')" :description="t('members.empty_hint')">
+          <template #actions>
+            <GhostButton type="button" data-testid="members-refresh" @click="fetchMembers">
+              {{ t('common.refresh') }}
+            </GhostButton>
+          </template>
+        </EmptyState>
+      </div>
 
-    <!-- Data state -->
-    <template v-else>
-      <ProjectContextBar
-        class="members-context"
-        :items="contextItems"
-        :hint="t('members.only_owners_note')"
-        :hint-icon="Shield"
-      />
-
-      <Panel class="members-card">
+      <template v-else>
         <div class="table-head">
           <span class="member-col">{{ t('members.col_member') }}</span>
           <span class="role-col">{{ t('members.col_role') }}</span>
           <span class="actions-col">{{ t('members.col_actions') }}</span>
         </div>
-        <div class="sep"></div>
-        <div v-for="member in members" :key="member.userId || member.name" class="table-row">
+        <div v-for="member in members" :key="member.userId || member.name" class="ui-list-row table-row">
           <span class="member-col member-name">
-            <span class="member-avatar" aria-hidden="true">{{ member.name.slice(0, 1).toUpperCase() }}</span>
+            <span class="ui-list-row-icon member-avatar" aria-hidden="true">{{ member.name.slice(0, 1).toUpperCase() }}</span>
             <span class="member-identity">
-              <span class="member-display-name">{{ member.name }}</span>
+              <span class="ui-list-row-name member-display-name">{{ member.name }}</span>
               <span v-if="member.username && member.userId && member.username !== member.userId" class="member-user-id">{{ member.userId }}</span>
             </span>
           </span>
           <span class="role-col">
-            <!-- @m4 Inline role edit: select when editing, pill when not -->
             <Select
               v-if="editingMemberName === member.userId"
               :model-value="roleForSelect(member.role)"
@@ -150,10 +151,9 @@
             </IconButton>
           </span>
         </div>
-      </Panel>
-    </template>
+      </template>
+    </ListPagePanel>
 
-    <!-- @m4 Remove confirmation dialog -->
     <Dialog
       :open="removeDialogOpen"
       :title="t('members.remove_member')"
@@ -167,13 +167,13 @@
       </template>
     </Dialog>
 
-    <!-- @m4 Notification toast -->
     <div v-if="notifyMessage" class="members-notify" role="status">{{ notifyMessage }}</div>
   </ProjectPage>
 </template>
 
 <script setup lang="ts">
 import { type MemberInfo, addMember, listMembers, removeMember, updateMemberRole } from '@/api/org'
+import ListPagePanel from '@/components/layout/ListPagePanel.vue'
 import ProjectContextBar, { type ContextBarItem } from '@/components/layout/ProjectContextBar.vue'
 import ProjectPage from '@/components/layout/ProjectPage.vue'
 import Badge from '@/components/ui-kit/Badge.vue'
@@ -182,7 +182,6 @@ import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import IconButton from '@/components/ui-kit/IconButton.vue'
-import Panel from '@/components/ui-kit/Panel.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Select from '@/components/ui-kit/Select.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
@@ -418,47 +417,77 @@ watch(error, (err) => {
   font-variant-numeric: tabular-nums;
 }
 
-.table-head,
-.table-row {
+.members-toolbar {
+  width: 100%;
+  align-items: flex-start;
+}
+
+.members-add {
   display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  font-family: var(--font-family-sans);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.members-add-form {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  align-items: flex-end;
+}
+
+.members-add-field {
+  flex: 1 1 200px;
+}
+
+.members-add-error {
+  width: 100%;
 }
 
 .table-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background: color-mix(in srgb, var(--surface-sunken) 42%, var(--card));
   color: var(--text-muted);
+  font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
   letter-spacing: 0.02em;
-  background: var(--surface-secondary);
-  border-radius: var(--radius-sm);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .table-row {
-  border-bottom: 1px solid var(--border-default);
-  font-size: var(--font-size-base);
+  padding: var(--space-3) var(--space-4);
+  font-family: var(--font-family-sans);
   color: var(--text-primary);
-  transition: background-color var(--transition-fast);
 }
 
-.table-row:last-child {
-  border-bottom: 0;
-}
-
-.table-row:hover {
-  background: var(--surface-hover);
-}
-
-.member-col { flex: 1.2; }
+.member-col { flex: 1.2; min-width: 0; }
 .role-col { width: 180px; }
-.mail-col { flex: 1; }
 .actions-col { width: 120px; }
 
 .member-name {
-  color: var(--text-primary);
-  font-weight: var(--font-weight-medium);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.member-identity {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.member-user-id {
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .row-actions {
@@ -471,126 +500,24 @@ watch(error, (err) => {
   color: var(--destructive-text);
 }
 
-.sep {
-  display: none;
+.role-select {
+  min-height: var(--control-height-sm);
 }
 
-.primary { color: var(--primary); }
-.muted { color: var(--text-muted); }
-
-/* Skeleton loading */
 .members-loading {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
-.skeleton {
-  background: var(--muted);
-  border-radius: var(--radius-md);
-}
-
-.skeleton--row {
-  height: 52px;
-  width: 100%;
-  animation: pulse 1.5s ease-in-out infinite;
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 0.45; }
-  50% { opacity: 0.8; }
-}
-
-/* Error and empty states */
 .members-error,
 .members-empty {
-  padding: var(--space-8);
   text-align: center;
   color: var(--text-secondary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-3);
-}
-
-.members-add {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-}
-
-.members-add-form {
-  width: 100%;
-}
-
-.members-add-field {
-  flex: 1 1 200px;
-}
-
-.members-add-error {
-  width: 100%;
-}
-
-.member-name {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.member-avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-full);
-  background: var(--primary-muted);
-  color: var(--primary-text);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  flex-shrink: 0;
-}
-
-.member-identity {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.member-display-name {
-  color: var(--text-primary);
-  font-weight: var(--font-weight-medium);
-}
-
-.member-user-id {
-  color: var(--text-muted);
-  font-size: var(--font-size-xs);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.role-select {
-  min-height: var(--control-height-sm);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  background: var(--surface-sunken);
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  padding: 0 var(--space-2);
-  cursor: pointer;
-}
-
-.role-select:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
 }
 
 .members-notify {
@@ -614,12 +541,9 @@ watch(error, (err) => {
     display: grid;
     grid-template-columns: 1fr;
     gap: var(--space-2);
-    padding: var(--space-3);
   }
   .member-col,
   .role-col,
-  .mail-col,
   .actions-col { width: 100%; }
 }
-
 </style>

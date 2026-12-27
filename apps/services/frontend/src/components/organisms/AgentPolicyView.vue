@@ -2,6 +2,7 @@
 <template>
 	<Panel
 		class="agent-policy"
+		flush
 		data-testid="agent-policy-view"
 		:aria-label="t('agent.policy_label')"
 		:title="t('agent.policy_panel_title')"
@@ -15,26 +16,28 @@
 			</span>
 		</template>
 
-		<p class="agent-policy__boundary" data-testid="agent-policy-boundary">
-			{{ t("agent.policy_boundary") }}
-		</p>
+		<div class="agent-policy__intro">
+			<p class="agent-policy__boundary" data-testid="agent-policy-boundary">
+				{{ t("agent.policy_boundary") }}
+			</p>
 
-		<div class="agent-policy__scopes">
-			<div>
-				<h3 class="agent-policy__subtitle">{{ t("agent.policy_allowed") }}</h3>
-				<ul class="agent-policy__scope-list" data-testid="agent-allowed-scopes" role="list">
-					<li v-for="scope in scopes" :key="scope" class="agent-policy__scope agent-policy__scope--allowed">
-						{{ scope }}
-					</li>
-				</ul>
-			</div>
-			<div>
-				<h3 class="agent-policy__subtitle">{{ t("agent.policy_denied") }}</h3>
-				<ul class="agent-policy__scope-list" data-testid="agent-denied-scopes" role="list">
-					<li v-for="scope in deniedScopes" :key="scope" class="agent-policy__scope agent-policy__scope--denied">
-						{{ scope }}
-					</li>
-				</ul>
+			<div class="agent-policy__scopes">
+				<div>
+					<h3 class="agent-policy__subtitle">{{ t("agent.policy_allowed") }}</h3>
+					<ul class="agent-policy__scope-list" data-testid="agent-allowed-scopes" role="list">
+						<li v-for="scope in scopes" :key="scope" class="agent-policy__scope agent-policy__scope--allowed">
+							{{ scope }}
+						</li>
+					</ul>
+				</div>
+				<div>
+					<h3 class="agent-policy__subtitle">{{ t("agent.policy_denied") }}</h3>
+					<ul class="agent-policy__scope-list" data-testid="agent-denied-scopes" role="list">
+						<li v-for="scope in deniedScopes" :key="scope" class="agent-policy__scope agent-policy__scope--denied">
+							{{ scope }}
+						</li>
+					</ul>
+				</div>
 			</div>
 		</div>
 
@@ -60,10 +63,10 @@
 				</template>
 			</EmptyState>
 		</div>
-		<ul v-else class="agent-policy__audit" data-testid="agent-audit-list" role="list">
-			<li v-for="entry in audit" :key="entry.id" class="agent-policy__audit-item">
-				<span class="agent-policy__audit-action">{{ entry.action }}</span>
-				<span class="agent-policy__audit-meta">
+		<ul v-else class="ui-list agent-policy__audit" data-testid="agent-audit-list" role="list">
+			<li v-for="entry in audit" :key="entry.id" class="ui-list-row agent-policy__audit-item">
+				<span class="ui-list-row-main"><span class="ui-list-row-name agent-policy__audit-action">{{ entry.action }}</span></span>
+				<span class="ui-list-row-meta agent-policy__audit-meta">
 					{{ entry.decision }} · {{ entry.actor }} · {{ entry.at }}
 				</span>
 			</li>
@@ -114,92 +117,88 @@ const { t } = useI18n()
 </script>
 
 <style scoped>
-.agent-policy :deep(.ui-panel__body) {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-3);
+.agent-policy__intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .agent-policy__gate {
-	font-size: var(--font-size-xs);
-	color: var(--text-muted);
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
 }
 
 .agent-policy__boundary {
-	margin: 0;
-	font-size: var(--font-size-sm);
-	color: var(--text-secondary);
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
 }
 
 .agent-policy__scopes {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-	gap: var(--space-3);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3);
 }
 
 .agent-policy__subtitle {
-	margin: 0 0 var(--space-1);
-	font-size: var(--font-size-xs);
-	color: var(--text-muted);
-	text-transform: uppercase;
-	letter-spacing: 0.04em;
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .agent-policy__scope-list {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--space-1);
-	margin: 0;
-	padding: 0;
-	list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .agent-policy__scope {
-	padding: var(--space-1) var(--space-2);
-	border-radius: var(--radius-full);
-	font-size: var(--font-size-xs);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
 }
 
 .agent-policy__scope--allowed {
-	background-color: var(--status-success-bg);
-	color: var(--status-success);
+  background-color: var(--status-success-bg);
+  color: var(--status-success);
 }
 
 .agent-policy__scope--denied {
-	background-color: var(--status-error-bg);
-	color: var(--status-error);
+  background-color: var(--status-error-bg);
+  color: var(--status-error);
 }
 
 .agent-policy__state {
-	margin: 0;
-	font-size: var(--font-size-sm);
-	color: var(--text-muted);
+  margin: 0;
+  padding: var(--space-4);
+  font-size: var(--font-size-sm);
+  color: var(--text-muted);
 }
 
 .agent-policy__state--error {
-	color: var(--status-error);
+  color: var(--status-error);
 }
 
 .agent-policy__audit {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-1);
-	margin: 0;
-	padding: 0;
-	list-style: none;
+  display: flex;
+  flex-direction: column;
 }
 
-.agent-policy__audit-item {
-	display: flex;
-	justify-content: space-between;
-	gap: var(--space-2);
-	padding: var(--space-1) var(--space-2);
-	border: 1px solid var(--border-default);
-	border-radius: var(--radius-sm);
-	font-size: var(--font-size-xs);
+.agent-policy__audit-action {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
 }
 
 .agent-policy__audit-meta {
-	color: var(--text-muted);
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
 }
 </style>

@@ -2,74 +2,78 @@
 <!-- @ctx: Organism/RecentCommits — recent commits list with pill tabs, no card wrapper -->
 <!-- Matches design/manifest.json RecentCommits (Organism/RecentCommits) -->
 <template>
-    <div class="recent-commits" role="region" :aria-label="t('versioning.recent_commits_label')">
-        <div class="rc-tabs">
-            <Tab v-model="activeTab" :tabs="tabs" :label="t('versioning.commit_filter')" />
-        </div>
+  <ListPagePanel
+    class="recent-commits"
+    testid="recent-commits-panel"
+    :aria-label="t('versioning.recent_commits_label')"
+    :tabs-label="t('versioning.commit_filter')"
+  >
+    <template #tabs>
+      <div class="rc-tabs">
+        <Tab v-model="activeTab" :tabs="tabs" :label="t('versioning.commit_filter')" />
+      </div>
+    </template>
 
-        <div
-            class="rc-timeline"
-            role="tabpanel"
-            :id="'rc-tabpanel-' + activeTab"
-            :aria-label="t('versioning.commit_filter') + ': ' + activeTab"
-        >
-            <div
-                v-if="loading"
-                class="rc-state"
-                role="status"
-                aria-busy="true"
-                data-testid="recent-commits-loading"
-            >
-                <span>{{ t('common.loading') }}</span>
-                <Skeleton :lines="3" :height="16" :width="70" />
-            </div>
+    <div
+      class="ui-list rc-timeline"
+      role="tabpanel"
+      :id="'rc-tabpanel-' + activeTab"
+      :aria-label="t('versioning.commit_filter') + ': ' + activeTab"
+    >
+      <div
+        v-if="loading"
+        class="ui-list-state rc-state"
+        role="status"
+        aria-busy="true"
+        data-testid="recent-commits-loading"
+      >
+        <span>{{ t('common.loading') }}</span>
+        <Skeleton :lines="3" :height="16" :width="70" />
+      </div>
 
-            <div v-else-if="error" class="rc-state" data-testid="recent-commits-error">
-                <ErrorState
-                    :title="t('common.load_error')"
-                    :message="error"
-                    :retry-label="t('recent_commits.retry')"
-                    retry-testid="recent-commits-retry"
-                    @retry="loadCommits"
-                />
-            </div>
+      <div v-else-if="error" class="ui-list-state rc-state" data-testid="recent-commits-error">
+        <ErrorState
+          :title="t('common.load_error')"
+          :message="error"
+          :retry-label="t('recent_commits.retry')"
+          retry-testid="recent-commits-retry"
+          @retry="loadCommits"
+        />
+      </div>
 
-            <div v-else-if="filteredCommits.length === 0" class="rc-state" data-testid="recent-commits-empty">
-                <EmptyState :title="emptyTitle" :description="emptyDescription">
-                    <template #actions>
-                        <button
-                            type="button"
-                            class="rc-refresh"
-                            data-testid="recent-commits-refresh"
-                            @click="loadCommits"
-                        >
-                            {{ t('common.refresh') }}
-                        </button>
-                    </template>
-                </EmptyState>
-            </div>
+      <div v-else-if="filteredCommits.length === 0" class="ui-list-state rc-state" data-testid="recent-commits-empty">
+        <EmptyState :title="emptyTitle" :description="emptyDescription">
+          <template #actions>
+            <GhostButton size="sm" class="rc-refresh" data-testid="recent-commits-refresh" @click="loadCommits">
+              {{ t('common.refresh') }}
+            </GhostButton>
+          </template>
+        </EmptyState>
+      </div>
 
-            <template v-else>
-                <CommitItem
-                    v-for="commit in filteredCommits"
-                    :key="commit.sha"
-                    :author="commit.author"
-                    :handle="commit.handle"
-                    :timestamp="commit.timestamp"
-                    :action="commit.action"
-                    :sha="commit.sha"
-                    :commit-message="commit.commitMessage"
-                    :more-info="commit.moreInfo"
-                />
-            </template>
-        </div>
+      <template v-else>
+        <CommitItem
+          v-for="commit in filteredCommits"
+          :key="commit.sha"
+          :author="commit.author"
+          :handle="commit.handle"
+          :timestamp="commit.timestamp"
+          :action="commit.action"
+          :sha="commit.sha"
+          :commit-message="commit.commitMessage"
+          :more-info="commit.moreInfo"
+        />
+      </template>
     </div>
+  </ListPagePanel>
 </template>
 
 <script setup lang="ts">
 import { listRecentCommits } from '@/api/versioning'
+import ListPagePanel from '@/components/layout/ListPagePanel.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useCurrentUser } from '@/composables/useCurrentUser'
 import { useI18n } from '@/composables/useI18n'
@@ -160,46 +164,16 @@ onMounted(loadCommits)
 
 <style scoped>
 .recent-commits {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 0;
+  width: 100%;
 }
 
 .rc-tabs {
-    display: flex;
+  display: flex;
+  align-items: center;
 }
 
-/* Timeline */
 .rc-timeline {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-}
-
-.rc-state {
-    padding: var(--space-4);
-}
-
-.rc-refresh {
-    min-height: var(--control-height-md);
-    padding: 0 var(--space-4);
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-md);
-    background: var(--card);
-    color: var(--text-primary);
-    font-family: var(--font-family-sans);
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-medium);
-    cursor: pointer;
-}
-
-.rc-refresh:hover {
-    background: var(--surface-hover);
-}
-
-.rc-refresh:focus-visible {
-    outline: 2px solid var(--border-focus);
-    outline-offset: 2px;
+  display: flex;
+  flex-direction: column;
 }
 </style>

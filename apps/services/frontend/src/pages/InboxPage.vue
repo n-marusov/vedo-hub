@@ -23,33 +23,39 @@
       </template>
     </PageHeader>
 
-    <Panel class="inbox-filters" :aria-label="t('inbox.filters_label')">
-      <div class="inbox-filters__content">
+    <ListPagePanel
+      class="inbox-panel"
+      testid="inbox-panel"
+      :aria-label="t('inbox.filters_label')"
+      :tabs-label="t('inbox.filters_label')"
+    >
+      <template #tabs>
         <Tab
           :model-value="activeFilter"
           :tabs="filterTabs"
           :label="t('inbox.filters_label')"
           @update:model-value="onFilterTab"
         />
-        <div class="inbox-filters__meta">
-          <p class="inbox-page__result-count" aria-live="polite" data-testid="inbox-result-count">
-            {{ tp('inbox.result_count', items.length) }}
-          </p>
-          <p class="inbox-page__hint">{{ t('inbox.keyboard_hint') }}</p>
-        </div>
-      </div>
-    </Panel>
+      </template>
 
-    <InboxList
-      :items="items"
-      :selected-index="selectedIndex"
-      :loading="loading"
-      :error="error"
-      @open="openItem"
-      @mark-read="markRead"
-      @mark-done="markDone"
-      @retry="retryLoad"
-    />
+      <template #toolbar>
+        <p class="ui-list-toolbar__meta inbox-page__result-count" aria-live="polite" data-testid="inbox-result-count">
+          {{ tp('inbox.result_count', items.length) }}
+        </p>
+        <span class="inbox-page__hint ui-list-toolbar__meta">{{ t('inbox.keyboard_hint') }}</span>
+      </template>
+
+      <InboxList
+        :items="items"
+        :selected-index="selectedIndex"
+        :loading="loading"
+        :error="error"
+        @open="openItem"
+        @mark-read="markRead"
+        @mark-done="markDone"
+        @retry="retryLoad"
+      />
+    </ListPagePanel>
   </PageShell>
 </template>
 
@@ -64,12 +70,12 @@ import {
   markInboxDone,
   markInboxRead
 } from '@/api/inbox'
+import ListPagePanel from '@/components/layout/ListPagePanel.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import InboxList from '@/components/organisms/InboxList.vue'
 import Badge from '@/components/ui-kit/Badge.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
-import Panel from '@/components/ui-kit/Panel.vue'
 import Tab from '@/components/ui-kit/Tab.vue'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
@@ -284,26 +290,14 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.inbox-filters__content {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.inbox-filters__meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--border-subtle);
-}
-
-.inbox-page__result-count,
 .inbox-page__hint {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: var(--font-size-xs);
+  margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  .inbox-page__hint {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
 }
 </style>

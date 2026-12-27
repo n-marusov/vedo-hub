@@ -1,6 +1,6 @@
 <!-- @ctx: Search route — opens the global command palette with the query, inline fallback when the palette is unavailable -->
 <template>
-  <PageShell class="search-page" width="narrow" data-testid="search-page">
+  <PageShell class="search-page" data-testid="search-page">
     <PageHeader
       :icon="SearchIcon"
       :title="t('palette.title')"
@@ -11,23 +11,30 @@
       ]"
     />
 
-    <Panel v-if="showInline" class="search-inline" data-testid="search-inline">
-      <form class="search-inline__form ui-form-inline" role="search" @submit.prevent="submitInline">
-        <input
-          v-model="inlineQuery"
-          class="search-inline__input ui-input"
-          type="search"
-          data-testid="search-inline-input"
-          :aria-label="t('common.search')"
-          :placeholder="t('palette.placeholder')"
-          @input="runInlineSearch"
-        />
-        <PrimaryButton type="submit">{{ t('common.search') }}</PrimaryButton>
-      </form>
+    <ListPagePanel
+      v-if="showInline"
+      class="search-inline"
+      testid="search-inline"
+      :aria-label="t('palette.title')"
+    >
+      <template #toolbar>
+        <form class="search-inline__form ui-form-inline" role="search" @submit.prevent="submitInline">
+          <input
+            v-model="inlineQuery"
+            class="search-inline__input ui-input"
+            type="search"
+            data-testid="search-inline-input"
+            :aria-label="t('common.search')"
+            :placeholder="t('palette.placeholder')"
+            @input="runInlineSearch"
+          />
+          <PrimaryButton type="submit">{{ t('common.search') }}</PrimaryButton>
+        </form>
+      </template>
 
       <div
         v-if="inlineLoading"
-        class="search-inline__state"
+        class="ui-list-state search-inline__state"
         role="status"
         aria-busy="true"
         data-testid="search-inline-loading"
@@ -35,7 +42,7 @@
         <span>{{ t('palette.loading') }}</span>
         <Skeleton :lines="2" :height="12" :width="60" />
       </div>
-      <div v-else-if="inlineError" class="search-inline__state" data-testid="search-inline-error">
+      <div v-else-if="inlineError" class="ui-list-state search-inline__state" data-testid="search-inline-error">
         <ErrorState
           :title="t('common.load_error')"
           :message="inlineError"
@@ -46,7 +53,7 @@
       </div>
       <div
         v-else-if="inlineSeenQuery && inlineResults.length === 0"
-        class="search-inline__state"
+        class="ui-list-state search-inline__state"
         data-testid="search-inline-empty"
       >
         <EmptyState :title="t('palette.empty')">
@@ -57,25 +64,28 @@
           </template>
         </EmptyState>
       </div>
-      <ul v-else-if="inlineResults.length > 0" class="search-inline__list" data-testid="search-inline-results">
-        <li v-for="item in inlineResults" :key="`${item.type}:${item.id}`" class="search-inline__item">
-          <span class="search-inline__label">{{ item.label }}</span>
-          <span class="search-inline__subtitle">{{ item.subtitle }}</span>
+      <ul v-else-if="inlineResults.length > 0" class="ui-list search-inline__list" data-testid="search-inline-results">
+        <li v-for="item in inlineResults" :key="`${item.type}:${item.id}`" class="ui-list-row search-inline__item">
+          <span class="ui-list-row-icon" aria-hidden="true"><SearchIcon :size="16" /></span>
+          <span class="ui-list-row-main">
+            <span class="ui-list-row-name search-inline__label">{{ item.label }}</span>
+            <span class="ui-list-row-desc search-inline__subtitle">{{ item.subtitle }}</span>
+          </span>
         </li>
       </ul>
-    </Panel>
+    </ListPagePanel>
   </PageShell>
 </template>
 
 <script setup lang="ts">
 import { mapApiError } from '@/api/errors'
 import { type SearchResultItem, searchGlobal } from '@/api/search'
+import ListPagePanel from '@/components/layout/ListPagePanel.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
-import Panel from '@/components/ui-kit/Panel.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useCommandPalette } from '@/composables/useCommandPalette'
@@ -191,17 +201,12 @@ watch(
 </script>
 
 <style scoped>
-.search-inline {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-}
-
 .search-inline__form {
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: wrap;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  align-items: center;
 }
 
 .search-inline__input {
@@ -215,36 +220,8 @@ watch(
   font-size: var(--font-size-sm);
 }
 
-.search-inline__retry {
-  margin-left: var(--space-2);
-}
-
 .search-inline__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-}
-
-.search-inline__item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--surface-secondary);
-}
-
-.search-inline__label {
-  color: var(--text-primary);
-  font-weight: var(--font-weight-medium);
-}
-
-.search-inline__subtitle {
-  color: var(--text-muted);
-  font-size: var(--font-size-xs);
 }
 </style>

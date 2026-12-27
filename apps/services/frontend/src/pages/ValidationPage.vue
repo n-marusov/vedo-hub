@@ -27,15 +27,17 @@
       :items="contextItems"
     />
 
-    <div v-if="error" class="validation-error" data-testid="validation-error">
-      <ErrorState
-        :title="t('common.load_error')"
-        :message="error"
-        :retry-label="t('common.retry')"
-        retry-testid="validation-retry"
-        @retry="runValidation"
-      />
-    </div>
+    <Panel v-if="error" class="validation-error" flush data-testid="validation-error">
+      <div class="ui-list-state">
+        <ErrorState
+          :title="t('common.load_error')"
+          :message="error"
+          :retry-label="t('common.retry')"
+          retry-testid="validation-retry"
+          @retry="runValidation"
+        />
+      </div>
+    </Panel>
 
     <Panel class="validation-card" flush>
       <div
@@ -178,18 +180,6 @@ async function runValidation(): Promise<void> {
 </script>
 
 <style scoped>
-.validation-error {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border-error);
-  border-radius: var(--radius-md);
-  color: var(--destructive-text);
-  background: var(--status-error-bg);
-}
-
 .validation-loading {
   padding: var(--space-4);
 }

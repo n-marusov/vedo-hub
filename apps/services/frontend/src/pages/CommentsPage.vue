@@ -14,50 +14,52 @@
             ]"
         />
 
-        <div v-if="!hasProjectContext" class="cm-error" role="status" data-testid="comments-no-project">
-            {{ t('comments.no_project_context') }}
-        </div>
+        <Panel v-if="!hasProjectContext" class="cm-section" flush>
+            <div class="ui-list-state cm-error" role="status" data-testid="comments-no-project">
+                {{ t('comments.no_project_context') }}
+            </div>
+        </Panel>
         <template v-else>
-            <div
-                v-if="loading"
-                class="cm-loading"
-                role="status"
-                aria-busy="true"
-                data-testid="comments-loading"
-            >
-                <span>{{ t('comments.loading') }}</span>
-                <Skeleton :lines="3" :height="12" :width="70" />
-            </div>
-            <div v-else-if="error" class="cm-error" data-testid="comments-error">
-                <ErrorState
-                    :title="t('common.load_error')"
-                    :message="error"
-                    :retry-label="t('common.retry')"
-                    retry-testid="comments-retry"
-                    @retry="fetchFeed"
-                />
-            </div>
-            <div v-else-if="mutationError" class="cm-error" role="alert">
-                {{ t('comments.send_error', { error: mutationError }) }}
-            </div>
-            <div
-                v-else-if="commentItems.length === 0"
-                class="cm-empty"
-                data-testid="comments-empty"
-            >
-                <EmptyState :title="t('comments.empty_title')" :description="t('comments.empty_hint')">
-                    <template #actions>
-                        <PrimaryButton
-                            class="cm-empty__cta"
-                            data-testid="comments-empty-cta"
-                            @click="focusCommentInput"
-                        >
-                            {{ t('comments.empty_cta') }}
-                        </PrimaryButton>
-                    </template>
-                </EmptyState>
-            </div>
-            <Comments v-else :comments="commentItems" class="cm-section" />
+            <Panel v-if="loading" class="cm-section" flush>
+                <div class="ui-list-state cm-loading" role="status" aria-busy="true" data-testid="comments-loading">
+                    <span>{{ t('comments.loading') }}</span>
+                    <Skeleton :lines="3" :height="12" :width="70" />
+                </div>
+            </Panel>
+            <Panel v-else-if="error" class="cm-section" flush>
+                <div class="ui-list-state cm-error" data-testid="comments-error">
+                    <ErrorState
+                        :title="t('common.load_error')"
+                        :message="error"
+                        :retry-label="t('common.retry')"
+                        retry-testid="comments-retry"
+                        @retry="fetchFeed"
+                    />
+                </div>
+            </Panel>
+            <Panel v-else-if="mutationError" class="cm-section" flush>
+                <div class="ui-list-state cm-error" role="alert">
+                    {{ t('comments.send_error', { error: mutationError }) }}
+                </div>
+            </Panel>
+            <Panel v-else-if="commentItems.length === 0" class="cm-section" flush>
+                <div class="ui-list-state cm-empty" data-testid="comments-empty">
+                    <EmptyState :title="t('comments.empty_title')" :description="t('comments.empty_hint')">
+                        <template #actions>
+                            <PrimaryButton
+                                class="cm-empty__cta"
+                                data-testid="comments-empty-cta"
+                                @click="focusCommentInput"
+                            >
+                                {{ t('comments.empty_cta') }}
+                            </PrimaryButton>
+                        </template>
+                    </EmptyState>
+                </div>
+            </Panel>
+            <Panel v-else class="cm-section" flush>
+                <Comments :comments="commentItems" />
+            </Panel>
 
             <Panel class="cm-new-comment">
                 <div class="cm-new-comment__body">
@@ -287,27 +289,11 @@ watch(error, (err) => {
 </script>
 
 <style scoped>
-.cm-title-col {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.cm-page-title {
-  margin: 0;
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
-}
-
 .cm-loading,
 .cm-error,
 .cm-empty {
   font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
-  padding: var(--space-4);
   color: var(--text-secondary);
 }
 

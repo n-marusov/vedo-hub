@@ -21,30 +21,29 @@
       </router-link>
     </template>
 
-    <div
-      v-if="loading"
-      class="overview-page__state"
-      role="status"
-      aria-busy="true"
-      data-testid="overview-loading"
-    >
-      <span>{{ t('overview.loading') }}</span>
-      <Skeleton :lines="4" :height="14" :width="70" />
-    </div>
+    <Panel v-if="loading" flush>
+      <div
+        class="ui-list-state overview-page__state"
+        role="status"
+        aria-busy="true"
+        data-testid="overview-loading"
+      >
+        <span>{{ t('overview.loading') }}</span>
+        <Skeleton :lines="4" :height="14" :width="70" />
+      </div>
+    </Panel>
 
-    <div
-      v-else-if="error"
-      class="overview-page__state overview-page__state--error"
-      data-testid="overview-error"
-    >
-      <ErrorState
-        :title="t('common.load_error')"
-        :message="error"
-        :retry-label="t('common.retry')"
-        retry-testid="overview-retry"
-        @retry="fetchAll"
-      />
-    </div>
+    <Panel v-else-if="error" flush>
+      <div class="ui-list-state" data-testid="overview-error">
+        <ErrorState
+          :title="t('common.load_error')"
+          :message="error"
+          :retry-label="t('common.retry')"
+          retry-testid="overview-retry"
+          @retry="fetchAll"
+        />
+      </div>
+    </Panel>
 
     <template v-else>
       <section class="overview-page__stats" :aria-label="t('overview.metrics_title')">
@@ -340,18 +339,10 @@ onMounted(() => {
 
 <style scoped>
 .overview-page__state {
-  padding: var(--space-6);
-  text-align: center;
-  color: var(--text-muted);
-}
-
-.overview-page__state--error {
-  color: var(--destructive-text);
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
   gap: var(--space-3);
-  flex-wrap: wrap;
+  color: var(--text-muted);
 }
 
 .overview-page__header {

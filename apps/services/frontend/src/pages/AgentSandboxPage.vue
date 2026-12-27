@@ -2,7 +2,7 @@
 <template>
   <ProjectPage
     class="agent-page"
-    width="narrow"
+
     :aria-label="t('agent.sandbox_page_label')"
     :icon="Bot"
     :eyebrow="t('agent.policy_label')"

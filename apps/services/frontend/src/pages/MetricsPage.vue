@@ -22,14 +22,14 @@
     </Panel>
 
     <!-- Landing / list state: no project context -->
-    <Panel v-else-if="!ontologyId" class="metrics-content" data-testid="metrics-landing">
+    <Panel v-else-if="!ontologyId" class="metrics-content" flush data-testid="metrics-landing">
       <header class="landing-header">
         <h2 class="landing-title">{{ t('metrics.landing_title') }}</h2>
         <p class="landing-hint">{{ t('metrics.landing_hint') }}</p>
       </header>
       <div
         v-if="landingLoading"
-        class="kpi-grid"
+        class="metrics-landing__body kpi-grid"
         role="status"
         aria-busy="true"
         data-testid="metrics-landing-loading"
@@ -39,40 +39,43 @@
           <Skeleton :lines="3" :height="12" :width="60" />
         </article>
       </div>
-      <ErrorState
-        v-else-if="landingError"
-        :title="t('metrics.list_load_error')"
-        :message="landingError"
-        :retry-label="t('common.retry')"
-        retry-testid="metrics-landing-retry"
-        @retry="fetchLanding"
-      />
-      <EmptyState
-        v-else-if="landingMetrics.length === 0"
-        :title="t('metrics.landing_empty')"
-        :description="t('metrics.landing_hint')"
-      >
-        <template #actions>
-          <RouterLink class="landing-row__link" :to="{ name: 'projects' }">
-            {{ t('metrics.landing_empty_cta') }}
-          </RouterLink>
-        </template>
-      </EmptyState>
-      <ul v-else class="landing-list">
-        <li v-for="entry in landingMetrics" :key="entry.ontologyId || entry.name || 'metrics'" class="landing-row">
-          <div class="landing-row__info">
-            <strong class="landing-row__name">{{
+      <div v-else-if="landingError" class="ui-list-state">
+        <ErrorState
+          :title="t('metrics.list_load_error')"
+          :message="landingError"
+          :retry-label="t('common.retry')"
+          retry-testid="metrics-landing-retry"
+          @retry="fetchLanding"
+        />
+      </div>
+      <div v-else-if="landingMetrics.length === 0" class="ui-list-state">
+        <EmptyState
+          :title="t('metrics.landing_empty')"
+          :description="t('metrics.landing_hint')"
+        >
+          <template #actions>
+            <RouterLink class="ui-link" :to="{ name: 'projects' }">
+              {{ t('metrics.landing_empty_cta') }}
+            </RouterLink>
+          </template>
+        </EmptyState>
+      </div>
+      <ul v-else class="ui-list landing-list">
+        <li v-for="entry in landingMetrics" :key="entry.ontologyId || entry.name || 'metrics'" class="ui-list-row landing-row">
+          <span class="ui-list-row-icon" aria-hidden="true"><ChartColumn :size="16" /></span>
+          <span class="ui-list-row-main landing-row__info">
+            <span class="ui-list-row-name landing-row__name">{{
               entry.name || entry.ontologyId || t('metrics.landing_title')
-            }}</strong>
-            <span class="landing-row__counts">
+            }}</span>
+            <span class="ui-list-row-desc landing-row__counts">
               {{ t('metrics.kpi_classes') }}: {{ entry.counters.classCount }} ·
               {{ t('metrics.kpi_properties') }}: {{ entry.counters.propertyCount }} ·
               {{ t('metrics.kpi_individuals') }}: {{ entry.counters.individualCount }}
             </span>
-          </div>
+          </span>
           <RouterLink
             v-if="entry.ontologyId"
-            class="landing-row__link"
+            class="ui-link landing-row__link"
             :to="{ name: 'metrics', query: { ontologyId: entry.ontologyId } }"
           >
             {{ t('metrics.open_metrics') }}
@@ -336,10 +339,16 @@ watch(error, (err) => {
   gap: var(--space-6);
 }
 
+.metrics-content[data-testid='metrics-landing'] :deep(.ui-panel__body) {
+  gap: 0;
+}
+
 .landing-header {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .landing-title {
@@ -357,60 +366,21 @@ watch(error, (err) => {
   color: var(--text-secondary);
 }
 
-.landing-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+.metrics-landing__body {
+  padding: var(--space-4);
 }
 
-.landing-row {
+.landing-list {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--surface-secondary);
+  flex-direction: column;
 }
 
 .landing-row__info {
-  display: flex;
-  flex-direction: column;
   gap: var(--space-1);
-  min-width: 0;
-}
-
-.landing-row__name {
-  color: var(--text-primary);
-  font-size: var(--font-size-base);
-}
-
-.landing-row__counts {
-  color: var(--text-secondary);
-  font-size: var(--font-size-xs);
 }
 
 .landing-row__link {
-  color: var(--primary-text);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  text-decoration: none;
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-}
-
-.landing-row__link:hover {
-  text-decoration: underline;
-}
-
-.landing-row__link:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
+  flex-shrink: 0;
 }
 
 .kpi-grid {

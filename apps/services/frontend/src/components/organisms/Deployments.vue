@@ -3,11 +3,11 @@
 <!-- @m4 — Wired: accepts deployments as prop from DeploymentsPage -->
 <template>
     <div class="deployments" role="region" :aria-label="t('deployments.region_label')">
-        <div v-if="filteredDeployments.length === 0" class="dp-empty">
+        <div v-if="filteredDeployments.length === 0" class="ui-list-state dp-empty">
             <p>{{ t('deployments.empty') }}</p>
         </div>
 
-        <div v-else class="dp-list">
+        <div v-else class="ui-list dp-list">
             <DeploymentCard
                 v-for="dep in filteredDeployments"
                 :key="dep.id"
@@ -108,24 +108,18 @@ function formatDate(dateStr: string): string {
 
 <style scoped>
 .deployments {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 0;
+  width: 100%;
 }
 
 .dp-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
+  display: flex;
+  flex-direction: column;
 }
 
-/* @m4 Empty state */
 .dp-empty {
-    padding: var(--space-8);
-    text-align: center;
-    font-family: var(--font-family-sans);
-    font-size: var(--font-size-base);
-    color: var(--text-secondary);
+  text-align: center;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
 }
 </style>

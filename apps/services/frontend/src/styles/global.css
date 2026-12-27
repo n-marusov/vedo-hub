@@ -151,14 +151,6 @@ table {
   }
 }
 
-/* Shared elevated surface for empty/error states on list pages */
-.page-state-card {
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  text-align: center;
-}
-
 /* Screen reader only utility */
 .sr-only {
   position: absolute;

@@ -1,6 +1,6 @@
 <!-- @ctx: Agent autonomy policy page — allowed/denied scopes, deterministic gate status and audit (US-agent.autonomy.define-boundaries) -->
 <template>
-  <PageShell class="agent-policy-page" width="narrow" :aria-label="t('agent.policy_page_label')">
+  <PageShell class="agent-policy-page" :aria-label="t('agent.policy_page_label')">
     <PageHeader
       :icon="ShieldCheck"
       :title="t('agent.policy_title')"

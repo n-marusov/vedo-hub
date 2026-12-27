@@ -11,77 +11,78 @@
     :hint="t('merge_requests.page_hint')"
     :breadcrumbs="breadcrumbs"
   >
-    <template #actions>
-      <Select
-        v-model="selectedProjectId"
-        class="mr-project-select"
-        data-testid="mr-project-select"
-        :label="t('merge_requests.select_project')"
-        hide-label
-        :options="[
-          { value: '', label: t('merge_requests.all_projects') },
-          ...projects.map((project) => ({ value: project.id, label: project.name }))
-        ]"
-        @update:model-value="handleProjectChange"
-      />
-    </template>
+    <ListPagePanel
+      class="mr-section"
+      testid="mr-panel"
+      :aria-label="t('merge_requests.title')"
+      :tabs-label="t('merge_requests.tab_label')"
+    >
+      <template #tabs>
+        <Tab v-model="activeTab" :tabs="tabs" :label="t('merge_requests.tab_label')" />
+      </template>
 
-    <template #tabs>
-      <Tab v-model="activeTab" :tabs="tabs" :label="t('merge_requests.tab_label')" />
-    </template>
-
-        <!-- @m4 Loading state -->
-        <div
-            v-if="loading"
-            class="mr-section"
-            role="status"
-            aria-busy="true"
-            data-testid="mr-loading"
-        >
-            <span class="sr-only">{{ t('common.loading') }}</span>
-            <div class="skeleton-card" v-for="n in 3" :key="n">
-                <Skeleton :lines="2" :height="14" :width="65" />
-            </div>
-        </div>
-
-        <!-- @m4 Planned state (M10 MR workflow not implemented yet) -->
-        <div v-else-if="planned" class="mr-section" data-testid="mr-planned">
-            <EmptyState :title="t('merge_requests.planned_notice')">
-                <template #actions>
-                    <GhostButton size="sm" type="button" @click="fetchMRs">{{ t('common.retry') }}</GhostButton>
-                </template>
-            </EmptyState>
-        </div>
-
-        <!-- @m4 Error state -->
-        <div v-else-if="error" class="mr-section" data-testid="mr-error-state">
-            <ErrorState
-                :title="t('merge_requests.load_error')"
-                :message="error"
-                :retry-label="t('common.retry')"
-                retry-testid="mr-retry"
-                @retry="fetchMRs"
-            />
-        </div>
-
-        <!-- @m4 Empty state -->
-        <div v-else-if="filteredMRs.length === 0" class="mr-section" data-testid="mr-empty">
-            <EmptyState :title="t('merge_requests.empty')">
-                <template #actions>
-                    <GhostButton size="sm" type="button" @click="fetchMRs">
-                        {{ t('common.refresh') }}
-                    </GhostButton>
-                </template>
-            </EmptyState>
-        </div>
-
-        <!-- @m4 Data state — pass filtered MRs to organism -->
-        <MergeRequests
-            v-else
-            class="mr-section"
-            :merge-requests="filteredMRs"
-            :project-id="effectiveProjectId"
+      <template #toolbar>
+        <Select
+          v-model="selectedProjectId"
+          class="mr-project-select"
+          data-testid="mr-project-select"
+          :label="t('merge_requests.select_project')"
+          hide-label
+          :options="[
+            { value: '', label: t('merge_requests.all_projects') },
+            ...projects.map((project) => ({ value: project.id, label: project.name }))
+          ]"
+          @update:model-value="handleProjectChange"
         />
+      </template>
+
+      <div
+        v-if="loading"
+        class="ui-list mr-list"
+        role="status"
+        aria-busy="true"
+        data-testid="mr-loading"
+      >
+        <span class="sr-only">{{ t('common.loading') }}</span>
+        <div v-for="n in 3" :key="n" class="ui-list-skeleton-row skeleton-card">
+          <Skeleton :lines="2" :height="14" :width="65" />
+        </div>
+      </div>
+
+      <div v-else-if="planned" class="ui-list-state" data-testid="mr-planned">
+        <EmptyState :title="t('merge_requests.planned_notice')">
+          <template #actions>
+            <GhostButton size="sm" type="button" @click="fetchMRs">{{ t('common.retry') }}</GhostButton>
+          </template>
+        </EmptyState>
+      </div>
+
+      <div v-else-if="error" class="ui-list-state" data-testid="mr-error-state">
+        <ErrorState
+          :title="t('merge_requests.load_error')"
+          :message="error"
+          :retry-label="t('common.retry')"
+          retry-testid="mr-retry"
+          @retry="fetchMRs"
+        />
+      </div>
+
+      <div v-else-if="filteredMRs.length === 0" class="ui-list-state" data-testid="mr-empty">
+        <EmptyState :title="t('merge_requests.empty')">
+          <template #actions>
+            <GhostButton size="sm" type="button" @click="fetchMRs">
+              {{ t('common.refresh') }}
+            </GhostButton>
+          </template>
+        </EmptyState>
+      </div>
+
+      <MergeRequests
+        v-else
+        :merge-requests="filteredMRs"
+        :project-id="effectiveProjectId"
+      />
+    </ListPagePanel>
   </ProjectPage>
 </template>
 
@@ -90,6 +91,7 @@ import { mapApiError } from '@/api/errors'
 import { listMergeRequests } from '@/api/merge-requests'
 import type { MergeRequestInfo } from '@/api/merge-requests'
 import { type ProjectInfo, listProjects } from '@/api/org'
+import ListPagePanel from '@/components/layout/ListPagePanel.vue'
 import ProjectPage from '@/components/layout/ProjectPage.vue'
 import MergeRequests from '@/components/organisms/MergeRequests.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
@@ -229,48 +231,11 @@ watch(error, (err) => {
 
 <style scoped>
 .mr-project-select {
-  min-height: var(--control-height-md);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  padding: 0 var(--space-3);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  color: var(--text-primary);
-  background: var(--surface-sunken);
+  min-width: 240px;
 }
 
-.mr-select-chevron {
-  flex-shrink: 0;
-  color: var(--text-muted);
-}
-
-.mr-section {
-  width: 100%;
-}
-
-.skeleton-card {
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--border-default);
+.mr-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  animation: pulse 1.5s ease-in-out infinite;
 }
-
-.skeleton-line {
-  height: 12px;
-  border-radius: var(--radius-sm);
-  background: var(--muted);
-}
-.skeleton-line--wide { width: 70%; }
-.skeleton-line--med { width: 40%; }
-
-@keyframes pulse {
-  0%, 100% { opacity: 0.45; }
-  50% { opacity: 0.8; }
-}
-
 </style>

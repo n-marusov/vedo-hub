@@ -24,41 +24,47 @@
     </p>
 
     <!-- Loading state -->
-    <div v-if="loading" class="shacl-loading" role="status" aria-busy="true">
-      <span class="sr-only">{{ t('common.loading') }}</span>
-      <div v-for="n in 3" :key="n" class="skeleton-rule">
-        <Skeleton :lines="3" :height="12" :width="70" />
+    <Panel v-if="loading" class="shacl-loading" flush>
+      <div class="ui-list-state shacl-loading__body" role="status" aria-busy="true">
+        <span class="sr-only">{{ t('common.loading') }}</span>
+        <div v-for="n in 3" :key="n" class="ui-list-skeleton-row skeleton-rule">
+          <Skeleton :lines="3" :height="12" :width="70" />
+        </div>
       </div>
-    </div>
+    </Panel>
 
     <!-- Error state -->
-    <div v-else-if="error" class="shacl-error" data-testid="shacl-error">
-      <ErrorState
-        :title="t('shacl.validation_failed')"
-        :message="error"
-        :retry-label="t('common.retry')"
-        retry-testid="shacl-retry"
-        @retry="runValidation"
-      />
-    </div>
+    <Panel v-else-if="error" class="shacl-error" flush data-testid="shacl-error">
+      <div class="ui-list-state">
+        <ErrorState
+          :title="t('shacl.validation_failed')"
+          :message="error"
+          :retry-label="t('common.retry')"
+          retry-testid="shacl-retry"
+          @retry="runValidation"
+        />
+      </div>
+    </Panel>
 
     <!-- Empty state -->
-    <div v-else-if="rules.length === 0" class="shacl-empty" data-testid="shacl-empty">
-      <EmptyState :title="t('shacl.no_rules')" :description="t('shacl.no_rules_hint')">
-        <template #icon>
-          <FileText :size="32" class="empty-icon" />
-        </template>
-        <template #actions>
-          <PrimaryButton
-            :loading="validating"
-            data-testid="shacl-empty-run"
-            @click="runValidation"
-          >
-            {{ t('shacl.run_validation') }}
-          </PrimaryButton>
-        </template>
-      </EmptyState>
-    </div>
+    <Panel v-else-if="rules.length === 0" class="shacl-empty" flush data-testid="shacl-empty">
+      <div class="ui-list-state">
+        <EmptyState :title="t('shacl.no_rules')" :description="t('shacl.no_rules_hint')">
+          <template #icon>
+            <FileText :size="32" class="empty-icon" />
+          </template>
+          <template #actions>
+            <PrimaryButton
+              :loading="validating"
+              data-testid="shacl-empty-run"
+              @click="runValidation"
+            >
+              {{ t('shacl.run_validation') }}
+            </PrimaryButton>
+          </template>
+        </EmptyState>
+      </div>
+    </Panel>
 
     <!-- Data state -->
     <Panel v-else class="shacl-content" flush>
@@ -167,31 +173,11 @@ async function runValidation(): Promise<void> {
 </script>
 
 <style scoped>
-.shacl-loading {
+.shacl-loading__body {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
-
-.skeleton-rule {
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  padding: var(--space-4);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.skeleton-line {
-  height: 12px;
-  border-radius: var(--radius-sm);
-  background: var(--muted);
-  animation: pulse 1.5s ease-in-out infinite;
-}
-
-.skeleton-line--title { width: 40%; height: 16px; }
-.skeleton-line--detail { width: 70%; }
 
 .shacl-result {
   margin: 0;
@@ -204,35 +190,7 @@ async function runValidation(): Promise<void> {
   color: var(--text-secondary);
 }
 
-.shacl-error,
-.shacl-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-12) var(--space-6);
-  text-align: center;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-}
-
-.error-icon { color: var(--destructive-text); }
 .empty-icon { color: var(--text-muted); }
 
-.error-message,
-.empty-message {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  color: var(--text-secondary);
-  max-width: 48ch;
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 0.45; }
-  50% { opacity: 0.8; }
-}
-
 .warning { color: var(--warning); }
-
 </style>

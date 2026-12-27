@@ -1,5 +1,5 @@
 <template>
-  <PageShell class="group-detail-page" width="narrow" :aria-label="t('groups.detail_page_label')">
+  <PageShell class="group-detail-page" :aria-label="t('groups.detail_page_label')">
     <!-- Loading -->
     <div
       v-if="loading"
@@ -36,10 +36,11 @@
         ]"
       >
         <template #actions>
-          <span :class="['gdp-vis-badge', `gdp-vis-badge--${group.visibility}`]">
-            <component :is="visIcon" :size="12" />
-            {{ visibilityLabel(group.visibility) }}
-          </span>
+          <Badge
+            class="gdp-vis-badge"
+            :text="visibilityLabel(group.visibility)"
+            :variant="visibilityVariant(group.visibility)"
+          />
         </template>
       </PageHeader>
 
@@ -67,63 +68,69 @@
 
       <Panel
         :title="t('groups.projects')"
+        flush
         :aria-label="t('groups.projects')"
         data-testid="gdp-projects-section"
       >
-        <EmptyState
-          v-if="projects.length === 0"
-          :title="t('groups.no_projects')"
-          data-testid="gdp-projects-empty"
-        >
-          <template #actions>
-            <LinkButton
-              class="gdp-cta"
-              data-testid="gdp-create-project-cta"
-              :to="{ name: 'project-create', query: { group: group.id } }"
-            >
-              {{ t('projects.new_project') }}
-            </LinkButton>
-          </template>
-        </EmptyState>
-        <ul v-else class="gdp-list" data-testid="page-group-detail-projects">
-          <li v-for="project in projects" :key="project.id" class="gdp-list__item">
-            <RouterLink
-              class="gdp-list__link"
-              :to="`/project/${project.id}/overview`"
-              data-testid="page-group-detail-project-link"
-              @click="rememberProjectFromGroup(project)"
-            >
-              {{ project.name }}
-            </RouterLink>
-            <span v-if="project.description" class="gdp-list__meta">{{ project.description }}</span>
+        <div v-if="projects.length === 0" class="ui-list-state" data-testid="gdp-projects-empty">
+          <EmptyState :title="t('groups.no_projects')">
+            <template #actions>
+              <LinkButton
+                class="gdp-cta"
+                data-testid="gdp-create-project-cta"
+                :to="{ name: 'project-create', query: { group: group.id } }"
+              >
+                {{ t('projects.new_project') }}
+              </LinkButton>
+            </template>
+          </EmptyState>
+        </div>
+        <ul v-else class="ui-list gdp-list" data-testid="page-group-detail-projects">
+          <li v-for="project in projects" :key="project.id" class="ui-list-row gdp-list__item">
+            <span class="ui-list-row-icon" aria-hidden="true"><Folder :size="16" /></span>
+            <div class="ui-list-row-main">
+              <RouterLink
+                class="ui-list-row-name gdp-list__link"
+                :to="`/project/${project.id}/overview`"
+                data-testid="page-group-detail-project-link"
+                @click="rememberProjectFromGroup(project)"
+              >
+                {{ project.name }}
+              </RouterLink>
+              <span v-if="project.description" class="ui-list-row-desc gdp-list__meta">{{ project.description }}</span>
+            </div>
           </li>
         </ul>
       </Panel>
 
       <Panel
         :title="t('groups.members')"
+        flush
         :aria-label="t('groups.members')"
         data-testid="gdp-members-section"
       >
-        <EmptyState
-          v-if="members.length === 0"
-          :title="t('groups.no_members')"
-          data-testid="gdp-members-empty"
-        >
-          <template #actions>
-            <PrimaryButton
-              class="gdp-cta"
-              data-testid="gdp-invite-member-cta"
-              @click="inviteMember"
-            >
-              {{ t('groups.invite_member') }}
-            </PrimaryButton>
-          </template>
-        </EmptyState>
-        <ul v-else class="gdp-list" data-testid="page-group-detail-members">
-          <li v-for="member in members" :key="member.userId" class="gdp-list__item">
-            <span class="gdp-list__link">{{ member.username || member.userId }}</span>
-            <span class="gdp-list__meta">{{ roleLabel(member.role, t) }}</span>
+        <div v-if="members.length === 0" class="ui-list-state" data-testid="gdp-members-empty">
+          <EmptyState :title="t('groups.no_members')">
+            <template #actions>
+              <PrimaryButton
+                class="gdp-cta"
+                data-testid="gdp-invite-member-cta"
+                @click="inviteMember"
+              >
+                {{ t('groups.invite_member') }}
+              </PrimaryButton>
+            </template>
+          </EmptyState>
+        </div>
+        <ul v-else class="ui-list gdp-list" data-testid="page-group-detail-members">
+          <li v-for="member in members" :key="member.userId" class="ui-list-row gdp-list__item">
+            <span class="ui-list-row-icon" aria-hidden="true"><Users :size="16" /></span>
+            <div class="ui-list-row-main">
+              <span class="ui-list-row-name gdp-list__link">{{ member.username || member.userId }}</span>
+            </div>
+            <span class="ui-list-row-meta">
+              <Badge :text="roleLabel(member.role, t)" variant="default" />
+            </span>
           </li>
         </ul>
       </Panel>
@@ -134,45 +141,50 @@
 
 <style scoped>
 .gdp-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-}
-
-.gdp-list__item {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
 }
 
 .gdp-list__link {
-  color: var(--primary-text);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  text-decoration: none;
+  color: var(--text-primary);
 }
 
 a.gdp-list__link:hover {
+  color: var(--primary-text);
   text-decoration: underline;
 }
 
 .gdp-list__meta {
   color: var(--text-secondary);
-  font-size: var(--font-size-xs);
+}
+
+.gdp-cta {
+  align-self: flex-start;
 }
 
 .gdp-notice {
-  margin: var(--space-3) 0 0;
+  margin: 0;
   color: var(--text-secondary);
   font-size: var(--font-size-sm);
+}
+
+.gdp-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-3);
+}
+
+.gdp-state {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.gdp-state--error {
+  border: 1px solid var(--border-error);
+  border-radius: var(--radius-md);
+  background: var(--status-error-bg);
 }
 </style>
 
@@ -187,6 +199,7 @@ import {
 } from '@/api/org'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
+import Badge from '@/components/ui-kit/Badge.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import LinkButton from '@/components/ui-kit/LinkButton.vue'
@@ -199,9 +212,8 @@ import { rememberProjectOrigin } from '@/composables/useProjectOrigin'
 import { roleLabel } from '@/utils/presentation'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
-import { FolderTree, Globe, Lock, Shield } from '@lucide/vue'
-import type { Component } from 'vue'
-import { computed, onMounted, ref } from 'vue'
+import { Folder, FolderTree, Users } from '@lucide/vue'
+import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
 const { t } = useI18n()
@@ -229,13 +241,11 @@ function rememberProjectFromGroup(project: ProjectInfo): void {
   })
 }
 
-const visIconMap: Record<string, Component> = {
-  private: Lock,
-  internal: Shield,
-  public: Globe
+function visibilityVariant(visibility: string): 'default' | 'info' | 'success' | 'warning' {
+  if (visibility === 'public') return 'success'
+  if (visibility === 'internal') return 'warning'
+  return 'default'
 }
-
-const visIcon = computed(() => visIconMap[group.value?.visibility || ''] || Globe)
 
 function visibilityLabel(visibility: string): string {
   const key = `groups.visibility_${visibility}`
@@ -294,61 +304,3 @@ onMounted(() => {
   fetchGroup()
 })
 </script>
-
-<style scoped>
-.gdp-vis-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-full);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  text-transform: capitalize;
-}
-
-.gdp-vis-badge--private {
-  background: var(--status-warning-bg);
-  color: var(--warning);
-}
-
-.gdp-vis-badge--internal {
-  background: var(--status-info-bg);
-  color: var(--info);
-}
-
-.gdp-vis-badge--public {
-  background: var(--status-success-bg);
-  color: var(--success);
-}
-
-.gdp-desc {
-  margin: 0;
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  line-height: var(--line-height-normal);
-  color: var(--text-secondary);
-}
-
-.gdp-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: var(--space-3);
-}
-
-.gdp-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-16) 0;
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  color: var(--text-secondary);
-}
-
-.gdp-state--error {
-  color: var(--destructive-text);
-}
-</style>

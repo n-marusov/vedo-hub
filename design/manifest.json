@@ -470,7 +470,10 @@
         "ariaLabel",
         "tabsLabel",
         "testid",
-        "showToolbar"
+        "showToolbar",
+        "bodyId",
+        "bodyRole",
+        "bodyAriaLabelledby"
       ],
       "slots": [
         "tabs",
@@ -1254,6 +1257,7 @@
         "commissions-empty",
         "commissions-error",
         "commissions-panel",
+        "commissions-refresh",
         "commissions-unavailable"
       ]
     },
@@ -2598,7 +2602,6 @@
         "groups-error-state",
         "groups-inactive-empty-state",
         "groups-loading",
-        "groups-panel",
         "groups-sort-dir",
         "groups-sort-field"
       ]
@@ -2871,7 +2874,6 @@
       "states": [],
       "testids": [
         "command-palette",
-        "search-inline",
         "search-inline-empty",
         "search-inline-error",
         "search-inline-input",

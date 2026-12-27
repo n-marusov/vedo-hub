@@ -31,56 +31,80 @@
       </template>
     </PageHeader>
 
-    <ProjectToolbar
-      :search-query="searchQuery"
-      :sort-field="sortField"
-      :sort-dir="sortDir"
-      @update:search-query="searchQuery = $event"
-      @toggle-field="toggleSortField"
-      @toggle-dir="toggleSortDir"
-    />
-
-    <div
-      v-if="loading"
-      class="pp-list"
-      role="status"
-      aria-busy="true"
-      data-testid="projects-loading"
+    <ListPagePanel
+      testid="projects-panel"
+      :aria-label="t('projects.page_label')"
+      :tabs-label="t('projects.tabs_label')"
     >
-      <span class="sr-only">{{ t('common.loading') }}</span>
-      <article v-for="n in 3" :key="n" class="pp-row pp-skeleton-row">
-        <Skeleton :lines="2" :height="14" :width="50" />
-      </article>
-    </div>
-
-    <ProjectEmptyState
-      v-else-if="error"
-      tone="error"
-      :description="error ?? undefined"
-      @retry="fetchProjects"
-    />
-
-    <ProjectEmptyState v-else-if="projects.length === 0" @retry="fetchProjects">
-      <template #actions>
-        <PrimaryButton
-          :disabled="!canCreateProjects"
-          data-testid="projects-empty-create"
-          @click="navigateToCreateProject"
-        >
-          <Plus :size="14" aria-hidden="true" />{{ t('projects.new_project') }}
-        </PrimaryButton>
+      <template #tabs>
+        <Tab
+          :model-value="activeTab"
+          :tabs="tabItems"
+          :label="t('projects.tabs_label')"
+          @update:model-value="setActiveTab"
+        />
       </template>
-    </ProjectEmptyState>
 
-    <section v-else class="pp-list">
-      <ProjectRow
-        v-for="p in projects"
-        :key="p.id || p.name"
-        :project="p"
-        @open="openProject(p)"
-        @action="onProjectAction(p, $event)"
+      <template #toolbar>
+        <ProjectToolbar
+          :search-query="searchQuery"
+          :sort-field="sortField"
+          :sort-dir="sortDir"
+          @update:search-query="searchQuery = $event"
+          @toggle-field="toggleSortField"
+          @toggle-dir="toggleSortDir"
+        />
+      </template>
+
+      <div
+        v-if="loading"
+        class="ui-list pp-list"
+        role="status"
+        aria-busy="true"
+        data-testid="projects-loading"
+      >
+        <span class="sr-only">{{ t('common.loading') }}</span>
+        <article v-for="n in 3" :key="n" class="ui-list-skeleton-row pp-skeleton-row">
+          <Skeleton :lines="2" :height="14" :width="50" />
+        </article>
+      </div>
+
+      <ProjectEmptyState
+        v-else-if="error"
+        tone="error"
+        :description="error ?? undefined"
+        @retry="fetchProjects"
       />
-    </section>
+
+      <ProjectEmptyState v-else-if="projects.length === 0" @retry="fetchProjects">
+        <template #actions>
+          <PrimaryButton
+            :disabled="!canCreateProjects"
+            data-testid="projects-empty-create"
+            @click="navigateToCreateProject"
+          >
+            <Plus :size="14" aria-hidden="true" />{{ t('projects.new_project') }}
+          </PrimaryButton>
+        </template>
+      </ProjectEmptyState>
+
+      <ProjectEmptyState
+        v-else-if="filteredProjects.length === 0"
+        :title="t('projects.empty_starred')"
+        :description="t('projects.empty_starred_hint')"
+        @retry="fetchProjects"
+      />
+
+      <section v-else class="ui-list pp-list">
+        <ProjectRow
+          v-for="p in filteredProjects"
+          :key="p.id || p.name"
+          :project="p"
+          @open="openProject(p)"
+          @action="onProjectAction(p, $event)"
+        />
+      </section>
+    </ListPagePanel>
 
     <ForkDemoDialog v-model="showForkDialog" />
   </PageShell>
@@ -90,6 +114,7 @@
 import { listMergeRequests } from '@/api/merge-requests'
 import { listProjects } from '@/api/org'
 import { getStarState } from '@/api/social'
+import ListPagePanel from '@/components/layout/ListPagePanel.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import ForkDemoDialog from '@/components/projects/ForkDemoDialog.vue'
@@ -99,6 +124,7 @@ import ProjectToolbar from '@/components/projects/ProjectToolbar.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
+import Tab from '@/components/ui-kit/Tab.vue'
 import { useI18n } from '@/composables/useI18n'
 import { usePermissions } from '@/composables/usePermissions'
 import { rememberProjectOrigin } from '@/composables/useProjectOrigin'
@@ -117,6 +143,8 @@ const searchQuery = ref('')
 type ProjectSortField = 'name' | 'updated_at'
 const sortField = ref<ProjectSortField>('name')
 const sortDir = ref('ASC')
+const activeTab = ref<'all' | 'starred'>('all')
+const starredIds = ref<Record<string, boolean>>({})
 
 const sortByMap: Record<ProjectSortField, string> = {
   name: 'name',
@@ -200,14 +228,19 @@ async function loadStarCounts(items: { id: string }[]): Promise<void> {
   const results = await Promise.allSettled(
     items.map(async (project) => ({
       id: project.id,
-      count: (await getStarState(project.id)).count
+      state: await getStarState(project.id)
     }))
   )
-  const next: Record<string, number> = {}
+  const nextCounts: Record<string, number> = {}
+  const nextStarred: Record<string, boolean> = {}
   for (const result of results) {
-    if (result.status === 'fulfilled') next[result.value.id] = result.value.count
+    if (result.status === 'fulfilled') {
+      nextCounts[result.value.id] = result.value.state.count
+      nextStarred[result.value.id] = result.value.state.starred
+    }
   }
-  starCounts.value = next
+  starCounts.value = nextCounts
+  starredIds.value = nextStarred
 }
 
 onMounted(() => {
@@ -244,6 +277,31 @@ const projects = computed<ProjectRowModel[]>(() => {
     }
   })
 })
+
+const tabItems = computed(() => [
+  {
+    value: 'all',
+    label: t('projects.tab_all'),
+    count: projects.value.length,
+    testid: 'projects-tab-all'
+  },
+  {
+    value: 'starred',
+    label: t('projects.tab_starred'),
+    count: projects.value.filter((p) => starredIds.value[p.id]).length,
+    testid: 'projects-tab-starred'
+  }
+])
+
+const filteredProjects = computed(() =>
+  activeTab.value === 'starred'
+    ? projects.value.filter((p) => starredIds.value[p.id])
+    : projects.value
+)
+
+function setActiveTab(value: string): void {
+  activeTab.value = value === 'starred' ? 'starred' : 'all'
+}
 
 function rememberProjectFromCatalog(projectId: string): void {
   rememberProjectOrigin(projectId, { type: 'projects' })
@@ -285,14 +343,9 @@ watch(searchQuery, () => {
 .pp-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
 }
 
 .pp-skeleton-row {
-  padding: var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
+  opacity: 0.65;
 }
-
 </style>
