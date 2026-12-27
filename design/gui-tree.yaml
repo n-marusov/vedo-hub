@@ -297,8 +297,14 @@ gui:
           - Groups
           - New group button
         children:
+          - GitLab-like panel with Member/Inactive tabs, search and sort toolbar
           - group rows link to /dashboard/groups/:id (data-testid="page-groups-row-link")
-          - loading / empty / error+retry states
+          - nested groups expand with 24px indent per nesting level
+          - nested projects are not rendered in the groups tree; leaf groups have no expand toggle
+          - row shows type icon, avatar, name, visibility icon, role badge, description, counters, created time and actions menu
+          - subgroup, project and member counter icons show hover/focus tooltips
+          - group row shows localized relative created time under counters (Created 3 months ago / Создано 3 месяца назад)
+          - loading / empty / inactive-empty / error+retry states
 
       - page: GroupDetailPage
         route: /dashboard/groups/:id

@@ -20,7 +20,7 @@
     <section class="members-add">
       <button
         type="button"
-        class="retry-btn"
+        class="retry-btn ui-btn-secondary"
         data-testid="page-members-add"
         :aria-expanded="showAddForm"
         @click="toggleAddForm"
@@ -30,15 +30,15 @@
       </button>
       <form
         v-if="showAddForm"
-        class="members-add-form"
+        class="members-add-form ui-form-inline"
         data-testid="page-members-add-form"
         @submit.prevent="submitAddMember"
       >
-        <label class="members-add-field">
-          <span class="members-add-label">{{ t('members.add_user_id') }}</span>
+        <label class="members-add-field ui-field">
+          <span class="members-add-label ui-label">{{ t('members.add_user_id') }}</span>
           <input
             v-model="newMemberUserId"
-            class="members-add-input"
+            class="members-add-input ui-input"
             type="text"
             autocomplete="off"
             data-testid="page-members-add-user"
@@ -52,17 +52,17 @@
           :label="t('members.select_role')"
           :options="roleOptions"
         />
-        <p v-if="addMemberError" class="members-add-error" role="alert">{{ addMemberError }}</p>
-        <div class="members-add-actions">
+        <p v-if="addMemberError" class="members-add-error ui-error-text" role="alert">{{ addMemberError }}</p>
+        <div class="members-add-actions ui-form-actions">
           <button
             type="submit"
-            class="dialog-confirm-btn"
+            class="dialog-confirm-btn ui-btn-primary"
             data-testid="page-members-add-submit"
             :disabled="addMemberBusy || !newMemberUserId.trim()"
           >
             {{ addMemberBusy ? t('members.adding') : t('members.add_submit') }}
           </button>
-          <button type="button" class="dialog-cancel-btn" @click="cancelAddMember">
+          <button type="button" class="dialog-cancel-btn ui-btn-secondary" @click="cancelAddMember">
             {{ t('common.cancel') }}
           </button>
         </div>
@@ -90,7 +90,7 @@
     <div v-else-if="members.length === 0" class="members-empty" data-testid="members-empty">
       <EmptyState :title="t('members.no_members')" :description="t('members.empty_hint')">
         <template #actions>
-          <button type="button" class="retry-btn" data-testid="members-refresh" @click="fetchMembers">
+          <button type="button" class="retry-btn ui-btn-secondary" data-testid="members-refresh" @click="fetchMembers">
             {{ t('common.refresh') }}
           </button>
         </template>
@@ -107,7 +107,7 @@
         <span class="context-note">{{ t('members.only_owners_note') }}</span>
       </section>
 
-      <section class="members-card">
+      <section class="members-card ui-card">
         <div class="table-head">
           <span class="member-col">{{ t('members.col_member') }}</span>
           <span class="role-col">{{ t('members.col_role') }}</span>
@@ -165,8 +165,8 @@
     >
       <p>{{ t('members.confirm_remove', { name: removingMemberName }) }}</p>
       <template #footer>
-        <button class="dialog-cancel-btn" type="button" @click="removeDialogOpen = false">{{ t('common.cancel') }}</button>
-        <button class="dialog-confirm-btn" type="button" @click="doRemoveMember">{{ t('common.confirm') }}</button>
+        <button class="dialog-cancel-btn ui-btn-secondary" type="button" @click="removeDialogOpen = false">{{ t('common.cancel') }}</button>
+        <button class="dialog-confirm-btn ui-btn-danger" type="button" @click="doRemoveMember">{{ t('common.confirm') }}</button>
       </template>
     </Dialog>
 
@@ -462,11 +462,7 @@ watch(error, (err) => {
 }
 
 .members-card {
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
   padding: var(--space-4);
-  box-shadow: var(--shadow-sm);
 }
 
 .table-head,
@@ -625,114 +621,20 @@ watch(error, (err) => {
 .members-add {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: var(--space-2);
 }
 
 .members-add-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--surface-secondary);
+  width: 100%;
 }
 
 .members-add-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  flex: 1;
-  min-width: 200px;
-}
-
-.members-add-label {
-  font-size: var(--font-size-xs);
-  color: var(--text-secondary);
-}
-
-.members-add-input {
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
-  color: var(--text-primary);
-  font: inherit;
+  flex: 1 1 200px;
 }
 
 .members-add-error {
   width: 100%;
-  margin: 0;
-  color: var(--destructive-text);
-  font-size: var(--font-size-sm);
-}
-
-.members-add-actions {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.retry-btn {
-  min-height: var(--control-height-md);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  background: var(--card);
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  padding: 0 var(--space-4);
-  cursor: pointer;
-  transition: background-color var(--transition-fast);
-}
-
-.retry-btn:hover {
-  background: var(--surface-hover);
-}
-
-.retry-btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.dialog-cancel-btn,
-.dialog-confirm-btn {
-  min-height: var(--control-height-md);
-  border-radius: var(--radius-md);
-  padding: 0 var(--space-4);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition: background-color var(--transition-fast);
-}
-
-.dialog-cancel-btn {
-  border: 1px solid var(--border-default);
-  background: transparent;
-  color: var(--text-primary);
-}
-
-.dialog-cancel-btn:hover {
-  background: var(--surface-hover);
-}
-
-.dialog-confirm-btn {
-  border: 1px solid var(--destructive);
-  background: var(--destructive);
-  color: var(--destructive-foreground);
-}
-
-.dialog-confirm-btn:hover {
-  filter: brightness(1.08);
-}
-
-.dialog-cancel-btn:focus-visible,
-.dialog-confirm-btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
 }
 
 .member-name {

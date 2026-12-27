@@ -16,7 +16,7 @@
         <button
           v-if="!showForm"
           type="button"
-          class="issues-page__create"
+          class="issues-page__create ui-btn-primary"
           data-testid="issues-new-button"
           :disabled="loading"
           @click="showForm = true"
@@ -26,7 +26,7 @@
       </template>
     </PageHeader>
 
-    <section v-if="showForm" class="issues-page__form-card" data-testid="issue-form-card">
+    <section v-if="showForm" class="issues-page__form-card ui-card" data-testid="issue-form-card">
       <h2 class="issues-page__form-title">{{ t('social.issue_create') }}</h2>
       <IssueForm
         :templates="templates"
@@ -46,7 +46,7 @@
       @retry="fetchIssues"
     />
 
-    <section v-if="selectedIssue" class="issues-page__detail" data-testid="issue-detail">
+    <section v-if="selectedIssue" class="issues-page__detail ui-card" data-testid="issue-detail">
       <h2 class="issues-page__detail-title">{{ selectedIssue.title }}</h2>
       <p class="issues-page__detail-body">{{ selectedIssue.body }}</p>
     </section>
@@ -135,9 +135,6 @@ onMounted(fetchIssues)
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
 }
 
 .issues-page__form-title {
@@ -147,35 +144,8 @@ onMounted(fetchIssues)
   font-weight: var(--font-weight-semibold);
   color: var(--text-primary);
 }
-.issues-page__create {
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--primary-border);
-  border-radius: var(--radius-md);
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition: background-color var(--transition-fast);
-}
-
-.issues-page__create:hover {
-  background: var(--primary-hover);
-}
-
-.issues-page__create:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
 .issues-page__detail {
   padding: var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  box-shadow: var(--shadow-sm);
 }
 
 .issues-page__detail-title {

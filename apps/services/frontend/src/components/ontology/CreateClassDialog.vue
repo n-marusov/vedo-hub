@@ -340,15 +340,17 @@ function reset(): void {
   align-items: center;
   min-height: var(--control-height-md);
   padding: 0 var(--space-3);
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  background: var(--surface-sunken);
+  background-color: color-mix(in srgb, var(--surface-sunken) 62%, var(--card));
   color: var(--text-primary);
   font-family: var(--font-family-sans);
   font-size: var(--font-size-base);
   line-height: var(--line-height-normal);
   outline: none;
-  transition: border-color var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .ff-input::placeholder,
@@ -358,7 +360,13 @@ function reset(): void {
 }
 
 .ff-input:hover:not(:disabled) {
-  border-color: var(--primary-border);
+  border-color: var(--border-strong);
+}
+
+.ff-input:focus {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: var(--focus-ring);
 }
 
 .ff-input:focus-visible {
@@ -368,9 +376,10 @@ function reset(): void {
 
 .ff-input:disabled,
 .ff-input--disabled {
-  background: var(--surface-secondary);
-  color: var(--text-muted);
-  opacity: 0.7;
+  background-color: var(--disabled-bg);
+  color: var(--disabled-fg);
+  border-color: var(--disabled-border);
+  opacity: 1;
   cursor: not-allowed;
 }
 
@@ -414,20 +423,28 @@ function reset(): void {
   width: 100%;
   min-height: var(--control-height-md);
   padding: 0 var(--space-8) 0 var(--space-3);
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  background: var(--surface-sunken);
+  background-color: color-mix(in srgb, var(--surface-sunken) 62%, var(--card));
   color: var(--text-primary);
   font-family: var(--font-family-sans);
   font-size: var(--font-size-base);
   outline: none;
   appearance: none;
   cursor: pointer;
-  transition: border-color var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .ff-select:hover:not(:disabled) {
-  border-color: var(--primary-border);
+  border-color: var(--border-strong);
+}
+
+.ff-select:focus {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: var(--focus-ring);
 }
 
 .ff-select:focus-visible {
@@ -436,7 +453,10 @@ function reset(): void {
 }
 
 .ff-select:disabled {
-  opacity: 0.55;
+  background-color: var(--disabled-bg);
+  color: var(--disabled-fg);
+  border-color: var(--disabled-border);
+  opacity: 1;
   cursor: not-allowed;
 }
 

@@ -11,11 +11,11 @@
       ]"
     />
 
-    <section v-if="showInline" class="search-inline" data-testid="search-inline">
+    <section v-if="showInline" class="search-inline ui-card" data-testid="search-inline">
       <form class="search-inline__form" role="search" @submit.prevent="submitInline">
         <input
           v-model="inlineQuery"
-          class="search-inline__input"
+          class="search-inline__input ui-input"
           type="search"
           data-testid="search-inline-input"
           :aria-label="t('common.search')"
@@ -51,7 +51,7 @@
       >
         <EmptyState :title="t('palette.empty')">
           <template #actions>
-            <button type="button" class="search-inline__retry" @click="clearInlineSearch">
+            <button type="button" class="search-inline__retry ui-btn-secondary" @click="clearInlineSearch">
               {{ t('common.clear') }}
             </button>
           </template>
@@ -194,9 +194,6 @@ watch(
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
 }
 
 .search-inline__form {
@@ -208,14 +205,6 @@ watch(
 .search-inline__input {
   flex: 1;
   min-width: 0;
-  min-height: var(--control-height-md);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
-  color: var(--text-primary);
-  padding: 0 var(--space-3);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
 }
 
 .search-inline__state {
@@ -226,13 +215,6 @@ watch(
 
 .search-inline__retry {
   margin-left: var(--space-2);
-  min-height: var(--target-min-size);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--card);
-  color: var(--text-primary);
-  cursor: pointer;
 }
 
 .search-inline__list {

@@ -407,6 +407,10 @@
       "apps/services/frontend/src/__tests__/p0_ui_graph_search.spec.ts",
       "apps/services/frontend/src/__tests__/WorkspaceResponsive.spec.ts"
     ],
+    "REQ-FR-org.organization.group-dashboard-navigation": [
+      "apps/services/frontend/src/__tests__/GroupsPage.spec.ts",
+      "tests/e2e/specs/gui/smoke/groups-page.spec.ts"
+    ],
     "REQ-NFR-doc.usability.localization-language-policy": [
       "apps/services/frontend/src/__tests__/LocalizationAndErrors.spec.ts",
       "apps/services/frontend/src/__tests__/LocalizationPlural.spec.ts"

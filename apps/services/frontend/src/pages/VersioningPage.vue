@@ -103,8 +103,8 @@
 
     <!-- Data state -->
     <template v-else>
-      <section v-if="view === 'commits'" class="filter-row">
-        <div class="filter-box">
+      <section v-if="view === 'commits'" class="filter-row ui-toolbar">
+        <div class="filter-box ui-filter-box">
           <GitBranch :size="14" class="muted" aria-hidden="true" />
           <Select
             v-model="commitBranchFilter"
@@ -118,7 +118,7 @@
           />
         </div>
         <span class="fill"></span>
-        <div class="filter-box">
+        <div class="filter-box ui-filter-box">
           <User :size="14" class="muted" aria-hidden="true" />
           <Select
             v-model="commitAuthorFilter"
@@ -131,7 +131,7 @@
             ]"
           />
         </div>
-        <div class="filter-box filter-box--wide">
+        <div class="filter-box filter-box--wide ui-filter-box">
           <Search :size="14" class="muted" aria-hidden="true" />
           <input
             v-model="commitSearch"
@@ -143,7 +143,7 @@
         </div>
       </section>
 
-      <section class="version-card">
+      <section class="version-card ui-card">
         <CommitHistory v-if="view === 'commits'" :commits="commits" />
         <BranchList v-else-if="view === 'branches'" :branches="branches" />
         <SemanticDiffView
@@ -689,32 +689,18 @@ watch(error, (err) => {
 }
 
 .filter-row {
-  display: flex;
-  align-items: center;
   gap: 20px;
-  flex-wrap: wrap;
   min-width: 0;
 }
 
 .fill { flex: 1; }
 
 .filter-box {
-  min-height: var(--control-height-md);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  padding: 0 var(--space-3);
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   flex: 0 1 240px;
   min-width: 0;
-  background: var(--surface-sunken);
-  transition: border-color var(--transition-fast);
-}
-
-.filter-box:focus-within {
-  border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px var(--primary-muted);
 }
 
 .filter-box--wide {
@@ -737,11 +723,7 @@ watch(error, (err) => {
 }
 
 .version-card {
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
   overflow: hidden;
-  box-shadow: var(--shadow-sm);
 }
 
 .filter-select,
@@ -754,6 +736,19 @@ watch(error, (err) => {
   font-family: var(--font-family-sans);
   font-size: var(--font-size-sm);
   outline: none;
+}
+
+.filter-box :deep(.select) {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding-left: 0;
+  width: auto;
+}
+
+.filter-box :deep(.select-group) {
+  flex: 1;
+  min-width: 0;
 }
 
 .muted { color: var(--text-muted); }

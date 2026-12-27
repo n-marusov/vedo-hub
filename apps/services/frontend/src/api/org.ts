@@ -38,6 +38,8 @@ export interface GroupInfo {
   visibility: string
   memberCount: number
   projectCount: number
+  createdAt?: string | null
+  role?: string | null
 }
 
 export interface ProjectInfo {
@@ -71,7 +73,9 @@ function normalizeGroup(raw: Record<string, unknown>): GroupInfo {
     childCount: Number(raw.childCount ?? raw.child_count ?? childGroups?.length ?? 0),
     visibility: String(raw.visibility ?? 'Private').toLowerCase(),
     memberCount: Number(raw.memberCount ?? raw.member_count ?? 0),
-    projectCount: Number(raw.projectCount ?? raw.project_count ?? 0)
+    projectCount: Number(raw.projectCount ?? raw.project_count ?? 0),
+    createdAt: (raw.createdAt ?? raw.created_at ?? null) as string | null,
+    role: raw.role ? String(raw.role) : null
   }
 }
 

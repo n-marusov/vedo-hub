@@ -249,7 +249,11 @@ func (s *OrgGrpcServer) ListGroups(ctx context.Context, req *authv1.ListGroupsRe
 		if err := s.svc.CheckAccess(requesterID, scopes[i].ID, "read_scope"); err != nil {
 			continue
 		}
-		groups = append(groups, s.scopeToProto(&scopes[i], scopes))
+		group := s.scopeToProto(&scopes[i], scopes)
+		if role, roleErr := s.svc.GetEffectiveRole(requesterID, scopes[i].ID); roleErr == nil {
+			group.Role = role
+		}
+		groups = append(groups, group)
 	}
 
 	return &authv1.ListGroupsResponse{Groups: groups}, nil
@@ -909,7 +913,15 @@ func scopeNodeToProto(s *org.ScopeNode) *authv1.Scope {
 		TenantId:          s.TenantID,
 		UpstreamProjectId: s.UpstreamProjectID,
 		Description:       s.Description,
+		CreatedAt:         formatScopeCreatedAt(s.CreatedAt),
 	}
+}
+
+func formatScopeCreatedAt(createdAt time.Time) string {
+	if createdAt.IsZero() {
+		return ""
+	}
+	return createdAt.UTC().Format(time.RFC3339)
 }
 
 func membershipToProto(m *org.OrgMembership) *authv1.Member {

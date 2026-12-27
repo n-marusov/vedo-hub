@@ -1,12 +1,12 @@
 <!-- @ctx: Issue creation form — template selection, title/body validation -->
 <template>
 	<form
-		class="issue-form"
+		class="issue-form ui-form"
 		data-testid="issue-form"
 		:aria-label="t('social.issue_form_label')"
 		@submit.prevent="submit"
 	>
-		<div class="issue-form__field">
+		<div class="issue-form__field ui-field">
 			<Select
 				v-model="templateId"
 				class="issue-form__control"
@@ -20,11 +20,11 @@
 			/>
 		</div>
 
-		<label class="issue-form__field">
-			<span class="issue-form__label">{{ t("social.issue_title") }}</span>
+		<label class="issue-form__field ui-field">
+			<span class="issue-form__label ui-label">{{ t("social.issue_title") }}</span>
 			<input
 				v-model="title"
-				class="issue-form__control"
+				class="issue-form__control ui-input"
 				type="text"
 				required
 				data-testid="issue-title-input"
@@ -32,23 +32,23 @@
 			/>
 		</label>
 
-		<label class="issue-form__field">
-			<span class="issue-form__label">{{ t("social.issue_body") }}</span>
+		<label class="issue-form__field ui-field">
+			<span class="issue-form__label ui-label">{{ t("social.issue_body") }}</span>
 			<textarea
 				v-model="body"
-				class="issue-form__control issue-form__control--textarea"
+				class="issue-form__control issue-form__control--textarea ui-textarea"
 				rows="4"
 				data-testid="issue-body-input"
 				:disabled="submitting"
 			/>
 		</label>
 
-		<p v-if="error" class="issue-form__error" role="alert">{{ error }}</p>
+		<p v-if="error" class="issue-form__error ui-error-text" role="alert">{{ error }}</p>
 
-		<div class="issue-form__actions">
+		<div class="issue-form__actions ui-form-actions">
 			<button
 				type="button"
-				class="issue-form__btn"
+				class="issue-form__btn ui-btn-secondary"
 				data-testid="issue-cancel"
 				:disabled="submitting"
 				@click="$emit('cancel')"
@@ -57,7 +57,7 @@
 			</button>
 			<button
 				type="submit"
-				class="issue-form__btn issue-form__btn--primary"
+				class="issue-form__btn issue-form__btn--primary ui-btn-primary"
 				data-testid="issue-submit"
 				:disabled="submitting || !title.trim()"
 			>
@@ -118,103 +118,7 @@ function submit(): void {
 </script>
 
 <style scoped>
-.issue-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.issue-form__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.issue-form__label {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
-}
-
-.issue-form__control {
-  width: 100%;
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background-color: var(--surface-sunken);
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  transition: border-color var(--transition-fast);
-}
-
-.issue-form__control:hover:not(:disabled) {
-  border-color: var(--primary-border);
-}
-
-.issue-form__control:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
 .issue-form__control--textarea {
   min-height: 120px;
-  padding: var(--space-3);
-  line-height: var(--line-height-normal);
-  resize: vertical;
-}
-
-.issue-form__error {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--destructive-text);
-}
-
-.issue-form__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
-}
-
-.issue-form__btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background-color: transparent;
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition: background-color var(--transition-fast);
-}
-
-.issue-form__btn:hover:not(:disabled) {
-  background-color: var(--surface-hover);
-}
-
-.issue-form__btn--primary {
-  background-color: var(--primary);
-  border-color: var(--primary-border);
-  color: var(--primary-foreground);
-}
-
-.issue-form__btn--primary:hover:not(:disabled) {
-  background-color: var(--primary-hover);
-}
-
-.issue-form__btn:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.issue-form__btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 </style>

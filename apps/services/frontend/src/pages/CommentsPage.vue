@@ -49,7 +49,7 @@
                     <template #actions>
                         <button
                             type="button"
-                            class="cm-empty__cta"
+                            class="cm-empty__cta ui-btn-primary"
                             data-testid="comments-empty-cta"
                             @click="focusCommentInput"
                         >
@@ -60,25 +60,25 @@
             </div>
             <Comments v-else :comments="commentItems" class="cm-section" />
 
-            <div class="cm-new-comment">
+            <div class="cm-new-comment ui-card">
                 <textarea
                     ref="commentInput"
                     v-model="newCommentText"
-                    class="cm-new-comment__input"
+                    class="cm-new-comment__input ui-textarea"
                     :placeholder="t('comments.write_placeholder')"
                     rows="3"
                     :aria-label="t('comments.new_comment_label')"
                     :disabled="loading"
                     @keydown.enter.exact.prevent="submitComment"
                 />
-                <div v-if="commentError" class="validation-error" role="alert">
+                <div v-if="commentError" class="validation-error ui-error-text" role="alert">
                     {{ commentError }}
                 </div>
                 <div class="cm-new-comment__footer">
                     <span class="cm-scope">
                         {{ t('comments.scope_label') }}: {{ entityScopeLabel }}
                     </span>
-                    <button class="cm-new-comment__submit" :disabled="loading" @click="submitComment">
+                    <button class="cm-new-comment__submit ui-btn-primary" :disabled="loading" @click="submitComment">
                         {{ t('comments.send') }}
                     </button>
                 </div>
@@ -317,57 +317,11 @@ watch(error, (err) => {
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  box-shadow: var(--shadow-sm);
-}
-
-.cm-new-comment__input {
-  width: 100%;
-  min-height: 96px;
-  padding: var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  line-height: var(--line-height-normal);
-  resize: vertical;
-  transition: border-color var(--transition-fast);
-}
-
-.cm-new-comment__input:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
 }
 
 .cm-new-comment__submit,
 .cm-empty__cta {
   align-self: flex-end;
-  min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  background: var(--primary);
-  border: 1px solid var(--primary-border);
-  color: var(--primary-foreground);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  transition: background-color var(--transition-fast);
-}
-
-.cm-new-comment__submit:hover:not(:disabled),
-.cm-empty__cta:hover:not(:disabled) {
-  background: var(--primary-hover);
-}
-
-.cm-new-comment__submit:focus-visible,
-.cm-empty__cta:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
 }
 
 .cm-new-comment__footer {
@@ -384,15 +338,7 @@ watch(error, (err) => {
 }
 
 .validation-error {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  color: var(--destructive-text);
   padding: var(--space-1) 0;
-}
-
-.cm-new-comment__submit:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 @media (max-width: 768px) {

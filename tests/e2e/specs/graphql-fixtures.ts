@@ -342,7 +342,7 @@ export const test = base.extend({
     await page.route('**/api/v1/graphql', handleGuiGraphql);
     await page.route('**/graphql', handleGuiGraphql);
     await page.route('**/api/v1/sparql', handleSparqlRest);
-    await page.route('**/api/v1/groups*', handleRestGroups);
+    await page.route(/\/api\/v1\/groups(?:\/[^?]*)?(?:\?.*)?$/, handleRestGroups);
     await page.route(/\/api\/v1\/projects(\?.*)?$/, handleRestProjects);
     await page.route(/\/api\/v1\/projects\/[^/]+\/merge_requests(\?.*)?$/, handleRestMergeRequests);
     // Versioning REST: legacy flat paths AND GitLab-aligned project-scoped paths
@@ -358,27 +358,49 @@ export const test = base.extend({
 
 export { expect } from '@playwright/test';
 
+const daysAgoIso = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+
 const MOCK_GROUP_RESPONSE = {
   data: [
     {
       id: 'grp-001', slug: 'engineering', name: 'Engineering', description: 'Engineering team',
       visibility: 'private', parent_id: null,
-      member_count: 12, project_count: 5,
+      member_count: 12, project_count: 5, created_at: daysAgoIso(90), role: 'Owner',
     },
     {
       id: 'grp-002', slug: 'data-science', name: 'Data Science', description: 'Data science team',
       visibility: 'private', parent_id: 'grp-001',
-      member_count: 8, project_count: 3,
+      member_count: 8, project_count: 3, created_at: daysAgoIso(10), role: 'Maintainer',
+    },
+    {
+      id: 'grp-004', slug: 'ml-platform', name: 'ML Platform', description: 'ML platform team',
+      visibility: 'private', parent_id: 'grp-002',
+      member_count: 3, project_count: 1, created_at: daysAgoIso(5), role: 'Developer',
     },
     {
       id: 'grp-003', slug: 'research', name: 'Research', description: 'Research division',
       visibility: 'public', parent_id: null,
-      member_count: 5, project_count: 2,
+      member_count: 5, project_count: 2, created_at: daysAgoIso(400), role: 'Owner',
     },
   ],
 };
 
-let groupStore: { data: any[] } = JSON.parse(JSON.stringify(MOCK_GROUP_RESPONSE));
+interface MockGroupFixture {
+  id: string
+  slug: string
+  name: string
+  description: string
+  visibility: string
+  parent_id: string | null
+  member_count: number
+  project_count: number
+  created_at?: string
+  role?: string
+}
+
+let groupStore: { data: MockGroupFixture[] } = JSON.parse(
+  JSON.stringify(MOCK_GROUP_RESPONSE)
+);
 
 async function handleRestGroups(route: Route) {
   const request = route.request();
@@ -388,7 +410,7 @@ async function handleRestGroups(route: Route) {
     const search = url.searchParams.get('search');
     let groups = groupStore.data;
     if (search) {
-      groups = groups.filter((g: any) =>
+      groups = groups.filter((g) =>
         g.name.toLowerCase().includes(search.toLowerCase())
       );
     }

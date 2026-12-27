@@ -139,9 +139,9 @@ func (p *PostgresOrgStore) GetScope(id string) (*ScopeNode, error) {
 	var s ScopeNode
 	var parentID, name, slug, desc sql.NullString
 	err := p.db.QueryRow(`
-		SELECT id, type, parent_id, visibility, tenant_id, name, slug, description
+		SELECT id, type, parent_id, visibility, tenant_id, name, slug, description, created_at
 		FROM scopes WHERE id = $1
-	`, id).Scan(&s.ID, &s.Type, &parentID, &s.Visibility, &s.TenantID, &name, &slug, &desc)
+	`, id).Scan(&s.ID, &s.Type, &parentID, &s.Visibility, &s.TenantID, &name, &slug, &desc, &s.CreatedAt)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
@@ -179,7 +179,7 @@ func (p *PostgresOrgStore) DeleteScope(id string) error {
 
 func (p *PostgresOrgStore) ListChildScopes(parentID string) ([]ScopeNode, error) {
 	rows, err := p.db.Query(`
-		SELECT id, type, parent_id, visibility, tenant_id, name, slug, description
+		SELECT id, type, parent_id, visibility, tenant_id, name, slug, description, created_at
 		FROM scopes WHERE parent_id = $1
 	`, parentID)
 	if err != nil {
@@ -191,7 +191,7 @@ func (p *PostgresOrgStore) ListChildScopes(parentID string) ([]ScopeNode, error)
 	for rows.Next() {
 		var s ScopeNode
 		var pid, name, slug, desc sql.NullString
-		if err := rows.Scan(&s.ID, &s.Type, &pid, &s.Visibility, &s.TenantID, &name, &slug, &desc); err != nil {
+		if err := rows.Scan(&s.ID, &s.Type, &pid, &s.Visibility, &s.TenantID, &name, &slug, &desc, &s.CreatedAt); err != nil {
 			return nil, err
 		}
 		if pid.Valid {
@@ -213,7 +213,7 @@ func (p *PostgresOrgStore) ListChildScopes(parentID string) ([]ScopeNode, error)
 
 func (p *PostgresOrgStore) ListAllScopes() ([]ScopeNode, error) {
 	rows, err := p.db.Query(`
-		SELECT id, type, parent_id, visibility, tenant_id, name, slug, description
+		SELECT id, type, parent_id, visibility, tenant_id, name, slug, description, created_at
 		FROM scopes ORDER BY id
 	`)
 	if err != nil {
@@ -225,7 +225,7 @@ func (p *PostgresOrgStore) ListAllScopes() ([]ScopeNode, error) {
 	for rows.Next() {
 		var s ScopeNode
 		var pid, name, slug, desc sql.NullString
-		if err := rows.Scan(&s.ID, &s.Type, &pid, &s.Visibility, &s.TenantID, &name, &slug, &desc); err != nil {
+		if err := rows.Scan(&s.ID, &s.Type, &pid, &s.Visibility, &s.TenantID, &name, &slug, &desc, &s.CreatedAt); err != nil {
 			return nil, err
 		}
 		if pid.Valid {

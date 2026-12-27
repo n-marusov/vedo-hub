@@ -158,19 +158,6 @@ function reset(): void {
   gap: var(--space-4);
 }
 
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.form-label {
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
-}
-
 .annotation-target {
   margin: 0;
   font-family: var(--font-family-mono);
@@ -183,34 +170,5 @@ function reset(): void {
   margin: 0;
   color: var(--destructive-text);
   font-size: var(--font-size-sm);
-}
-
-.form-input,
-.form-select {
-  min-height: var(--control-height-md);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  background: var(--surface-sunken);
-  color: var(--text-primary);
-  padding: 0 var(--space-3);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
-  outline: none;
-  transition: border-color var(--transition-fast);
-}
-
-.form-input:hover:not(:disabled),
-.form-select:hover:not(:disabled) {
-  border-color: var(--primary-border);
-}
-
-.form-input:focus-visible,
-.form-select:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-.form-input::placeholder {
-  color: var(--text-muted);
 }
 </style>

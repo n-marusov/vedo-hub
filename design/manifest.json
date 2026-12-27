@@ -35,7 +35,7 @@
     "OnboardingChecklist",
     "ReleaseList"
   ],
-  "componentCount": 166,
+  "componentCount": 167,
   "components": [
     {
       "name": "App",
@@ -440,6 +440,25 @@
       "testids": [
         "dashboard-fork-quick-start-error",
         "dashboard-fork-quick-start-fork"
+      ]
+    },
+    {
+      "name": "GroupRow",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/groups/GroupRow.vue",
+      "core": false,
+      "props": [
+        "row"
+      ],
+      "slots": [],
+      "events": [
+        "toggle",
+        "action"
+      ],
+      "states": [],
+      "testids": [
+        "page-groups-row-actions",
+        "page-groups-row-link"
       ]
     },
     {
@@ -2509,8 +2528,13 @@
         "groups-empty-create",
         "groups-empty-state",
         "groups-error-state",
+        "groups-inactive-empty-state",
         "groups-loading",
-        "page-groups-row-link"
+        "groups-panel",
+        "groups-sort-dir",
+        "groups-sort-field",
+        "groups-tab-inactive",
+        "groups-tab-member"
       ]
     },
     {

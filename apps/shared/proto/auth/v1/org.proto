@@ -33,6 +33,8 @@ message Scope {
   string upstream_project_id = 11;  // Set for forks — references the source Project
   string slug = 12;              // GitLab-style human-readable identifier for GUI navigation
   int32 project_count = 13;      // Number of projects in a group (including subgroups)
+  string created_at = 14;        // RFC3339 creation timestamp for the scope
+  string role = 15;              // Effective role of the requesting user in this scope (empty when not a member)
 }
 
 // Member represents a user's role assignment within a scope.
