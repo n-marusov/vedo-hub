@@ -3,6 +3,7 @@
 // Validates: REQ-FR-ui.experience.ontology-overview
 import { mountWithProviders, waitForQuery } from '@/__tests__/setup/mock-providers'
 import { clearProjectContextCache } from '@/composables/useProjectContext'
+import { clearProjectOrigins, rememberProjectOrigin } from '@/composables/useProjectOrigin'
 import ReleasesPage from '@/pages/ReleasesPage.vue'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -41,6 +42,7 @@ vi.mock('@/api/social', () => ({
 describe('Project context', () => {
   beforeEach(() => {
     clearProjectContextCache()
+    clearProjectOrigins()
     getProjectMock.mockReset()
     routeState.params = { id: 'p1' }
     routeState.query = {}
@@ -48,6 +50,7 @@ describe('Project context', () => {
 
   afterEach(() => {
     clearProjectContextCache()
+    clearProjectOrigins()
   })
 
   it('should render project name in breadcrumbs when project metadata loads', async () => {
@@ -69,6 +72,25 @@ describe('Project context', () => {
     const text = wrapper.text()
     expect(text).toContain('Loading...')
     expect(wrapper.find('.page-header').text()).not.toContain('p1')
+    wrapper.unmount()
+  })
+
+  it('should show group origin breadcrumbs when a project is opened from a group', async () => {
+    rememberProjectOrigin('p1', {
+      type: 'group',
+      groupId: 'group-1',
+      groupName: 'Engineering'
+    })
+    getProjectMock.mockResolvedValue({ id: 'p1', name: 'Atlas Ontology', slug: 'atlas' })
+    const wrapper = mountWithProviders(ReleasesPage)
+    await flushPromises()
+    await waitForQuery()
+
+    const crumbs = wrapper.get('.breadcrumbs').text()
+    expect(crumbs).toContain('Groups')
+    expect(crumbs).toContain('Engineering')
+    expect(crumbs).toContain('Atlas Ontology')
+    expect(crumbs).not.toContain('Projects')
     wrapper.unmount()
   })
 })

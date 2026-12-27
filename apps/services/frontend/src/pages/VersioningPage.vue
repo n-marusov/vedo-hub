@@ -6,12 +6,7 @@
     :icon="GitBranch"
     :title="titles[view] || t('versioning.title_commits')"
     :hint="t('versioning.page_hint')"
-    :breadcrumbs="[
-      { label: t('nav.workspace'), to: '/dashboard/home' },
-      { label: t('nav.projects'), to: '/dashboard/projects' },
-      { label: projectLabel, to: { name: 'ontology-workspace', params: { id: ontologyId } } },
-      { label: titles[view] || t('versioning.title_commits') }
-    ]"
+    :breadcrumbs="breadcrumbs"
   >
     <template v-if="view === 'commits'" #actions>
       <Badge :text="currentBranch" variant="info" />
@@ -191,7 +186,7 @@ import Select from '@/components/ui-kit/Select.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import Tab from '@/components/ui-kit/Tab.vue'
 import { useI18n } from '@/composables/useI18n'
-import { useProjectContext } from '@/composables/useProjectContext'
+import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
 import type { SemanticChange } from '@/types/diff'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError } from '@/utils/user-facing-error'
@@ -206,7 +201,7 @@ const router = useRouter()
 
 const view = computed(() => String(route.params.view || 'commits'))
 const ontologyId = computed(() => String(route.params.id))
-const { label: projectLabel } = useProjectContext(ontologyId)
+const { projectBreadcrumbs } = useProjectBreadcrumbs(ontologyId)
 
 const tabs = [
   { id: 'commits', label: t('versioning.tab_commits') },
@@ -226,6 +221,10 @@ const titles: Record<string, string> = {
   graph: t('versioning.title_graph'),
   merge_requests: t('versioning.title_merge_requests')
 }
+const breadcrumbs = computed(() => [
+  ...projectBreadcrumbs.value,
+  { label: titles[view.value] || t('versioning.title_commits') }
+])
 
 // ── REST Data (migrated from Apollo) ─────────────────────────────────────────────
 

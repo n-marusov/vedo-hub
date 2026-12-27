@@ -99,7 +99,7 @@ import Select from '@/components/ui-kit/Select.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import Tab from '@/components/ui-kit/Tab.vue'
 import { useI18n } from '@/composables/useI18n'
-import { useProjectContext } from '@/composables/useProjectContext'
+import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError } from '@/utils/user-facing-error'
 import { GitMerge } from '@lucide/vue'
@@ -126,22 +126,12 @@ const projects = ref<ProjectInfo[]>([])
 const selectedProjectId = ref(String(route.params.id || route.query.projectId || ''))
 
 const effectiveProjectId = computed(() => selectedProjectId.value || String(route.params.id || ''))
-const { label: projectLabel } = useProjectContext(effectiveProjectId)
+const { projectBreadcrumbs } = useProjectBreadcrumbs(effectiveProjectId)
 
-const breadcrumbs = computed(() => {
-  const items: Array<{ label: string; to?: string }> = [
-    { label: t('nav.workspace'), to: '/dashboard/home' },
-    { label: t('nav.projects'), to: '/dashboard/projects' }
-  ]
-  if (effectiveProjectId.value) {
-    items.push({
-      label: projectLabel.value,
-      to: `/project/${effectiveProjectId.value}/overview`
-    })
-  }
-  items.push({ label: t('merge_requests.title') })
-  return items
-})
+const breadcrumbs = computed(() => [
+  ...projectBreadcrumbs.value,
+  { label: t('merge_requests.title') }
+])
 
 async function fetchProjects() {
   try {

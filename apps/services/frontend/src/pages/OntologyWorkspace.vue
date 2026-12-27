@@ -26,13 +26,7 @@
    <div class="workspace-main">
         <section class="workspace-content panel-center">
             <div class="workspace-breadcrumbs">
-              <Breadcrumbs
-                :items="[
-                  { label: t('nav.workspace'), to: '/dashboard/home' },
-                  { label: t('nav.projects'), to: '/dashboard/projects' },
-                  { label: ontologyName || ontologyId }
-                ]"
-              />
+              <Breadcrumbs :items="projectBreadcrumbs" />
             </div>
             <OntologyToolbar
               :ontology-name="ontologyName"
@@ -633,6 +627,7 @@ import { useDraftState } from '@/composables/useDraftState'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'
 import { useI18n } from '@/composables/useI18n'
 import { useNavigationState } from '@/composables/useNavigationState'
+import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
 import { useVersionContext } from '@/composables/useVersionContext'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError } from '@/utils/user-facing-error'
@@ -651,6 +646,7 @@ const router = useRouter()
 const { t } = useI18n()
 const { addApiError } = useErrorPresentation()
 const ontologyId = ref((route.params.id as string) || 'default')
+const { projectBreadcrumbs } = useProjectBreadcrumbs(ontologyId)
 const selectedClassId = ref<string | null>(null)
 const selectedPropertyId = ref<string | null>(null)
 const selectedIndividualId = ref<string | null>(null)

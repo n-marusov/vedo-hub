@@ -8,12 +8,7 @@
     :eyebrow="t('agent.policy_label')"
     :title="t('agent.sandbox_title')"
     :hint="t('agent.sandbox_page_hint')"
-    :breadcrumbs="[
-      { label: t('nav.workspace'), to: '/dashboard/home' },
-      { label: t('nav.projects'), to: '/dashboard/projects' },
-      { label: projectLabel, to: projectId ? `/project/${projectId}/overview` : '/dashboard/home' },
-      { label: t('agent.sandbox_title') }
-    ]"
+    :breadcrumbs="breadcrumbs"
   >
     <template #actions>
       <router-link
@@ -120,7 +115,7 @@ import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import Panel from '@/components/ui-kit/Panel.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import { useI18n } from '@/composables/useI18n'
-import { useProjectContext } from '@/composables/useProjectContext'
+import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
 import { entityTypeLabel, sandboxStatusLabel } from '@/utils/presentation'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
@@ -131,7 +126,11 @@ import { useRoute } from 'vue-router'
 const route = useRoute()
 const { t } = useI18n()
 const projectId = computed(() => String(route.params.id ?? ''))
-const { label: projectLabel } = useProjectContext(projectId)
+const { projectBreadcrumbs } = useProjectBreadcrumbs(projectId)
+const breadcrumbs = computed(() => [
+  ...projectBreadcrumbs.value,
+  { label: t('agent.sandbox_title') }
+])
 
 const sandboxes = ref<AgentSandbox[]>([])
 const loading = ref(false)

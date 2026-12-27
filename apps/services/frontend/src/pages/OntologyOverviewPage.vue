@@ -171,6 +171,7 @@ import Panel from '@/components/ui-kit/Panel.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import StatCard from '@/components/ui-kit/StatCard.vue'
 import { useI18n } from '@/composables/useI18n'
+import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
 import {
   formatDateValue,
   mergeRequestStateLabel,
@@ -203,11 +204,9 @@ const checklistDismissed = ref(false)
 const sectionErrors = ref<Record<string, boolean>>({})
 
 const overviewTitle = computed(() => project.value?.name || t('overview.page_label'))
-const overviewBreadcrumbs = computed(() => [
-  { label: t('nav.workspace'), to: '/dashboard/home' },
-  { label: t('nav.projects'), to: '/dashboard/projects' },
-  { label: project.value?.name || t('overview.page_label') }
-])
+const { projectBreadcrumbs: overviewBreadcrumbs } = useProjectBreadcrumbs(projectId, {
+  label: overviewTitle
+})
 const lastValidation = computed(() => validationHistory.value[0] ?? null)
 const effectiveClassCount = computed(() =>
   metrics.value ? metrics.value.counters.classCount : classCountFallback.value

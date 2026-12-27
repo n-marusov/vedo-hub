@@ -7,12 +7,7 @@
     :icon="Shield"
     :title="t('validation.title')"
     :hint="t('validation.page_hint')"
-    :breadcrumbs="[
-      { label: t('nav.workspace'), to: '/dashboard/home' },
-      { label: t('nav.projects'), to: '/dashboard/projects' },
-      { label: projectLabel, to: { name: 'ontology-workspace', params: { id: ontologyId } } },
-      { label: t('validation.title') }
-    ]"
+    :breadcrumbs="breadcrumbs"
   >
     <template #actions>
       <PrimaryButton
@@ -84,7 +79,7 @@ import Panel from '@/components/ui-kit/Panel.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
-import { useProjectContext } from '@/composables/useProjectContext'
+import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
 import { useVersionContext } from '@/composables/useVersionContext'
 import { formatDateTimeValue } from '@/utils/presentation'
 import { logUiEvent } from '@/utils/structured-logger'
@@ -103,7 +98,8 @@ const ontologyId = computed(
     (route.query.ontologyId as string) ||
     ''
 )
-const { label: projectLabel } = useProjectContext(ontologyId)
+const { projectLabel, projectBreadcrumbs } = useProjectBreadcrumbs(ontologyId)
+const breadcrumbs = computed(() => [...projectBreadcrumbs.value, { label: t('validation.title') }])
 const branchLabel = computed(() => currentRef.value || workingBranch.value || 'main')
 const contextItems = computed<ContextBarItem[]>(() => [
   { icon: Folder, text: t('validation.validating_ontology') },

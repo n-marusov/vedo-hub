@@ -8,12 +8,7 @@
     :eyebrow="t('releases.eyebrow')"
     :title="t('releases.title')"
     :hint="t('releases.page_hint')"
-    :breadcrumbs="[
-      { label: t('nav.workspace'), to: '/dashboard/home' },
-      { label: t('nav.projects'), to: '/dashboard/projects' },
-      { label: projectLabel, to: `/project/${projectId}/overview` },
-      { label: t('releases.title') }
-    ]"
+    :breadcrumbs="breadcrumbs"
   >
     <template #actions>
       <StarButton
@@ -115,7 +110,7 @@ import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
-import { useProjectContext } from '@/composables/useProjectContext'
+import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
 import { useToast } from '@/composables/useToast'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError } from '@/utils/user-facing-error'
@@ -127,7 +122,8 @@ const route = useRoute()
 const { t } = useI18n()
 const { showToast } = useToast()
 const projectId = computed(() => String(route.params.id ?? ''))
-const { label: projectLabel } = useProjectContext(projectId)
+const { projectLabel, projectBreadcrumbs } = useProjectBreadcrumbs(projectId)
+const breadcrumbs = computed(() => [...projectBreadcrumbs.value, { label: t('releases.title') }])
 
 const loading = ref(false)
 const unavailable = ref(false)

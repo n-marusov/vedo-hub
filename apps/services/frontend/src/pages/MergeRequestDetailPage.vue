@@ -3,11 +3,7 @@
   <ProjectPage
     class="mr-detail-page"
     :aria-label="t('merge_requests.detail_page_label')"
-    :breadcrumbs="[
-      { label: t('nav.workspace'), to: '/dashboard/home' },
-      { label: t('merge_requests.title'), to: '/dashboard/merge_requests' },
-      { label: `!${iid}` }
-    ]"
+    :breadcrumbs="breadcrumbs"
   >
 
     <div
@@ -177,6 +173,7 @@ import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
+import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
 import type { SemanticChange } from '@/types/diff'
 import type { ConflictResolution } from '@/types/extraction'
 import { logUiEvent } from '@/utils/structured-logger'
@@ -188,6 +185,15 @@ const route = useRoute()
 const { t } = useI18n()
 const projectId = computed(() => String(route.params.id ?? ''))
 const iid = computed(() => String(route.params.iid ?? ''))
+const { projectBreadcrumbs } = useProjectBreadcrumbs(projectId)
+const breadcrumbs = computed(() => [
+  ...projectBreadcrumbs.value,
+  {
+    label: t('merge_requests.title'),
+    to: `/project/${projectId.value}/merge_requests`
+  },
+  { label: `!${iid.value}` }
+])
 
 const loading = ref(false)
 const error = ref<string | null>(null)

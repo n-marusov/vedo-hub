@@ -89,6 +89,7 @@ import PageHeader from '@/components/layout/PageHeader.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import { useCurrentUser } from '@/composables/useCurrentUser'
 import { useI18n } from '@/composables/useI18n'
+import { rememberProjectOrigin } from '@/composables/useProjectOrigin'
 import { attentionKindLabel, attentionTone } from '@/utils/presentation'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError } from '@/utils/user-facing-error'
@@ -256,6 +257,7 @@ const resolvedRecentOntologies = computed<DashboardRecentOntology[]>(() => {
 })
 
 function navigateToOntology(ontologyId: string): void {
+  rememberProjectOrigin(ontologyId, { type: 'projects' })
   logUiEvent('dashboard.ontology.open', { source: 'recent' })
   router.push(`/project/${ontologyId}/workspace`)
 }

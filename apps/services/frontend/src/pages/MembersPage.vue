@@ -6,12 +6,7 @@
     :icon="Users"
     :title="t('members.title')"
     :hint="t('members.page_hint')"
-    :breadcrumbs="[
-      { label: t('nav.workspace'), to: '/dashboard/home' },
-      { label: t('nav.projects'), to: '/dashboard/projects' },
-      { label: projectLabel, to: { name: 'ontology-workspace', params: { id: projectId } } },
-      { label: t('members.title') }
-    ]"
+    :breadcrumbs="breadcrumbs"
   >
     <template #actions>
       <Badge class="members-count" :text="String(members.length)" />
@@ -192,7 +187,7 @@ import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Select from '@/components/ui-kit/Select.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
-import { useProjectContext } from '@/composables/useProjectContext'
+import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
 import { roleLabel } from '@/utils/presentation'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
@@ -203,7 +198,8 @@ import { useRoute } from 'vue-router'
 const { t } = useI18n()
 const route = useRoute()
 const projectId = computed(() => String(route.params.id || ''))
-const { label: projectLabel } = useProjectContext(projectId)
+const { projectLabel, projectBreadcrumbs } = useProjectBreadcrumbs(projectId)
+const breadcrumbs = computed(() => [...projectBreadcrumbs.value, { label: t('members.title') }])
 const contextItems = computed<ContextBarItem[]>(() => [
   { icon: Folder, text: t('members.managing_access_for') },
   { badge: projectLabel.value, primary: true, testid: 'members-project-name' }

@@ -7,12 +7,7 @@
     :icon="Shield"
     :title="t('shacl.title')"
     :hint="t('shacl.page_hint')"
-    :breadcrumbs="[
-      { label: t('nav.workspace'), to: '/dashboard/home' },
-      { label: t('nav.projects'), to: '/dashboard/projects' },
-      { label: ontologyName || ontologyId, to: { name: 'ontology-workspace', params: { id: ontologyId } } },
-      { label: t('shacl.title') }
-    ]"
+    :breadcrumbs="breadcrumbs"
   >
 
     <p
@@ -83,7 +78,7 @@ import Panel from '@/components/ui-kit/Panel.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
-import { useProjectContext } from '@/composables/useProjectContext'
+import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError } from '@/utils/user-facing-error'
 import { FileText, Shield } from '@lucide/vue'
@@ -93,10 +88,12 @@ import { useRoute } from 'vue-router'
 const { t } = useI18n()
 const route = useRoute()
 const ontologyId = computed(() => (route.params.id as string) || '')
-const { label: projectLabel } = useProjectContext(ontologyId)
+const { projectLabel } = useProjectBreadcrumbs(ontologyId)
 const ontologyName = computed(
   () => projectLabel.value || (route.query.name as string) || ontologyId.value
 )
+const { projectBreadcrumbs } = useProjectBreadcrumbs(ontologyId, { label: ontologyName })
+const breadcrumbs = computed(() => [...projectBreadcrumbs.value, { label: t('shacl.title') }])
 
 // ── SHACL rules state ───────────────────────────────────────────────────────
 // Real SHACL rule storage is post-M4; the GraphQL `shaclRules` field does not

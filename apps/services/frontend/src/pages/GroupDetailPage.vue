@@ -91,6 +91,7 @@
               class="gdp-list__link"
               :to="`/project/${project.id}/overview`"
               data-testid="page-group-detail-project-link"
+              @click="rememberProjectFromGroup(project)"
             >
               {{ project.name }}
             </RouterLink>
@@ -194,6 +195,7 @@ import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import StatCard from '@/components/ui-kit/StatCard.vue'
 import { useI18n } from '@/composables/useI18n'
+import { rememberProjectOrigin } from '@/composables/useProjectOrigin'
 import { roleLabel } from '@/utils/presentation'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
@@ -215,6 +217,16 @@ const inviteMessage = ref<string | null>(null)
 function inviteMember(): void {
   inviteMessage.value = t('groups.invite_pending')
   logUiEvent('group.detail.empty', { tab: 'members' }, 'debug')
+}
+
+function rememberProjectFromGroup(project: ProjectInfo): void {
+  const current = group.value
+  if (!current) return
+  rememberProjectOrigin(project.id, {
+    type: 'group',
+    groupId: current.id,
+    groupName: current.name
+  })
 }
 
 const visIconMap: Record<string, Component> = {

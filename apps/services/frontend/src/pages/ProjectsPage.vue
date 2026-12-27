@@ -101,6 +101,7 @@ import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { usePermissions } from '@/composables/usePermissions'
+import { rememberProjectOrigin } from '@/composables/useProjectOrigin'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
 import { Folder, GitFork, Plus } from '@lucide/vue'
@@ -244,7 +245,12 @@ const projects = computed<ProjectRowModel[]>(() => {
   })
 })
 
+function rememberProjectFromCatalog(projectId: string): void {
+  rememberProjectOrigin(projectId, { type: 'projects' })
+}
+
 function openProject(project: ProjectRowModel): void {
+  rememberProjectFromCatalog(project.id)
   logUiEvent('projects.action', { action: 'open', projectId: project.id })
   router.push({
     name: 'ontology-workspace',
@@ -253,6 +259,7 @@ function openProject(project: ProjectRowModel): void {
 }
 
 function onProjectAction(project: ProjectRowModel, action = 'open-workspace'): void {
+  rememberProjectFromCatalog(project.id)
   logUiEvent('projects.action', { action, projectId: project.id })
   if (action === 'open-overview') {
     void router.push({ name: 'project-overview', params: { id: project.id } })

@@ -7,12 +7,7 @@
     :icon="CircleDot"
     :title="t('social.issues_title')"
     :hint="t('social.issues_page_hint')"
-    :breadcrumbs="[
-      { label: t('nav.workspace'), to: '/dashboard/home' },
-      { label: t('nav.projects'), to: '/dashboard/projects' },
-      { label: projectLabel, to: `/project/${projectId}/overview` },
-      { label: t('social.issues_title') }
-    ]"
+    :breadcrumbs="breadcrumbs"
   >
     <template #actions>
       <PrimaryButton
@@ -68,7 +63,7 @@ import IssueList, { type IssueSummary } from '@/components/organisms/IssueList.v
 import Panel from '@/components/ui-kit/Panel.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import { useI18n } from '@/composables/useI18n'
-import { useProjectContext } from '@/composables/useProjectContext'
+import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
 import { CircleDot } from '@lucide/vue'
@@ -78,7 +73,11 @@ import { useRoute } from 'vue-router'
 const route = useRoute()
 const { t } = useI18n()
 const projectId = computed(() => String(route.params.id ?? ''))
-const { label: projectLabel } = useProjectContext(projectId)
+const { projectBreadcrumbs } = useProjectBreadcrumbs(projectId)
+const breadcrumbs = computed(() => [
+  ...projectBreadcrumbs.value,
+  { label: t('social.issues_title') }
+])
 
 const issues = ref<IssueSummary[]>([])
 const templates = ref<IssueTemplate[]>([])

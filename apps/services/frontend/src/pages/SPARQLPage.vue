@@ -6,12 +6,7 @@
     :icon="Search"
     :title="t('sparql.title')"
     :hint="t('sparql.page_hint')"
-    :breadcrumbs="[
-      { label: t('nav.workspace'), to: '/dashboard/home' },
-      { label: t('nav.projects'), to: '/dashboard/projects' },
-      { label: projectLabel, to: { name: 'ontology-workspace', params: { id: projectId } } },
-      { label: t('sparql.title') }
-    ]"
+    :breadcrumbs="breadcrumbs"
   >
     <template #actions>
       <StatusBadge :label="t('sparql.readonly_note')" tone="info" />
@@ -124,7 +119,7 @@ import Panel from '@/components/ui-kit/Panel.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import StatusBadge from '@/components/ui-kit/StatusBadge.vue'
 import { useI18n } from '@/composables/useI18n'
-import { useProjectContext } from '@/composables/useProjectContext'
+import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
 import { type SparqlExportFormat, downloadSparqlResults } from '@/utils/sparql-export'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
@@ -135,7 +130,8 @@ import { useRoute } from 'vue-router'
 const { t } = useI18n()
 const route = useRoute()
 const projectId = computed(() => String(route.params.id ?? ''))
-const { label: projectLabel } = useProjectContext(projectId)
+const { projectLabel, projectBreadcrumbs } = useProjectBreadcrumbs(projectId)
+const breadcrumbs = computed(() => [...projectBreadcrumbs.value, { label: t('sparql.title') }])
 const branch = computed(() => String(route.query.branch ?? route.query.ref ?? 'main'))
 const commit = computed(() => (route.query.commit ? String(route.query.commit) : ''))
 const contextItems = computed<ContextBarItem[]>(() => {

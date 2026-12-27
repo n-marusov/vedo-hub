@@ -161,6 +161,7 @@ import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
+import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
 import { Calendar, ChartColumn, Folder, GitBranch } from '@lucide/vue'
@@ -187,19 +188,12 @@ const hasInvalidContext = computed(
   () => Boolean(ontologyId.value) && !PROJECT_ID_PATTERN.test(ontologyId.value)
 )
 
+const { projectBreadcrumbs } = useProjectBreadcrumbs(ontologyId)
 const breadcrumbs = computed(() => {
-  const crumbs: Array<{
-    label: string
-    to?: string | { name: string; params: Record<string, string> }
-  }> = [{ label: t('nav.workspace'), to: '/dashboard/home' }]
   if (ontologyId.value && !hasInvalidContext.value) {
-    crumbs.push({
-      label: ontologyId.value,
-      to: { name: 'ontology-workspace', params: { id: ontologyId.value } }
-    })
+    return [...projectBreadcrumbs.value, { label: t('metrics.title') }]
   }
-  crumbs.push({ label: t('metrics.title') })
-  return crumbs
+  return [{ label: t('nav.workspace'), to: '/dashboard/home' }, { label: t('metrics.title') }]
 })
 
 // @m4 — Wire metrics to ONTOLOGY_METRICS_QUERY
