@@ -253,6 +253,7 @@ export interface PropertySummary {
   propertyType: string
   xsdType?: string | null
   domains: string[]
+  ranges?: string[]
 }
 
 export interface PropertyList {
@@ -363,7 +364,8 @@ export async function listProperties(
         record.xsd_type === null || record.xsd_type === undefined
           ? null
           : asString(record.xsd_type),
-      domains: Array.isArray(record.domains) ? record.domains.map(String) : []
+      domains: Array.isArray(record.domains) ? record.domains.map(String) : [],
+      ranges: Array.isArray(record.ranges) ? record.ranges.map(String) : []
     }
   })
   return {

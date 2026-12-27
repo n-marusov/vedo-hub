@@ -1195,9 +1195,19 @@ const tboxGraphEdges = computed(() => {
     target: string
     type: 'subclass_of' | 'object_property' | 'datatype_property'
   }> = []
+  const classIds = new Set(flatClasses.value.map((cls) => cls.id))
   for (const cls of flatClasses.value) {
     if (cls.parentId) {
       edges.push({ source: cls.id, target: cls.parentId, type: 'subclass_of' })
+    }
+  }
+  for (const property of ontologyProperties.value) {
+    if (property.propertyType !== 'object') continue
+    for (const domain of property.domains ?? []) {
+      for (const range of property.ranges ?? []) {
+        if (!classIds.has(domain) || !classIds.has(range)) continue
+        edges.push({ source: domain, target: range, type: 'object_property' })
+      }
     }
   }
   return edges
@@ -1234,6 +1244,29 @@ const aboxGraphNodes = computed(() => {
       x: 50 + (idx % 4) * 200,
       y: 180 + Math.floor(idx / 4) * 120
     })
+  })
+
+  // Include referenced targets that belong to another class so cross-class
+  // object-property edges remain visible in the ABox graph.
+  const individualIds = new Set(individuals.value.map((ind) => ind.id))
+  const referencedTargets = new Map<string, string>()
+  for (const ind of individuals.value) {
+    for (const ref of ind.referenceValues ?? []) {
+      if (ref.targetId && !individualIds.has(ref.targetId) && !referencedTargets.has(ref.targetId)) {
+        referencedTargets.set(ref.targetId, ref.targetLabel || ref.targetId)
+      }
+    }
+  }
+  let extraIndex = individuals.value.length
+  referencedTargets.forEach((label, id) => {
+    nodes.push({
+      id,
+      label,
+      type: 'individual',
+      x: 50 + (extraIndex % 4) * 200,
+      y: 180 + Math.floor(extraIndex / 4) * 120
+    })
+    extraIndex += 1
   })
 
   return nodes

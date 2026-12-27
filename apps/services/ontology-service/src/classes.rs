@@ -570,6 +570,81 @@ impl ClassRepository {
         })
     }
 
+    /// Returns the full class hierarchy for an ontology as a forest of roots.
+    pub async fn get_class_tree(
+        &self,
+        ontology_id: &str,
+    ) -> Result<Vec<ClassTreeNode>, ClassError> {
+        let query = r"
+            MATCH (c:Class {ontology_id: $ontology_id})
+            OPTIONAL MATCH (c)-[:CHILD_OF]->(p:Class {ontology_id: $ontology_id})
+            RETURN c.id AS id, c.label AS label, collect(DISTINCT p.id) AS parent_ids
+            ORDER BY c.label
+        ";
+
+        let mut result = self
+            .pool
+            .graph()
+            .execute(
+                neo4rs::Query::new(query.to_string()).param("ontology_id", ontology_id.to_owned()),
+            )
+            .await
+            .map_err(|e| {
+                error!(error = %e, ontology_id, "Failed to get class tree");
+                ClassError::Database(e.to_string())
+            })?;
+
+        let mut nodes: std::collections::HashMap<String, (String, Vec<String>)> =
+            std::collections::HashMap::new();
+        while let Ok(Some(row)) = result.next().await {
+            if let Ok(id) = row.get::<String>("id") {
+                let label: String = row.get("label").unwrap_or_default();
+                let parent_ids: Vec<String> = row.get("parent_ids").unwrap_or_default();
+                nodes.insert(id, (label, parent_ids));
+            }
+        }
+
+        let mut children_map: std::collections::HashMap<String, Vec<ClassTreeNode>> =
+            std::collections::HashMap::new();
+        let mut roots: Vec<ClassTreeNode> = Vec::new();
+        for (id, (label, parent_ids)) in &nodes {
+            let node = ClassTreeNode {
+                id: id.clone(),
+                label: label.clone(),
+                children: Vec::new(),
+            };
+            let valid_parents: Vec<&String> = parent_ids
+                .iter()
+                .filter(|parent| nodes.contains_key(*parent))
+                .collect();
+            if valid_parents.is_empty() {
+                roots.push(node);
+            } else {
+                for parent in valid_parents {
+                    children_map
+                        .entry(parent.clone())
+                        .or_default()
+                        .push(node.clone());
+                }
+            }
+        }
+
+        fn attach_children(
+            nodes: &mut [ClassTreeNode],
+            children_map: &std::collections::HashMap<String, Vec<ClassTreeNode>>,
+        ) {
+            for node in nodes.iter_mut() {
+                if let Some(mut kids) = children_map.get(&node.id).cloned() {
+                    attach_children(&mut kids, children_map);
+                    node.children = kids;
+                }
+            }
+        }
+        attach_children(&mut roots, &children_map);
+        roots.sort_by(|a, b| a.label.cmp(&b.label));
+        Ok(roots)
+    }
+
     /// Returns root classes (no parent).
     pub async fn get_root_classes(
         &self,

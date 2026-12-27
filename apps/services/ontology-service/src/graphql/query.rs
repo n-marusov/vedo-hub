@@ -8,7 +8,7 @@ use async_graphql::{Context, Object, Result};
 use std::sync::Arc;
 
 use crate::classes::{self, ClassRepository, ListClassesParams, OwlClassSummary};
-use crate::individuals::{IndividualRepository, IndividualSummary, ListIndividualsParams};
+use crate::individuals::{IndividualRepository, ListIndividualsParams};
 use crate::properties::{ListPropertiesParams, PropertyRepository, PropertySummary};
 use crate::AppState;
 
@@ -67,20 +67,7 @@ fn gql_property_summary_from(s: PropertySummary) -> GqlPropertySummary {
         property_type: s.property_type.into(),
         xsd_type: s.xsd_type,
         domains: s.domains,
-    }
-}
-
-/// Converts an `IndividualSummary` into a `GqlIndividual`.
-fn gql_individual_from_summary(ind: IndividualSummary) -> GqlIndividual {
-    GqlIndividual {
-        id: ind.id,
-        label: ind.label,
-        comment: ind.comment,
-        entity_type: GqlEntityType::Individual,
-        class_id: ind.class_id,
-        class_label: ind.class_label,
-        literal_values: vec![],
-        reference_values: vec![],
+        ranges: s.ranges,
     }
 }
 
@@ -194,26 +181,17 @@ impl QueryRoot {
         ctx: &Context<'_>,
         #[graphql(desc = "Ontology ID")] ontology_id: String,
     ) -> Result<Vec<GqlClassTreeNode>> {
+        fn convert(node: classes::ClassTreeNode) -> GqlClassTreeNode {
+            GqlClassTreeNode {
+                id: node.id,
+                label: node.label,
+                children: node.children.into_iter().map(convert).collect(),
+            }
+        }
         let pool = pool_from_ctx(ctx)?;
         let repo = ClassRepository::new(pool);
-        let params = ListClassesParams {
-            q: String::new(),
-            page: 0,
-            per_page: 500,
-        };
-        let result = repo
-            .get_root_classes(&ontology_id, &params)
-            .await
-            .map_err(map_error)?;
-        Ok(result
-            .items
-            .into_iter()
-            .map(|s| GqlClassTreeNode {
-                id: s.id,
-                label: s.label,
-                children: vec![],
-            })
-            .collect())
+        let tree = repo.get_class_tree(&ontology_id).await.map_err(map_error)?;
+        Ok(tree.into_iter().map(convert).collect())
     }
 
     /// Returns the ancestor chain (breadcrumb) for a class.
@@ -409,12 +387,16 @@ impl QueryRoot {
             per_page,
         };
         let result = repo.list(&ontology_id, &params).await.map_err(map_error)?;
+        let mut items = Vec::with_capacity(result.items.len());
+        for summary in result.items {
+            let individual = repo
+                .get(&ontology_id, &summary.id)
+                .await
+                .map_err(map_error)?;
+            items.push(gql_individual_from_full(individual));
+        }
         Ok(GqlIndividualConnection {
-            items: result
-                .items
-                .into_iter()
-                .map(gql_individual_from_summary)
-                .collect(),
+            items,
             total: result.total,
             page: result.page,
             per_page: result.per_page,
@@ -479,22 +461,6 @@ mod tests {
         assert_eq!(gql.entity_type, GqlEntityType::Property);
         assert_eq!(gql.property_type, GqlPropertyType::Annotation);
         assert_eq!(gql.id, "hasName");
-    }
-
-    #[test]
-    fn gql_individual_from_summary_sets_entity_discriminator() {
-        let ind = IndividualSummary {
-            id: "alice".to_string(),
-            label: "Alice".to_string(),
-            comment: None,
-            class_id: "Person".to_string(),
-            class_label: "Person".to_string(),
-        };
-
-        let gql = gql_individual_from_summary(ind);
-
-        assert_eq!(gql.entity_type, GqlEntityType::Individual);
-        assert_eq!(gql.class_id, "Person");
     }
 
     #[test]

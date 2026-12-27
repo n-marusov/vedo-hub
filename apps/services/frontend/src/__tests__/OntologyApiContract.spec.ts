@@ -236,7 +236,8 @@ describe('ontology API contract', () => {
         label: 'has name',
         propertyType: 'datatype',
         xsdType: 'string',
-        domains: ['Person']
+        domains: ['Person'],
+        ranges: []
       }
     ])
 
