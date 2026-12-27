@@ -230,21 +230,21 @@ Rules:
 
 ## Acceptance Criteria
 
-- [ ] All targeted frontend tests pass: `pnpm -C apps/services/frontend test -- src/__tests__/AppShellStandalone.spec.ts src/__tests__/ShellPermissions.spec.ts src/__tests__/LocalizationPlural.spec.ts src/__tests__/LocalizationAndErrors.spec.ts`
-- [ ] `ShellPermissions.spec.ts` project-route expectations use `'Editor'`; global routes and breadcrumbs still use `'Workspace'`.
-- [ ] Refactored shared primitives (`ProjectPage`, `ProjectContextBar`, `Panel`, `StatCard`, `LinkButton`, `ListPagePanel`) remain in `design/manifest.json`; `style:unification` reports 0 violations.
-- [ ] Test Quality Score (TQS) ≥ bronze (6.0)
-- [ ] No B1–B7 anti-patterns (see `.ai-factory/rules/test-quality.md`)
-- [ ] Traceability annotations present (`// Validates: REQ-...`) and `specs/traceability.yaml` consistent
-- [ ] `specs/glossary.md` defines «Рабочее пространство» and «Редактор онтологии», updates «Проект», and has no conflicting editor-screen «workspace» wording
-- [ ] Updated FR/US/UC/ADR artifacts pass `sdd` validation with `specs_meta.index_state=fresh`
-- [ ] Global sidebar retains «Рабочее пространство»; project sidebar item shows «Редактор» / «Editor»; page label is «Редактор онтологии» / «Ontology Editor»
-- [ ] `/project/:id/workspace` and `/ontology/:id/workspace` remain valid routes
-- [ ] E2E page object locates the main region by `/ontology editor/i`; no stale `/ontology workspace/i` selector remains
-- [ ] `WorkspaceBottomPanel.vue` default aria label is `'Ontology editor panel'`
-- [ ] `pnpm -C apps/services/frontend design:validate` exits 0, including `manifest:check` and `style:unification`
-- [ ] `docs/antora` user/developer/ontology-editor references contain no stale editor-screen "workspace" wording; genuine user-level Workspace references remain
-- [ ] `bash tools/scripts/specs-validate.sh --fast` exits 0 and no `.tmp` remains
+- [x] All targeted frontend tests pass: `pnpm -C apps/services/frontend test -- src/__tests__/AppShellStandalone.spec.ts src/__tests__/ShellPermissions.spec.ts src/__tests__/LocalizationPlural.spec.ts src/__tests__/LocalizationAndErrors.spec.ts`
+- [x] `ShellPermissions.spec.ts` project-route expectations use `'Editor'`; global routes and breadcrumbs still use `'Workspace'`.
+- [x] Refactored shared primitives (`ProjectPage`, `ProjectContextBar`, `Panel`, `StatCard`, `LinkButton`, `ListPagePanel`) remain in `design/manifest.json`; `style:unification` reports 0 violations.
+- [x] Test Quality Score (TQS) ≥ bronze (6.0)
+- [x] No B1–B7 anti-patterns (see `.ai-factory/rules/test-quality.md`)
+- [x] Traceability annotations present (`// Validates: REQ-...`) and `specs/traceability.yaml` consistent
+- [x] `specs/glossary.md` defines «Рабочее пространство» and «Редактор онтологии», updates «Проект», and has no conflicting editor-screen «workspace» wording
+- [x] Updated FR/US/UC/ADR artifacts pass `sdd` validation with `specs_meta.index_state=fresh`
+- [x] Global sidebar retains «Рабочее пространство»; project sidebar item shows «Редактор» / «Editor»; page label is «Редактор онтологии» / «Ontology Editor»
+- [x] `/project/:id/workspace` and `/ontology/:id/workspace` remain valid routes
+- [x] E2E page object locates the main region by `/ontology editor/i`; no stale `/ontology workspace/i` selector remains
+- [x] `WorkspaceBottomPanel.vue` default aria label is `'Ontology editor panel'`
+- [x] `pnpm -C apps/services/frontend design:validate` exits 0, including `manifest:check` and `style:unification`
+- [x] `docs/antora` user/developer/ontology-editor references contain no stale editor-screen "workspace" wording; genuine user-level Workspace references remain
+- [x] `bash tools/scripts/specs-validate.sh --fast` exits 0 and no `.tmp` remains
 
 ## Commit Plan
 
