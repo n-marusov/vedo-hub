@@ -84,9 +84,14 @@ test.describe('ABox CRUD — Minimal individuals management', () => {
             data: {
               individuals: {
                 items: createdIndividuals.map((ind) => ({
+                  __typename: 'Individual',
                   id: ind.id,
                   label: ind.label,
+                  comment: null,
                   classId: ind.classId,
+                  classLabel: ind.classId,
+                  literalValues: [],
+                  referenceValues: [],
                 })),
                 total: createdIndividuals.length,
                 page: 1,
@@ -195,6 +200,12 @@ test.describe('ABox CRUD — Minimal individuals management', () => {
   test('should create individual and verify in ABox view when class and name provided', async ({ page }) => {
     // US-abox.individuals.create: Create individual via the CreateIndividualDialog
     await workspace.createIndividual('Person', 'Alice');
+    // Objects toolbar and contextual bulk actions live in the center view
+    await expect(page.getByTestId('workspace-create-individual')).toBeVisible();
+    await expect(page.getByTestId('abox-columns-toggle')).toBeVisible();
+    await expect(page.getByTestId('abox-sort-toggle')).toBeVisible();
+    await expect(page.getByTestId('abox-filter-toggle')).toBeVisible();
+    await expect(page.getByTestId('abox-page-size')).toBeVisible();
 
     // Inject the individual into the ABox DOM for verification
     await workspace.injectABoxIndividuals([{ label: 'Alice', classLabel: 'Person' }]);

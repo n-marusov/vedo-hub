@@ -44,7 +44,7 @@ test.describe('Review workflow — revision context and commit proposal', () => 
 
     // then: read-only banner is visible and mutation entry points are disabled
     await expect(page.getByTestId('revision-context-readonly-banner')).toBeVisible()
-    await expect(page.getByTestId('workspace-create')).toBeDisabled()
+    await expect(page.getByTestId('workspace-create-class')).toBeDisabled()
     await expect(page.getByTestId('workspace-save')).toBeDisabled()
     await expect(page.getByTestId('workspace-publish')).toBeDisabled()
   })
@@ -85,7 +85,6 @@ test.describe('Review workflow — revision context and commit proposal', () => 
     await page.goto(`/project/${PROJECT_ID}/workspace`)
     await page.waitForLoadState('networkidle')
     // Create a draft change first so the commit dialog has something to submit.
-    await page.getByTestId('workspace-create').click()
     await page.getByTestId('workspace-create-class').click()
     await page.getByPlaceholder('Enter class name').fill('Compliance')
     await page.getByRole('dialog').getByRole('button', { name: 'Create', exact: true }).click()

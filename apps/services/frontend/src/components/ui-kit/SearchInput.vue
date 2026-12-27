@@ -10,6 +10,7 @@
       :aria-label="label"
       :disabled="disabled"
       :aria-busy="loading"
+      :data-testid="testid"
       type="search"
       class="search-input__field"
       @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
@@ -40,6 +41,7 @@ withDefaults(
     clearable?: boolean
     clearLabel?: string
     id?: string
+    testid?: string
   }>(),
   { clearable: false, clearLabel: 'Clear search' }
 )

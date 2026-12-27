@@ -51,7 +51,7 @@ test.describe('UI known issues remediation', () => {
   test('workspace geometry keeps horizontal tabs and readable graph', async ({ page }) => {
     await page.setViewportSize({ width: 1365, height: 768 })
     await page.goto('/project/ont-123/workspace')
-    const switcher = page.locator('.nav-switcher')
+    const switcher = page.locator('.workspace-center-bar')
     if (await switcher.count()) {
       const box = await switcher.boundingBox()
       expect(box?.height ?? 0).toBeLessThan(120)
@@ -108,7 +108,8 @@ baseTest.describe('UI known issues — project context, history, and navigation'
     // then: breadcrumb and toolbar show the project name, not the raw UUID
     const workspaceCrumbs = page.locator('.workspace-breadcrumbs')
     await expect(workspaceCrumbs).toContainText('ProductOntology')
-    await expect(page.locator('.ontology-toolbar__ontology')).toHaveText('ProductOntology')
+    await expect(page.locator('.ontology-toolbar__ontology')).toHaveCount(0)
+    await expect(page.getByTestId('workspace-overview-link')).toBeVisible()
 
     // when: overview opens
     await page.goto(`/project/${PROJECT_ID}/overview`)
@@ -165,8 +166,12 @@ baseTest.describe('UI known issues — project context, history, and navigation'
     await page.setViewportSize({ width: 1365, height: 768 })
     await openWithEnglishLocale(page, `/project/${PROJECT_ID}/workspace`)
 
-    // when: TBox graph view opens
-    await page.getByRole('tab', { name: 'TBox Graph' }).click()
+    // when: TBox graph view opens from the center switch
+    await page.getByTestId('workspace-center-view-toggle').getByRole('radio', { name: /graph/i }).click()
+    const kindToggle = page.getByTestId('graph-kind-toggle')
+    if (await kindToggle.isVisible().catch(() => false)) {
+      await kindToggle.getByRole('radio', { name: 'TBox' }).click()
+    }
 
     // then: graph is a region with named controls and no duplicate Vue Flow controls
     const graph = page.locator('.graph-viz')
@@ -205,10 +210,15 @@ baseTest.describe('UI known issues — project context, history, and navigation'
     await page.reload()
     await page.waitForLoadState('networkidle')
 
-    // then: tree drawer button is not labelled the same as the active view tab
-    const activeTabText = await page.locator('.nav-switcher__btn--active').innerText()
-    const drawerText = await page.locator('button[aria-controls="workspace-class-drawer"]').innerText()
-    expect(drawerText.trim()).not.toBe(activeTabText.trim())
+    // then: tree drawer button has a stable control and opens the class drawer
+    const drawerToggle = page.getByTestId('workspace-tree-drawer-toggle')
+    await expect(drawerToggle).toBeVisible()
+    const activeViewText = await page
+      .getByTestId('workspace-center-view-toggle')
+      .locator('[role="radio"][aria-checked="true"]')
+      .innerText()
+    const drawerText = await drawerToggle.innerText()
+    expect(drawerText.trim()).not.toBe(activeViewText.trim())
   })
 
   baseTest('should link dialog labels and render embedded entity history/blame without duplication', async ({
@@ -220,8 +230,7 @@ baseTest.describe('UI known issues — project context, history, and navigation'
       `/project/${PROJECT_ID}/workspace?ref=main&entity=class-product`
     )
 
-    // when: Create Class dialog opens
-    await page.getByTestId('workspace-create').click()
+    // when: Create Class dialog opens from the class panel toolbar
     await page.getByTestId('workspace-create-class').click()
 
     // then: visible labels are programmatically linked to the fields

@@ -76,7 +76,7 @@ export class OntologyWorkspacePage {
   async ensureClassTreeVisible() {
     const panel = this.page.locator('.class-panel');
     if (await panel.isVisible().catch(() => false)) return;
-    const toggle = this.page.getByRole('button', { name: /class tree/i }).first();
+    const toggle = this.page.getByTestId('workspace-tree-drawer-toggle');
     await toggle.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
     if (await toggle.isVisible().catch(() => false)) {
       const expanded = await toggle.getAttribute('aria-expanded');
@@ -130,13 +130,13 @@ export class OntologyWorkspacePage {
       await injected.click();
       return;
     }
-    // Real ClassTree (Q3): click the .class-tree__node whose label matches.
-    const realNode = this.page
-      .locator('.class-panel .class-tree__node')
-      .filter({ hasText: label })
+    // Real ClassTree: click the exact label so nested treeitems do not match ancestors.
+    const realLabel = this.page
+      .locator('.class-panel .class-tree__label')
+      .filter({ hasText: new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) })
       .first();
-    if (await realNode.isVisible({ timeout: 1500 }).catch(() => false)) {
-      await realNode.click();
+    if (await realLabel.isVisible({ timeout: 1500 }).catch(() => false)) {
+      await realLabel.click();
       return;
     }
     // Legacy fallback: injected .class-row buttons scoped to .class-panel.
@@ -148,36 +148,27 @@ export class OntologyWorkspacePage {
 
   // ── Dropdown helper ──────────────────────────────────────────────────────────
 
-  /** Open a specific create dialog via the toolbar's dropdown menu. */
+  /** Open a create dialog from its contextual panel surface. */
   async openCreateDialogFromDropdown(entityType: 'class' | 'property' | 'individual') {
-    const itemTestId: Record<string, string> = {
-      class: 'workspace-create-class',
-      property: 'workspace-create-property',
-      individual: 'workspace-create-individual',
-    };
-    const createButton = this.page.getByTestId('workspace-create');
-    const item = this.page.getByTestId(itemTestId[entityType]);
-    if (await createButton.isVisible({ timeout: 1500 }).catch(() => false)) {
-      if (!(await item.isVisible({ timeout: 500 }).catch(() => false))) {
-        await createButton.click();
-      }
-      await item.waitFor({ state: 'visible', timeout: 5000 });
-      await item.click({ force: true });
+    if (entityType === 'class') {
+      await this.page.getByTestId('workspace-create-class').click();
       return;
     }
-    // Legacy toolbar fallback: hover-revealed dropdown or direct Class dialog.
-    const index: Record<string, number> = { class: 0, property: 1, individual: 2 };
-    await this.page.evaluate((idx) => {
-      const btn = document.querySelector(
-        `.toolbar-create-dropdown button:nth-child(${idx + 1})`,
-      ) as HTMLElement | null;
-      if (btn) {
-        btn.click();
-        return;
+    if (entityType === 'individual') {
+      await this.page.getByTestId('workspace-create-individual').click();
+      return;
+    }
+    // Property creation lives on the selected-class entity card.
+    let propertyButton = this.page.getByTestId('workspace-create-property');
+    if (!(await propertyButton.isVisible({ timeout: 1500 }).catch(() => false))) {
+      const firstClass = this.page.locator('.class-panel .class-tree__label').first();
+      if (await firstClass.isVisible({ timeout: 1500 }).catch(() => false)) {
+        await firstClass.click();
       }
-      const mainBtn = document.querySelector('.toolbar-create-btn') as HTMLElement | null;
-      mainBtn?.click();
-    }, index[entityType]);
+      propertyButton = this.page.getByTestId('workspace-create-property');
+    }
+    await propertyButton.waitFor({ state: 'visible', timeout: 5000 });
+    await propertyButton.click();
   }
 
   async createDatatypeProperty(label: string, domain: string, xsdType: string) {
@@ -338,21 +329,37 @@ export class OntologyWorkspacePage {
 
   // ── ABox (Individuals) helpers ─────────────────────────────────────────────
 
-  /** Switch to the ABox Graph view tab in the view switcher. */
-  async switchToABoxView() {
-    const aboxTab = this.page.getByRole('tab', { name: /abox graph|ABox/i });
-    if (await aboxTab.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await aboxTab.click();
-      return;
+  /** Switch the center to the Objects (individuals) view. */
+  async switchToObjectsView() {
+    const toggle = this.page.getByTestId('workspace-center-view-toggle');
+    await expect(toggle).toBeVisible();
+    await toggle.getByRole('radio', { name: /individuals/i }).click();
+  }
+
+  /** Switch the center to Graph view and select TBox or ABox kind. */
+  async switchToGraphView(kind: 'tbox' | 'abox' = 'tbox') {
+    const toggle = this.page.getByTestId('workspace-center-view-toggle');
+    await expect(toggle).toBeVisible();
+    await toggle.getByRole('radio', { name: /graph/i }).click();
+    const kindToggle = this.page.getByTestId('graph-kind-toggle');
+    if (await kindToggle.isVisible().catch(() => false)) {
+      await kindToggle.getByRole('radio', { name: kind === 'abox' ? 'ABox' : 'TBox' }).click();
     }
-    // Fallback: click any tab/button containing "ABox"
-    await this.page.locator('button, [role="tab"]').filter({ hasText: /abox/i }).first().click();
+    await expect(this.page.locator('.graph-viz')).toBeVisible();
+  }
+
+  /** Switch to the ABox Graph view (center Graph + ABox kind). */
+  async switchToABoxView() {
+    await this.switchToGraphView('abox');
   }
 
   /** Get the list of individual labels currently shown in the ABox view. */
   async getABoxIndividuals(): Promise<string[]> {
-    // The ABox view renders a 2D graph via GraphVisualization — node labels
-    // are in .graph-viz__flow-node-label spans inside .graph-viz__flow-node divs.
+    // Center Objects view renders a row per individual.
+    const rows = await this.page.getByTestId('abox-row-open').allTextContents();
+    const realRows = rows.map((text) => text.trim()).filter(Boolean);
+    if (realRows.length > 0) return realRows;
+    // Graph view renders node labels in .graph-viz__flow-node-label spans.
     const graphLabels = this.page.locator('.graph-viz__flow-node-label');
     const real = await graphLabels.allTextContents();
     if (real.length > 0) return real;

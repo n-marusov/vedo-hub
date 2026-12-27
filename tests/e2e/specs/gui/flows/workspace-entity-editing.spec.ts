@@ -253,7 +253,7 @@ test.describe('Workspace entity editing E2E', () => {
     await workspace.ensureClassTreeVisible()
     await expect(page.locator('.class-tree__label', { hasText: 'Person' })).toBeVisible()
 
-    await page.locator('.class-tree__node', { hasText: 'Person' }).click()
+    await page.locator('.class-tree__label').filter({ hasText: /^Person$/ }).first().click()
     await page.getByTestId('property-panel-tab-properties').click()
     await page.getByTestId('organism-property-panel-property-link').click()
     await expect(page.locator('.property-panel__title')).toHaveText('has name')
@@ -284,7 +284,7 @@ test.describe('Workspace entity editing E2E', () => {
     const workspace = new OntologyWorkspacePage(page)
     await workspace.openOntology('University')
     await workspace.ensureClassTreeVisible()
-    await page.locator('.class-tree__node', { hasText: 'Person' }).click()
+    await page.locator('.class-tree__label').filter({ hasText: /^Person$/ }).first().click()
 
     await page.getByTestId('organism-property-panel-edit').click()
     await page.getByTestId('organism-property-panel-label-input').fill('Human')
@@ -320,7 +320,7 @@ test.describe('Workspace entity editing E2E', () => {
     const workspace = new OntologyWorkspacePage(page)
     await workspace.openOntology('University')
     await workspace.ensureClassTreeVisible()
-    await page.locator('.class-tree__node', { hasText: 'Person' }).click()
+    await page.locator('.class-tree__label').filter({ hasText: /^Person$/ }).first().click()
 
     await page.getByTestId('organism-property-panel-add-annotation').click()
     await page.locator('.form-select').selectOption('rdfs:label')

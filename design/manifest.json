@@ -35,7 +35,7 @@
     "OnboardingChecklist",
     "ReleaseList"
   ],
-  "componentCount": 173,
+  "componentCount": 177,
   "components": [
     {
       "name": "App",
@@ -321,7 +321,8 @@
       "props": [
         "open",
         "ontologyId",
-        "availableClasses"
+        "availableClasses",
+        "initialParentId"
       ],
       "slots": [],
       "events": [
@@ -340,7 +341,8 @@
       "core": false,
       "props": [
         "open",
-        "ontologyId"
+        "ontologyId",
+        "initialClassId"
       ],
       "slots": [],
       "events": [
@@ -946,6 +948,32 @@
       "testids": []
     },
     {
+      "name": "WorkspaceResizeHandle",
+      "layer": "feature",
+      "source": "apps/services/frontend/src/components/workspace/WorkspaceResizeHandle.vue",
+      "core": false,
+      "props": [
+        "modelValue",
+        "min",
+        "max",
+        "label",
+        "invert",
+        "disabled"
+      ],
+      "slots": [],
+      "events": [
+        "resize",
+        "reset"
+      ],
+      "states": [
+        "default",
+        "dragging",
+        "keyboard",
+        "disabled"
+      ],
+      "testids": []
+    },
+    {
       "name": "WorkspaceSidebar",
       "layer": "feature",
       "source": "apps/services/frontend/src/components/layout/WorkspaceSidebar.vue",
@@ -996,6 +1024,53 @@
         "abox-bulk-edit",
         "abox-bulk-export",
         "abox-bulk-toolbar"
+      ]
+    },
+    {
+      "name": "AboxObjectsToolbar",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/AboxObjectsToolbar.vue",
+      "core": false,
+      "props": [
+        "ontologyId",
+        "classes",
+        "selectedClassId",
+        "search",
+        "page",
+        "pageSize",
+        "total",
+        "sort",
+        "columns",
+        "readonly"
+      ],
+      "slots": [],
+      "events": [
+        "create"
+      ],
+      "states": [
+        "default",
+        "columns-open",
+        "sort-open",
+        "filter-open",
+        "filter-active",
+        "paginated",
+        "empty",
+        "disabled"
+      ],
+      "testids": [
+        "abox-class-select",
+        "abox-columns-popover",
+        "abox-columns-toggle",
+        "abox-filter-clear",
+        "abox-filter-popover",
+        "abox-filter-toggle",
+        "abox-objects-toolbar",
+        "abox-page-info",
+        "abox-page-next",
+        "abox-page-prev",
+        "abox-page-size",
+        "abox-sort-toggle",
+        "workspace-create-individual"
       ]
     },
     {
@@ -1125,7 +1200,8 @@
         "nodes",
         "selectedId",
         "readonly",
-        "moveStatus"
+        "moveStatus",
+        "ontologyId"
       ],
       "slots": [],
       "events": [
@@ -1144,7 +1220,47 @@
         "error"
       ],
       "testids": [
-        "organism-class-tree-move-status"
+        "`class-tree-favorite-${node.id}`",
+        "class-tree-collapse-all",
+        "class-tree-expand-all",
+        "class-tree-favorites",
+        "class-tree-no-favorites",
+        "class-tree-view-toggle",
+        "organism-class-tree-move-status",
+        "workspace-create-class"
+      ]
+    },
+    {
+      "name": "ClassTreeItem",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/ClassTreeItem.vue",
+      "core": false,
+      "props": [
+        "node",
+        "level",
+        "selectedId",
+        "focusedId",
+        "firstVisibleId",
+        "expandedIds",
+        "forceExpanded",
+        "readonly",
+        "draggingId",
+        "dropTargetId",
+        "favoriteIds"
+      ],
+      "slots": [],
+      "events": [
+        "select",
+        "toggle",
+        "focus",
+        "dragstart",
+        "dragover",
+        "dragleave",
+        "drop"
+      ],
+      "states": [],
+      "testids": [
+        "`class-tree-favorite-${node.id}`"
       ]
     },
     {
@@ -1581,6 +1697,28 @@
       ]
     },
     {
+      "name": "Graph3DCanvas",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/Graph3DCanvas.vue",
+      "core": false,
+      "props": [
+        "nodes",
+        "edges"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [
+        "loading",
+        "ready",
+        "webgl-unavailable",
+        "context-lost",
+        "error"
+      ],
+      "testids": [
+        "graph-3d-canvas"
+      ]
+    },
+    {
       "name": "GraphVisualization",
       "layer": "organism",
       "source": "apps/services/frontend/src/components/organisms/GraphVisualization.vue",
@@ -1589,7 +1727,13 @@
         "nodes",
         "edges",
         "showTableFallback",
-        "maxDepth"
+        "maxDepth",
+        "selectedNodeId",
+        "graphKind",
+        "scope",
+        "neighborhoodDepth",
+        "viewMode",
+        "externalControls"
       ],
       "slots": [],
       "events": [],
@@ -1608,7 +1752,19 @@
         "expanded",
         "webgl-unavailable"
       ],
-      "testids": []
+      "testids": [
+        "`graph-node-toggle-${nodeProps.data.id}`",
+        "graph-expand-toggle",
+        "graph-kind-toggle",
+        "graph-layout-select",
+        "graph-legend",
+        "graph-legend-toggle",
+        "graph-neighborhood-depth",
+        "graph-neighborhood-empty",
+        "graph-scope-toggle",
+        "graph-view-toggle",
+        "graph-webgl-unavailable"
+      ]
     },
     {
       "name": "InboxList",
@@ -1953,6 +2109,7 @@
         "isReadOnly",
         "saving",
         "aiOpen",
+        "fullscreen",
         "refsLoading",
         "refsError"
       ],
@@ -1963,16 +2120,15 @@
         "save",
         "commit",
         "publish",
-        "createClass",
-        "createProperty",
-        "createIndividual",
-        "toggleAi"
+        "toggleAi",
+        "toggleFullscreen"
       ],
       "states": [],
       "testids": [
         "workspace-ai-import",
         "workspace-commit",
-        "workspace-create",
+        "workspace-fullscreen-toggle",
+        "workspace-more",
         "workspace-overview-link",
         "workspace-publish",
         "workspace-save"
@@ -2011,7 +2167,6 @@
         "annotation-open"
       ],
       "testids": [
-        "`property-panel-tab-${tab.id}`",
         "organism-property-panel-add-annotation",
         "organism-property-panel-cancel",
         "organism-property-panel-delete",
@@ -2027,7 +2182,8 @@
         "organism-property-panel-save",
         "organism-property-panel-validation",
         "organism-property-panel-value-add",
-        "organism-property-panel-value-remove"
+        "organism-property-panel-value-remove",
+        "workspace-create-property"
       ]
     },
     {
@@ -2817,16 +2973,27 @@
         "abox-empty",
         "abox-individual-detail",
         "abox-linked-error",
-        "abox-row-checkbox",
         "abox-row-open",
-        "abox-search-input",
+        "graph-kind-toggle",
+        "graph-neighborhood-depth",
+        "graph-scope-toggle",
+        "graph-view-toggle",
         "nl-to-owl-generate",
         "nl-to-owl-input",
         "refinement-input",
         "refinement-submit",
+        "show-all-individuals",
+        "workspace-ai-close",
+        "workspace-center-view-toggle",
         "workspace-drawer-scrim",
         "workspace-error",
-        "workspace-loading"
+        "workspace-inspector",
+        "workspace-inspector-back",
+        "workspace-inspector-drawer-toggle",
+        "workspace-loading",
+        "workspace-resize-inspector",
+        "workspace-resize-tree",
+        "workspace-tree-drawer-toggle"
       ]
     },
     {
@@ -3504,7 +3671,8 @@
         "loading",
         "clearable",
         "clearLabel",
-        "id"
+        "id",
+        "testid"
       ],
       "slots": [],
       "events": [],
@@ -3514,7 +3682,9 @@
         "loading",
         "disabled"
       ],
-      "testids": []
+      "testids": [
+        "testid"
+      ]
     },
     {
       "name": "Select",

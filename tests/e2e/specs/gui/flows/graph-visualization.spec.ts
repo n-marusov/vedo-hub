@@ -14,8 +14,8 @@ test.describe('Graph Visualization E2E', () => {
     workspace = new OntologyWorkspacePage(page);
     await workspace.goto();
     await workspace.openOntology(UNIVERSITY_ONTOLOGY.name);
-    // Q3: the graph lives in the "TBox Graph" navigation view
-    await page.getByRole('tab', { name: /tbox graph/i }).click();
+    // Center Graph view with TBox kind replaces the legacy tab toolbar
+    await workspace.switchToGraphView('tbox');
     await expect(page.getByRole('region', { name: /ontology graph/i })).toBeVisible();
   });
 
@@ -58,8 +58,9 @@ test.describe('Graph Visualization E2E', () => {
     const personNode = page.locator('.graph-viz__flow-node', { hasText: 'Person' });
     await personNode.click();
 
-    // Class selection is tracked by the workspace (selected class id)
-    await expect(page.locator('.nav-switcher')).toBeVisible();
+    // Class tree remains available and the selected class stays the neighborhood root
+    await expect(page.getByTestId('workspace-center-view-toggle')).toBeVisible();
+    await expect(page.locator('.class-tree')).toBeVisible();
   });
 
   test('zoom out restores graph to original state', async ({ page }) => {
@@ -72,6 +73,20 @@ test.describe('Graph Visualization E2E', () => {
     // Graph should still render all nodes after zoom operations
     const nodeCount = await page.locator('.graph-viz__flow-node').count();
     expect(nodeCount).toBeGreaterThanOrEqual(4);
+  });
+
+  test('switches graph kind, 2D/3D view and neighborhood scope from the graph toolbar', async ({ page }) => {
+    // when: ABox kind, neighborhood scope and 3D view are selected
+    await page.getByTestId('graph-kind-toggle').getByRole('radio', { name: 'ABox' }).click();
+    await expect(page.getByTestId('graph-kind-toggle').getByRole('radio', { name: 'ABox' })).toHaveAttribute('aria-checked', 'true');
+    await page.getByTestId('graph-scope-toggle').getByRole('radio', { name: /class neighborhood/i }).click();
+    await expect(page.getByTestId('graph-scope-toggle').getByRole('radio', { name: /class neighborhood/i })).toHaveAttribute('aria-checked', 'true');
+    const radio3d = page.getByTestId('graph-view-toggle').getByRole('radio', { name: '3D' });
+    // then: the 3D toggle reflects the choice when WebGL is available
+    if (await radio3d.isEnabled()) {
+      await radio3d.click();
+      await expect(radio3d).toHaveAttribute('aria-checked', 'true');
+    }
   });
 
   test('clicking on an empty area of the graph canvas deselects the active node', async ({ page }) => {

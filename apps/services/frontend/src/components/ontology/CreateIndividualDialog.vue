@@ -30,12 +30,7 @@
           class="form-select"
           :label="t('create_individual.class')"
           :disabled="submitting"
-          :options="[
-            { value: '', label: t('create_individual.select_class') },
-            { value: 'owl:Thing', label: 'owl:Thing' },
-            { value: 'Person', label: t('create_individual.person') },
-            { value: 'Organization', label: t('create_individual.organization') }
-          ]"
+          :options="classOptions"
         />
       </div>
 
@@ -81,9 +76,13 @@ import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Select from '@/components/ui-kit/Select.vue'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'
 import { useI18n } from '@/composables/useI18n'
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
-const props = defineProps<{ open: boolean; ontologyId: string }>()
+const props = defineProps<{
+  open: boolean
+  ontologyId: string
+  initialClassId?: string | null
+}>()
 const emit = defineEmits<{ close: []; created: [individualName: string] }>()
 
 const { addError } = useErrorPresentation()
@@ -94,6 +93,29 @@ const selectedClass = ref('')
 const propertyValues = reactive<Array<{ property: string; value: string }>>([])
 const submitting = ref(false)
 const validationError = ref<{ field: string; message: string } | null>(null)
+
+const classOptions = computed(() => {
+  const options = [
+    { value: '', label: t('create_individual.select_class') },
+    { value: 'owl:Thing', label: 'owl:Thing' },
+    { value: 'Person', label: t('create_individual.person') },
+    { value: 'Organization', label: t('create_individual.organization') }
+  ]
+  const initial = props.initialClassId
+  if (initial && !options.some((option) => option.value === initial)) {
+    options.push({ value: initial, label: initial })
+  }
+  return options
+})
+
+watch(
+  () => props.open,
+  (isOpen) => {
+    if (!isOpen) return
+    selectedClass.value = props.initialClassId ?? ''
+  },
+  { immediate: true }
+)
 
 async function submit(): Promise<void> {
   console.debug(

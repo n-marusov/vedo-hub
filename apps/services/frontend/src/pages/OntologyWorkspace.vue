@@ -1,6 +1,10 @@
 <!-- @ctx: Ontology workspace page — wired to real backend via Apollo GraphQL queries -->
 <template>
-  <div class="workspace-page" role="main" :aria-label="t('ontology_workspace.page_label')">
+  <div
+    :class="['workspace-page', { 'workspace-page--fullscreen': isFullscreen }]"
+    role="main"
+    :aria-label="t('ontology_workspace.page_label')"
+  >
     <div
       v-if="loading"
       class="workspace-loading"
@@ -29,6 +33,7 @@
               <Breadcrumbs :items="projectBreadcrumbs" />
             </div>
             <OntologyToolbar
+              ref="toolbarRef"
               :ontology-name="ontologyName"
               :ontology-id="ontologyId"
               :refs="switcherRefs"
@@ -39,6 +44,7 @@
               :is-read-only="isReadOnly"
               :saving="saving"
               :ai-open="showAiPanel"
+              :fullscreen="isFullscreen"
               :refs-loading="refsLoading"
               :refs-error="refsError"
               @select-ref="handleSelectRef"
@@ -46,10 +52,8 @@
               @save="handleSave"
               @commit="handleCommit"
               @publish="handlePublish"
-              @create-class="openCreateClass"
-              @create-property="openCreateProperty"
-              @create-individual="openCreateIndividual"
               @toggle-ai="handleToggleAi"
+              @toggle-fullscreen="toggleFullscreen()"
             />
 
             <div v-if="isReadOnly" class="workspace-readonly-banner" role="status">
@@ -57,10 +61,22 @@
             </div>
 
             <!-- AI Import Panel (toggleable) -->
-            <div v-if="showAiPanel" class="workspace-ai-panel">
+            <div v-if="showAiPanel" id="workspace-ai-panel" class="workspace-ai-panel">
               <div class="ai-panel__header">
-                <h3 class="ai-panel__title">{{ t('ontology_workspace.ai_import_title') }}</h3>
-                <p class="ai-panel__desc">{{ t('ontology_workspace.ai_import_desc') }}</p>
+                <div class="ai-panel__header-row">
+                  <div>
+                    <h3 class="ai-panel__title">{{ t('ontology_workspace.ai_import_title') }}</h3>
+                    <p class="ai-panel__desc">{{ t('ontology_workspace.ai_import_desc') }}</p>
+                  </div>
+                  <IconButton
+                    data-testid="workspace-ai-close"
+                    :label="t('ontology_workspace.ai_close')"
+                    :title="t('ontology_workspace.ai_close')"
+                    @click="closeAiPanel"
+                  >
+                    <X :size="16" aria-hidden="true" />
+                  </IconButton>
+                </div>
               </div>
 
               <!-- Tab bar: Document Import / NL→OWL -->
@@ -74,6 +90,16 @@
 
               <!-- ── Document Import Tab ── -->
               <template v-if="aiTab === 'document'">
+                <!-- Upload mode toggle (above uploader) -->
+                <div class="ai-panel__mode-toggle">
+                  <SegmentedControl
+                    :model-value="uploadMode"
+                    :options="uploadModeOptions"
+                    :label="t('ontology_workspace.ai_mode_label')"
+                    @update:model-value="uploadMode = $event as 'single' | 'batch'"
+                  />
+                </div>
+
                 <!-- Upload section -->
                 <div v-if="uploadMode === 'single'" class="ai-panel__section">
                   <DocumentUploader
@@ -89,16 +115,6 @@
                     @batch-complete="onBatchComplete"
                     @batch-error="onUploadError"
                     @reset="onBatchReset"
-                  />
-                </div>
-
-                <!-- Upload mode toggle -->
-                <div class="ai-panel__mode-toggle">
-                  <SegmentedControl
-                    :model-value="uploadMode"
-                    :options="uploadModeOptions"
-                    :label="t('ontology_workspace.ai_import_title')"
-                    @update:model-value="uploadMode = $event as 'single' | 'batch'"
                   />
                 </div>
               </template>
@@ -203,20 +219,56 @@
 
             <!-- Regular workspace view (hidden when AI panel is open) -->
             <div v-if="!showAiPanel" class="workspace-view">
-              <!-- Navigation view switcher: Class Hierarchy / TBox Graph / ABox Graph -->
-              <div class="nav-switcher">
-                <Tab
-                  class="nav-switcher__tabs"
-                  :model-value="navView"
-                  :tabs="navViewTabs"
-                  :label="t('ontology_workspace.views_label')"
-                  @update:model-value="onNavTabChange"
+              <div class="workspace-center-bar">
+                <SegmentedControl
+                  data-testid="workspace-center-view-toggle"
+                  :model-value="centerMode"
+                  :options="centerViewOptions"
+                  :label="t('ontology_workspace.center_view_label')"
+                  @update:model-value="onCenterModeChange"
                 />
-                <span class="nav-switcher__spacer"></span>
+
+                <template v-if="centerMode === 'graph'">
+                  <SegmentedControl
+                    data-testid="graph-kind-toggle"
+                    :model-value="graphKind"
+                    :options="graphKindOptions"
+                    :label="t('graph.kind_label')"
+                    @update:model-value="onGraphKindChange"
+                  />
+                  <SegmentedControl
+                    data-testid="graph-view-toggle"
+                    :model-value="graphViewMode"
+                    :options="graphViewModeOptions"
+                    :label="t('graph.view_mode_label')"
+                    @update:model-value="onGraphViewModeChange"
+                  />
+                  <SegmentedControl
+                    v-if="graphViewMode === '2d'"
+                    data-testid="graph-scope-toggle"
+                    :model-value="graphScope"
+                    :options="graphScopeOptions"
+                    :label="t('graph.scope_label')"
+                    @update:model-value="onGraphScopeChange"
+                  />
+                  <Select
+                    v-if="graphViewMode === '2d' && graphScope === 'neighborhood'"
+                    class="workspace-center-bar__depth"
+                    :model-value="String(graphNeighborhoodDepth)"
+                    data-testid="graph-neighborhood-depth"
+                    hide-label
+                    :label="t('graph.neighborhood_depth')"
+                    :options="neighborhoodDepthOptions"
+                    @update:model-value="onGraphNeighborhoodDepthChange"
+                  />
+                </template>
+
+                <span class="workspace-center-bar__spacer"></span>
                 <GhostButton
                   ref="treeToggleRef"
                   size="sm"
-                  class="nav-switcher__drawer-btn"
+                  class="workspace-drawer-btn"
+                  data-testid="workspace-tree-drawer-toggle"
                   aria-controls="workspace-class-drawer"
                   :aria-expanded="leftDrawerOpen"
                   :aria-label="t('ontology_workspace.class_tree_panel')"
@@ -227,7 +279,8 @@
                 <GhostButton
                   ref="inspectorToggleRef"
                   size="sm"
-                  class="nav-switcher__drawer-btn"
+                  class="workspace-drawer-btn"
+                  data-testid="workspace-inspector-drawer-toggle"
                   aria-controls="workspace-inspector-drawer"
                   :aria-expanded="rightDrawerOpen"
                   :aria-label="t('ontology_workspace.inspector_panel')"
@@ -238,219 +291,311 @@
               </div>
 
               <div class="workspace-row">
-              <div
-                v-if="leftDrawerOpen || rightDrawerOpen"
-                class="workspace-drawer-scrim"
-                data-testid="workspace-drawer-scrim"
-                aria-hidden="true"
-                @click="closeDrawers()"
-              />
-
-              <!-- Class Hierarchy view: ClassTree organism (drag-n-drop + filter) -->
-              <aside
-                v-if="navView === 'hierarchy'"
-                id="workspace-class-drawer"
-                :class="['class-panel', 'card-side', { 'class-panel--drawer-open': leftDrawerOpen }]"
-              >
-                <GhostButton
-                  size="sm"
-                  class="drawer-close-btn"
-                  :aria-label="t('common.close')"
-                  @click="closeDrawers('tree')"
-                >
-                  {{ t('common.close') }}
-                </GhostButton>
-                <ClassTree
-                  :nodes="classTreeNodes"
-                  :selected-id="selectedClassId || undefined"
-                  :readonly="isReadOnly"
-                  :move-status="classMoveStatus"
-                  @select="onClassTreeSelect"
-                  @move-class="onClassTreeMove"
-                />
-              </aside>
-
-              <div v-if="navView === 'hierarchy'" class="splitter"><GripVertical :size="8" /></div>
-
-              <!-- Hierarchy detail panel (selected class info) -->
-              <section v-if="navView === 'hierarchy'" class="graph-panel graph-panel--hierarchy card-side">
-                <div v-if="selectedClass" class="detail-panel">
-                  <div class="detail-panel__header">
-                    <span class="detail-panel__title">{{ selectedClass.label }}</span>
-                  </div>
-                  <div v-if="selectedClass.comment" class="detail-panel__comment">
-                    {{ selectedClass.comment }}
-                  </div>
-                </div>
-                <div v-else class="graph-empty">
-                  <span class="muted">{{ t('ontology_workspace.select_class_hint') }}</span>
-                </div>
-              </section>
-
-              <!-- TBox Graph view: classes + subclass edges only -->
-              <section v-else-if="navView === 'tbox'" class="graph-panel card-side">
-                <GraphVisualization
-                  :nodes="tboxGraphNodes"
-                  :edges="tboxGraphEdges"
-                  :show-table-fallback="false"
-                  @node-click="onGraphNodeClick"
-                />
-              </section>
-
-              			<!-- ABox Graph view: 2D graph visualization of individuals -->
-              			<section v-else class="graph-panel card-side">
-              				<GraphVisualization
-              					v-if="individuals.length > 0"
-              					:nodes="aboxGraphNodes"
-              					:edges="aboxGraphEdges"
-              					:show-table-fallback="false"
-              					@node-click="onGraphNodeClick"
-              				/>
-              				<div v-else class="graph-empty">
-              					<span class="muted">{{ t('ontology_workspace.no_individuals') }}</span>
-              				</div>
-              			</section>
-
-              <div class="splitter"><GripVertical :size="8" /></div>
-
-              <aside
-                id="workspace-inspector-drawer"
-                :class="['property-panel', 'card-side', 'panel-right', { 'property-panel--drawer-open': rightDrawerOpen }]"
-              >
-                <GhostButton
-                  size="sm"
-                  class="drawer-close-btn"
-                  :aria-label="t('common.close')"
-                  @click="closeDrawers('inspector')"
-                >
-                  {{ t('common.close') }}
-                </GhostButton>
-                <PropertyPanel
-                  v-if="inspectorEntity"
-                  :entity="inspectorEntity"
-                  :readonly="isReadOnly"
-                  :ontology-id="ontologyId"
-                  :current-ref="currentRef"
-                  @save="onEntitySave"
-                  @delete="onEntityDelete"
-                  @annotate="openAnnotationDialog"
-                  @select-property="selectProperty"
-                  @update-values="onIndividualValuesUpdate"
-                />
-                <div class="panel-title">{{ t('ontology_workspace.individuals') }}</div>
-                <div class="panel-tools">
-                  <Search :size="14" class="muted" />
-                  <input
-                    v-model="individualSearch"
-                    class="panel-search ui-input"
-                    data-testid="abox-search-input"
-                    :placeholder="t('ontology_workspace.filter_individuals')"
-                    :aria-label="t('ontology_workspace.filter_individuals')"
-                    @focus="showIndividualSuggestions = true"
-                    @blur="onIndividualSearchBlur"
-                  />
-                </div>
-                <ul
-                  v-if="showIndividualSuggestions && individualSearch.trim() && individuals.length > 0"
-                  class="abox-suggestions"
-                  role="listbox"
-                  data-testid="abox-autocomplete"
-                >
-                  <li v-for="item in individuals" :key="`sugg-${item.id}`" role="option">
-                    <GhostButton
-                      size="sm"
-                      class="abox-suggestions__item"
-                      @mousedown.prevent="onSelectSuggestion(item)"
-                    >
-                      {{ item.label }}
-                    </GhostButton>
-                  </li>
-                </ul>
-                <AboxBulkToolbar
-                  :selected-count="selectedIndividualIds.length"
-                  :total-count="individuals.length"
-                  :busy="bulkBusy"
-                  @edit="openBulkEdit"
-                  @delete="openBulkDelete"
-                  @export="showExportDialog = true"
-                  @clear="selectedIndividualIds = []"
-                />
-                <p v-if="individualsLoading" class="panel-state" role="status">
-                  {{ t('ontology_workspace.loading') }}
-                </p>
-                <p v-else-if="individualsError" class="panel-state panel-state--error" role="alert">
-                  {{ individualsError }}
-                </p>
-                <p v-else-if="individuals.length === 0" class="panel-state" data-testid="abox-empty">
-                  {{ t('ontology_workspace.no_individuals') }}
-                </p>
-                <template v-else>
-                  <div class="indiv-head"><span class="i-name">{{ t('ontology_workspace.col_name') }}</span><span class="i-type">{{ t('ontology_workspace.col_type') }}</span></div>
-                  <div
-                    v-for="item in individuals"
-                    :key="item.id"
-                    class="indiv-row"
-                    :class="{ 'indiv-row--selected': selectedIndividualIds.includes(item.id) }"
-                    @click="toggleIndividualSelection(item.id)"
-                  >
-                    <input
-                      v-model="selectedIndividualIds"
-                      type="checkbox"
-                      :value="item.id"
-                      :aria-label="item.label"
-                      data-testid="abox-row-checkbox"
-                      @click.stop
-                    />
-                    <GhostButton
-                      size="sm"
-                      class="i-name indiv-row__open"
-                      data-testid="abox-row-open"
-                      @click.stop="openIndividual(item.id)"
-                    >
-                      {{ item.label }}
-                    </GhostButton>
-                    <span class="i-type i-type--active">{{ item.classLabel }}</span>
-                  </div>
-                </template>
-                <p v-if="bulkMessage" class="panel-state" role="status" data-testid="abox-bulk-message">
-                  {{ bulkMessage }}
-                </p>
                 <div
-                  v-if="selectedIndividualDetail"
-                  class="abox-detail"
-                  data-testid="abox-individual-detail"
-                >
-                  <div class="abox-detail__header">
-                    <strong>{{ selectedIndividualDetail.label }}</strong>
-                    <span class="muted">{{ selectedIndividualDetail.class_label }}</span>
-                  </div>
-                  <ul v-if="selectedIndividualDetail.literal_values?.length" class="abox-detail__values">
-                    <li v-for="lv in selectedIndividualDetail.literal_values" :key="lv.property_id">
-                      {{ lv.property_label || lv.property_id }}: {{ lv.value }}
-                    </li>
-                  </ul>
-                  <ul v-if="selectedIndividualDetail.reference_values?.length" class="abox-detail__links">
-                    <li v-for="ref in selectedIndividualDetail.reference_values" :key="`${ref.property_id}-${ref.target_id}`">
-                      <span>{{ ref.property_label || ref.property_id }}:</span>
-                      <IndividualReferenceLink
-                        :target-id="ref.target_id"
-                        :label="ref.target_label || ref.target_id"
-                        :missing="linkedMissingId === ref.target_id"
-                        @navigate="openIndividual"
-                      />
-                    </li>
-                  </ul>
-                </div>
-                <p v-if="linkedIndividualError" class="panel-state panel-state--error" role="alert" data-testid="abox-linked-error">
-                  {{ linkedIndividualError }}
-                </p>
-                <AiSuggestionPanel
-                  v-if="selectedClassId"
-                  :ontology-id="ontologyId"
-                  :class-id="selectedClassId"
-                  @suggestion-accepted="onAiSuggestionAccepted"
+                  v-if="leftDrawerOpen || rightDrawerOpen"
+                  class="workspace-drawer-scrim"
+                  data-testid="workspace-drawer-scrim"
+                  aria-hidden="true"
+                  @click="closeDrawers()"
                 />
-              </aside>
+
+                <!-- Left: class tree is visible across all center modes -->
+                <aside
+                  id="workspace-class-drawer"
+                  :class="['class-panel', 'card-side', { 'class-panel--drawer-open': leftDrawerOpen }]"
+                  :style="{ '--workspace-tree-width': `${treeWidth}px` }"
+                >
+                  <GhostButton
+                    size="sm"
+                    class="drawer-close-btn"
+                    :aria-label="t('common.close')"
+                    @click="closeDrawers('tree')"
+                  >
+                    {{ t('common.close') }}
+                  </GhostButton>
+                  <ClassTree
+                    :nodes="classTreeNodes"
+                    :selected-id="selectedClassId || undefined"
+                    :ontology-id="ontologyId"
+                    :readonly="isReadOnly"
+                    :move-status="classMoveStatus"
+                    @select="onClassTreeSelect"
+                    @move-class="onClassTreeMove"
+                    @create-class="openCreateClass"
+                  />
+                </aside>
+
+                <WorkspaceResizeHandle
+                  :model-value="treeWidth"
+                  :min="200"
+                  :max="treeMax"
+                  :label="t('ontology_workspace.resize_tree')"
+                  data-testid="workspace-resize-tree"
+                  @update:model-value="treeWidth = $event"
+                  @resize="onPanelResize('tree', $event)"
+                  @reset="resetPanelWidths('tree')"
+                />
+
+                <!-- Center: Objects list or graph visualization -->
+                <section
+                  :class="[
+                    'graph-panel',
+                    'workspace-center',
+                    'card-side',
+                    centerMode === 'objects' ? 'workspace-center--objects' : 'workspace-center--graph'
+                  ]"
+                >
+                  <template v-if="centerMode === 'objects'">
+                    <AboxObjectsToolbar
+                      :ontology-id="ontologyId"
+                      :classes="flatClasses"
+                      :selected-class-id="selectedClassId"
+                      :search="individualSearch"
+                      :page="listPage"
+                      :page-size="listPageSize"
+                      :total="filteredAndSortedIndividuals.length"
+                      :sort="listSort"
+                      :columns="aboxColumns"
+                      :readonly="isReadOnly"
+                      @create="openCreateIndividual"
+                      @update:selected-class-id="onObjectsClassChange"
+                      @update:search="onObjectsSearchChange"
+                      @update:columns="aboxColumns = $event"
+                      @update:sort="onObjectsSortChange"
+                      @update:page-size="onObjectsPageSizeChange"
+                      @update:page="listPage = $event"
+                      @clear-filter="clearObjectsFilter"
+                    />
+
+                    <ul
+                      v-if="individualSearch.trim() && individuals.length > 0"
+                      class="abox-suggestions"
+                      role="listbox"
+                      data-testid="abox-autocomplete"
+                    >
+                      <li v-for="item in individuals" :key="`sugg-${item.id}`" role="option">
+                        <GhostButton
+                          size="sm"
+                          class="abox-suggestions__item"
+                          @mousedown.prevent="onSelectSuggestion(item)"
+                        >
+                          {{ item.label }}
+                        </GhostButton>
+                      </li>
+                    </ul>
+
+                    <AboxBulkToolbar
+                      v-if="selectedIndividualIds.length > 0"
+                      :selected-count="selectedIndividualIds.length"
+                      :total-count="filteredAndSortedIndividuals.length"
+                      :busy="bulkBusy"
+                      @edit="openBulkEdit"
+                      @delete="openBulkDelete"
+                      @export="showExportDialog = true"
+                      @clear="selectedIndividualIds = []"
+                    />
+
+                    <div class="workspace-objects__body">
+                      <p v-if="individualsLoading" class="panel-state" role="status">
+                        {{ t('ontology_workspace.loading') }}
+                      </p>
+                      <p v-else-if="individualsError" class="panel-state panel-state--error" role="alert">
+                        {{ individualsError }}
+                      </p>
+                      <div
+                        v-else-if="filteredAndSortedIndividuals.length === 0"
+                        class="workspace-objects__empty"
+                        data-testid="abox-empty"
+                      >
+                        <p class="panel-state">
+                          {{
+                            selectedClassId
+                              ? t('ontology_workspace.no_individuals_class', {
+                                  class: selectedClassLabel
+                                })
+                              : t('ontology_workspace.no_individuals')
+                          }}
+                        </p>
+                        <GhostButton
+                          v-if="selectedClassId"
+                          size="sm"
+                          data-testid="show-all-individuals"
+                          @click="clearObjectsFilter"
+                        >
+                          {{ t('ontology_workspace.show_all_individuals') }}
+                        </GhostButton>
+                      </div>
+                      <template v-else>
+                        <div class="indiv-head">
+                          <span class="i-name">{{ t('ontology_workspace.col_name') }}</span>
+                          <span v-if="aboxColumns.includes('type')" class="i-type">
+                            {{ t('ontology_workspace.col_type') }}
+                          </span>
+                          <span v-if="aboxColumns.includes('id')" class="i-type">
+                            {{ t('ontology_workspace.abox_column_id') }}
+                          </span>
+                        </div>
+                        <div
+                          v-for="item in pagedIndividuals"
+                          :key="item.id"
+                          class="indiv-row"
+                          :class="{ 'indiv-row--selected': selectedIndividualIds.includes(item.id) }"
+                          @click="toggleIndividualSelection(item.id)"
+                        >
+                          <Checkbox
+                            :model-value="selectedIndividualIds.includes(item.id)"
+                            :label="item.label"
+                            :testid="'abox-row-checkbox'"
+                            @update:model-value="toggleIndividualSelection(item.id)"
+                          />
+                          <span v-if="aboxColumns.includes('name')" class="i-name">
+                            <GhostButton
+                              size="sm"
+                              class="indiv-row__open"
+                              data-testid="abox-row-open"
+                              @click.stop="openIndividual(item.id)"
+                            >
+                              {{ item.label }}
+                            </GhostButton>
+                          </span>
+                          <span v-if="aboxColumns.includes('type')" class="i-type i-type--active">
+                            {{ item.classLabel }}
+                          </span>
+                          <span v-if="aboxColumns.includes('id')" class="i-type">{{ item.id }}</span>
+                        </div>
+                      </template>
+
+                      <p v-if="bulkMessage" class="panel-state" role="status" data-testid="abox-bulk-message">
+                        {{ bulkMessage }}
+                      </p>
+                      <div
+                        v-if="selectedIndividualDetail"
+                        class="abox-detail"
+                        data-testid="abox-individual-detail"
+                      >
+                        <div class="abox-detail__header">
+                          <strong>{{ selectedIndividualDetail.label }}</strong>
+                          <span class="muted">{{ selectedIndividualDetail.class_label }}</span>
+                        </div>
+                        <ul v-if="selectedIndividualDetail.literal_values?.length" class="abox-detail__values">
+                          <li v-for="lv in selectedIndividualDetail.literal_values" :key="lv.property_id">
+                            {{ lv.property_label || lv.property_id }}: {{ lv.value }}
+                          </li>
+                        </ul>
+                        <ul v-if="selectedIndividualDetail.reference_values?.length" class="abox-detail__links">
+                          <li
+                            v-for="ref in selectedIndividualDetail.reference_values"
+                            :key="`${ref.property_id}-${ref.target_id}`"
+                          >
+                            <span>{{ ref.property_label || ref.property_id }}:</span>
+                            <IndividualReferenceLink
+                              :target-id="ref.target_id"
+                              :label="ref.target_label || ref.target_id"
+                              :missing="linkedMissingId === ref.target_id"
+                              @navigate="openIndividual"
+                            />
+                          </li>
+                        </ul>
+                      </div>
+                      <p
+                        v-if="linkedIndividualError"
+                        class="panel-state panel-state--error"
+                        role="alert"
+                        data-testid="abox-linked-error"
+                      >
+                        {{ linkedIndividualError }}
+                      </p>
+                    </div>
+                  </template>
+
+                  <template v-else>
+                    <GraphVisualization
+                      :nodes="centerGraphNodes"
+                      :edges="centerGraphEdges"
+                      :selected-node-id="selectedClassId"
+                      :graph-kind="graphKind"
+                      :scope="graphScope"
+                      :neighborhood-depth="graphNeighborhoodDepth"
+                      :view-mode="graphViewMode"
+                      :external-controls="true"
+                      :show-table-fallback="false"
+                      @node-click="onGraphNodeClick"
+                      @update:graph-kind="onGraphKindChange"
+                      @update:scope="onGraphScopeChange"
+                      @update:neighborhood-depth="onGraphNeighborhoodDepthChange"
+                      @update:view-mode="onGraphViewModeChange"
+                    />
+                  </template>
+                </section>
+
+                <WorkspaceResizeHandle
+                  :model-value="inspectorWidth"
+                  :min="260"
+                  :max="inspectorMax"
+                  :label="t('ontology_workspace.resize_inspector')"
+                  :invert="true"
+                  data-testid="workspace-resize-inspector"
+                  @update:model-value="inspectorWidth = $event"
+                  @resize="onPanelResize('inspector', $event)"
+                  @reset="resetPanelWidths('inspector')"
+                />
+
+                <!-- Right: entity card only -->
+                <aside
+                  id="workspace-inspector-drawer"
+                  :class="[
+                    'property-panel',
+                    'card-side',
+                    'panel-right',
+                    { 'property-panel--drawer-open': rightDrawerOpen }
+                  ]"
+                  :style="{ '--workspace-inspector-width': `${inspectorWidth}px` }"
+                  data-testid="workspace-inspector"
+                >
+                  <GhostButton
+                    size="sm"
+                    class="drawer-close-btn"
+                    :aria-label="t('common.close')"
+                    @click="closeDrawers('inspector')"
+                  >
+                    {{ t('common.close') }}
+                  </GhostButton>
+                  <div v-if="inspectorStack.length > 0" class="property-panel__back">
+                    <GhostButton
+                      size="sm"
+                      data-testid="workspace-inspector-back"
+                      @click="inspectorBack"
+                    >
+                      <ArrowLeft :size="14" aria-hidden="true" />
+                      {{ t('common.back') }}
+                    </GhostButton>
+                  </div>
+                  <PropertyPanel
+                    :entity="inspectorEntity"
+                    :readonly="isReadOnly"
+                    :ontology-id="ontologyId"
+                    :current-ref="currentRef"
+                    @save="onEntitySave"
+                    @delete="onEntityDelete"
+                    @annotate="openAnnotationDialog"
+                    @select-property="selectProperty"
+                    @create-property="openCreateProperty"
+                    @update-values="onIndividualValuesUpdate"
+                  />
+                  <ExpandableSection
+                    v-if="selectedClassId"
+                    class="workspace-ai-suggestions"
+                    :title="t('ontology_workspace.ai_import_title')"
+                    :open="aiSuggestionsOpen"
+                    @toggle="aiSuggestionsOpen = !aiSuggestionsOpen"
+                  >
+                    <AiSuggestionPanel
+                      :ontology-id="ontologyId"
+                      :class-id="selectedClassId"
+                      @suggestion-accepted="onAiSuggestionAccepted"
+                    />
+                  </ExpandableSection>
+                </aside>
               </div>
             </div>
         </section>
@@ -472,6 +617,7 @@
         :open="showCreateClass"
         :ontology-id="ontologyId"
         :available-classes="flatClasses"
+        :initial-parent-id="selectedClassId"
         @close="showCreateClass = false"
         @created="onClassCreated"
       />
@@ -484,6 +630,7 @@
       <CreateIndividualDialog
         :open="showCreateIndividual"
         :ontology-id="ontologyId"
+        :initial-class-id="selectedClassId"
         @close="showCreateIndividual = false"
         @created="onIndividualCreated"
       />
@@ -608,6 +755,7 @@ import CreatePropertyDialog from '@/components/ontology/CreatePropertyDialog.vue
 import DocumentUploader from '@/components/ontology/DocumentUploader.vue'
 import SequencePreview from '@/components/ontology/SequencePreview.vue'
 import AboxBulkToolbar from '@/components/organisms/AboxBulkToolbar.vue'
+import AboxObjectsToolbar from '@/components/organisms/AboxObjectsToolbar.vue'
 import ClassTree from '@/components/organisms/ClassTree.vue'
 import CommitChangesDialog from '@/components/organisms/CommitChangesDialog.vue'
 import GraphVisualization from '@/components/organisms/GraphVisualization.vue'
@@ -616,22 +764,30 @@ import IndividualReferenceLink from '@/components/organisms/IndividualReferenceL
 import OntologyToolbar from '@/components/organisms/OntologyToolbar.vue'
 import PropertyPanel from '@/components/organisms/PropertyPanel.vue'
 import Breadcrumbs from '@/components/ui-kit/Breadcrumbs.vue'
+import Checkbox from '@/components/ui-kit/Checkbox.vue'
 import ConfirmDialog from '@/components/ui-kit/ConfirmDialog.vue'
 import Dialog from '@/components/ui-kit/Dialog.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import ExpandableSection from '@/components/ui-kit/ExpandableSection.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
+import IconButton from '@/components/ui-kit/IconButton.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
+import Select from '@/components/ui-kit/Select.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import Tab from '@/components/ui-kit/Tab.vue'
+import WorkspaceResizeHandle from '@/components/workspace/WorkspaceResizeHandle.vue'
 import { useDraftState } from '@/composables/useDraftState'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'
 import { useI18n } from '@/composables/useI18n'
 import { useNavigationState } from '@/composables/useNavigationState'
 import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
 import { useVersionContext } from '@/composables/useVersionContext'
+import type { AboxColumnId, AboxSortState } from '@/types/abox'
+import type { GraphEdge, GraphKind, GraphNode, GraphScope, GraphViewMode } from '@/types/graph'
+import { supportsWebGL } from '@/utils/graphEnvironment'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError } from '@/utils/user-facing-error'
-import { FileText, GripVertical, MessageSquare, Search } from '@lucide/vue'
+import { ArrowLeft, FileText, MessageSquare, X } from '@lucide/vue'
 import { useQuery } from '@vue/apollo-composable'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -654,6 +810,120 @@ const ontologyProperties = ref<PropertySummary[]>([])
 const leftDrawerOpen = ref(false)
 const rightDrawerOpen = ref(false)
 const navigationState = useNavigationState()
+
+type CenterMode = 'objects' | 'graph'
+type InspectorContext = {
+  classId: string | null
+  propertyId: string | null
+  individualId: string | null
+}
+
+const DEFAULT_TREE_WIDTH = 280
+const DEFAULT_INSPECTOR_WIDTH = 340
+const TREE_MIN_WIDTH = 200
+const TREE_MAX_WIDTH = 480
+const INSPECTOR_MIN_WIDTH = 260
+const INSPECTOR_MAX_WIDTH = 520
+const CENTER_MIN_WIDTH = 240
+const PANEL_WIDTHS_KEY = 'vedo.workspace.panelWidths'
+
+const centerMode = ref<CenterMode>('objects')
+const graphKind = ref<GraphKind>('tbox')
+const graphScope = ref<GraphScope>('full')
+const graphNeighborhoodDepth = ref(3)
+const graphViewMode = ref<GraphViewMode>('2d')
+const graphScopeTouched = ref(false)
+const webglSupported = supportsWebGL()
+const aiSuggestionsOpen = ref(true)
+const inspectorStack = ref<InspectorContext[]>([])
+const isFullscreen = ref(false)
+const toolbarRef = ref<{
+  focusAiTrigger: () => void
+  focusFullscreenToggle: () => void
+} | null>(null)
+
+const treeWidth = ref(DEFAULT_TREE_WIDTH)
+const inspectorWidth = ref(DEFAULT_INSPECTOR_WIDTH)
+
+function loadPanelWidths(): void {
+  if (typeof window === 'undefined' || window.innerWidth <= 1280) return
+  try {
+    const raw = localStorage.getItem(PANEL_WIDTHS_KEY)
+    if (!raw) return
+    const parsed = JSON.parse(raw) as { tree?: unknown; inspector?: unknown }
+    if (
+      typeof parsed.tree === 'number' &&
+      parsed.tree >= TREE_MIN_WIDTH &&
+      parsed.tree <= TREE_MAX_WIDTH
+    ) {
+      treeWidth.value = Math.round(parsed.tree)
+    }
+    if (
+      typeof parsed.inspector === 'number' &&
+      parsed.inspector >= INSPECTOR_MIN_WIDTH &&
+      parsed.inspector <= INSPECTOR_MAX_WIDTH
+    ) {
+      inspectorWidth.value = Math.round(parsed.inspector)
+    }
+  } catch {
+    treeWidth.value = DEFAULT_TREE_WIDTH
+    inspectorWidth.value = DEFAULT_INSPECTOR_WIDTH
+  }
+}
+
+loadPanelWidths()
+
+const treeMax = computed(() => {
+  const viewport = typeof window === 'undefined' ? 1440 : window.innerWidth
+  return Math.max(
+    TREE_MIN_WIDTH,
+    Math.min(TREE_MAX_WIDTH, viewport - inspectorWidth.value - CENTER_MIN_WIDTH)
+  )
+})
+
+const inspectorMax = computed(() => {
+  const viewport = typeof window === 'undefined' ? 1440 : window.innerWidth
+  return Math.max(
+    INSPECTOR_MIN_WIDTH,
+    Math.min(INSPECTOR_MAX_WIDTH, viewport - treeWidth.value - CENTER_MIN_WIDTH)
+  )
+})
+
+watch([treeWidth, inspectorWidth], ([tree, inspector]) => {
+  if (typeof window === 'undefined' || window.innerWidth <= 1280) return
+  try {
+    localStorage.setItem(PANEL_WIDTHS_KEY, JSON.stringify({ tree, inspector }))
+  } catch {
+    // ignore storage failures
+  }
+})
+
+function onPanelResize(
+  panel: 'tree' | 'inspector',
+  payload: { width: number; input: string }
+): void {
+  logUiEvent('workspace.resize', { panel, width: payload.width, input: payload.input }, 'debug')
+}
+
+function resetPanelWidths(panel: 'tree' | 'inspector'): void {
+  const width = panel === 'tree' ? DEFAULT_TREE_WIDTH : DEFAULT_INSPECTOR_WIDTH
+  if (panel === 'tree') treeWidth.value = width
+  else inspectorWidth.value = width
+  logUiEvent('workspace.resize', { panel, width, input: 'reset' }, 'debug')
+}
+
+function setFullscreen(active: boolean, input: 'button' | 'escape'): void {
+  if (isFullscreen.value === active) return
+  isFullscreen.value = active
+  logUiEvent('workspace.fullscreen.toggle', { active, input }, 'debug')
+  if (!active) {
+    void nextTick(() => toolbarRef.value?.focusFullscreenToggle())
+  }
+}
+
+function toggleFullscreen(): void {
+  setFullscreen(!isFullscreen.value, 'button')
+}
 
 function togglePanel(panel: 'tree' | 'inspector'): void {
   if (panel === 'tree') {
@@ -725,12 +995,66 @@ const switcherRefs = computed<RefInfo[]>(() => [
   }))
 ])
 
-// Three separate navigation views per Roadmap Notes: Class Hierarchy (tree),
-// TBox Graph (classes + subclass edges only), ABox Graph (individuals of the
-// selected class). The old graph/table toggle inside the panel is superseded
-// by this navigation split.
-type NavigationView = 'hierarchy' | 'tbox' | 'abox'
-const navView = ref<NavigationView>('hierarchy')
+const centerViewOptions = computed(() => [
+  { value: 'objects', label: t('ontology_workspace.center_view_objects') },
+  { value: 'graph', label: t('ontology_workspace.center_view_graph') }
+])
+const graphKindOptions = computed(() => [
+  { value: 'tbox', label: t('graph.kind_tbox') },
+  { value: 'abox', label: t('graph.kind_abox') }
+])
+const graphViewModeOptions = computed(() => [
+  { value: '2d', label: t('graph.view_2d') },
+  { value: '3d', label: t('graph.view_3d'), disabled: !webglSupported }
+])
+const graphScopeOptions = computed(() => [
+  { value: 'full', label: t('graph.scope_full') },
+  { value: 'neighborhood', label: t('graph.scope_neighborhood') }
+])
+const neighborhoodDepthOptions = [
+  { value: '1', label: '1' },
+  { value: '2', label: '2' },
+  { value: '3', label: '3' },
+  { value: '5', label: '5' },
+  { value: '10', label: '10' }
+]
+
+function onCenterModeChange(value: string): void {
+  centerMode.value = value === 'graph' ? 'graph' : 'objects'
+  logUiEvent('workspace.center_view.change', { mode: centerMode.value }, 'debug')
+}
+
+function onGraphKindChange(value: string): void {
+  graphKind.value = value === 'abox' ? 'abox' : 'tbox'
+  logUiEvent('workspace.graph_kind.change', { kind: graphKind.value }, 'debug')
+}
+
+function onGraphViewModeChange(value: string): void {
+  const mode: GraphViewMode = value === '3d' ? '3d' : '2d'
+  if (mode === '3d' && !webglSupported) return
+  graphViewMode.value = mode
+  try {
+    localStorage.setItem('vedo.graph.viewMode', mode)
+  } catch {
+    // ignore storage failures
+  }
+  logUiEvent('graph.view_mode.change', { mode, source: 'toolbar' }, 'debug')
+}
+
+function onGraphScopeChange(value: string): void {
+  graphScope.value = value === 'neighborhood' ? 'neighborhood' : 'full'
+  graphScopeTouched.value = true
+  try {
+    localStorage.setItem('vedo.graph.scope', graphScope.value)
+  } catch {
+    // ignore storage failures
+  }
+  logUiEvent('workspace.graph_scope.change', { scope: graphScope.value }, 'debug')
+}
+
+function onGraphNeighborhoodDepthChange(value: string | number): void {
+  graphNeighborhoodDepth.value = Number(value) || 3
+}
 
 // ── Save Draft state ────────────────────────────────────────────────────────
 
@@ -761,27 +1085,6 @@ const aiTabItems = computed(() => [
 const uploadModeOptions = computed(() => [
   { value: 'single', label: t('ontology_workspace.single_file') },
   { value: 'batch', label: t('ontology_workspace.batch_upload') }
-])
-
-const navViewTabs = computed(() => [
-  {
-    value: 'hierarchy',
-    label: t('ontology_workspace.view_hierarchy'),
-    class: 'nav-switcher__btn',
-    activeClass: 'nav-switcher__btn--active'
-  },
-  {
-    value: 'tbox',
-    label: t('ontology_workspace.view_tbox'),
-    class: 'nav-switcher__btn',
-    activeClass: 'nav-switcher__btn--active'
-  },
-  {
-    value: 'abox',
-    label: t('ontology_workspace.view_abox'),
-    class: 'nav-switcher__btn',
-    activeClass: 'nav-switcher__btn--active'
-  }
 ])
 
 // ── NL→OWL Generation state ────────────────────────────────────────────────
@@ -864,6 +1167,7 @@ function onIndividualCreated(_name: string) {
   }
   showCreateIndividual.value = false
   draftState.trackChange('create:individual', null, _name)
+  void refetchIndividuals()
 }
 
 function onAiSuggestionAccepted(suggestion: AiSuggestion) {
@@ -1160,9 +1464,9 @@ const selectedPropertyEntity = computed(() => {
 
 function onGraphNodeClick(node: { id: string; label: string; type: string }) {
   if (node.type === 'individual') {
-    selectedIndividualId.value = node.id
+    void openIndividual(node.id)
   } else if (node.type === 'class') {
-    selectedClassId.value = node.id
+    selectClass(node.id)
   }
 }
 
@@ -1328,6 +1632,13 @@ const aboxGraphEdges = computed(() => {
   return edges
 })
 
+const centerGraphNodes = computed<GraphNode[]>(() =>
+  graphKind.value === 'abox' ? aboxGraphNodes.value : tboxGraphNodes.value
+)
+const centerGraphEdges = computed<GraphEdge[]>(() =>
+  graphKind.value === 'abox' ? aboxGraphEdges.value : tboxGraphEdges.value
+)
+
 // ClassTree expects a TreeNode shape (id, label, children, childrenCount).
 // The workspace's classTree from CLASS_TREE_QUERY has { id, label, comment,
 // children }; map it to the organism's TreeNode recursively.
@@ -1356,20 +1667,6 @@ const classTreeNodes = computed<ClassTreeNode[]>(() => {
   })
   return (classTree.value as ClassTreeSourceNode[]).map(mapNode)
 })
-
-function switchNavView(view: NavigationView) {
-  navView.value = view
-  // Selecting a class in the tree should surface in the ABox view too.
-  if (view === 'abox' && selectedClassId.value) {
-    refetchIndividuals()
-  }
-}
-
-function onNavTabChange(value: string): void {
-  if (value === 'hierarchy' || value === 'tbox' || value === 'abox') {
-    switchNavView(value)
-  }
-}
 
 function onClassTreeSelect(node: { id: string; label: string }) {
   selectClass(node.id)
@@ -1544,8 +1841,13 @@ function closeDrawers(origin: 'tree' | 'inspector' | 'escape' = 'escape'): void 
 }
 
 function onWorkspaceKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape') {
+  if (event.key !== 'Escape') return
+  if (leftDrawerOpen.value || rightDrawerOpen.value) {
     closeDrawers('escape')
+    return
+  }
+  if (isFullscreen.value) {
+    setFullscreen(false, 'escape')
   }
 }
 
@@ -1589,6 +1891,12 @@ function handleReturnToBranch(): void {
 function handleToggleAi(): void {
   if (isReadOnly.value) return
   showAiPanel.value = !showAiPanel.value
+}
+
+function closeAiPanel(): void {
+  showAiPanel.value = false
+  logUiEvent('workspace.ai.panel.close', { origin: 'button' }, 'debug')
+  void nextTick(() => toolbarRef.value?.focusAiTrigger())
 }
 
 function handleCommit(): void {
@@ -1708,7 +2016,10 @@ watch(flatClasses, (classes) => {
 // ── Individuals by class ─────────────────────────────────────────────────────────────
 
 const individualSearch = ref('')
-const showIndividualSuggestions = ref(false)
+const listPage = ref(0)
+const listPageSize = ref(10)
+const listSort = ref<AboxSortState>({ field: null, direction: 'asc' })
+const aboxColumns = ref<AboxColumnId[]>(['name', 'type'])
 
 const {
   result: individualsResult,
@@ -1755,6 +2066,82 @@ const individuals = computed<IndividualGraphItem[]>(
 const selectedIndividualIds = ref<string[]>([])
 const selectedIndividualDetail = ref<IndividualDetail | null>(null)
 
+const selectedClassLabel = computed(
+  () =>
+    flatClasses.value.find((item) => item.id === selectedClassId.value)?.label ??
+    selectedClassId.value ??
+    ''
+)
+
+const filteredAndSortedIndividuals = computed<IndividualGraphItem[]>(() => {
+  const query = individualSearch.value.trim().toLowerCase()
+  const filtered = individuals.value.filter((item) => {
+    if (query && !item.label.toLowerCase().includes(query)) return false
+    if (selectedClassId.value && item.classId && item.classId !== selectedClassId.value) {
+      return false
+    }
+    return true
+  })
+  const field = listSort.value.field
+  if (!field) return filtered
+  const direction = listSort.value.direction === 'desc' ? -1 : 1
+  return [...filtered].sort((a, b) => {
+    const left = field === 'name' ? a.label : field === 'type' ? (a.classLabel ?? '') : a.id
+    const right = field === 'name' ? b.label : field === 'type' ? (b.classLabel ?? '') : b.id
+    return left.localeCompare(right, undefined, { sensitivity: 'base' }) * direction
+  })
+})
+
+const pagedIndividuals = computed<IndividualGraphItem[]>(() => {
+  const start = listPage.value * listPageSize.value
+  return filteredAndSortedIndividuals.value.slice(start, start + listPageSize.value)
+})
+
+const listTotalPages = computed(() =>
+  Math.max(1, Math.ceil(filteredAndSortedIndividuals.value.length / listPageSize.value))
+)
+
+watch(filteredAndSortedIndividuals, (list) => {
+  const known = new Set(list.map((item) => item.id))
+  selectedIndividualIds.value = selectedIndividualIds.value.filter((id) => known.has(id))
+  if (listPage.value >= listTotalPages.value) {
+    listPage.value = Math.max(0, listTotalPages.value - 1)
+  }
+})
+
+function onObjectsClassChange(value: string | null): void {
+  selectedClassId.value = value
+  listPage.value = 0
+  if (!graphScopeTouched.value) {
+    graphScope.value = value ? 'neighborhood' : 'full'
+  }
+  logUiEvent('workspace.abox.class_filter', { classId: value }, 'debug')
+}
+
+function onObjectsSearchChange(value: string): void {
+  individualSearch.value = value
+  listPage.value = 0
+}
+
+function onObjectsSortChange(value: AboxSortState): void {
+  listSort.value = value
+  listPage.value = 0
+}
+
+function onObjectsPageSizeChange(value: number): void {
+  listPageSize.value = value
+  listPage.value = 0
+}
+
+function clearObjectsFilter(): void {
+  selectedClassId.value = null
+  individualSearch.value = ''
+  listPage.value = 0
+  if (!graphScopeTouched.value) graphScope.value = 'full'
+  void refetchIndividuals()
+  logUiEvent('workspace.abox.class_filter', { classId: null }, 'debug')
+}
+
 const selectedIndividualEntity = computed(() => {
   const detail = selectedIndividualDetail.value
   if (!detail) return null
@@ -1796,7 +2183,33 @@ async function loadOntologyProperties(): Promise<void> {
   }
 }
 
+function currentInspectorContext(): InspectorContext {
+  return {
+    classId: selectedClassId.value,
+    propertyId: selectedPropertyId.value,
+    individualId: selectedIndividualId.value
+  }
+}
+
+function sameContext(a: InspectorContext, b: InspectorContext): boolean {
+  return (
+    a.classId === b.classId && a.propertyId === b.propertyId && a.individualId === b.individualId
+  )
+}
+
+function pushInspectorContext(next: InspectorContext): void {
+  const previous = currentInspectorContext()
+  if (sameContext(previous, next)) return
+  if (!previous.classId && !previous.propertyId && !previous.individualId) return
+  inspectorStack.value = [...inspectorStack.value.slice(-19), previous]
+}
+
 function selectProperty(propertyId: string): void {
+  pushInspectorContext({
+    classId: selectedClassId.value,
+    propertyId,
+    individualId: null
+  })
   selectedPropertyId.value = propertyId
   selectedIndividualId.value = null
   selectedIndividualDetail.value = null
@@ -1846,7 +2259,7 @@ async function onEntitySave(payload: { label: string; description: string }): Pr
       )
       draftState.trackChange('update:individual', null, entity.id)
       await refetchIndividuals()
-      await openIndividual(entity.id)
+      await openIndividual(entity.id, false)
     }
     logUiEvent('workspace.entity.save', { type: entity.type, id: entity.id }, 'info')
   } catch (err) {
@@ -1877,6 +2290,7 @@ async function onEntityDelete(): Promise<void> {
       draftState.trackChange('delete:individual', entity.id, null)
       await refetchIndividuals()
     }
+    inspectorStack.value = []
     logUiEvent('workspace.entity.delete', { type: entity.type, id: entity.id }, 'info')
   } catch (err) {
     addApiError(err, t, 'workspace')
@@ -1905,7 +2319,7 @@ async function onIndividualValuesUpdate(payload: {
     )
     draftState.trackChange('update:individual-values', null, entity.id)
     await refetchIndividuals()
-    await openIndividual(entity.id)
+    await openIndividual(entity.id, false)
   } catch (err) {
     addApiError(err, t, 'workspace')
   }
@@ -1921,7 +2335,7 @@ async function onAnnotationSaved(): Promise<void> {
   showAnnotationDialog.value = false
   draftState.trackChange('create:annotation', null, annotationTargetId.value)
   if (selectedIndividualId.value) {
-    await openIndividual(selectedIndividualId.value)
+    await openIndividual(selectedIndividualId.value, false)
   } else {
     await loadOntologyProperties()
     refetchClassTree()
@@ -1979,15 +2393,9 @@ const exportColumns = computed(() => {
   return columns
 })
 
-function onIndividualSearchBlur(): void {
-  setTimeout(() => {
-    showIndividualSuggestions.value = false
-  }, 150)
-}
-
 function onSelectSuggestion(item: IndividualGraphItem): void {
   individualSearch.value = item.label
-  showIndividualSuggestions.value = false
+  listPage.value = 0
   void openIndividual(item.id)
 }
 
@@ -1998,7 +2406,7 @@ function toggleIndividualSelection(individualId: string): void {
     : [...selected, individualId]
 }
 
-async function openIndividual(individualId: string): Promise<void> {
+async function loadIndividualDetail(individualId: string): Promise<void> {
   selectedIndividualId.value = individualId
   linkedIndividualError.value = null
   linkedMissingId.value = null
@@ -2013,6 +2421,33 @@ async function openIndividual(individualId: string): Promise<void> {
     linkedMissingId.value = individualId
     linkedIndividualError.value = err instanceof Error ? err.message : t('abox.reference_missing')
   }
+}
+
+async function openIndividual(individualId: string, pushHistory = true): Promise<void> {
+  if (pushHistory) {
+    pushInspectorContext({
+      classId: selectedClassId.value,
+      propertyId: null,
+      individualId
+    })
+  }
+  selectedPropertyId.value = null
+  logUiEvent('workspace.entity.select', { type: 'individual', id: individualId }, 'debug')
+  await loadIndividualDetail(individualId)
+}
+
+async function inspectorBack(): Promise<void> {
+  const previous = inspectorStack.value.pop()
+  if (!previous) return
+  const from = currentInspectorContext()
+  selectedClassId.value = previous.classId
+  selectedPropertyId.value = previous.propertyId
+  selectedIndividualId.value = previous.individualId
+  selectedIndividualDetail.value = null
+  if (previous.individualId) {
+    await loadIndividualDetail(previous.individualId)
+  }
+  logUiEvent('workspace.inspector.back', { from, to: previous }, 'debug')
 }
 
 function openBulkEdit(): void {
@@ -2110,23 +2545,33 @@ async function onExportIndividuals(payload: {
 // ── Selection handling ────────────────────────────────────────────────────────────────
 
 function selectClass(classId: string) {
+  inspectorStack.value = []
   selectedClassId.value = classId
   selectedPropertyId.value = null
   selectedIndividualId.value = null
+  selectedIndividualDetail.value = null
+  aiSuggestionsOpen.value = true
+  listPage.value = 0
+  if (!graphScopeTouched.value) {
+    graphScope.value = classId ? 'neighborhood' : 'full'
+  }
   navigationState.setSelectedEntityId(classId)
   if (typeof route.query.entity !== 'string' || route.query.entity !== classId) {
     void router.replace({ query: { ...route.query, entity: classId } })
   }
+  logUiEvent('workspace.entity.select', { type: 'class', id: classId }, 'debug')
 }
 
 watch(selectedClassId, () => {
-  if (selectedClassId.value) {
-    refetchIndividuals()
-  }
+  listPage.value = 0
+  void refetchIndividuals()
 })
 
 watch(currentRef, () => {
   selectedPropertyId.value = null
+  selectedIndividualId.value = null
+  selectedIndividualDetail.value = null
+  inspectorStack.value = []
   void loadOntologyProperties()
 })
 </script>
@@ -2137,6 +2582,15 @@ watch(currentRef, () => {
   display: flex;
   flex-direction: column;
   min-height: 0;
+}
+
+.workspace-page--fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  padding: var(--space-3);
+  background: var(--background);
+  overflow: hidden;
 }
 
 .workspace-loading,
@@ -2260,22 +2714,29 @@ watch(currentRef, () => {
   display: none;
 }
 
-/* ── Navigation view switcher (Class Hierarchy / TBox / ABox) ────────── */
-.nav-switcher {
+.workspace-center-bar {
   display: flex;
   flex: 0 0 auto;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
-  padding: 6px 12px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--border-default);
   background: var(--card);
   width: 100%;
   min-width: 0;
 }
 
-.nav-switcher__tabs {
-  min-width: 0;
+.workspace-center-bar__spacer {
+  flex: 1;
+}
+
+.workspace-center-bar__depth {
+  min-width: 64px;
+}
+
+.workspace-drawer-btn.btn {
+  display: none;
 }
 
 .graph-panel__title {
@@ -2285,7 +2746,7 @@ watch(currentRef, () => {
 }
 
 .class-panel {
-  flex: 0 0 var(--workspace-tree-width);
+  flex: 0 0 auto;
   width: var(--workspace-tree-width);
   min-width: 0;
   border-right: 1px solid var(--border-subtle);
@@ -2293,6 +2754,43 @@ watch(currentRef, () => {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.workspace-center {
+  min-width: 0;
+}
+
+.workspace-objects__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-2) 0;
+}
+
+.workspace-objects__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+}
+
+.workspace-ai-suggestions {
+  margin-top: var(--space-2);
+}
+
+.property-panel__back {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.ai-panel__header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
 .panel-tools {
@@ -2487,7 +2985,7 @@ watch(currentRef, () => {
 .col-val { flex: 1; }
 
 .property-panel {
-  flex: 0 0 var(--workspace-inspector-width);
+  flex: 0 0 auto;
   width: var(--workspace-inspector-width);
   min-width: 0;
   border-left: 1px solid var(--border-subtle);
@@ -2929,10 +3427,6 @@ watch(currentRef, () => {
   font-family: var(--font-family-sans);
   font-size: var(--font-size-xs);
 }
-.nav-switcher__spacer { flex: 1; }
-.nav-switcher__drawer-btn.btn { display: none; }
-.class-panel { width: var(--workspace-tree-width); }
-.property-panel { width: var(--workspace-inspector-width); }
 .workspace-row { min-width: 0; }
 
 @media (max-width: 1280px) {
@@ -2948,7 +3442,7 @@ watch(currentRef, () => {
     display: inline-flex;
     align-self: flex-end;
   }
-  .nav-switcher__drawer-btn.btn {
+  .workspace-drawer-btn.btn {
     display: inline-flex;
   }
   .class-panel,

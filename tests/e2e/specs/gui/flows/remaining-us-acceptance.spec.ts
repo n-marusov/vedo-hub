@@ -128,11 +128,12 @@ test.describe('ABox export XLSX and linked-individual navigation', () => {
   test('should export selected individuals with selected columns when requested', async ({ page }) => {
     // given: the workspace with two individuals and empty selection
     await openWorkspace(page);
-    const exportButton = page.getByTestId('abox-bulk-export');
-    await expect(exportButton).toBeDisabled();
+    await expect(page.getByTestId('abox-bulk-toolbar')).toHaveCount(0);
 
     // when: the first individual is selected and export is requested
     await page.getByTestId('abox-row-checkbox').first().check();
+    const exportButton = page.getByTestId('abox-bulk-export');
+    await expect(exportButton).toBeVisible();
     await expect(exportButton).toBeEnabled();
     let requestBody: Record<string, unknown> | null = null;
     await page.route('**/api/v1/projects/p1/abox/export_xlsx', async (route) => {

@@ -12,6 +12,20 @@ import {
 import { afterEach, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 
+vi.mock('@/utils/graphEnvironment', () => ({
+  supportsWebGL: () => true,
+  prefersReducedMotion: () => false,
+  onReducedMotionChange: () => () => {},
+  getGraphThemeTokens: () => ({
+    primary: 'var(--primary)',
+    warning: 'var(--status-warning)',
+    muted: 'var(--text-muted)',
+    card: 'var(--card)',
+    text: 'var(--text-primary)'
+  }),
+  onThemeChange: () => () => {}
+}))
+
 vi.mock('axios', () => {
   const responseFor = (url: string) => {
     if (url.includes('/repository/branches')) return { data: { items: [], total: 0 } }
@@ -45,6 +59,21 @@ vi.mock('axios', () => {
   }
 })
 
+const graphStub = {
+  name: 'GraphVisualization',
+  props: [
+    'nodes',
+    'edges',
+    'selectedNodeId',
+    'graphKind',
+    'scope',
+    'neighborhoodDepth',
+    'viewMode',
+    'externalControls'
+  ],
+  template: '<div class="graph-stub" />'
+}
+
 describePage('WorkspaceResponsive', () => {
   afterEach(() => {
     resetMockResults()
@@ -61,7 +90,7 @@ describePage('WorkspaceResponsive', () => {
           CreateClassDialog: true,
           CreatePropertyDialog: true,
           CreateIndividualDialog: true,
-          GraphVisualization: true,
+          GraphVisualization: graphStub,
           AiSuggestionPanel: true
         }
       }
@@ -71,84 +100,107 @@ describePage('WorkspaceResponsive', () => {
     return wrapper
   }
 
-  it('should keep view switcher horizontal when workspace row renders', async () => {
+  it('should keep the class tree visible with toolbar when center view switches', async () => {
+    // given: workspace mounted in Objects mode
     const wrapper = await mountWorkspace()
-    const view = wrapper.find('.workspace-view')
-    expect(view.exists()).toBe(true)
-    const switcher = view.find(':scope > .nav-switcher')
-    expect(switcher.exists()).toBe(true)
-    expect(view.find('.workspace-row .nav-switcher').exists()).toBe(false)
+    // then: class panel and toolbar are present
+    expect(wrapper.find('.class-panel').exists()).toBe(true)
+    expect(wrapper.find('.class-tree__toolbar').exists()).toBe(true)
+    // when: center view switches to Graph
+    const centerToggle = wrapper.get('[data-testid="workspace-center-view-toggle"]')
+    await centerToggle.findAll('[role="radio"]')[1]?.trigger('click')
+    await nextTick()
+    // then: class tree stays available
+    expect(wrapper.find('.class-tree').exists()).toBe(true)
+    expect(wrapper.find('.graph-stub').exists()).toBe(true)
     wrapper.unmount()
   })
 
   it('should keep graph panel at least minimum width when side panels are open', async () => {
+    // given/when: workspace mounts
     const wrapper = await mountWorkspace()
+    // then: three-panel row uses class panel, center, and property panel
     const row = wrapper.find('.workspace-row')
     expect(row.find('.class-panel').exists()).toBe(true)
-    expect(row.find('.graph-panel').exists()).toBe(true)
+    expect(row.find('.workspace-center').exists()).toBe(true)
     expect(row.find('.property-panel').exists()).toBe(true)
     wrapper.unmount()
   })
 
-  it('should keep the class tree drawer distinct from the hierarchy view tab', async () => {
+  it('should render the right rail as an entity card without individuals controls', async () => {
+    // given/when: workspace mounts
     const wrapper = await mountWorkspace()
-    const viewTab = wrapper.get('.nav-switcher__btn--active').text()
-    const drawerToggle = wrapper.get(
-      'button[aria-controls="workspace-class-drawer"].nav-switcher__drawer-btn'
+    const rail = wrapper.get('.property-panel')
+    // then: rail holds vendor only, while objects controls live in the center
+    expect(rail.find('.property-inspector').exists()).toBe(true)
+    expect(rail.find('[data-testid="abox-bulk-toolbar"]').exists()).toBe(false)
+    expect(rail.find('[data-testid="abox-search-input"]').exists()).toBe(false)
+    expect(
+      wrapper.find('.workspace-center').find('[data-testid="abox-objects-toolbar"]').exists()
+    ).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('should render functional vertical resize handles without fake grips', async () => {
+    // given/when: workspace mounts
+    const wrapper = await mountWorkspace()
+    // then: both separators are present and legacy splitter markup is gone
+    expect(wrapper.find('.splitter').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="workspace-resize-tree"]').attributes('role')).toBe(
+      'separator'
     )
-    expect(drawerToggle.text()).not.toBe(viewTab)
-    expect(drawerToggle.attributes('aria-label')).not.toBe(viewTab)
+    expect(
+      wrapper.find('[data-testid="workspace-resize-tree"]').attributes('aria-orientation')
+    ).toBe('vertical')
+    expect(wrapper.find('[data-testid="workspace-resize-inspector"]').attributes('role')).toBe(
+      'separator'
+    )
+    expect(wrapper.findAll('[role="separator"]').length).toBeGreaterThanOrEqual(2)
     wrapper.unmount()
   })
 
-  it('should center the hierarchy panel and avoid nested property panel scroll containers', async () => {
+  it('should expose compact mobile drawer controls with stable testids', async () => {
+    // given/when: workspace mounts
     const wrapper = await mountWorkspace()
-    expect(wrapper.find('.graph-panel--hierarchy').exists()).toBe(true)
-    expect(wrapper.find('.property-panel .property-panel').exists()).toBe(false)
-    wrapper.unmount()
-  })
-
-  it('should keep bulk toolbar actions visible when panel is narrow', async () => {
-    const wrapper = await mountWorkspace()
-    const toolbar = wrapper.find('.abox-bulk-toolbar')
-    if (toolbar.exists()) {
-      expect(toolbar.find('.abox-bulk-toolbar__actions').exists()).toBe(true)
-    } else {
-      expect(wrapper.find('.workspace-row').exists()).toBe(true)
-    }
+    // then: drawer toggles exist in the center bar
+    expect(wrapper.find('[data-testid="workspace-tree-drawer-toggle"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="workspace-inspector-drawer-toggle"]').exists()).toBe(true)
     wrapper.unmount()
   })
 
   it('should not render an empty group rail', async () => {
+    // given/when: workspace mounts
     const wrapper = await mountWorkspace()
+    // then: no empty group rail is reserved
     expect(wrapper.find('.group-sidebar').exists()).toBe(false)
     expect(wrapper.find('.group-header').exists()).toBe(false)
     wrapper.unmount()
   })
 
   it('should open workspace class drawer from mobile control', async () => {
+    // given: workspace mounted
     const wrapper = await mountWorkspace()
-    const toggle = wrapper.find(
-      'button[aria-controls="workspace-class-drawer"].nav-switcher__drawer-btn'
-    )
-    expect(toggle.exists()).toBe(true)
+    const toggle = wrapper.get('[data-testid="workspace-tree-drawer-toggle"]')
+    // when: tree drawer toggle is clicked
     await toggle.trigger('click')
     await nextTick()
+    // then: class panel becomes a drawer with scrim
     expect(wrapper.find('.class-panel').classes()).toContain('class-panel--drawer-open')
     expect(wrapper.find('[data-testid="workspace-drawer-scrim"]').exists()).toBe(true)
     wrapper.unmount()
   })
 
   it('should close workspace drawer on Escape and restore focus', async () => {
+    // given: workspace attached to document with tree drawer open
     const wrapper = await mountWorkspace(true)
-    const toggle = wrapper.find(
-      'button[aria-controls="workspace-class-drawer"].nav-switcher__drawer-btn'
-    )
+    const toggle = wrapper.get('[data-testid="workspace-tree-drawer-toggle"]')
     await toggle.trigger('click')
     await nextTick()
+    // when: Escape is pressed
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     await nextTick()
     await nextTick()
+    // then: drawer closes and focus returns to the toggle
     expect(wrapper.find('.class-panel').classes()).not.toContain('class-panel--drawer-open')
     expect(document.activeElement).toBe(toggle.element)
     wrapper.unmount()

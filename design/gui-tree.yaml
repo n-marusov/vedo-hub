@@ -657,7 +657,11 @@ gui:
     - AgentSandboxPanel      # список песочниц агента
     - AgentPolicyView        # политика автономии, deterministic gate, аудит
     - OntologyMetadata   # метаданные онтологии
-    - ClassTree          # дерево классов
+    - ClassTree          # дерево классов (classic TreeView)
+    - ClassTreeItem      # рекурсивная строка дерева классов
+    - AboxObjectsToolbar # панель инструментов индивидов
+    - Graph3DCanvas      # 3D-граф онтологии (Three.js)
+    - WorkspaceResizeHandle # вертикальный resize-разделитель панелей редактора
     - PropertyPanel      # панель свойств с вкладками
     - GraphVisualization # граф/таблица individual-property-value
     - SPARQLQueryEditor  # редактор SPARQL
