@@ -231,13 +231,13 @@ function getEdgeStyle(edgeType?: string): Partial<CSSStyleDeclaration> {
       return { stroke: 'var(--primary)', strokeWidth: '2px' }
     case 'object_property':
       return {
-        stroke: 'var(--accent)',
+        stroke: 'var(--status-warning)',
         strokeWidth: '2px',
         strokeDasharray: '5,5'
       }
     case 'datatype_property':
       return {
-        stroke: 'var(--status-info)',
+        stroke: 'var(--text-muted)',
         strokeWidth: '1px',
         strokeDasharray: '2,2'
       }
