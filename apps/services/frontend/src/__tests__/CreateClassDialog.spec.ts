@@ -66,6 +66,23 @@ describe('CreateClassDialog', () => {
     wrapper.unmount()
   })
 
+  it('should preselect the initial parent class when dialog opens for a selected class', async () => {
+    // given/when: dialog opens with an initial parent and matching available class
+    const wrapper = mountWithProviders(CreateClassDialog, {
+      props: {
+        open: true,
+        ontologyId: 'test-onto-id',
+        initialParentId: 'Animal',
+        availableClasses: [{ id: 'Animal', label: 'Animal' }]
+      },
+      global: { stubs: { Teleport: TeleportStub } }
+    })
+    await nextTick()
+    // then: the matching parent option is preselected while multiple inheritance remains available
+    const select = wrapper.get('#create-class-parents')
+    expect((select.element as HTMLSelectElement).selectedOptions[0]?.value).toBe('Animal')
+  })
+
   it('should render when open is true', async () => {
     const wrapper = mountWithProviders(CreateClassDialog, {
       props: { open: true, ontologyId: 'test-onto-id' },

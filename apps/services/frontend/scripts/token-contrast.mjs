@@ -23,6 +23,7 @@ const TEXT_PAIRS = [
   ['destructive-foreground', 'destructive'],
   ['primary-text', 'background'],
   ['primary-text', 'card'],
+  ['primary-text', 'primary-muted'],
   ['destructive-text', 'background'],
   ['destructive-text', 'card'],
   ['text-muted', 'background'],

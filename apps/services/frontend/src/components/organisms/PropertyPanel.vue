@@ -14,46 +14,42 @@
       </div>
 
       <div v-if="!readonly" class="property-panel__actions">
-        <button
-          type="button"
-          class="property-panel__action"
-          data-testid="organism-property-panel-edit"
-          @click="startEdit"
-        >
+        <GhostButton size="sm" data-testid="organism-property-panel-edit" @click="startEdit">
           {{ t('property_panel.edit') }}
-        </button>
-        <button
-          type="button"
-          class="property-panel__action property-panel__action--danger"
+        </GhostButton>
+        <GhostButton
+          size="sm"
+          variant="danger"
           data-testid="organism-property-panel-delete"
           @click="deleteConfirmOpen = true"
         >
           {{ t('property_panel.delete') }}
-        </button>
-        <button
-          type="button"
-          class="property-panel__action"
+        </GhostButton>
+        <GhostButton
+          size="sm"
           data-testid="organism-property-panel-add-annotation"
           @click="$emit('annotate')"
         >
           {{ t('property_panel.add_annotation') }}
-        </button>
+        </GhostButton>
+        <GhostButton
+          v-if="entity.type === 'class'"
+          size="sm"
+          data-testid="workspace-create-property"
+          @click="$emit('create-property')"
+        >
+          <Plus :size="14" aria-hidden="true" />
+          {{ t('ontology_workspace.create_property') }}
+        </GhostButton>
       </div>
 
-      <div class="property-panel__tabs" role="tablist" :aria-label="t('property_panel.tabs_label')">
-        <button
-          v-for="tab in tabs"
-          :key="tab.id"
-          class="property-panel__tab"
-          :class="{ 'property-panel__tab--active': activeTab === tab.id }"
-          type="button"
-          role="tab"
-          :aria-selected="activeTab === tab.id"
-          :data-testid="`property-panel-tab-${tab.id}`"
-          @click="activeTab = tab.id"
-        >
-          {{ tab.label }}
-        </button>
+      <div class="property-panel__tabs">
+        <Tab
+          :model-value="activeTab"
+          :tabs="tabs"
+          :label="t('property_panel.tabs_label')"
+          @update:model-value="onTabChange"
+        />
       </div>
 
       <div v-if="activeTab === 'general'" class="property-panel__section">
@@ -62,7 +58,7 @@
             <span>{{ t('property_panel.edit_label') }}</span>
             <input
               v-model="editLabel"
-              class="property-panel__input"
+              class="ui-input"
               type="text"
               data-testid="organism-property-panel-label-input"
               :disabled="readonly"
@@ -73,7 +69,7 @@
             <span>{{ t('property_panel.edit_description') }}</span>
             <textarea
               v-model="editDescription"
-              class="property-panel__input property-panel__textarea"
+              class="ui-textarea"
               rows="2"
               data-testid="organism-property-panel-description-input"
             />
@@ -87,22 +83,12 @@
             {{ validationError }}
           </p>
           <div class="property-panel__edit-actions">
-            <button
-              type="button"
-              class="property-panel__action property-panel__action--primary"
-              data-testid="organism-property-panel-save"
-              @click="submitEdit"
-            >
+            <PrimaryButton size="sm" data-testid="organism-property-panel-save" @click="submitEdit">
               {{ t('property_panel.save') }}
-            </button>
-            <button
-              type="button"
-              class="property-panel__action"
-              data-testid="organism-property-panel-cancel"
-              @click="cancelEdit"
-            >
+            </PrimaryButton>
+            <GhostButton size="sm" data-testid="organism-property-panel-cancel" @click="cancelEdit">
               {{ t('property_panel.cancel') }}
-            </button>
+            </GhostButton>
           </div>
         </div>
         <dl v-else class="property-panel__list">
@@ -135,30 +121,28 @@
           <tbody>
             <tr v-for="prop in entity.properties" :key="prop.id || `${prop.name}-${prop.value}`">
               <td>
-                <button
+                <GhostButton
                   v-if="entity.type === 'class' && prop.id"
-                  type="button"
-                  class="property-panel__link"
+                  size="sm"
                   data-testid="organism-property-panel-property-link"
                   @click="emit('select-property', prop.id)"
                 >
                   {{ prop.name }}
-                </button>
+                </GhostButton>
                 <template v-else>{{ prop.name }}</template>
               </td>
               <td>{{ prop.type }}</td>
               <td>{{ prop.value }}</td>
               <td v-if="entity.type === 'individual' && !readonly">
-                <button
+                <IconButton
                   v-if="prop.id"
-                  type="button"
-                  class="property-panel__remove"
+                  size="sm"
+                  :label="`${t('property_panel.remove_value')}: ${prop.name}`"
                   data-testid="organism-property-panel-value-remove"
-                  :aria-label="`${t('property_panel.remove_value')}: ${prop.name}`"
                   @click="removeValue(prop)"
                 >
-                  ✕
-                </button>
+                  <X :size="14" aria-hidden="true" />
+                </IconButton>
               </td>
             </tr>
           </tbody>
@@ -168,7 +152,7 @@
           <div class="property-panel__value-form">
             <input
               v-model="literalProperty"
-              class="property-panel__input"
+              class="ui-input"
               type="text"
               :placeholder="t('property_panel.property_id')"
               :aria-label="t('property_panel.property_id')"
@@ -176,25 +160,20 @@
             />
             <input
               v-model="literalValue"
-              class="property-panel__input"
+              class="ui-input"
               type="text"
               :placeholder="t('property_panel.value')"
               :aria-label="t('property_panel.value')"
               data-testid="organism-property-panel-literal-value"
             />
-            <button
-              type="button"
-              class="property-panel__action"
-              data-testid="organism-property-panel-value-add"
-              @click="addLiteral"
-            >
+            <GhostButton size="sm" data-testid="organism-property-panel-value-add" @click="addLiteral">
               {{ t('property_panel.values_add_literal') }}
-            </button>
+            </GhostButton>
           </div>
           <div class="property-panel__value-form">
             <input
               v-model="referenceProperty"
-              class="property-panel__input"
+              class="ui-input"
               type="text"
               :placeholder="t('property_panel.property_id')"
               :aria-label="t('property_panel.property_id')"
@@ -202,20 +181,19 @@
             />
             <input
               v-model="referenceTarget"
-              class="property-panel__input"
+              class="ui-input"
               type="text"
               :placeholder="t('property_panel.target_id')"
               :aria-label="t('property_panel.target_id')"
               data-testid="organism-property-panel-reference-target"
             />
-            <button
-              type="button"
-              class="property-panel__action"
+            <GhostButton
+              size="sm"
               data-testid="organism-property-panel-reference-add"
               @click="addReference"
             >
               {{ t('property_panel.values_add_reference') }}
-            </button>
+            </GhostButton>
           </div>
         </div>
       </div>
@@ -259,8 +237,13 @@
 import EntityHistoryPanel from '@/components/organisms/EntityHistoryPanel.vue'
 import Badge from '@/components/ui-kit/Badge.vue'
 import ConfirmDialog from '@/components/ui-kit/ConfirmDialog.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
+import IconButton from '@/components/ui-kit/IconButton.vue'
+import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
+import Tab from '@/components/ui-kit/Tab.vue'
 import { useI18n } from '@/composables/useI18n'
 import { entityTypeLabel } from '@/utils/presentation'
+import { Plus, X } from '@lucide/vue'
 import { computed, ref } from 'vue'
 
 interface EntityProperty {
@@ -300,6 +283,7 @@ const emit = defineEmits<{
   delete: []
   annotate: []
   'select-property': [propertyId: string]
+  'create-property': []
   'update-values': [
     payload: {
       addLiterals?: Array<{ propertyId: string; value: string }>
@@ -310,8 +294,10 @@ const emit = defineEmits<{
   ]
 }>()
 
+type PropertyTabId = 'general' | 'properties' | 'relations' | 'history' | 'blame'
+
 const { t } = useI18n()
-const activeTab = ref<'general' | 'properties' | 'relations' | 'history' | 'blame'>('general')
+const activeTab = ref<PropertyTabId>('general')
 const editing = ref(false)
 const editLabel = ref('')
 const editDescription = ref('')
@@ -323,12 +309,40 @@ const referenceProperty = ref('')
 const referenceTarget = ref('')
 
 const tabs = computed(() => [
-  { id: 'general' as const, label: t('property_panel.tab_general') },
-  { id: 'properties' as const, label: t('property_panel.tab_properties') },
-  { id: 'relations' as const, label: t('property_panel.tab_relations') },
-  { id: 'history' as const, label: t('property_panel.tab_history') },
-  { id: 'blame' as const, label: t('property_panel.tab_blame') }
+  {
+    value: 'general',
+    label: t('property_panel.tab_general'),
+    testid: 'property-panel-tab-general'
+  },
+  {
+    value: 'properties',
+    label: t('property_panel.tab_properties'),
+    testid: 'property-panel-tab-properties'
+  },
+  {
+    value: 'relations',
+    label: t('property_panel.tab_relations'),
+    testid: 'property-panel-tab-relations'
+  },
+  {
+    value: 'history',
+    label: t('property_panel.tab_history'),
+    testid: 'property-panel-tab-history'
+  },
+  { value: 'blame', label: t('property_panel.tab_blame'), testid: 'property-panel-tab-blame' }
 ])
+
+function onTabChange(value: string): void {
+  if (
+    value === 'general' ||
+    value === 'properties' ||
+    value === 'relations' ||
+    value === 'history' ||
+    value === 'blame'
+  ) {
+    activeTab.value = value
+  }
+}
 
 function startEdit(): void {
   if (props.readonly || !props.entity) return
@@ -428,75 +442,10 @@ function addReference(): void {
   border-bottom: 1px solid var(--border-default);
 }
 
-.property-panel__action {
-  min-height: var(--control-height-sm);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-}
-
-.property-panel__action:hover {
-  border-color: var(--primary-border);
-  color: var(--primary-text);
-}
-
-.property-panel__action:focus-visible,
-.property-panel__remove:focus-visible,
-.property-panel__input:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.property-panel__action--primary {
-  border-color: var(--primary-border);
-  color: var(--primary-text);
-}
-
-.property-panel__action--danger {
-  border-color: var(--border-error);
-  color: var(--destructive-text);
-}
-
 .property-panel__tabs {
-  display: flex;
-  gap: 2px;
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--border-default);
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-}
-
-.property-panel__tab {
-  flex: 0 0 auto;
-  min-height: var(--control-height-sm);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.property-panel__tab--active {
-  border-color: var(--primary-border);
-  background: var(--surface-raised);
-  color: var(--primary-text);
-}
-
-.property-panel__tab:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  min-width: 0;
 }
 
 .property-panel__section {
@@ -558,22 +507,6 @@ function addReference(): void {
   color: var(--text-muted);
 }
 
-.property-panel__input {
-  min-height: var(--control-height-sm);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
-  color: var(--text-primary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-sm);
-}
-
-.property-panel__textarea {
-  padding: var(--space-1) var(--space-2);
-  resize: vertical;
-}
-
 .property-panel__error {
   margin: 0;
   color: var(--destructive-text);
@@ -583,32 +516,6 @@ function addReference(): void {
 .property-panel__edit-actions {
   display: flex;
   gap: var(--space-2);
-}
-
-.property-panel__link {
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--primary-text);
-  font: inherit;
-  text-align: left;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.property-panel__link:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.property-panel__remove {
-  min-width: var(--target-min-size);
-  min-height: var(--target-min-size);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--destructive-text);
-  cursor: pointer;
 }
 
 .property-panel__value-forms {
@@ -624,7 +531,7 @@ function addReference(): void {
   gap: var(--space-1);
 }
 
-.property-panel__value-form .property-panel__input {
+.property-panel__value-form .ui-input {
   flex: 1 1 90px;
   min-width: 0;
 }

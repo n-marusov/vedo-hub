@@ -113,12 +113,13 @@ import { useErrorPresentation } from '@/composables/useErrorPresentation'
 import { useI18n } from '@/composables/useI18n'
 import { useModalFocus } from '@/composables/useModalFocus'
 import { X } from '@lucide/vue'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 const props = defineProps<{
   open: boolean
   ontologyId: string
   availableClasses?: Array<{ id: string; label: string }>
+  initialParentId?: string | null
 }>()
 const emit = defineEmits<{ close: []; created: [className: string] }>()
 
@@ -156,6 +157,19 @@ const parentOptions = computed(() => {
 function onOverlayClick() {
   // modal — do not close on overlay click
 }
+
+watch(
+  () => props.open,
+  (isOpen) => {
+    if (!isOpen) return
+    const preferred = props.initialParentId
+    selectedParents.value =
+      preferred && parentOptions.value.some((option) => option.value === preferred)
+        ? [preferred]
+        : []
+  },
+  { immediate: true }
+)
 
 const modalRef = ref<HTMLElement | null>(null)
 

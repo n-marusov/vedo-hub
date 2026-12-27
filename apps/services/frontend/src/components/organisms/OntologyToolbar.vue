@@ -1,18 +1,16 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
-<!-- @ctx: Organism OntologyToolbar — revision switcher + save/commit/publish/create/AI actions -->
+<!-- @ctx: Organism OntologyToolbar — revision switcher + save/commit/publish/fullscreen/AI actions with overflow menu -->
 <template>
   <div class="ontology-toolbar" role="toolbar" :aria-label="t('ontology_workspace.toolbar_label')">
     <div class="ontology-toolbar__left">
       <FolderTree :size="18" class="ontology-toolbar__icon" aria-hidden="true" />
-      <span class="ontology-toolbar__ontology">{{ ontologyName || ontologyId }}</span>
-      <span class="ontology-toolbar__separator" aria-hidden="true">·</span>
-      <router-link
+      <LinkButton
         class="ontology-toolbar__overview"
         :to="`/project/${ontologyId}/overview`"
         data-testid="workspace-overview-link"
       >
         {{ t('ontology_workspace.overview') }}
-      </router-link>
+      </LinkButton>
       <RevisionContextSwitcher
         :refs="refs"
         :current-ref="currentRef"
@@ -28,30 +26,13 @@
     </div>
 
     <div class="ontology-toolbar__right">
-      <DropdownMenu
-        :items="createMenuItems"
-        :label="t('ontology_workspace.create')"
-        align="end"
-        @select="onCreateSelect"
-      >
-        <template #trigger="{ attrs }">
-          <GhostButton
-            size="sm"
-            data-testid="workspace-create"
-            :disabled="isReadOnly"
-            :title="isReadOnly ? t('ontology_workspace.readonly_disabled') : t('ontology_workspace.create_entity')"
-            v-bind="attrs"
-          >
-            <Plus :size="14" aria-hidden="true" />
-            {{ t('ontology_workspace.create') }}
-          </GhostButton>
-        </template>
-      </DropdownMenu>
-
       <GhostButton
+        ref="aiTriggerRef"
         size="sm"
         :class="{ 'ui-btn-active': aiOpen }"
         data-testid="workspace-ai-import"
+        :aria-expanded="aiOpen ? 'true' : 'false'"
+        aria-controls="workspace-ai-panel"
         :disabled="isReadOnly"
         :title="isReadOnly ? t('ontology_workspace.readonly_disabled') : t('ontology_workspace.ai_import')"
         @click="$emit('toggleAi')"
@@ -60,8 +41,22 @@
         {{ t('ontology_workspace.ai_import') }}
       </GhostButton>
 
+      <IconButton
+        ref="fullscreenToggleRef"
+        size="sm"
+        data-testid="workspace-fullscreen-toggle"
+        :pressed="fullscreen"
+        :label="fullscreen ? t('ontology_workspace.exit_fullscreen') : t('ontology_workspace.enter_fullscreen')"
+        :title="fullscreen ? t('ontology_workspace.exit_fullscreen') : t('ontology_workspace.enter_fullscreen')"
+        @click="$emit('toggleFullscreen')"
+      >
+        <Minimize2 v-if="fullscreen" :size="16" aria-hidden="true" />
+        <Maximize2 v-else :size="16" aria-hidden="true" />
+      </IconButton>
+
       <GhostButton
         size="sm"
+        class="ontology-toolbar__inline-secondary"
         data-testid="workspace-publish"
         :disabled="isReadOnly"
         :title="isReadOnly ? t('ontology_workspace.readonly_disabled') : t('ontology_workspace.publish')"
@@ -72,6 +67,7 @@
 
       <GhostButton
         size="sm"
+        class="ontology-toolbar__inline-secondary"
         data-testid="workspace-commit"
         :disabled="isReadOnly"
         :title="isReadOnly ? t('ontology_workspace.readonly_disabled') : t('ontology_workspace.commit_changes')"
@@ -79,6 +75,26 @@
       >
         {{ t('ontology_workspace.commit') }}
       </GhostButton>
+
+      <DropdownMenu
+        :items="overflowItems"
+        :label="t('ontology_workspace.more_actions')"
+        align="end"
+        @select="onOverflowSelect"
+      >
+        <template #trigger="{ attrs }">
+          <GhostButton
+            size="sm"
+            class="ontology-toolbar__overflow-trigger"
+            data-testid="workspace-more"
+            :aria-label="t('ontology_workspace.more_actions')"
+            :title="t('ontology_workspace.more_actions')"
+            v-bind="attrs"
+          >
+            <Ellipsis :size="16" aria-hidden="true" />
+          </GhostButton>
+        </template>
+      </DropdownMenu>
 
       <PrimaryButton
         size="sm"
@@ -103,13 +119,16 @@ import DropdownMenu, {
   type DropdownMenuItem
 } from '@/components/ui-kit/DropdownMenu.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
+import IconButton from '@/components/ui-kit/IconButton.vue'
+import LinkButton from '@/components/ui-kit/LinkButton.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import { useI18n } from '@/composables/useI18n'
 import type { RefType } from '@/composables/useVersionContext'
-import { FolderTree, Plus, Zap } from '@lucide/vue'
-import { computed } from 'vue'
+import { logUiEvent } from '@/utils/structured-logger'
+import { Ellipsis, FolderTree, Maximize2, Minimize2, Zap } from '@lucide/vue'
+import { computed, ref } from 'vue'
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     ontologyName?: string
     ontologyId: string
@@ -121,6 +140,7 @@ const props = withDefaults(
     isReadOnly?: boolean
     saving?: boolean
     aiOpen?: boolean
+    fullscreen?: boolean
     refsLoading?: boolean
     refsError?: string | null
   }>(),
@@ -131,6 +151,7 @@ const props = withDefaults(
     isReadOnly: false,
     saving: false,
     aiOpen: false,
+    fullscreen: false,
     refsLoading: false,
     refsError: null
   }
@@ -142,37 +163,46 @@ const emit = defineEmits<{
   save: []
   commit: []
   publish: []
-  createClass: []
-  createProperty: []
-  createIndividual: []
   toggleAi: []
+  toggleFullscreen: []
 }>()
 
 const { t } = useI18n()
 
-const createMenuItems = computed<DropdownMenuEntry[]>(() => [
+const aiTriggerRef = ref<{ focus: () => void } | null>(null)
+const fullscreenToggleRef = ref<{ focus: () => void } | null>(null)
+
+const overflowItems = computed<DropdownMenuEntry[]>(() => [
   {
-    id: 'create-class',
-    label: t('ontology_workspace.create_class'),
-    testId: 'workspace-create-class'
+    id: 'publish',
+    label: t('ontology_workspace.publish'),
+    testId: 'workspace-more-publish'
   },
   {
-    id: 'create-property',
-    label: t('ontology_workspace.create_property'),
-    testId: 'workspace-create-property'
-  },
-  {
-    id: 'create-individual',
-    label: t('ontology_workspace.create_individual'),
-    testId: 'workspace-create-individual'
+    id: 'commit',
+    label: t('ontology_workspace.commit'),
+    testId: 'workspace-more-commit'
   }
 ])
 
-function onCreateSelect(item: DropdownMenuItem): void {
-  if (item.id === 'create-class') emit('createClass')
-  else if (item.id === 'create-property') emit('createProperty')
-  else if (item.id === 'create-individual') emit('createIndividual')
+function onOverflowSelect(item: DropdownMenuItem): void {
+  logUiEvent('workspace.toolbar.overflow', { action: item.id }, 'debug')
+  if (item.id === 'publish') emit('publish')
+  else if (item.id === 'commit') emit('commit')
 }
+
+function focusAiTrigger(): void {
+  aiTriggerRef.value?.focus()
+}
+
+function focusFullscreenToggle(): void {
+  fullscreenToggleRef.value?.focus()
+}
+
+defineExpose({
+  focusAiTrigger,
+  focusFullscreenToggle
+})
 </script>
 
 <style scoped>
@@ -194,6 +224,7 @@ function onCreateSelect(item: DropdownMenuItem): void {
   align-items: center;
   gap: var(--space-2);
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 .ontology-toolbar__icon {
@@ -201,30 +232,22 @@ function onCreateSelect(item: DropdownMenuItem): void {
   color: var(--primary-text);
 }
 
-.ontology-toolbar__ontology {
-  font-weight: var(--font-weight-semibold);
-  font-size: var(--font-size-sm);
-  color: var(--foreground);
+.ontology-toolbar__overview {
+  white-space: nowrap;
 }
 
-.ontology-toolbar__separator {
-  color: var(--text-muted);
-  font-size: var(--font-size-xs);
+.ontology-toolbar__overflow-trigger {
+  display: none;
 }
 
- .ontology-toolbar__overview {
-   display: inline-flex;
-   align-items: center;
-   min-height: var(--target-min-size);
-   color: var(--foreground);
-   font-size: var(--font-size-xs);
-   text-decoration: underline;
-   text-underline-offset: 2px;
- }
+@media (max-width: 1279px) {
+  .ontology-toolbar__inline-secondary {
+    display: none;
+  }
 
-.ontology-toolbar__overview:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  .ontology-toolbar__overflow-trigger {
+    display: inline-flex;
+  }
 }
 
 @media (max-width: 640px) {

@@ -2,6 +2,7 @@
 <!-- @ctx: UI-Kit IconButton — Lattice icon-only control with accessible name -->
 <template>
   <button
+    ref="buttonRef"
     :type="type"
     :class="['icon-btn', `icon-btn--${size}`, { 'icon-btn--disabled': disabled }]"
     :disabled="disabled"
@@ -14,6 +15,8 @@
   </button>
 </template>
 <script setup lang="ts">
+import { ref } from 'vue'
+
 withDefaults(
   defineProps<{
     label: string
@@ -25,6 +28,12 @@ withDefaults(
   { size: 'md', type: 'button' }
 )
 defineEmits<{ click: [event: MouseEvent] }>()
+
+const buttonRef = ref<HTMLButtonElement | null>(null)
+
+defineExpose({
+  focus: () => buttonRef.value?.focus()
+})
 </script>
 <style scoped>
 .icon-btn {
