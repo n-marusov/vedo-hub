@@ -208,6 +208,61 @@ export const DEFAULT_PROJECT = {
   }
 }
 
+export const DEV_PROJECT = {
+  key: 'vedo-core-dev',
+  name: 'VEDO Core Dev',
+  slug: 'vedo-core-dev',
+  group: 'dev',
+  visibility: 'Private',
+  description: 'Development workspace ontology for VEDO Core platform services',
+  ontology: {
+    name: 'VEDO Core Dev',
+    classes: [
+      {
+        id: 'PlatformService',
+        label: 'Сервис платформы',
+        comment: 'Компонент платформы VEDO Core.'
+      },
+      { id: 'ApiGateway', label: 'API Gateway', parents: ['PlatformService'] },
+      { id: 'AuthService', label: 'Auth Service', parents: ['PlatformService'] },
+      { id: 'OntologyService', label: 'Ontology Service', parents: ['PlatformService'] },
+      { id: 'VersioningService', label: 'Versioning Service', parents: ['PlatformService'] }
+    ],
+    properties: [
+      {
+        id: 'dependsOn',
+        label: 'зависит от',
+        type: 'object',
+        domains: ['PlatformService'],
+        ranges: ['PlatformService']
+      },
+      {
+        id: 'endpoint',
+        label: 'endpoint',
+        type: 'datatype',
+        domains: ['PlatformService'],
+        xsdType: 'string'
+      }
+    ],
+    individuals: [
+      {
+        id: 'vedoGateway',
+        classId: 'ApiGateway',
+        label: 'vedo-api-gateway',
+        comment: 'Единая точка входа API Gateway в dev-стеке.',
+        literals: [{ propertyId: 'endpoint', value: 'http://api-gateway:8080', xsdType: 'string' }]
+      },
+      {
+        id: 'vedoAuth',
+        classId: 'AuthService',
+        label: 'vedo-auth-service',
+        comment: 'Сервис аутентификации и организации.',
+        refs: [{ propertyId: 'dependsOn', targetId: 'vedoGateway' }]
+      }
+    ]
+  }
+}
+
 export const DEMO_PROJECTS = [
   {
     key: 'organization',

@@ -4,8 +4,9 @@ Seeds the dev stack with a realistic world you can explore through the UI and
 APIs:
 
 - group hierarchy `VEDO Dev / Platform` and public `VEDO Demos`
-- default project `VEDO Hub Domain` with the VEDO Hub domain ontology
-  (`specs/domain/ontology.ttl`) plus sample individuals
+- project `VEDO Core Dev` in `VEDO Dev` with a platform-services ontology
+- default project `VEDO Hub Domain` in `Platform` with the VEDO Hub domain
+  ontology (`specs/domain/ontology.ttl`) plus sample individuals
 - five public demo projects (`Organization`, `Product`, `Process`, `Glossary`,
   `Event`) built from `deploy/seeds/vedo-demos/*.json` with sample ABox
 - three commits per ontology (`main`), plus feature branches and merge

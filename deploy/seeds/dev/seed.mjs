@@ -24,6 +24,7 @@ import {
   DEFAULT_PROJECT,
   DEMO_INDIVIDUALS,
   DEMO_PROJECTS,
+  DEV_PROJECT,
   FEATURE_BRANCHES,
   GROUPS,
   ISSUES,
@@ -1322,6 +1323,7 @@ async function main() {
   }
 
   await seedProject(DEFAULT_PROJECT, DEFAULT_PROJECT.ontology, MEMBERS.default)
+  await seedProject(DEV_PROJECT, DEV_PROJECT.ontology, MEMBERS.default)
 
   for (const demo of DEMO_PROJECTS) {
     const ontology = loadDemoOntology(demo.key)
