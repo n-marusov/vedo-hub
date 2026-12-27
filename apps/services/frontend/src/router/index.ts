@@ -72,7 +72,7 @@ const routes: RouteRecordRaw[] = [
     name: 'ontology-workspace',
     alias: '/ontology/:id/workspace',
     component: () => import('@/pages/OntologyWorkspace.vue'),
-    meta: { requiresAuth: true, title: 'Ontology Workspace' }
+    meta: { requiresAuth: true, title: 'Ontology Editor' }
   },
   {
     path: '/project/:id/overview',

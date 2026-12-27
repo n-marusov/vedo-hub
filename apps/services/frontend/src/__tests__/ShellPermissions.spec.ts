@@ -104,7 +104,7 @@ describe('Shell navigation and permissions', () => {
     const active = wrapper.findAll('.sidebar-item--active')
     expect(active.length).toBeGreaterThan(0)
     const activeTexts = active.map((item) => item.text())
-    expect(activeTexts.some((text) => text.includes('Workspace'))).toBe(true)
+    expect(activeTexts.some((text) => text.includes('Editor'))).toBe(true)
     wrapper.unmount()
   })
 
@@ -119,7 +119,7 @@ describe('Shell navigation and permissions', () => {
     const sidebarText = wrapper.find('.shell-sidebar').text()
     for (const label of [
       'Overview',
-      'Workspace',
+      'Editor',
       'Releases',
       'Query',
       'Members',

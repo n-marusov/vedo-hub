@@ -312,8 +312,8 @@ const projectNavItems = computed<SidebarNavItem[]>(() => {
       matches: [`${base}/overview`]
     },
     {
-      key: 'project.workspace',
-      label: t('nav.workspace'),
+      key: 'project.editor',
+      label: t('nav.project_editor'),
       icon: Layers,
       to: `${base}/workspace`,
       matches: [`${base}/workspace`]

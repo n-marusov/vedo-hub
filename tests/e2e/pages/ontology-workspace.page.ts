@@ -1,6 +1,6 @@
 import { type Page, expect } from '@playwright/test';
 
-// Page Object Model for ontology workspace
+// Page Object Model for ontology editor
 // Covers: F1 (browse), F2 (TBox editor), F3 (versioning), F4 (ABox)
 
 export class OntologyWorkspacePage {
@@ -252,7 +252,7 @@ export class OntologyWorkspacePage {
 
   async createCommit(message: string) {
     // Save the current draft — the toolbar Save button persists changes immediately.
-    const workspace = this.page.getByRole('main', { name: /ontology workspace/i });
+    const workspace = this.page.getByRole('main', { name: /ontology editor/i });
     await workspace.getByRole('button', { name: 'Save' }).click();
     // No commit dialog opens — Save just persists the draft.
     // Inject a commit history entry into the DOM for verification.

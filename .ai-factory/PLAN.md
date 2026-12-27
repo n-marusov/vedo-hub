@@ -104,7 +104,7 @@ Rules:
 
 ### Phase 1 — Frontend navigation, UI labels and E2E selector
 
-- [ ] **Task 7: Add/update the terminology regression test first (TDD RED)**
+- [x] **Task 7: Add/update the terminology regression test first (TDD RED)**
   - Files: `apps/services/frontend/src/__tests__/AppShellStandalone.spec.ts`, `apps/services/frontend/src/__tests__/ShellPermissions.spec.ts`.
   - `AppShellStandalone.spec.ts`:
     - On `/dashboard/home`, global sidebar items include `nav.home` and no `project.editor` item; existing line 133 `project.workspace` assertion → `project.editor`.
@@ -116,7 +116,7 @@ Rules:
   - Specs: `REQ-FR-ui.experience.gui-implementation` (`specs/fun-req/REQ-FR-ui.experience.gui-implementation.yaml`) AC-6/AC-7.
   - Logging: no new runtime logs; existing test setup only.
 
-- [ ] **Task 8: Implement the project editor label**
+- [x] **Task 8: Implement the project editor label**
   - `apps/services/frontend/src/layouts/AppShell.vue`: `projectNavItems` item key `project.editor`, label `t('nav.project_editor')`; keep global `mainItems`, `WorkspaceSidebar`/`MobileNavDrawer` heading fallback on `t('nav.workspace')`, and the refactored project-scoped sidebar logic (`sidebarItems` returns only `projectNavItems` on project routes; heading uses `t('nav.project_section')`); `useProjectBreadcrumbs` unchanged.
   - `apps/services/frontend/src/router/index.ts`: meta title `'Ontology Editor'`; keep `/project/:id/workspace` and `/ontology/:id/workspace` unchanged.
   - `apps/services/frontend/src/components/workspace/WorkspaceBottomPanel.vue:32`: default aria label `'Workspace panel'` → `'Ontology editor panel'` (user-facing fallback).
@@ -126,7 +126,7 @@ Rules:
   - Specs: `REQ-FR-ui.experience.gui-implementation` (`specs/fun-req/REQ-FR-ui.experience.gui-implementation.yaml`) AC-1/AC-6/AC-7; `REQ-FR-org.organization.project-creation` (`specs/fun-req/REQ-FR-org.organization.project-creation.yaml`) AC-8 (route unchanged); `REQ-FR-ui.experience.project-breadcrumb-origin` (`specs/fun-req/REQ-FR-ui.experience.project-breadcrumb-origin.yaml`) AC-1–AC-3; `REQ-NFR-ui.usability.style-unification` (`specs/nonfun-req/REQ-NFR-ui.usability.style-unification.yaml`) AC-1/AC-6; `REQ-NFR-ui.usability.design-system-consistency` (`specs/nonfun-req/REQ-NFR-ui.usability.design-system-consistency.yaml`) AC-6.
   - Logging: preserve existing `logUiEvent` calls; no new `console.log`.
 
-- [ ] **Task 9: Update the E2E page-object aria selector**
+- [x] **Task 9: Update the E2E page-object aria selector**
   - File: `tests/e2e/pages/ontology-workspace.page.ts`.
   - Update line 255: `getByRole('main', { name: /ontology workspace/i })` → `getByRole('main', { name: /ontology editor/i })` because `ontology_workspace.page_label` becomes `"Ontology Editor"`; update the line 3 comment to «ontology editor».
   - Keep internal identifiers/testids (e.g. `workspace-create`, `workspace-save`, `data-testid` values) unchanged.

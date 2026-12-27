@@ -29,7 +29,7 @@ withDefaults(
     tabs: WorkspaceBottomTab[]
     label?: string
   }>(),
-  { label: 'Workspace panel' }
+  { label: 'Ontology editor panel' }
 )
 
 defineEmits<{ 'update:modelValue': [value: string] }>()
