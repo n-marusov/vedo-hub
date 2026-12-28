@@ -3,6 +3,13 @@
 # Images tagged: vedo-core/<service>:latest
 
 -include $(ROOT)/.env
+
+# GNU make on Windows can expose an empty TMP to recipes; Docker/Buildx then
+# receives an invalid temp path and fails during `compose up --build`.
+ifeq ($(strip $(TMP)),)
+TMP := $(if $(strip $(TEMP)),$(TEMP),/tmp)
+endif
+
 export
 
 DOCKER_DIR := tools/dockerfiles
