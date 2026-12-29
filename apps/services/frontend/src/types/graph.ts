@@ -16,6 +16,6 @@ export interface GraphEdge {
 }
 
 export type GraphKind = 'tbox' | 'abox'
-export type GraphViewMode = '2d' | '3d'
+export type GraphViewMode = '2d' | '3d' | 'table'
 export type GraphScope = 'full' | 'neighborhood'
-export type GraphLayoutName = 'dagre' | 'grid' | 'circular'
+export type GraphLayoutName = 'dagre' | 'grid' | 'circular' | 'radial'

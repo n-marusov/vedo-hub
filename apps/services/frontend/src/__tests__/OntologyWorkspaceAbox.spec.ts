@@ -59,7 +59,15 @@ vi.mock('axios', () => {
 
 const graphStub = {
   name: 'GraphVisualization',
-  props: ['nodes', 'edges', 'selectedNodeId', 'graphKind', 'scope', 'viewMode', 'externalControls'],
+  props: [
+    'nodes',
+    'edges',
+    'selectedNodeId',
+    'graphKind',
+    'neighborhoodDepth',
+    'viewMode',
+    'externalControls'
+  ],
   template: '<div class="graph-stub" />'
 }
 
@@ -258,27 +266,28 @@ describePage('OntologyWorkspaceAbox', () => {
     expect(dialog.props('initialClassId')).toBe('cls-2')
   })
 
-  it('should switch graph kind and scope in Graph mode while keeping the Objects controls available', async () => {
-    // given: workspace switched to Graph mode
+  it('should switch graph kind and view mode in Navigation tab while keeping Objects controls available', async () => {
+    // given: workspace switched to Navigation tab
     const wrapper = await mountWorkspace()
     await wrapper
       .get('[data-testid="workspace-center-view-toggle"]')
       .findAll('[role="radio"]')[1]
       ?.trigger('click')
     await nextTick()
-    // when: ABox and neighborhood are selected
+    // when: ABox and Table view are selected
     await wrapper
       .get('[data-testid="graph-kind-toggle"]')
       .findAll('[role="radio"]')[1]
       ?.trigger('click')
     await wrapper
-      .get('[data-testid="graph-scope-toggle"]')
-      .findAll('[role="radio"]')[1]
+      .get('[data-testid="graph-view-toggle"]')
+      .findAll('[role="radio"]')[2]
       ?.trigger('click')
     await nextTick()
-    // then: graph receives ABox and neighborhood props
+    // then: graph receives ABox and table props, and the class tree stays mounted
     const graph = wrapper.findComponent({ name: 'GraphVisualization' })
     expect(graph.props('graphKind')).toBe('abox')
-    expect(graph.props('scope')).toBe('neighborhood')
+    expect(graph.props('viewMode')).toBe('table')
+    expect(wrapper.find('.class-tree').exists()).toBe(true)
   })
 })

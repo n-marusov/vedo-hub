@@ -40,6 +40,21 @@ describe('graphNeighborhood', () => {
     ])
   })
 
+  it('should return the whole graph and distance map when depth is infinite', () => {
+    // given/when: full graph neighborhood
+    const result = computeNeighborhood({
+      nodes,
+      edges,
+      rootId: 'A',
+      depth: Number.POSITIVE_INFINITY
+    })
+    // then: all nodes and edges are included and BFS distances are exposed
+    expect(result.nodes.map((node) => node.id)).toEqual(['A', 'B', 'C', 'D', 'E'])
+    expect(result.edges).toHaveLength(edges.length)
+    expect(result.distances.get('A')).toBe(0)
+    expect(result.distances.get('C')).toBe(2)
+  })
+
   it('should return an empty result when the root class is missing', () => {
     // given/when: unknown root id
     const result = computeNeighborhood({ nodes, edges, rootId: 'missing', depth: 3 })

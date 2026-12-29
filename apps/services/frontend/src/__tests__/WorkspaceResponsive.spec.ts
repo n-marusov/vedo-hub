@@ -66,7 +66,6 @@ const graphStub = {
     'edges',
     'selectedNodeId',
     'graphKind',
-    'scope',
     'neighborhoodDepth',
     'viewMode',
     'externalControls'

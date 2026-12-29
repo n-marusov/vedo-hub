@@ -6,13 +6,18 @@
     role="region"
     :aria-label="t('graph.region_label')"
   >
-    <div class="graph-viz__toolbar" role="toolbar" :aria-label="t('graph.toolbar_label')">
+    <div
+      v-if="viewMode !== 'table'"
+      class="graph-viz__toolbar"
+      role="toolbar"
+      :aria-label="t('graph.toolbar_label')"
+    >
       <IconButton
         size="sm"
         class="graph-viz__tool"
         :label="t('graph.zoom_in')"
         :title="t('graph.zoom_in')"
-        @click="zoomIn()"
+        @click="handleZoomIn"
       >
         <ZoomIn :size="16" aria-hidden="true" />
       </IconButton>
@@ -21,7 +26,7 @@
         class="graph-viz__tool"
         :label="t('graph.zoom_out')"
         :title="t('graph.zoom_out')"
-        @click="zoomOut()"
+        @click="handleZoomOut"
       >
         <ZoomOut :size="16" aria-hidden="true" />
       </IconButton>
@@ -30,7 +35,7 @@
         class="graph-viz__tool"
         :label="t('graph.fit_view')"
         :title="t('graph.fit_view')"
-        @click="fitView()"
+        @click="handleFitView"
       >
         <Maximize :size="16" aria-hidden="true" />
       </IconButton>
@@ -65,79 +70,34 @@
           :label="t('graph.view_mode_label')"
           @update:model-value="onViewModeChange"
         />
-        <SegmentedControl
-          v-if="viewMode === '2d'"
-          class="graph-viz__segmented"
-          data-testid="graph-scope-toggle"
-          :model-value="currentScope"
-          :options="scopeOptions"
-          :label="t('graph.scope_label')"
-          @update:model-value="onScopeChange"
-        />
+        <div class="graph-viz__depth-label">
+          <span aria-hidden="true">{{ t('graph.depth') }}</span>
+          <Select
+            :model-value="String(neighborhoodDepthValue)"
+            class="graph-viz__depth"
+            data-testid="graph-depth"
+            hide-label
+            :label="t('graph.depth_label')"
+            :options="depthOptions"
+            @update:model-value="onNeighborhoodDepthChange"
+          />
+        </div>
+        <div class="graph-viz__filter-label">
+          <span aria-hidden="true">{{ t('graph.type') }}</span>
+          <Select
+            v-model="nodeTypeFilter"
+            class="graph-viz__filter"
+            hide-label
+            :label="t('graph.type_label')"
+            :options="[
+              { value: 'all', label: t('graph.all') },
+              { value: 'class', label: t('graph.classes') },
+              { value: 'property', label: t('graph.properties') },
+              { value: 'individual', label: t('graph.individuals') }
+            ]"
+          />
+        </div>
       </template>
-
-      <div
-        v-if="!externalControls && viewMode === '2d' && currentScope === 'neighborhood'"
-        class="graph-viz__depth-label"
-      >
-        <span aria-hidden="true">{{ t('graph.neighborhood_depth') }}</span>
-        <Select
-          :model-value="String(neighborhoodDepthValue)"
-          class="graph-viz__depth"
-          data-testid="graph-neighborhood-depth"
-          hide-label
-          :label="t('graph.neighborhood_depth')"
-          :options="depthOptions"
-          @update:model-value="onNeighborhoodDepthChange"
-        />
-      </div>
-      <div class="graph-viz__depth-label">
-        <span aria-hidden="true">{{ t('graph.depth') }}</span>
-        <Select
-          :model-value="String(currentDepthValue)"
-          class="graph-viz__depth"
-          data-testid="graph-depth"
-          hide-label
-          :label="t('graph.depth_label')"
-          :options="depthOptions"
-          @update:model-value="onDepthChange"
-        />
-      </div>
-      <div class="graph-viz__filter-label">
-        <span aria-hidden="true">{{ t('graph.type') }}</span>
-        <Select
-          v-model="nodeTypeFilter"
-          class="graph-viz__filter"
-          hide-label
-          :label="t('graph.type_label')"
-          :options="[
-            { value: 'all', label: t('graph.all') },
-            { value: 'class', label: t('graph.classes') },
-            { value: 'property', label: t('graph.properties') },
-            { value: 'individual', label: t('graph.individuals') }
-          ]"
-        />
-      </div>
-      <Select
-        v-model="layout"
-        class="graph-viz__layout"
-        data-testid="graph-layout-select"
-        hide-label
-        :label="t('graph.layout_label')"
-        :options="[
-          { value: 'dagre', label: t('graph.layout_dagre') },
-          { value: 'grid', label: t('graph.layout_grid') },
-          { value: 'circular', label: t('graph.layout_circular') }
-        ]"
-      />
-      <GhostButton
-        size="sm"
-        class="graph-viz__tool graph-viz__tool--table"
-        :aria-pressed="tableFallbackOpen"
-        @click="toggleTableFallback"
-      >
-        {{ t('graph.table') }}
-      </GhostButton>
       <IconButton
         size="sm"
         data-testid="graph-legend-toggle"
@@ -160,7 +120,7 @@
     </p>
 
     <div
-      v-if="legendOpen"
+      v-if="viewMode !== 'table' && legendOpen"
       class="graph-viz__legend"
       role="list"
       :aria-label="t('graph.legend_label')"
@@ -180,13 +140,50 @@
       </span>
     </div>
 
-    <div class="graph-viz__canvas" ref="canvasRef">
+    <div
+      v-if="viewMode === 'table'"
+      class="graph-viz__table-wrap"
+      data-testid="graph-navigation-table"
+    >
+      <table class="graph-viz__table" :aria-label="t('graph.table_label')">
+        <thead>
+          <tr>
+            <th scope="col">{{ t('graph.col_node') }}</th>
+            <th scope="col">{{ t('graph.col_type') }}</th>
+            <th scope="col">{{ t('graph.col_distance') }}</th>
+            <th scope="col">{{ t('graph.col_connections') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="row in tableRows"
+            :key="row.node.id"
+            tabindex="0"
+            :class="{ 'graph-viz__table-row--selected': row.selected }"
+            :aria-current="row.selected ? 'true' : undefined"
+            @click="onTableRowClick(row.node)"
+            @keydown.enter.stop.prevent="onTableRowClick(row.node)"
+            @keydown.space.stop.prevent="onTableRowClick(row.node)"
+          >
+            <td>{{ row.node.label }}</td>
+            <td>{{ entityTypeLabel(row.node.type, t) }}</td>
+            <td>{{ row.distance }}</td>
+            <td>{{ row.connections }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div v-else class="graph-viz__canvas" ref="canvasRef">
       <Graph3DCanvas
         v-if="viewMode === '3d'"
+        ref="graph3dRef"
         :nodes="positionedNodes"
         :edges="visibleEdges"
         :selected-node-id="selectedNodeId"
         @node-click="onNodeClick3D"
+        @edge-hover="on3DEdgeHover"
+        @edge-leave="onEdgeLeave"
         @context-lost="on3DContextLost"
       />
       <VueFlow
@@ -198,7 +195,7 @@
         :min-zoom="0.1"
         :max-zoom="3"
         :default-viewport="{ zoom: 1, x: 0, y: 0 }"
-        class="graph-viz__flow"
+        :class="['graph-viz__flow', { 'graph-viz__flow--animated': hasLaidOut }]"
         :aria-label="t('graph.graph_label')"
       >
         <template #node-ontology-class="nodeProps">
@@ -217,24 +214,10 @@
             @keydown.enter.stop.prevent="onNodeKeyActivate(nodeProps.data.id)"
             @keydown.space.stop.prevent="onNodeKeyActivate(nodeProps.data.id)"
           >
-            <Shapes :size="14" class="graph-viz__flow-node-icon" aria-hidden="true" />
+            <span class="graph-viz__flow-node-circle">
+              <Shapes :size="14" class="graph-viz__flow-node-icon" aria-hidden="true" />
+            </span>
             <span class="graph-viz__flow-node-label">{{ nodeProps.data.label }}</span>
-            <button
-              v-if="currentScope === 'neighborhood'"
-              type="button"
-              class="graph-viz__node-toggle"
-              :data-testid="`graph-node-toggle-${nodeProps.data.id}`"
-              :aria-expanded="expandedNodeIds.has(nodeProps.data.id)"
-              :aria-label="
-                expandedNodeIds.has(nodeProps.data.id)
-                  ? t('graph.node_collapse')
-                  : t('graph.node_expand')
-              "
-              @click.stop="toggleNodeExpansion(nodeProps.data.id)"
-            >
-              <ChevronDown v-if="expandedNodeIds.has(nodeProps.data.id)" :size="12" aria-hidden="true" />
-              <ChevronRight v-else :size="12" aria-hidden="true" />
-            </button>
           </div>
         </template>
         <template #node-ontology-property="nodeProps">
@@ -253,24 +236,10 @@
             @keydown.enter.stop.prevent="onNodeKeyActivate(nodeProps.data.id)"
             @keydown.space.stop.prevent="onNodeKeyActivate(nodeProps.data.id)"
           >
-            <Workflow :size="14" class="graph-viz__flow-node-icon" aria-hidden="true" />
+            <span class="graph-viz__flow-node-circle">
+              <Workflow :size="14" class="graph-viz__flow-node-icon" aria-hidden="true" />
+            </span>
             <span class="graph-viz__flow-node-label">{{ nodeProps.data.label }}</span>
-            <button
-              v-if="currentScope === 'neighborhood'"
-              type="button"
-              class="graph-viz__node-toggle"
-              :data-testid="`graph-node-toggle-${nodeProps.data.id}`"
-              :aria-expanded="expandedNodeIds.has(nodeProps.data.id)"
-              :aria-label="
-                expandedNodeIds.has(nodeProps.data.id)
-                  ? t('graph.node_collapse')
-                  : t('graph.node_expand')
-              "
-              @click.stop="toggleNodeExpansion(nodeProps.data.id)"
-            >
-              <ChevronDown v-if="expandedNodeIds.has(nodeProps.data.id)" :size="12" aria-hidden="true" />
-              <ChevronRight v-else :size="12" aria-hidden="true" />
-            </button>
           </div>
         </template>
         <template #node-ontology-individual="nodeProps">
@@ -289,33 +258,25 @@
             @keydown.enter.stop.prevent="onNodeKeyActivate(nodeProps.data.id)"
             @keydown.space.stop.prevent="onNodeKeyActivate(nodeProps.data.id)"
           >
-            <Circle :size="14" class="graph-viz__flow-node-icon" aria-hidden="true" />
+            <span class="graph-viz__flow-node-circle">
+              <Circle :size="14" class="graph-viz__flow-node-icon" aria-hidden="true" />
+            </span>
             <span class="graph-viz__flow-node-label">{{ nodeProps.data.label }}</span>
-            <button
-              v-if="currentScope === 'neighborhood'"
-              type="button"
-              class="graph-viz__node-toggle"
-              :data-testid="`graph-node-toggle-${nodeProps.data.id}`"
-              :aria-expanded="expandedNodeIds.has(nodeProps.data.id)"
-              :aria-label="
-                expandedNodeIds.has(nodeProps.data.id)
-                  ? t('graph.node_collapse')
-                  : t('graph.node_expand')
-              "
-              @click.stop="toggleNodeExpansion(nodeProps.data.id)"
-            >
-              <ChevronDown v-if="expandedNodeIds.has(nodeProps.data.id)" :size="12" aria-hidden="true" />
-              <ChevronRight v-else :size="12" aria-hidden="true" />
-            </button>
           </div>
         </template>
         <template #edge-custom="edgeProps">
           <CustomEdge
             :id="edgeProps.id"
-            :source-x="edgeProps.sourceX"
-            :source-y="edgeProps.sourceY"
-            :target-x="edgeProps.targetX"
-            :target-y="edgeProps.targetY"
+            :source-x="edgeProps.data?.liveSourceX ?? nodeCenterX(edgeProps.source, edgeProps.sourceNode, edgeProps.sourceX, edgeProps.data?.nodeWidth)"
+            :source-y="edgeProps.data?.liveSourceY ?? nodeCenterY(edgeProps.source, edgeProps.sourceNode, edgeProps.sourceY, 'source', edgeProps.data?.nodeHeight)"
+            :target-x="edgeProps.data?.liveTargetX ?? nodeCenterX(edgeProps.target, edgeProps.targetNode, edgeProps.targetX, edgeProps.data?.nodeWidth)"
+            :target-y="edgeProps.data?.liveTargetY ?? nodeCenterY(edgeProps.target, edgeProps.targetNode, edgeProps.targetY, 'target', edgeProps.data?.nodeHeight)"
+            :source-width="edgeProps.data?.nodeWidth"
+            :source-height="edgeProps.data?.nodeHeight"
+            :target-width="edgeProps.data?.nodeWidth"
+            :target-height="edgeProps.data?.nodeHeight"
+            :source-radius="edgeProps.data?.nodeRadius"
+            :target-radius="edgeProps.data?.nodeRadius"
             :label="edgeProps.data?.label"
             :style="getEdgeStyle(edgeProps.data?.type)"
             @hover="onEdgeHover"
@@ -349,48 +310,21 @@
       <span>{{ t('graph.edges', { visible: String(visibleEdges.length), total: String(scopedEdges.length) }) }}</span>
     </div>
 
-    <!-- Table fallback for accessibility -->
-    <table v-if="tableFallbackOpen" class="graph-viz__table" :aria-label="t('graph.table_label')">
-      <thead>
-        <tr>
-          <th scope="col">{{ t('graph.col_node') }}</th>
-          <th scope="col">{{ t('graph.col_type') }}</th>
-          <th scope="col">{{ t('graph.col_connections') }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="node in visibleNodes" :key="node.id">
-          <td>{{ node.label }}</td>
-          <td>{{ entityTypeLabel(node.type, t) }}</td>
-          <td>{{ getEdgeCount(node.id) }}</td>
-        </tr>
-      </tbody>
-    </table>
   </div>
 </template>
 
 <script setup lang="ts">
 import SegmentedControl from '@/components/layout/SegmentedControl.vue'
-import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import IconButton from '@/components/ui-kit/IconButton.vue'
 import Select from '@/components/ui-kit/Select.vue'
 import { useI18n } from '@/composables/useI18n'
-import type {
-  GraphEdge,
-  GraphKind,
-  GraphLayoutName,
-  GraphNode,
-  GraphScope,
-  GraphViewMode
-} from '@/types/graph'
+import type { GraphEdge, GraphKind, GraphNode, GraphViewMode } from '@/types/graph'
 import { prefersReducedMotion, supportsWebGL } from '@/utils/graphEnvironment'
 import { layoutGraph, layoutGraphAsync } from '@/utils/graphLayout'
 import { computeNeighborhood, filterVisibleGraph } from '@/utils/graphNeighborhood'
 import { entityTypeLabel } from '@/utils/presentation'
 import { logUiEvent } from '@/utils/structured-logger'
 import {
-  ChevronDown,
-  ChevronRight,
   Circle,
   Info,
   Maximize,
@@ -423,31 +357,28 @@ const props = withDefaults(
   defineProps<{
     nodes: GraphNode[]
     edges: GraphEdge[]
-    showTableFallback?: boolean
-    maxDepth?: number
     selectedNodeId?: string | null
     graphKind?: GraphKind
-    scope?: GraphScope
-    neighborhoodDepth?: number
+    neighborhoodDepth?: number | 'all'
     viewMode?: GraphViewMode
     externalControls?: boolean
   }>(),
   {
-    showTableFallback: false,
-    maxDepth: 3,
     selectedNodeId: null,
     graphKind: 'tbox',
-    neighborhoodDepth: 3,
+    neighborhoodDepth: 1,
     externalControls: false
   }
 )
 
+const NODE_WIDTH = 160
+const NODE_HEIGHT = 72
+const NODE_CIRCLE_RADIUS = 20
+
 const emit = defineEmits<{
   'node-click': [node: GraphNode]
-  'update:maxDepth': [depth: number]
   'update:graphKind': [kind: GraphKind]
-  'update:scope': [scope: GraphScope]
-  'update:neighborhoodDepth': [depth: number]
+  'update:neighborhoodDepth': [depth: number | 'all']
   'update:viewMode': [mode: GraphViewMode]
 }>()
 
@@ -455,12 +386,11 @@ const { t } = useI18n()
 
 // ── UI State ────────────────────────────────────────────────────────────────
 
-const layout = ref<GraphLayoutName>('dagre')
-const depth = ref(props.maxDepth ?? 3)
 const nodeTypeFilter = ref('all')
-const tableFallbackOpen = ref(Boolean(props.showTableFallback))
 const canvasRef = ref<HTMLElement | null>(null)
 const graphTooltip = ref<{ label: string; x: number; y: number } | null>(null)
+const liveNodePositions = ref<Record<string, { x: number; y: number }>>({})
+const hasLaidOut = ref(false)
 const legendOpen = ref(true)
 const expanded = ref(false)
 const expandToggleRef = ref<{ focus: () => void } | null>(null)
@@ -468,23 +398,16 @@ const expandToggleRef = ref<{ focus: () => void } | null>(null)
 const webglSupported = ref(supportsWebGL())
 const viewMode = ref<GraphViewMode>('2d')
 const currentGraphKind = ref<GraphKind>(props.graphKind)
-const currentScope = ref<GraphScope>(
-  props.scope ?? (props.selectedNodeId ? 'neighborhood' : 'full')
-)
-const neighborhoodDepthValue = ref(props.neighborhoodDepth ?? 3)
-const expandedNodeIds = ref<Set<string>>(new Set())
+const neighborhoodDepthValue = ref<number | 'all'>(props.neighborhoodDepth ?? 1)
 
-const depthOptions = [
+const depthOptions = computed(() => [
   { value: '1', label: '1' },
   { value: '2', label: '2' },
   { value: '3', label: '3' },
   { value: '5', label: '5' },
-  { value: '10', label: '10' }
-]
-
-const currentDepthValue = computed(() =>
-  currentScope.value === 'neighborhood' ? neighborhoodDepthValue.value : depth.value
-)
+  { value: '10', label: '10' },
+  { value: 'all', label: t('graph.depth_all') }
+])
 
 const graphKindOptions = computed(() => [
   { value: 'tbox', label: t('graph.kind_tbox') },
@@ -493,38 +416,20 @@ const graphKindOptions = computed(() => [
 
 const viewModeOptions = computed(() => [
   { value: '2d', label: t('graph.view_2d') },
-  { value: '3d', label: t('graph.view_3d'), disabled: !webglSupported.value }
-])
-
-const scopeOptions = computed(() => [
-  { value: 'full', label: t('graph.scope_full') },
-  { value: 'neighborhood', label: t('graph.scope_neighborhood') }
+  { value: '3d', label: t('graph.view_3d'), disabled: !webglSupported.value },
+  { value: 'table', label: t('graph.view_table') }
 ])
 
 function readStoredViewMode(): GraphViewMode {
   try {
     const stored = localStorage.getItem('vedo.graph.viewMode')
-    if (stored === '2d' || stored === '3d') return stored
+    if (stored === '2d' || stored === '3d' || stored === 'table') return stored
   } catch {
     // ignore storage failures
   }
   return '2d'
 }
 
-function readStoredScope(): GraphScope | null {
-  try {
-    const stored = localStorage.getItem('vedo.graph.scope')
-    if (stored === 'full' || stored === 'neighborhood') return stored
-  } catch {
-    // ignore storage failures
-  }
-  return null
-}
-
-if (!props.scope) {
-  const storedScope = readStoredScope()
-  if (storedScope) currentScope.value = storedScope
-}
 const requestedViewMode = props.viewMode ?? readStoredViewMode()
 if (requestedViewMode === '3d' && !webglSupported.value) {
   viewMode.value = '2d'
@@ -548,13 +453,6 @@ watch(
 )
 
 watch(
-  () => props.scope,
-  (scope) => {
-    if (scope && scope !== currentScope.value) currentScope.value = scope
-  }
-)
-
-watch(
   () => props.graphKind,
   (kind) => {
     currentGraphKind.value = kind
@@ -568,20 +466,6 @@ watch(
   }
 )
 
-watch(
-  () => props.maxDepth,
-  (value) => {
-    if (typeof value === 'number') depth.value = value
-  }
-)
-
-watch(
-  () => [props.selectedNodeId, currentScope.value, neighborhoodDepthValue.value],
-  () => {
-    expandedNodeIds.value = new Set()
-  }
-)
-
 watch(viewMode, (mode) => {
   try {
     localStorage.setItem('vedo.graph.viewMode', mode)
@@ -590,22 +474,64 @@ watch(viewMode, (mode) => {
   }
 })
 
-const { fitView, zoomIn, zoomOut } = useVueFlow()
+const { fitView, zoomIn, zoomOut, onNodesChange } = useVueFlow()
+const graph3dRef = ref<{
+  zoomIn: () => void
+  zoomOut: () => void
+  fitView: () => void
+} | null>(null)
 
-// ── Neighborhood scope and filtering ──────────────────────────────────────
+function handleZoomIn(): void {
+  if (viewMode.value === '3d') graph3dRef.value?.zoomIn()
+  else zoomIn()
+}
 
-const scopedGraph = computed(() => {
-  if (currentScope.value !== 'neighborhood') {
-    return { nodes: props.nodes, edges: props.edges }
+function handleZoomOut(): void {
+  if (viewMode.value === '3d') graph3dRef.value?.zoomOut()
+  else zoomOut()
+}
+
+function handleFitView(): void {
+  if (viewMode.value === '3d') {
+    graph3dRef.value?.fitView()
+    return
   }
-  return computeNeighborhood({
+  fitView({ padding: 0.15, maxZoom: 1.1, duration: prefersReducedMotion() ? 0 : 320 })
+}
+
+onNodesChange((changes) => {
+  let next: Record<string, { x: number; y: number }> | null = null
+  for (const change of changes) {
+    if (change.type !== 'position' || !change.id) continue
+    if (change.dragging && change.position) {
+      next ??= { ...liveNodePositions.value }
+      next[change.id] = { x: change.position.x, y: change.position.y }
+    } else if (change.dragging === false && liveNodePositions.value[change.id]) {
+      const id = change.id
+      void nextTick(() => {
+        if (!liveNodePositions.value[id]) return
+        const updated = { ...liveNodePositions.value }
+        delete updated[id]
+        liveNodePositions.value = updated
+      })
+    }
+  }
+  if (next) liveNodePositions.value = next
+})
+
+// ── Selected-entity neighborhood and filtering ────────────────────────────
+
+const scopedGraph = computed(() =>
+  computeNeighborhood({
     nodes: props.nodes,
     edges: props.edges,
     rootId: props.selectedNodeId,
-    depth: neighborhoodDepthValue.value,
-    expandedNodeIds: expandedNodeIds.value
+    depth:
+      neighborhoodDepthValue.value === 'all'
+        ? Number.POSITIVE_INFINITY
+        : neighborhoodDepthValue.value
   })
-})
+)
 
 const scopedNodes = computed(() => scopedGraph.value.nodes)
 const scopedEdges = computed(() => scopedGraph.value.edges)
@@ -614,14 +540,11 @@ const neighborhoodHasRoot = computed(
   () =>
     Boolean(props.selectedNodeId) && props.nodes.some((node) => node.id === props.selectedNodeId)
 )
-const showNeighborhoodEmpty = computed(
-  () => currentScope.value === 'neighborhood' && !neighborhoodHasRoot.value
-)
+const showNeighborhoodEmpty = computed(() => !neighborhoodHasRoot.value)
 
 const filteredGraph = computed(() =>
   filterVisibleGraph(scopedNodes.value, scopedEdges.value, {
-    typeFilter: nodeTypeFilter.value,
-    maxDepth: depth.value
+    typeFilter: nodeTypeFilter.value
   })
 )
 const visibleNodes = computed(() => filteredGraph.value.nodes)
@@ -635,23 +558,27 @@ let layoutToken = 0
 async function recomputeLayout(): Promise<void> {
   const token = ++layoutToken
   const started = performance.now()
-  const centerNodeId = currentScope.value === 'neighborhood' ? (props.selectedNodeId ?? null) : null
   const options = {
     direction: currentGraphKind.value === 'tbox' ? ('TB' as const) : ('LR' as const),
-    centerNodeId
+    centerNodeId: props.selectedNodeId ?? null
   }
   let result: GraphNode[]
   if (visibleNodes.value.length > 300) {
-    result = await layoutGraphAsync(visibleNodes.value, visibleEdges.value, layout.value, options)
+    result = await layoutGraphAsync(visibleNodes.value, visibleEdges.value, 'radial', options)
   } else {
-    result = layoutGraph(visibleNodes.value, visibleEdges.value, layout.value, options)
+    result = layoutGraph(visibleNodes.value, visibleEdges.value, 'radial', options)
   }
   if (token !== layoutToken) return
+  const firstLayout = !hasLaidOut.value
   positionedNodes.value = result
+  if (firstLayout) {
+    await nextTick()
+    hasLaidOut.value = true
+  }
   logUiEvent(
     'graph.layout.change',
     {
-      layout: layout.value,
+      layout: 'radial',
       nodes: visibleNodes.value.length,
       edges: visibleEdges.value.length,
       durationMs: Math.round(performance.now() - started)
@@ -659,15 +586,13 @@ async function recomputeLayout(): Promise<void> {
     'debug'
   )
   await nextTick()
-  fitView({ padding: 0.2, duration: prefersReducedMotion() ? 0 : 200 })
+  fitView({ padding: 0.15, maxZoom: 1.1, duration: prefersReducedMotion() ? 0 : 320 })
 }
 
 watch(
   [
     visibleNodes,
     visibleEdges,
-    layout,
-    currentScope,
     () => props.selectedNodeId,
     neighborhoodDepthValue,
     currentGraphKind
@@ -688,7 +613,7 @@ function onGraphKindChange(value: string): void {
 }
 
 function onViewModeChange(value: string): void {
-  const mode: GraphViewMode = value === '3d' ? '3d' : '2d'
+  const mode: GraphViewMode = value === '3d' ? '3d' : value === 'table' ? 'table' : '2d'
   if (mode === '3d' && !webglSupported.value) {
     logUiEvent('graph.view_mode.change', { mode: '2d', source: 'fallback' }, 'debug')
     return
@@ -698,59 +623,13 @@ function onViewModeChange(value: string): void {
   logUiEvent('graph.view_mode.change', { mode, source: 'toolbar' }, 'debug')
 }
 
-function onScopeChange(value: string): void {
-  const scope: GraphScope = value === 'neighborhood' ? 'neighborhood' : 'full'
-  currentScope.value = scope
-  emit('update:scope', scope)
-  try {
-    localStorage.setItem('vedo.graph.scope', scope)
-  } catch {
-    // ignore storage failures
-  }
-  logUiEvent('graph.scope.change', { scope, graphKind: currentGraphKind.value }, 'debug')
-}
-
 function onNeighborhoodDepthChange(value: string): void {
-  const next = Number(value) || 3
+  const next: number | 'all' = value === 'all' ? 'all' : Number(value) || 1
   neighborhoodDepthValue.value = next
   emit('update:neighborhoodDepth', next)
 }
 
-function onDepthChange(value: string): void {
-  const next = Number(value) || 3
-  depth.value = next
-  emit('update:maxDepth', next)
-  if (currentScope.value === 'neighborhood') {
-    neighborhoodDepthValue.value = next
-    emit('update:neighborhoodDepth', next)
-  }
-}
-
-function toggleNodeExpansion(nodeId: string): void {
-  if (currentScope.value !== 'neighborhood') return
-  const next = new Set(expandedNodeIds.value)
-  const willExpand = !next.has(nodeId)
-  if (willExpand) next.add(nodeId)
-  else next.delete(nodeId)
-  expandedNodeIds.value = next
-  logUiEvent(
-    'graph.neighborhood.toggle',
-    {
-      nodeId,
-      expanded: willExpand,
-      depth: neighborhoodDepthValue.value,
-      visibleNodes: visibleNodes.value.length,
-      visibleEdges: visibleEdges.value.length
-    },
-    'debug'
-  )
-}
-
 function onNodeKeyActivate(nodeId: string): void {
-  if (currentScope.value === 'neighborhood') {
-    toggleNodeExpansion(nodeId)
-    return
-  }
   const original = props.nodes.find((node) => node.id === nodeId)
   if (original) {
     logUiEvent('graph.interaction', { action: 'node_click', nodeKind: original.type }, 'debug')
@@ -767,7 +646,7 @@ function toggleExpand(): void {
   expanded.value = !expanded.value
   logUiEvent('graph.expand.toggle', { expanded: expanded.value }, 'debug')
   void nextTick(() => {
-    fitView({ padding: 0.2, duration: prefersReducedMotion() ? 0 : 200 })
+    handleFitView()
   })
 }
 
@@ -776,15 +655,6 @@ function handleDocumentKeydown(event: KeyboardEvent): void {
   expanded.value = false
   logUiEvent('graph.expand.toggle', { expanded: false, input: 'escape' }, 'debug')
   void nextTick(() => expandToggleRef.value?.focus())
-}
-
-function toggleTableFallback(): void {
-  tableFallbackOpen.value = !tableFallbackOpen.value
-  logUiEvent(
-    'graph.fallback.open',
-    { reason: tableFallbackOpen.value ? 'user_toggle' : 'user_close' },
-    'debug'
-  )
 }
 
 function on3DContextLost(): void {
@@ -847,34 +717,112 @@ const flowNodes = computed<Node[]>(() => {
         label: n.label,
         type: n.type,
         depth: n.depth,
+        width: NODE_WIDTH,
+        height: NODE_HEIGHT,
         selected: props.selectedNodeId === n.id
       }
     }
   })
 })
 
+type FlowNodePosition = {
+  computedPosition?: { x: number; y: number }
+  position?: { x: number; y: number }
+}
+
+function nodeCenterX(
+  id: string | undefined,
+  node: FlowNodePosition | undefined,
+  fallbackX: number,
+  width = NODE_WIDTH
+): number {
+  const live = id ? liveNodePositions.value[id] : undefined
+  const x = live?.x ?? node?.computedPosition?.x ?? node?.position?.x
+  return typeof x === 'number' ? x + width / 2 : fallbackX
+}
+
+function nodeCenterY(
+  id: string | undefined,
+  node: FlowNodePosition | undefined,
+  fallbackY: number,
+  role: 'source' | 'target',
+  height = NODE_HEIGHT
+): number {
+  const live = id ? liveNodePositions.value[id] : undefined
+  const y = live?.y ?? node?.computedPosition?.y ?? node?.position?.y
+  if (typeof y === 'number') return y + height / 2
+  return role === 'source' ? fallbackY - height / 2 : fallbackY + height / 2
+}
+
 const flowEdges = computed<FlowEdge[]>(() => {
-  return visibleEdges.value.map((e) => ({
-    id: `${e.source}-${e.target}`,
-    source: e.source,
-    target: e.target,
-    type: 'custom',
-    data: { type: e.type, label: e.label }
-  }))
+  const live = liveNodePositions.value
+  return visibleEdges.value.map((e) => {
+    const sourceLive = live[e.source]
+    const targetLive = live[e.target]
+    return {
+      id: `${e.source}-${e.target}`,
+      source: e.source,
+      target: e.target,
+      type: 'custom',
+      data: {
+        type: e.type,
+        label: e.label,
+        nodeWidth: NODE_WIDTH,
+        nodeHeight: NODE_HEIGHT,
+        nodeRadius: NODE_CIRCLE_RADIUS,
+        liveSourceX: sourceLive ? sourceLive.x + NODE_WIDTH / 2 : undefined,
+        liveSourceY: sourceLive ? sourceLive.y + NODE_HEIGHT / 2 : undefined,
+        liveTargetX: targetLive ? targetLive.x + NODE_WIDTH / 2 : undefined,
+        liveTargetY: targetLive ? targetLive.y + NODE_HEIGHT / 2 : undefined
+      }
+    }
+  })
 })
 
-function showTooltip(event: MouseEvent, label: string) {
+const tableRows = computed(() => {
+  const distances = scopedGraph.value.distances
+  return visibleNodes.value
+    .map((node) => ({
+      node,
+      selected: props.selectedNodeId === node.id,
+      distance: distances.has(node.id) ? String(distances.get(node.id)) : '—',
+      connections: getEdgeCount(node.id)
+    }))
+    .sort((left, right) => {
+      if (left.selected !== right.selected) return left.selected ? -1 : 1
+      const leftDistance = Number(left.distance)
+      const rightDistance = Number(right.distance)
+      if (
+        !Number.isNaN(leftDistance) &&
+        !Number.isNaN(rightDistance) &&
+        leftDistance !== rightDistance
+      ) {
+        return leftDistance - rightDistance
+      }
+      return left.node.label.localeCompare(right.node.label)
+    })
+})
+
+function showTooltipAt(clientX: number, clientY: number, label: string) {
   const canvas = canvasRef.value
   if (!canvas) return
   const rect = canvas.getBoundingClientRect()
-  const rawX = event.clientX - rect.left
+  const rawX = clientX - rect.left
   const halfTooltip = Math.min(170, rect.width / 2)
   const x = Math.min(Math.max(rawX, halfTooltip), Math.max(halfTooltip, rect.width - halfTooltip))
   graphTooltip.value = {
     label,
     x,
-    y: event.clientY - rect.top
+    y: clientY - rect.top
   }
+}
+
+function showTooltip(event: MouseEvent, label: string) {
+  showTooltipAt(event.clientX, event.clientY, label)
+}
+
+function on3DEdgeHover(payload: { clientX: number; clientY: number; label: string }) {
+  showTooltipAt(payload.clientX, payload.clientY, payload.label)
 }
 
 function hideTooltip() {
@@ -904,10 +852,6 @@ function onNodeClick(nodeMouseEvent: { node: Node }) {
   const original = props.nodes.find((n) => n.id === node.id)
   if (!original) return
   logUiEvent('graph.interaction', { action: 'node_click', nodeKind: original.type }, 'debug')
-  if (currentScope.value === 'neighborhood') {
-    toggleNodeExpansion(original.id)
-    logUiEvent('graph.neighborhood.select', { nodeId: original.id }, 'debug')
-  }
   emit('node-click', original)
 }
 
@@ -917,18 +861,17 @@ function onNodeClick3D(node: GraphNode): void {
     { action: 'node_click', nodeKind: node.type, mode: '3d' },
     'debug'
   )
-  if (currentScope.value === 'neighborhood') {
-    toggleNodeExpansion(node.id)
-    logUiEvent('graph.neighborhood.select', { nodeId: node.id }, 'debug')
-  }
   emit('node-click', node)
 }
 
-// ── Depth watcher ─────────────────────────────────────────────────────────
-
-watch(depth, (val) => {
-  emit('update:maxDepth', val)
-})
+function onTableRowClick(node: GraphNode): void {
+  logUiEvent(
+    'graph.interaction',
+    { action: 'node_click', nodeKind: node.type, mode: 'table' },
+    'debug'
+  )
+  emit('node-click', node)
+}
 </script>
 
 <style scoped>
@@ -1057,7 +1000,8 @@ watch(depth, (val) => {
 .graph-viz__tooltip {
   position: absolute;
   z-index: 20;
-  max-width: 340px;
+  max-width: 420px;
+  white-space: nowrap;
   padding: var(--space-1) var(--space-2);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
@@ -1070,54 +1014,74 @@ watch(depth, (val) => {
   transform: translate(-50%, 12px);
 }
 
-/* Custom node styles for Vue Flow */
-:deep(.graph-viz__flow-node) {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  background: var(--card);
-  color: var(--text-primary);
-  border: 2px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  cursor: pointer;
-  font-size: var(--font-size-sm);
-  white-space: nowrap;
-  user-select: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
-  min-width: 80px;
-  max-width: 220px;
+@media (prefers-reduced-motion: no-preference) {
+  :deep(.graph-viz__flow--animated .vue-flow__node) {
+    transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
 }
 
-:deep(.graph-viz__flow-node:hover),
-:deep(.graph-viz__flow-node:focus-visible) {
+/* Custom node styles for Vue Flow: circular node + floating label */
+:deep(.graph-viz__flow-node) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 160px;
+  height: 72px;
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+  user-select: none;
+}
+
+:deep(.graph-viz__flow-node-circle) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--border-default);
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+}
+
+:deep(.graph-viz__flow-node:hover .graph-viz__flow-node-circle),
+:deep(.graph-viz__flow-node:focus-visible .graph-viz__flow-node-circle) {
   border-color: var(--primary);
   box-shadow: var(--shadow-md);
-  z-index: 10;
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
 
+:deep(.graph-viz__flow-node:hover) {
+  z-index: 10;
+}
+
+:deep(.graph-viz__flow-node:focus-visible) {
+  outline: none;
+}
+
 :deep(.graph-viz__flow-node--selected) {
+  z-index: 11;
+}
+
+:deep(.graph-viz__flow-node--selected .graph-viz__flow-node-circle) {
   border-color: var(--primary);
   background: var(--primary-muted);
   box-shadow: var(--focus-ring), var(--shadow-md);
-  font-weight: var(--font-weight-semibold);
-  z-index: 11;
   outline: 3px solid var(--primary);
   outline-offset: 2px;
 }
 
-:deep(.graph-viz__flow-node--class) {
-  border-left: 3px solid var(--primary);
-}
-
-:deep(.graph-viz__flow-node--property) {
-  border-left: 3px solid var(--accent);
-}
-
-:deep(.graph-viz__flow-node--individual) {
-  border-left: 3px solid var(--status-info);
+:deep(.graph-viz__flow-node--selected .graph-viz__flow-node-label) {
+  border-color: var(--primary);
+  color: var(--primary-text);
+  font-weight: var(--font-weight-semibold);
 }
 
 :deep(.graph-viz__flow-node-icon) {
@@ -1137,32 +1101,21 @@ watch(depth, (val) => {
 }
 
 :deep(.graph-viz__flow-node-label) {
+  position: absolute;
+  top: calc(50% + 24px);
+  left: 50%;
+  max-width: 220px;
+  padding: 1px 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--text-primary);
+  font-size: var(--font-size-xs);
+  line-height: 1.25;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-:deep(.graph-viz__node-toggle) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--target-min-size);
-  height: var(--target-min-size);
-  margin-left: auto;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
-  background: var(--surface-sunken);
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-
-:deep(.graph-viz__node-toggle:hover) {
-  background: var(--surface-hover);
-  color: var(--text-primary);
-}
-
-:deep(.graph-viz__node-toggle:focus-visible) {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 1px;
+  pointer-events: none;
+  transform: translateX(-50%);
 }
 
 .graph-viz__status {
@@ -1187,8 +1140,43 @@ watch(depth, (val) => {
   }
 }
 
+.graph-viz__table-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-3);
+  background: var(--surface-secondary);
+}
+
 .graph-viz__table {
-  margin-top: var(--space-4);
+  width: 100%;
+  border-collapse: collapse;
   font-size: var(--font-size-sm);
+}
+
+.graph-viz__table th,
+.graph-viz__table td {
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.graph-viz__table tbody tr {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.graph-viz__table tbody tr:hover {
+  background: var(--surface-hover);
+}
+
+.graph-viz__table tbody tr:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+
+.graph-viz__table-row--selected {
+  background: var(--primary-muted);
+  font-weight: var(--font-weight-semibold);
 }
 </style>

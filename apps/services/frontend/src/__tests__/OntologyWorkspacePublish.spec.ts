@@ -1,6 +1,5 @@
-// Regression test for KI-013: Workspace "Publish" must not be a no-op — it
-// navigates to the project Releases page with ?publish=1 so the publish dialog
-// opens there.
+// Validates: REQ-FR-ui.experience.gui-implementation
+// Regression: Publish is no longer part of the editor top toolbar.
 import {
   describePage,
   mountWithProviders,
@@ -8,23 +7,8 @@ import {
   waitForQuery
 } from '@/__tests__/setup/mock-providers'
 import OntologyWorkspace from '@/pages/OntologyWorkspace.vue'
-import { flushPromises } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-
-const navigation = vi.hoisted(() => ({
-  push: vi.fn(),
-  replace: vi.fn()
-}))
-
-vi.mock('vue-router', async (importOriginal) => {
-  const actual = await importOriginal<Record<string, unknown>>()
-  return {
-    ...actual,
-    useRoute: () => ({ params: { id: 'ont-1' }, query: {} }),
-    useRouter: () => navigation
-  }
-})
 
 vi.mock('axios', () => {
   const responseFor = (url: string) => {
@@ -72,8 +56,8 @@ describePage('OntologyWorkspacePublish', () => {
     vi.clearAllMocks()
   })
 
-  it('should navigate to the releases publish dialog when Publish is clicked', async () => {
-    // given: the workspace is loaded on the working branch
+  it('should not render Publish in the top toolbar and keep only branch, AI import and Commit', async () => {
+    // given/when: the workspace is loaded on the working branch
     const wrapper = mountWithProviders(OntologyWorkspace, {
       global: {
         stubs: {
@@ -85,21 +69,15 @@ describePage('OntologyWorkspacePublish', () => {
         }
       }
     })
-    await flushPromises()
     await waitForQuery()
     await nextTick()
 
-    // when: the Publish action is activated
-    const publishButton = wrapper.get('[data-testid="workspace-publish"]')
-    expect(publishButton.attributes('disabled')).toBeUndefined()
-    await publishButton.trigger('click')
-    await nextTick()
-
-    // then: the releases page is opened with the publish query flag
-    expect(navigation.push).toHaveBeenCalledWith({
-      name: 'project-releases',
-      params: { id: 'ont-1' },
-      query: { publish: '1' }
-    })
+    // then: the top toolbar exposes only the three requested actions
+    const toolbar = wrapper.get('.ontology-toolbar')
+    expect(toolbar.find('[data-testid="workspace-publish"]').exists()).toBe(false)
+    expect(toolbar.find('[data-testid="workspace-save"]').exists()).toBe(false)
+    expect(toolbar.find('[data-testid="workspace-ai-import"]').exists()).toBe(true)
+    expect(toolbar.find('[data-testid="workspace-commit"]').exists()).toBe(true)
+    expect(toolbar.find('[data-testid="revision-context-trigger"]').exists()).toBe(true)
   })
 })

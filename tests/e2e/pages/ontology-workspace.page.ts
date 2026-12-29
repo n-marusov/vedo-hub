@@ -333,14 +333,14 @@ export class OntologyWorkspacePage {
   async switchToObjectsView() {
     const toggle = this.page.getByTestId('workspace-center-view-toggle');
     await expect(toggle).toBeVisible();
-    await toggle.getByRole('radio', { name: /individuals/i }).click();
+    await toggle.getByRole('radio', { name: /objects/i }).click();
   }
 
   /** Switch the center to Graph view and select TBox or ABox kind. */
   async switchToGraphView(kind: 'tbox' | 'abox' = 'tbox') {
     const toggle = this.page.getByTestId('workspace-center-view-toggle');
     await expect(toggle).toBeVisible();
-    await toggle.getByRole('radio', { name: /graph/i }).click();
+    await toggle.getByRole('radio', { name: /navigation/i }).click();
     const kindToggle = this.page.getByTestId('graph-kind-toggle');
     if (await kindToggle.isVisible().catch(() => false)) {
       await kindToggle.getByRole('radio', { name: kind === 'abox' ? 'ABox' : 'TBox' }).click();

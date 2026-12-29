@@ -109,7 +109,7 @@ baseTest.describe('UI known issues — project context, history, and navigation'
     const workspaceCrumbs = page.locator('.workspace-breadcrumbs')
     await expect(workspaceCrumbs).toContainText('ProductOntology')
     await expect(page.locator('.ontology-toolbar__ontology')).toHaveCount(0)
-    await expect(page.getByTestId('workspace-overview-link')).toBeVisible()
+    await expect(page.getByTestId('workspace-commit')).toBeVisible()
 
     // when: overview opens
     await page.goto(`/project/${PROJECT_ID}/overview`)
@@ -167,7 +167,7 @@ baseTest.describe('UI known issues — project context, history, and navigation'
     await openWithEnglishLocale(page, `/project/${PROJECT_ID}/workspace`)
 
     // when: TBox graph view opens from the center switch
-    await page.getByTestId('workspace-center-view-toggle').getByRole('radio', { name: /graph/i }).click()
+    await page.getByTestId('workspace-center-view-toggle').getByRole('radio', { name: /navigation/i }).click()
     const kindToggle = page.getByTestId('graph-kind-toggle')
     if (await kindToggle.isVisible().catch(() => false)) {
       await kindToggle.getByRole('radio', { name: 'TBox' }).click()
@@ -180,7 +180,7 @@ baseTest.describe('UI known issues — project context, history, and navigation'
     await expect(page.getByRole('button', { name: 'Zoom out' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Fit view' })).toBeVisible()
     await expect(page.locator('.vue-flow__controls')).toHaveCount(0)
-    await expect(page.locator('.graph-viz__tool--table')).toContainText('Table')
+    await expect(page.getByTestId('graph-view-toggle').getByRole('radio', { name: 'Table' })).toBeVisible()
 
     // when: revision switcher opens
     await page.getByTestId('revision-context-trigger').click()

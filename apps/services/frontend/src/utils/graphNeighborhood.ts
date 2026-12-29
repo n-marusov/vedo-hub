@@ -12,6 +12,7 @@ export interface NeighborhoodResult {
   nodes: GraphNode[]
   edges: GraphEdge[]
   visibleIds: Set<string>
+  distances: Map<string, number>
 }
 
 export interface GraphFilterOptions {
@@ -30,8 +31,13 @@ export interface FilteredGraph {
  * Cycles terminate, inputs are never mutated, and output preserves input order.
  */
 export function computeNeighborhood(input: NeighborhoodInput): NeighborhoodResult {
-  const { nodes, edges, rootId, depth = 3 } = input
-  const empty: NeighborhoodResult = { nodes: [], edges: [], visibleIds: new Set() }
+  const { nodes, edges, rootId, depth = 1 } = input
+  const empty: NeighborhoodResult = {
+    nodes: [],
+    edges: [],
+    visibleIds: new Set(),
+    distances: new Map()
+  }
   if (!rootId) return empty
   if (!nodes.some((node) => node.id === rootId)) return empty
 
@@ -45,22 +51,27 @@ export function computeNeighborhood(input: NeighborhoodInput): NeighborhoodResul
 
   const visible = new Set<string>([rootId])
 
-  // Base BFS up to the requested depth.
+  // BFS up to the requested depth; Infinity means the whole graph.
   let frontier: string[] = [rootId]
   const distance = new Map<string, number>([[rootId, 0]])
-  for (let hop = 0; hop < Math.max(0, depth); hop += 1) {
+  const fullGraph = depth === Number.POSITIVE_INFINITY
+  const hopLimit = fullGraph ? Number.MAX_SAFE_INTEGER : Math.max(0, depth)
+  for (let hop = 0; hop < hopLimit; hop += 1) {
     const next: string[] = []
     for (const current of frontier) {
       for (const neighbor of adjacency.get(current) ?? []) {
         if (!distance.has(neighbor)) {
           distance.set(neighbor, hop + 1)
-          visible.add(neighbor)
+          if (!fullGraph) visible.add(neighbor)
           next.push(neighbor)
         }
       }
     }
     frontier = next
     if (frontier.length === 0) break
+  }
+  if (fullGraph) {
+    for (const node of nodes) visible.add(node.id)
   }
 
   // Progressive expansion: immediate neighbors of explicitly expanded nodes.
@@ -74,7 +85,7 @@ export function computeNeighborhood(input: NeighborhoodInput): NeighborhoodResul
 
   const visibleNodes = nodes.filter((node) => visible.has(node.id))
   const visibleEdges = edges.filter((edge) => visible.has(edge.source) && visible.has(edge.target))
-  return { nodes: visibleNodes, edges: visibleEdges, visibleIds: visible }
+  return { nodes: visibleNodes, edges: visibleEdges, visibleIds: visible, distances: distance }
 }
 
 /**

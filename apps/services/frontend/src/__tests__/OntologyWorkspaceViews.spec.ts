@@ -72,7 +72,6 @@ const graphStub = {
     'edges',
     'selectedNodeId',
     'graphKind',
-    'scope',
     'neighborhoodDepth',
     'viewMode',
     'externalControls'
@@ -136,27 +135,29 @@ describePage('OntologyWorkspaceViews', () => {
     expect(wrapper.text()).toContain('owl:Thing')
   })
 
-  it('should switch the center between Objects and Graph while keeping the class tree', async () => {
+  it('should switch the center between Objects and Navigation while keeping the class tree', async () => {
     // given: workspace mounted in Objects mode
     const wrapper = await mountWorkspace()
     const centerToggle = wrapper.get('[data-testid="workspace-center-view-toggle"]')
     expect(centerToggle.findAll('[role="radio"]')[0]?.attributes('aria-checked')).toBe('true')
+    expect(centerToggle.text()).toContain('Objects')
+    expect(centerToggle.text()).toContain('Navigation')
     expect(wrapper.find('[data-testid="abox-objects-toolbar"]').exists()).toBe(true)
-    // when: Graph view is selected
+    // when: Navigation tab is selected
     await centerToggle.findAll('[role="radio"]')[1]?.trigger('click')
     await nextTick()
     // then: graph renders and class tree remains available
     expect(wrapper.find('.graph-stub').exists()).toBe(true)
     expect(wrapper.find('.class-tree').exists()).toBe(true)
-    // when: Objects view is selected back
+    // when: Objects tab is selected back
     await centerToggle.findAll('[role="radio"]')[0]?.trigger('click')
     await nextTick()
     // then: Objects toolbar returns
     expect(wrapper.find('[data-testid="abox-objects-toolbar"]').exists()).toBe(true)
   })
 
-  it('should expose graph kind, 2D/3D and scope controls and pass them to the graph', async () => {
-    // given: workspace switched to Graph mode
+  it('should expose ABox/TBox, 2D/3D/Table and depth controls and pass them to the graph', async () => {
+    // given: workspace switched to Navigation mode
     const wrapper = await mountWorkspace()
     await wrapper
       .get('[data-testid="workspace-center-view-toggle"]')
@@ -164,34 +165,70 @@ describePage('OntologyWorkspaceViews', () => {
       ?.trigger('click')
     await nextTick()
     const graph = wrapper.findComponent({ name: 'GraphVisualization' })
-    // then: controls exist with 2D default
+    // then: controls exist with 2D default and no scope toggle
     expect(wrapper.find('[data-testid="graph-kind-toggle"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="graph-view-toggle"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="graph-scope-toggle"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="graph-neighborhood-depth"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="graph-scope-toggle"]').exists()).toBe(false)
     expect(graph.props('graphKind')).toBe('tbox')
     expect(graph.props('viewMode')).toBe('2d')
-    // when: ABox, neighborhood and 3D are selected
+    // when: ABox, 3D and full depth are selected
     await wrapper
       .get('[data-testid="graph-kind-toggle"]')
-      .findAll('[role="radio"]')[1]
-      ?.trigger('click')
-    await wrapper
-      .get('[data-testid="graph-scope-toggle"]')
       .findAll('[role="radio"]')[1]
       ?.trigger('click')
     await wrapper
       .get('[data-testid="graph-view-toggle"]')
       .findAll('[role="radio"]')[1]
       ?.trigger('click')
+    await wrapper.get('[data-testid="graph-neighborhood-depth"]').setValue('all')
     await nextTick()
     // then: graph props reflect the new choices
     expect(graph.props('graphKind')).toBe('abox')
     expect(graph.props('viewMode')).toBe('3d')
-    expect(graph.props('scope')).toBe('neighborhood')
+    expect(graph.props('neighborhoodDepth')).toBe('all')
+  })
+
+  it('should switch navigation to the Table view', async () => {
+    // given: workspace switched to Navigation mode
+    const wrapper = await mountWorkspace()
+    await wrapper
+      .get('[data-testid="workspace-center-view-toggle"]')
+      .findAll('[role="radio"]')[1]
+      ?.trigger('click')
+    await nextTick()
+    // when: Table view is selected (third option)
+    await wrapper
+      .get('[data-testid="graph-view-toggle"]')
+      .findAll('[role="radio"]')[2]
+      ?.trigger('click')
+    await nextTick()
+    // then: graph receives table view mode
+    const graph = wrapper.findComponent({ name: 'GraphVisualization' })
+    expect(graph.props('viewMode')).toBe('table')
+  })
+
+  it('should show Objects sub-tabs for objects, literals and references', async () => {
+    // given: workspace mounted in Objects mode
+    const wrapper = await mountWorkspace()
+    const subTabs = wrapper.get('[data-testid="objects-subtabs"]')
+    expect(subTabs.text()).toContain('Objects')
+    expect(subTabs.text()).toContain('Literals')
+    expect(subTabs.text()).toContain('References')
+    // when: Literals and References sub-tabs are selected
+    await subTabs.findAll('[role="radio"]')[1]?.trigger('click')
+    await nextTick()
+    expect(wrapper.find('[data-testid="objects-literals-list"]').exists()).toBe(true)
+    await wrapper
+      .get('[data-testid="objects-subtabs"]')
+      .findAll('[role="radio"]')[2]
+      ?.trigger('click')
+    await nextTick()
+    expect(wrapper.find('[data-testid="objects-references-list"]').exists()).toBe(true)
   })
 
   it('should select a class and center its neighborhood when a tree row is clicked', async () => {
-    // given: workspace switched to Graph mode
+    // given: workspace switched to Navigation mode
     const wrapper = await mountWorkspace()
     await wrapper
       .get('[data-testid="workspace-center-view-toggle"]')
@@ -210,7 +247,7 @@ describePage('OntologyWorkspaceViews', () => {
     const graph = wrapper.findComponent({ name: 'GraphVisualization' })
     // then: selected class becomes the neighborhood root
     expect(graph.props('selectedNodeId')).toBe('cls-2')
-    expect(graph.props('scope')).toBe('neighborhood')
+    expect(graph.props('neighborhoodDepth')).toBe(1)
   })
 
   it('should open CreateClassDialog from the class panel toolbar action', async () => {

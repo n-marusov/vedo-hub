@@ -50,13 +50,33 @@ describe('graphLayout', () => {
 
   it('should keep the selected root centered when centerNodeId is provided', () => {
     // given/when: all layouts centered on Child
-    for (const layout of ['dagre', 'grid', 'circular'] as const) {
+    for (const layout of ['dagre', 'grid', 'circular', 'radial'] as const) {
       const laidOut = layoutGraph(nodes, edges, layout, { centerNodeId: 'Child' })
       const centered = laidOut.find((n) => n.id === 'Child')
-      // then: the root node is placed at layout origin
-      expect(centered?.x).toBeCloseTo(0)
-      expect(centered?.y).toBeCloseTo(0)
+      // then: the root node center is placed at layout origin
+      const centerX = (centered?.x ?? 0) + (layout === 'radial' ? 80 : 0)
+      const centerY = (centered?.y ?? 0) + (layout === 'radial' ? 24 : 0)
+      expect(centerX).toBeCloseTo(0)
+      expect(centerY).toBeCloseTo(0)
     }
+  })
+
+  it('should place nodes on concentric rays around the selected root with the radial layout', () => {
+    // given/when: radial layout centered on Parent
+    const laidOut = layoutGraph(nodes, edges, 'radial', { centerNodeId: 'Parent' })
+    const root = laidOut.find((n) => n.id === 'Parent')
+    const child = laidOut.find((n) => n.id === 'Child')
+    const leaf = laidOut.find((n) => n.id === 'Leaf')
+    const other = laidOut.find((n) => n.id === 'Other')
+    // then: root center is at the origin, direct neighbors are closer than the next level
+    expect((root?.x ?? 0) + 80).toBeCloseTo(0)
+    expect((root?.y ?? 0) + 24).toBeCloseTo(0)
+    const childRadius = Math.hypot((child?.x ?? 0) + 80, (child?.y ?? 0) + 24)
+    const leafRadius = Math.hypot((leaf?.x ?? 0) + 80, (leaf?.y ?? 0) + 24)
+    const otherRadius = Math.hypot((other?.x ?? 0) + 80, (other?.y ?? 0) + 24)
+    expect(childRadius).toBeGreaterThan(0)
+    expect(leafRadius).toBeGreaterThan(childRadius)
+    expect(otherRadius).toBeGreaterThan(leafRadius)
   })
 
   it('should be deterministic and leave inputs untouched when the same graph is laid out twice', () => {

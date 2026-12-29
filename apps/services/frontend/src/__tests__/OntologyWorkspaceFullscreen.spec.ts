@@ -58,7 +58,15 @@ vi.mock('axios', () => {
 
 const graphStub = {
   name: 'GraphVisualization',
-  props: ['nodes', 'edges', 'selectedNodeId', 'graphKind', 'scope', 'viewMode', 'externalControls'],
+  props: [
+    'nodes',
+    'edges',
+    'selectedNodeId',
+    'graphKind',
+    'neighborhoodDepth',
+    'viewMode',
+    'externalControls'
+  ],
   template: '<div class="graph-stub" />'
 }
 

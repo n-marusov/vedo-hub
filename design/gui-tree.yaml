@@ -323,7 +323,7 @@ gui:
         layout:
           desktop:
             - full_bleed_editor_shell: без ProjectPage; fullscreen toggle разворачивает редактор на viewport (workspace-page--fullscreen)
-            - three_panel_model: ArchiGraph.MIR-inspired — left ClassTree, center Objects/Graph view, right entity-card PropertyPanel
+            - three_panel_model: ArchiGraph.MIR-inspired — left ClassTree (class panel), center tabs «Объекты»/«Навигация», right entity-card PropertyPanel
             - content_row:
                 - ClassTree (var(--workspace-tree-width) 280px, resize handle 200–480px)
                 - center_view (minmax(0, 1fr), min-width var(--workspace-graph-min-width) 240px)
@@ -336,16 +336,21 @@ gui:
             - canvas: остаётся в пределах viewport
         panes:
           - center:
-              - OntologyToolbar: ontology icon + Обзор link (workspace-overview-link) + RevisionContextSwitcher + AI import trigger (aria-expanded/aria-controls) + fullscreen toggle (workspace-fullscreen-toggle) + Publish/Commit (inline ≥1280px, overflow workspace-more <1280px) + Undo/Redo/Validate + Save (единственное primary действие); без дублирующего имени онтологии и без generic Создать dropdown
-              - center_view_switch: SegmentedControl workspace-center-view-toggle — Objects | Graph (ontology_workspace.center_view_objects / center_view_graph); выбор сохраняется при смене класса
-              - Objects view (centerMode=objects):
+              - OntologyToolbar: только три действия — RevisionContextSwitcher («Ветка»), AI import trigger (workspace-ai-import, aria-expanded/aria-controls) и Commit (workspace-commit); overview link, Publish, Save, fullscreen toggle и overflow удалены из верхнего тулбара
+              - center_tabs: SegmentedControl workspace-center-view-toggle — «Объекты» | «Навигация» (ontology_workspace.center_view_objects / center_view_graph); выбор сохраняется при смене класса
+              - Objects tab (centerMode=objects):
+                  - sub-tabs: «Объекты» | «Литералы» | «Ссылки» (ontology_workspace.objects_subtab_*); показывает сущности выбранного класса: индивиды, литеральные свойства и ссылочные свойства, непосредственно применимые к классу
                   - AboxObjectsToolbar (role=toolbar aria-label ontology_workspace.objects_toolbar_label): workspace-create-individual, abox-columns-toggle (Name/Type/Id, persisted vedo.abox.columns.<ontologyId>, default Name+Type), abox-sort-toggle (Name/Type/Id asc/desc/reset), abox-filter-toggle (name search + class selector + clear), abox-class-select, abox-page-size (10/25/50/100), abox-page-prev/abox-page-next/abox-page-info
                   - class individuals list: abox-search-input, abox-row-checkbox, abox-row-open, abox-empty; class-aware empty state ontology_workspace.no_individuals_class + show_all_individuals
                   - AboxBulkToolbar contextual: hidden at zero selection; abox-bulk-edit/abox-bulk-export/abox-bulk-delete/abox-bulk-clear after selection
                   - abox-individual-detail: linked-reference preview (IndividualReferenceLink), не дублирует редактируемую карточку
-              - Graph view (centerMode=graph):
-                  - GraphVisualization: graph-kind-toggle TBox|ABox; graph-view-toggle 2D|3D (default 2D, 3D lazy Graph3DCanvas, disabled with graph.webgl_unavailable when WebGL unsupported); graph-scope-toggle full|neighborhood (2D; root centered, depth 1/2/3/5/10 default 3); real layout select Dagre (default)|Grid|Circular with fit-view after relayout; graph-expand-toggle; edge legend; Lucide node icons; table fallback; status visible/total
-                  - neighborhood: клик/Enter/Space по узлу прогрессивно раскрывает/сворачивает соседей; общие пути и циклы обрабатываются детерминированно; фильтры типа/глубины исключают скрытые концы и рёбра
+                  - literals/references lists: применимые к выбранному классу datatype/object properties (label, domain, range/xsd type); при отсутствии выбранного класса — подсказка выбрать класс
+              - Navigation tab (centerMode=graph):
+                  - GraphVisualization: graph-kind-toggle ABox|TBox; graph-view-toggle 2D|3D|Таблица (default 2D, 3D lazy Graph3DCanvas, disabled with graph.webgl_unavailable when WebGL unsupported, table — третье представление навигации); neighborhood depth 1/2/3/5/10|Весь граф (default 1); всегда окрестность выбранной сущности, полный граф через глубину; радиальная раскладка (выбранный узел в центре, кольца/лучи BFS), fit-view после relayout; graph-expand-toggle; edge legend; Lucide node icons; status visible/total; без graph-scope-toggle и выбора Dagre/Grid/Circular
+                  - neighborhood: клик/Enter/Space по узлу выбирает сущность и перецентрирует окрестность; 2D-узлы — кружки с иконкой и подписью около кружка, узлы можно перетаскивать, рёбра живьём пересчитывают концы от позиций узлов и остаются на границе круга, растягиваясь; узлы TBox-2D не содержат значка раскрытия; общие пути и циклы обрабатываются детерминированно; фильтры типа/глубины исключают скрытые концы и рёбра; смена выбранного узла плавно анимируется (2D CSS transform, 3D интерполяция сцены; reduced-motion без анимации)
+                  - edge tooltip (2D и 3D): hover по ребру показывает краткую подсказку «Субъект — Предикат — Объект» (например, Student — subClassOf — Person)
+                  - 3D: радиальная раскладка в трёх измерениях (сферические оболочки BFS с переменным радиусом внутри оболочки для плотных уровней, все оси), подписи около узлов, hover-подсказки на рёбрах; фон совпадает с 2D (--surface-secondary), линейный туман цвета фона усиливает затухание дальних узлов; кнопки zoom in/zoom out/fit view управляют камерой Three.js
+                  - table: узлы окрестности выбранной сущности для выбранной глубины, выбранный узел первым и выделен, колонки тип/удалённость/связи; строки кликабельны и активируются Enter/Space, выбранный узел становится новым корнем окрестности
               - ClassTree (видим на desktop во всех режимах центра, mobile drawer):
                   - toolbar role=toolbar aria-label class_tree.toolbar_label: workspace-create-class (Plus), class-tree-favorites (aria-pressed, persisted vedo.classTree.favorites.<ontologyId>), class-tree-view-toggle (Tree/List), class-tree-expand-toggle (single Expand all ↔ Collapse all toggle)
                   - filter/search + undo
@@ -365,8 +370,8 @@ gui:
           - breakpoint: 1024px (var(--drawer-breakpoint))
           - tree: collapses into left drawer (focus trap, Esc close, returns focus to trigger)
           - inspector: collapses into right drawer (focus trap, Esc close, returns focus to trigger)
-          - toolbar: wraps to at most two compact rows at 375/1024px, secondary actions in workspace-more below 1280px, no horizontal overflow
-          - fullscreen: position fixed inset 0 z-index var(--z-modal); Escape exits (closes open drawer first) and returns focus to workspace-fullscreen-toggle
+          - toolbar: wraps to at most two compact rows at 375/1024px, no horizontal overflow
+          - fullscreen: toggle в центральной панели; position fixed inset 0 z-index var(--z-modal); Escape exits (closes open drawer first) and returns focus to workspace-fullscreen-toggle
           - bottom_panel: tabs details/validation/history/SPARQL, height var(--workspace-bottom-height) 220px
           - minimum_supported_width: 320px, no horizontal page scroll
 

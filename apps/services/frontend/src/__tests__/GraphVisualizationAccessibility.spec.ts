@@ -23,6 +23,7 @@ vi.mock('@/utils/graphEnvironment', () => ({
     warning: 'var(--status-warning)',
     muted: 'var(--text-muted)',
     card: 'var(--card)',
+    surface: 'var(--surface-secondary)',
     text: 'var(--text-primary)'
   }),
   onThemeChange: () => () => {}
@@ -38,7 +39,8 @@ vi.mock('@vue-flow/core', () => ({
   useVueFlow: () => ({
     zoomIn: zoomInMock,
     zoomOut: zoomOutMock,
-    fitView: fitViewMock
+    fitView: fitViewMock,
+    onNodesChange: vi.fn()
   })
 }))
 
@@ -101,35 +103,51 @@ describe('GraphVisualization accessibility and controls', () => {
     expect(root.attributes('aria-label')).toBeTruthy()
     expect(wrapper.find('[role="img"]').exists()).toBe(false)
     const tools = wrapper.findAll('.graph-viz__tool')
-    expect(tools.length).toBe(5)
+    expect(tools.length).toBe(4)
 
-    const zoomButtons = wrapper.findAll(
-      '.graph-viz__tool:not(.graph-viz__tool--table):not(.graph-viz__tool--expand)'
-    )
+    const zoomButtons = wrapper.findAll('.graph-viz__tool:not(.graph-viz__tool--expand)')
     expect(zoomButtons.length).toBe(3)
     for (const button of zoomButtons) {
       expect(button.attributes('aria-label')).toBeTruthy()
       expect(button.attributes('title')).toBeTruthy()
     }
-    expect(wrapper.get('.graph-viz__tool--table').text()).toBeTruthy()
     expect(wrapper.find('.vue-flow__controls').exists()).toBe(false)
     expect(wrapper.find('[data-testid="graph-expand-toggle"]').exists()).toBe(true)
     wrapper.unmount()
   })
 
-  it('should keep the table toggle label unclipped and localize table types', async () => {
-    // given/when: graph mounts and the table fallback is opened
-    const wrapper = mountGraph()
-    const tableButton = wrapper.get('.graph-viz__tool--table')
-    expect(tableButton.text()).toBeTruthy()
-    await tableButton.trigger('click')
+  it('should render the table navigation view with localized types and centered selected row', async () => {
+    // given/when: graph mounts and the table view is selected
+    const wrapper = mountGraph({ selectedNodeId: 'cls-1', neighborhoodDepth: 2 })
+    const viewToggle = wrapper.get('[data-testid="graph-view-toggle"]')
+    await viewToggle.findAll('[role="radio"]')[2]?.trigger('click')
     await nextTick()
 
-    // then: table rows use localized entity types
-    const table = wrapper.get('.graph-viz__table')
+    // then: table rows use localized entity types and selected node is first
+    const table = wrapper.get('[data-testid="graph-navigation-table"]')
     expect(table.text()).toContain('Employee')
     expect(table.text()).toContain('Class')
-    expect(table.text()).toContain('Individual')
+    const rows = table.findAll('tbody tr')
+    expect(rows[0]?.classes()).toContain('graph-viz__table-row--selected')
+    expect(rows[0]?.text()).toContain('Employee')
+    wrapper.unmount()
+  })
+
+  it('should emit node-click when a navigation table row is activated', async () => {
+    // given/when: graph is in table view with Employee selected
+    const wrapper = mountGraph({ selectedNodeId: 'cls-1', neighborhoodDepth: 2 })
+    await wrapper
+      .get('[data-testid="graph-view-toggle"]')
+      .findAll('[role="radio"]')[2]
+      ?.trigger('click')
+    await nextTick()
+    const rows = wrapper.findAll('[data-testid="graph-navigation-table"] tbody tr')
+    const personRow = rows.find((row) => row.text().includes('Person'))
+    expect(personRow).toBeTruthy()
+    // when: the Person row is activated
+    await personRow?.trigger('click')
+    // then: the selected entity is emitted so the workspace re-centers its neighborhood
+    expect(wrapper.emitted('node-click')?.[0]?.[0]).toMatchObject({ id: 'cls-2', type: 'class' })
     wrapper.unmount()
   })
 
@@ -198,47 +216,39 @@ describe('GraphVisualization accessibility and controls', () => {
     wrapper.unmount()
   })
 
-  it('should scope to the selected class neighborhood and progressively expand neighbors when toggled', async () => {
-    // given: graph with selected class and neighborhood scope
+  it('should always show the selected class neighborhood and honor the depth selection', async () => {
+    // given: graph with selected class and depth 1
     const wrapper = mountGraph({
       selectedNodeId: 'cls-1',
-      scope: 'neighborhood',
       neighborhoodDepth: 1
     })
     await nextTick()
     // then: root and immediate neighbors are visible, distant Manager is hidden
     expect(flowNodesOf(wrapper)).toEqual(['cls-1', 'cls-2'])
-    const scopeToggle = wrapper.get('[data-testid="graph-scope-toggle"]')
-    expect(scopeToggle.findAll('[role="radio"]')[1]?.attributes('aria-checked')).toBe('true')
+    expect(wrapper.find('[data-testid="graph-scope-toggle"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="graph-node-toggle-cls-2"]').exists()).toBe(false)
 
-    // when: the neighbor node's expand toggle is clicked
-    const neighborToggle = wrapper.get('[data-testid="graph-node-toggle-cls-2"]')
-    expect(neighborToggle.attributes('aria-expanded')).toBe('false')
-    await neighborToggle.trigger('click')
+    // when: depth changes to "all" (full graph)
+    await wrapper.get('[data-testid="graph-depth"]').setValue('all')
     await nextTick()
-    // then: Manager becomes visible through the expanded neighbor
-    expect(flowNodesOf(wrapper)).toEqual(['cls-1', 'cls-2', 'cls-3'])
-    expect(neighborToggle.attributes('aria-expanded')).toBe('true')
-
-    // when: the neighbor toggle is clicked again
-    await neighborToggle.trigger('click')
     await nextTick()
-    // then: Manager is removed again
-    expect(flowNodesOf(wrapper)).toEqual(['cls-1', 'cls-2'])
+    // then: every node is included
+    expect(flowNodesOf(wrapper)).toEqual(['cls-1', 'cls-2', 'cls-3', 'ind-1'])
+    expect(wrapper.emitted('update:neighborhoodDepth')?.[0]).toEqual(['all'])
     wrapper.unmount()
   })
 
-  it('should show a purposeful hint when neighborhood scope has no selected class', () => {
-    // given/when: neighborhood scope without selected class
-    const wrapper = mountGraph({ scope: 'neighborhood', selectedNodeId: null })
+  it('should show a purposeful hint when no class or individual is selected', () => {
+    // given/when: no selected entity
+    const wrapper = mountGraph({ selectedNodeId: null })
     // then: hint is displayed instead of silently falling back
-    expect(wrapper.text()).toContain('Select a class to see its neighborhood')
+    expect(wrapper.text()).toContain('Select a class or individual to see its neighborhood')
     wrapper.unmount()
   })
 
   it('should visually distinguish the currently selected class or individual node', async () => {
     // given: a class is selected in the graph
-    const wrapper = mountGraph({ selectedNodeId: 'cls-2', scope: 'full' })
+    const wrapper = mountGraph({ selectedNodeId: 'cls-2' })
     await nextTick()
     // then: only the selected node carries the selected state
     let selected = wrapper.findAll('.graph-viz__flow-node--selected')
@@ -258,10 +268,9 @@ describe('GraphVisualization accessibility and controls', () => {
   })
 
   it('should redraw the neighborhood graph when depth changes in the toolbox', async () => {
-    // given: neighborhood scope with depth 1 and cls-1 selected
+    // given: depth 1 and cls-1 selected
     const wrapper = mountGraph({
       selectedNodeId: 'cls-1',
-      scope: 'neighborhood',
       neighborhoodDepth: 1
     })
     await nextTick()

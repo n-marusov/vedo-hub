@@ -3,6 +3,7 @@ export interface GraphThemeTokens {
   warning: string
   muted: string
   card: string
+  surface: string
   text: string
 }
 
@@ -11,6 +12,7 @@ const FALLBACK_TOKENS: GraphThemeTokens = {
   warning: 'var(--status-warning)',
   muted: 'var(--text-muted)',
   card: 'var(--card)',
+  surface: '#161A23',
   text: 'var(--text-primary)'
 }
 
@@ -68,6 +70,7 @@ export function getGraphThemeTokens(): GraphThemeTokens {
     warning: read('--status-warning', FALLBACK_TOKENS.warning),
     muted: read('--text-muted', FALLBACK_TOKENS.muted),
     card: read('--card', FALLBACK_TOKENS.card),
+    surface: read('--surface-secondary', FALLBACK_TOKENS.surface),
     text: read('--text-primary', FALLBACK_TOKENS.text)
   }
 }

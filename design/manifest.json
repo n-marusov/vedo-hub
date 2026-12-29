@@ -1475,6 +1475,12 @@
         "sourceY",
         "targetX",
         "targetY",
+        "sourceWidth",
+        "sourceHeight",
+        "sourceRadius",
+        "targetWidth",
+        "targetHeight",
+        "targetRadius",
         "label",
         "style"
       ],
@@ -1727,11 +1733,8 @@
       "props": [
         "nodes",
         "edges",
-        "showTableFallback",
-        "maxDepth",
         "selectedNodeId",
         "graphKind",
-        "scope",
         "neighborhoodDepth",
         "viewMode",
         "externalControls"
@@ -1754,16 +1757,13 @@
         "webgl-unavailable"
       ],
       "testids": [
-        "`graph-node-toggle-${nodeProps.data.id}`",
         "graph-depth",
         "graph-expand-toggle",
         "graph-kind-toggle",
-        "graph-layout-select",
         "graph-legend",
         "graph-legend-toggle",
-        "graph-neighborhood-depth",
+        "graph-navigation-table",
         "graph-neighborhood-empty",
-        "graph-scope-toggle",
         "graph-view-toggle",
         "graph-webgl-unavailable"
       ]
@@ -2101,17 +2101,13 @@
       "source": "apps/services/frontend/src/components/organisms/OntologyToolbar.vue",
       "core": false,
       "props": [
-        "ontologyName",
-        "ontologyId",
         "refs",
         "currentRef",
         "refType",
         "workingBranch",
         "dirty",
         "isReadOnly",
-        "saving",
         "aiOpen",
-        "fullscreen",
         "refsLoading",
         "refsError"
       ],
@@ -2119,21 +2115,13 @@
       "events": [
         "selectRef",
         "returnToBranch",
-        "save",
         "commit",
-        "publish",
-        "toggleAi",
-        "toggleFullscreen"
+        "toggleAi"
       ],
       "states": [],
       "testids": [
         "workspace-ai-import",
-        "workspace-commit",
-        "workspace-fullscreen-toggle",
-        "workspace-more",
-        "workspace-overview-link",
-        "workspace-publish",
-        "workspace-save"
+        "workspace-commit"
       ]
     },
     {
@@ -2978,10 +2966,12 @@
         "abox-row-open",
         "graph-kind-toggle",
         "graph-neighborhood-depth",
-        "graph-scope-toggle",
         "graph-view-toggle",
         "nl-to-owl-generate",
         "nl-to-owl-input",
+        "objects-literals-list",
+        "objects-references-list",
+        "objects-subtabs",
         "refinement-input",
         "refinement-submit",
         "show-all-individuals",
@@ -2989,6 +2979,7 @@
         "workspace-center-view-toggle",
         "workspace-drawer-scrim",
         "workspace-error",
+        "workspace-fullscreen-toggle",
         "workspace-inspector",
         "workspace-inspector-back",
         "workspace-inspector-drawer-toggle",

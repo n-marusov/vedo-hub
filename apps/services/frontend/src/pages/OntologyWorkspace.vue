@@ -34,26 +34,19 @@
             </div>
             <OntologyToolbar
               ref="toolbarRef"
-              :ontology-name="ontologyName"
-              :ontology-id="ontologyId"
               :refs="switcherRefs"
               :current-ref="currentRef"
               :ref-type="refType"
               :working-branch="workingBranch"
               :dirty="dirty"
               :is-read-only="isReadOnly"
-              :saving="saving"
               :ai-open="showAiPanel"
-              :fullscreen="isFullscreen"
               :refs-loading="refsLoading"
               :refs-error="refsError"
               @select-ref="handleSelectRef"
               @return-to-branch="handleReturnToBranch"
-              @save="handleSave"
               @commit="handleCommit"
-              @publish="handlePublish"
               @toggle-ai="handleToggleAi"
-              @toggle-fullscreen="toggleFullscreen()"
             />
 
             <div v-if="isReadOnly" class="workspace-readonly-banner" role="status">
@@ -243,16 +236,7 @@
                     :label="t('graph.view_mode_label')"
                     @update:model-value="onGraphViewModeChange"
                   />
-                  <SegmentedControl
-                    v-if="graphViewMode === '2d'"
-                    data-testid="graph-scope-toggle"
-                    :model-value="graphScope"
-                    :options="graphScopeOptions"
-                    :label="t('graph.scope_label')"
-                    @update:model-value="onGraphScopeChange"
-                  />
                   <Select
-                    v-if="graphViewMode === '2d' && graphScope === 'neighborhood'"
                     class="workspace-center-bar__depth"
                     :model-value="String(graphNeighborhoodDepth)"
                     data-testid="graph-neighborhood-depth"
@@ -264,6 +248,18 @@
                 </template>
 
                 <span class="workspace-center-bar__spacer"></span>
+                <IconButton
+                  ref="fullscreenToggleRef"
+                  size="sm"
+                  data-testid="workspace-fullscreen-toggle"
+                  :pressed="isFullscreen"
+                  :label="isFullscreen ? t('ontology_workspace.exit_fullscreen') : t('ontology_workspace.enter_fullscreen')"
+                  :title="isFullscreen ? t('ontology_workspace.exit_fullscreen') : t('ontology_workspace.enter_fullscreen')"
+                  @click="toggleFullscreen()"
+                >
+                  <Minimize2 v-if="isFullscreen" :size="16" aria-hidden="true" />
+                  <Maximize2 v-else :size="16" aria-hidden="true" />
+                </IconButton>
                 <GhostButton
                   ref="treeToggleRef"
                   size="sm"
@@ -346,6 +342,17 @@
                   ]"
                 >
                   <template v-if="centerMode === 'objects'">
+                    <div class="workspace-objects__tabs">
+                      <SegmentedControl
+                        data-testid="objects-subtabs"
+                        :model-value="objectsSubTab"
+                        :options="objectsSubTabOptions"
+                        :label="t('ontology_workspace.objects_subtabs_label')"
+                        @update:model-value="onObjectsSubTabChange"
+                      />
+                    </div>
+
+                    <template v-if="objectsSubTab === 'objects'">
                     <AboxObjectsToolbar
                       :ontology-id="ontologyId"
                       :classes="flatClasses"
@@ -507,6 +514,75 @@
                         {{ linkedIndividualError }}
                       </p>
                     </div>
+                    </template>
+
+                    <div
+                      v-else-if="objectsSubTab === 'literals'"
+                      class="workspace-objects__body"
+                      data-testid="objects-literals-list"
+                    >
+                      <p v-if="!selectedClassId" class="panel-state">
+                        {{ t('ontology_workspace.objects_select_class_hint') }}
+                      </p>
+                      <p v-else-if="applicableLiteralProperties.length === 0" class="panel-state">
+                        {{ t('ontology_workspace.objects_literals_empty') }}
+                      </p>
+                      <ul v-else class="property-summary-list">
+                        <li
+                          v-for="prop in applicableLiteralProperties"
+                          :key="prop.id"
+                          class="property-summary-row"
+                        >
+                          <GhostButton
+                            size="sm"
+                            class="property-summary-row__name"
+                            @click="selectProperty(prop.id)"
+                          >
+                            {{ prop.label || prop.id }}
+                          </GhostButton>
+                          <span class="property-summary-row__meta">
+                            {{ prop.xsdType ? `xsd:${prop.xsdType}` : prop.id }}
+                          </span>
+                          <span class="property-summary-row__meta">
+                            {{ prop.domains.join(', ') || '—' }}
+                          </span>
+                        </li>
+                      </ul>
+                    </div>
+
+                    <div
+                      v-else
+                      class="workspace-objects__body"
+                      data-testid="objects-references-list"
+                    >
+                      <p v-if="!selectedClassId" class="panel-state">
+                        {{ t('ontology_workspace.objects_select_class_hint') }}
+                      </p>
+                      <p v-else-if="applicableReferenceProperties.length === 0" class="panel-state">
+                        {{ t('ontology_workspace.objects_references_empty') }}
+                      </p>
+                      <ul v-else class="property-summary-list">
+                        <li
+                          v-for="prop in applicableReferenceProperties"
+                          :key="prop.id"
+                          class="property-summary-row"
+                        >
+                          <GhostButton
+                            size="sm"
+                            class="property-summary-row__name"
+                            @click="selectProperty(prop.id)"
+                          >
+                            {{ prop.label || prop.id }}
+                          </GhostButton>
+                          <span class="property-summary-row__meta">
+                            {{ (prop.ranges ?? []).join(', ') || '—' }}
+                          </span>
+                          <span class="property-summary-row__meta">
+                            {{ prop.domains.join(', ') || '—' }}
+                          </span>
+                        </li>
+                      </ul>
+                    </div>
                   </template>
 
                   <template v-else>
@@ -515,14 +591,11 @@
                       :edges="centerGraphEdges"
                       :selected-node-id="selectedGraphNodeId"
                       :graph-kind="graphKind"
-                      :scope="graphScope"
                       :neighborhood-depth="graphNeighborhoodDepth"
                       :view-mode="graphViewMode"
                       :external-controls="true"
-                      :show-table-fallback="false"
                       @node-click="onGraphNodeClick"
                       @update:graph-kind="onGraphKindChange"
-                      @update:scope="onGraphScopeChange"
                       @update:neighborhood-depth="onGraphNeighborhoodDepthChange"
                       @update:view-mode="onGraphViewModeChange"
                     />
@@ -785,11 +858,11 @@ import { useNavigationState } from '@/composables/useNavigationState'
 import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
 import { useVersionContext } from '@/composables/useVersionContext'
 import type { AboxColumnId, AboxSortState } from '@/types/abox'
-import type { GraphEdge, GraphKind, GraphNode, GraphScope, GraphViewMode } from '@/types/graph'
+import type { GraphEdge, GraphKind, GraphNode, GraphViewMode } from '@/types/graph'
 import { supportsWebGL } from '@/utils/graphEnvironment'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError } from '@/utils/user-facing-error'
-import { ArrowLeft, FileText, MessageSquare, X } from '@lucide/vue'
+import { ArrowLeft, FileText, Maximize2, MessageSquare, Minimize2, X } from '@lucide/vue'
 import { useQuery } from '@vue/apollo-composable'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -829,20 +902,21 @@ const INSPECTOR_MAX_WIDTH = 520
 const CENTER_MIN_WIDTH = 240
 const PANEL_WIDTHS_KEY = 'vedo.workspace.panelWidths'
 
+type ObjectsSubTab = 'objects' | 'literals' | 'references'
+
 const centerMode = ref<CenterMode>('objects')
+const objectsSubTab = ref<ObjectsSubTab>('objects')
 const graphKind = ref<GraphKind>('tbox')
-const graphScope = ref<GraphScope>('full')
-const graphNeighborhoodDepth = ref(3)
+const graphNeighborhoodDepth = ref<number | 'all'>(1)
 const graphViewMode = ref<GraphViewMode>('2d')
-const graphScopeTouched = ref(false)
 const webglSupported = supportsWebGL()
 const aiSuggestionsOpen = ref(true)
 const inspectorStack = ref<InspectorContext[]>([])
 const isFullscreen = ref(false)
 const toolbarRef = ref<{
   focusAiTrigger: () => void
-  focusFullscreenToggle: () => void
 } | null>(null)
+const fullscreenToggleRef = ref<{ focus: () => void } | null>(null)
 
 const treeWidth = ref(DEFAULT_TREE_WIDTH)
 const inspectorWidth = ref(DEFAULT_INSPECTOR_WIDTH)
@@ -919,7 +993,7 @@ function setFullscreen(active: boolean, input: 'button' | 'escape'): void {
   isFullscreen.value = active
   logUiEvent('workspace.fullscreen.toggle', { active, input }, 'debug')
   if (!active) {
-    void nextTick(() => toolbarRef.value?.focusFullscreenToggle())
+    void nextTick(() => fullscreenToggleRef.value?.focus())
   }
 }
 
@@ -946,7 +1020,6 @@ function togglePanel(panel: 'tree' | 'inspector'): void {
 }
 
 const {
-  projectName,
   workingBranch,
   ref: currentRef,
   refType,
@@ -964,7 +1037,6 @@ const {
   returnToBranch
 } = useVersionContext()
 
-const ontologyName = computed(() => projectName.value || ontologyId.value)
 const loadErrorText = computed(() =>
   error.value ? describeApiError(new Error(error.value), t, 'workspace') : ''
 )
@@ -1001,29 +1073,37 @@ const centerViewOptions = computed(() => [
   { value: 'objects', label: t('ontology_workspace.center_view_objects') },
   { value: 'graph', label: t('ontology_workspace.center_view_graph') }
 ])
+const objectsSubTabOptions = computed(() => [
+  { value: 'objects', label: t('ontology_workspace.objects_subtab_objects') },
+  { value: 'literals', label: t('ontology_workspace.objects_subtab_literals') },
+  { value: 'references', label: t('ontology_workspace.objects_subtab_references') }
+])
 const graphKindOptions = computed(() => [
   { value: 'tbox', label: t('graph.kind_tbox') },
   { value: 'abox', label: t('graph.kind_abox') }
 ])
 const graphViewModeOptions = computed(() => [
   { value: '2d', label: t('graph.view_2d') },
-  { value: '3d', label: t('graph.view_3d'), disabled: !webglSupported }
+  { value: '3d', label: t('graph.view_3d'), disabled: !webglSupported },
+  { value: 'table', label: t('graph.view_table') }
 ])
-const graphScopeOptions = computed(() => [
-  { value: 'full', label: t('graph.scope_full') },
-  { value: 'neighborhood', label: t('graph.scope_neighborhood') }
-])
-const neighborhoodDepthOptions = [
+const neighborhoodDepthOptions = computed(() => [
   { value: '1', label: '1' },
   { value: '2', label: '2' },
   { value: '3', label: '3' },
   { value: '5', label: '5' },
-  { value: '10', label: '10' }
-]
+  { value: '10', label: '10' },
+  { value: 'all', label: t('graph.depth_all') }
+])
 
 function onCenterModeChange(value: string): void {
   centerMode.value = value === 'graph' ? 'graph' : 'objects'
   logUiEvent('workspace.center_view.change', { mode: centerMode.value }, 'debug')
+}
+
+function onObjectsSubTabChange(value: string): void {
+  objectsSubTab.value = value === 'literals' || value === 'references' ? value : 'objects'
+  logUiEvent('workspace.objects_subtab.change', { tab: objectsSubTab.value }, 'debug')
 }
 
 function onGraphKindChange(value: string): void {
@@ -1032,7 +1112,7 @@ function onGraphKindChange(value: string): void {
 }
 
 function onGraphViewModeChange(value: string): void {
-  const mode: GraphViewMode = value === '3d' ? '3d' : '2d'
+  const mode: GraphViewMode = value === '3d' ? '3d' : value === 'table' ? 'table' : '2d'
   if (mode === '3d' && !webglSupported) return
   graphViewMode.value = mode
   try {
@@ -1043,25 +1123,13 @@ function onGraphViewModeChange(value: string): void {
   logUiEvent('graph.view_mode.change', { mode, source: 'toolbar' }, 'debug')
 }
 
-function onGraphScopeChange(value: string): void {
-  graphScope.value = value === 'neighborhood' ? 'neighborhood' : 'full'
-  graphScopeTouched.value = true
-  try {
-    localStorage.setItem('vedo.graph.scope', graphScope.value)
-  } catch {
-    // ignore storage failures
-  }
-  logUiEvent('workspace.graph_scope.change', { scope: graphScope.value }, 'debug')
-}
-
 function onGraphNeighborhoodDepthChange(value: string | number): void {
-  graphNeighborhoodDepth.value = Number(value) || 3
+  graphNeighborhoodDepth.value = value === 'all' ? 'all' : Number(value) || 1
 }
 
 // ── Save Draft state ────────────────────────────────────────────────────────
 
 const draftState = useDraftState()
-const saving = ref(false)
 
 // ── AI Import Panel state ──────────────────────────────────────────────────
 
@@ -1428,6 +1496,24 @@ const classProperties = computed(() => {
     }))
 })
 
+function appliesDirectlyToSelectedClass(property: PropertySummary): boolean {
+  const classId = selectedClassId.value
+  if (!classId) return false
+  return property.domains.length === 0 || property.domains.includes(classId)
+}
+
+const applicableLiteralProperties = computed(() =>
+  ontologyProperties.value.filter(
+    (property) => property.propertyType === 'datatype' && appliesDirectlyToSelectedClass(property)
+  )
+)
+
+const applicableReferenceProperties = computed(() =>
+  ontologyProperties.value.filter(
+    (property) => property.propertyType === 'object' && appliesDirectlyToSelectedClass(property)
+  )
+)
+
 const selectedClassEntity = computed(() =>
   selectedClass.value
     ? {
@@ -1500,7 +1586,7 @@ const tboxGraphEdges = computed(() => {
         source: cls.id,
         target: cls.parentId,
         type: 'subclass_of',
-        label: `${t('graph.edge_subclass')}: ${cls.label} → ${parentLabel}`
+        label: `${cls.label} — subClassOf — ${parentLabel}`
       })
     }
   }
@@ -1516,7 +1602,7 @@ const tboxGraphEdges = computed(() => {
           source: domain,
           target: range,
           type: 'object_property',
-          label: `${t('graph.edge_object_property')} «${propertyLabel}»: ${domainLabel} → ${rangeLabel}`
+          label: `${domainLabel} — ${propertyLabel} — ${rangeLabel}`
         })
       }
     }
@@ -1614,7 +1700,7 @@ const aboxGraphEdges = computed(() => {
         source: ind.id,
         target: ind.classId,
         type: 'subclass_of',
-        label: `${t('graph.edge_rdf_type')}: ${ind.label} → ${ind.classLabel || ind.classId}`
+        label: `${ind.label} — rdf:type — ${ind.classLabel || ind.classId}`
       })
     }
     // Object property edges from referenceValues
@@ -1625,7 +1711,7 @@ const aboxGraphEdges = computed(() => {
           source: ind.id,
           target: ref.targetId,
           type: 'object_property',
-          label: `${t('graph.edge_object_property')} «${propertyLabel}»: ${ind.label} → ${ref.targetLabel || ref.targetId}`
+          label: `${ind.label} — ${propertyLabel} — ${ref.targetLabel || ref.targetId}`
         })
       }
     }
@@ -1948,57 +2034,6 @@ async function handleCommitted(result: {
   )
 }
 
-function handlePublish(): void {
-  if (isReadOnly.value) return
-  logUiEvent(
-    'workspace.publish.open',
-    { available: true, ontologyId: ontologyId.value, ref: currentRef.value },
-    'debug'
-  )
-  void router.push({
-    name: 'project-releases',
-    params: { id: ontologyId.value },
-    query: { publish: '1' }
-  })
-}
-
-async function handleSave(): Promise<void> {
-  if (isReadOnly.value || saving.value || !draftState.hasUnsavedChanges.value) return
-  saving.value = true
-  try {
-    const success = await draftState.saveDraft()
-    if (success) {
-      console.debug(
-        JSON.stringify({
-          level: 'debug',
-          msg: 'workspace.draft.save_success',
-          ts: new Date().toISOString()
-        })
-      )
-    } else {
-      console.warn(
-        JSON.stringify({
-          level: 'warn',
-          msg: 'workspace.draft.save_no_changes',
-          ts: new Date().toISOString()
-        })
-      )
-    }
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err)
-    console.error(
-      JSON.stringify({
-        level: 'error',
-        msg: 'workspace.draft.save_failed',
-        error: msg,
-        ts: new Date().toISOString()
-      })
-    )
-  } finally {
-    saving.value = false
-  }
-}
-
 // ── Class tree ───────────────────────────────────────────────────────────────────────
 
 const { result: classTreeResult, refetch: refetchClassTree } = useQuery(
@@ -2120,9 +2155,6 @@ watch(filteredAndSortedIndividuals, (list) => {
 function onObjectsClassChange(value: string | null): void {
   selectedClassId.value = value
   listPage.value = 0
-  if (!graphScopeTouched.value) {
-    graphScope.value = value ? 'neighborhood' : 'full'
-  }
   logUiEvent('workspace.abox.class_filter', { classId: value }, 'debug')
 }
 
@@ -2145,7 +2177,6 @@ function clearObjectsFilter(): void {
   selectedClassId.value = null
   individualSearch.value = ''
   listPage.value = 0
-  if (!graphScopeTouched.value) graphScope.value = 'full'
   void refetchIndividuals()
   logUiEvent('workspace.abox.class_filter', { classId: null }, 'debug')
 }
@@ -2567,9 +2598,6 @@ function selectClass(classId: string) {
   selectedIndividualDetail.value = null
   aiSuggestionsOpen.value = true
   listPage.value = 0
-  if (!graphScopeTouched.value) {
-    graphScope.value = classId ? 'neighborhood' : 'full'
-  }
   navigationState.setSelectedEntityId(classId)
   if (typeof route.query.entity !== 'string' || route.query.entity !== classId) {
     void router.replace({ query: { ...route.query, entity: classId } })
@@ -2748,6 +2776,42 @@ watch(currentRef, () => {
 
 .workspace-center-bar__depth {
   min-width: 64px;
+}
+
+.workspace-objects__tabs {
+  display: flex;
+  flex: 0 0 auto;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border-default);
+  background: var(--card);
+}
+
+.property-summary-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: 0 var(--space-3);
+  list-style: none;
+}
+
+.property-summary-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--font-size-sm);
+}
+
+.property-summary-row__name {
+  min-width: 120px;
+  justify-content: flex-start;
+}
+
+.property-summary-row__meta {
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
 }
 
 .workspace-drawer-btn.btn {

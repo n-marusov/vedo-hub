@@ -45,8 +45,7 @@ test.describe('Review workflow — revision context and commit proposal', () => 
     // then: read-only banner is visible and mutation entry points are disabled
     await expect(page.getByTestId('revision-context-readonly-banner')).toBeVisible()
     await expect(page.getByTestId('workspace-create-class')).toBeDisabled()
-    await expect(page.getByTestId('workspace-save')).toBeDisabled()
-    await expect(page.getByTestId('workspace-publish')).toBeDisabled()
+    await expect(page.getByTestId('workspace-commit')).toBeDisabled()
   })
 
   test('should not emit mutation requests while viewing a read-only snapshot', async ({ page }) => {
