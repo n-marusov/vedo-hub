@@ -8,7 +8,7 @@
 use std::time::Duration;
 
 use neo4rs::ConfigBuilder;
-use tracing::info;
+use tracing::{info, warn};
 
 /// Default Neo4j connection URI
 const DEFAULT_NEO4J_URI: &str = "bolt://localhost:7687";
@@ -16,6 +16,39 @@ const DEFAULT_NEO4J_URI: &str = "bolt://localhost:7687";
 const DEFAULT_NEO4J_USER: &str = "neo4j";
 /// Default Neo4j password
 const DEFAULT_NEO4J_PASSWORD: &str = "password";
+
+/// Indexes required for fast state materialization and class lookups. Without
+/// them, edge creation (`MATCH (c:Class {id, ontology_id})`) scans every Class
+/// node per row and large ontologies (ENVO, ~6.6k classes) exceed request
+/// timeouts.
+const SCHEMA_INDEX_STATEMENTS: [&str; 3] = [
+    "CREATE INDEX class_ontology_id_idx IF NOT EXISTS \
+     FOR (c:Class) ON (c.ontology_id, c.id)",
+    "CREATE INDEX property_ontology_id_idx IF NOT EXISTS \
+     FOR (p:Property) ON (p.ontology_id, p.id)",
+    "CREATE INDEX individual_ontology_id_idx IF NOT EXISTS \
+     FOR (i:Individual) ON (i.ontology_id, i.id)",
+];
+
+/// Executes a schema statement and drains its result stream.
+async fn execute_schema(graph: &neo4rs::Graph, cypher: &str) -> Result<(), neo4rs::Error> {
+    let mut stream = graph.execute(neo4rs::query(cypher)).await?;
+    while stream.next().await?.is_some() {}
+    Ok(())
+}
+
+/// Ensures the Neo4j indexes exist and waits for them to come online.
+async fn ensure_schema(graph: &neo4rs::Graph) {
+    for statement in SCHEMA_INDEX_STATEMENTS {
+        if let Err(error) = execute_schema(graph, statement).await {
+            warn!(error = %error, statement, "Failed to create Neo4j schema index");
+            return;
+        }
+    }
+    if let Err(error) = execute_schema(graph, "CALL db.awaitIndexes(60)").await {
+        warn!(error = %error, "Failed waiting for Neo4j indexes to come online");
+    }
+}
 
 /// The shared Neo4j connection pool.
 #[derive(Clone)]
@@ -77,6 +110,8 @@ pub async fn create_pool(config: &Neo4jConfig) -> Result<Neo4jPool, neo4rs::Erro
         .build()?;
 
     let graph = connect_with_retry(conf, 5).await?;
+
+    ensure_schema(&graph).await;
 
     info!(
         uri = %config.uri,
