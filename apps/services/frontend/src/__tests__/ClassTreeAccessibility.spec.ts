@@ -145,11 +145,12 @@ describe('ClassTree classic TreeView accessibility', () => {
       'workspace-create-class',
       'class-tree-favorites',
       'class-tree-view-toggle',
-      'class-tree-expand-all',
-      'class-tree-collapse-all'
+      'class-tree-expand-toggle'
     ]) {
       expect(wrapper.find(`[data-testid="${id}"]`).exists()).toBe(true)
     }
+    expect(wrapper.find('[data-testid="class-tree-expand-all"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="class-tree-collapse-all"]').exists()).toBe(false)
     // when: create is clicked
     await wrapper.get('[data-testid="workspace-create-class"]').trigger('click')
     // then: create-class is emitted
@@ -163,9 +164,11 @@ describe('ClassTree classic TreeView accessibility', () => {
     // when: favorites filter is enabled
     const favorites = wrapper.get('[data-testid="class-tree-favorites"]')
     expect(favorites.attributes('aria-pressed')).toBe('false')
+    expect(favorites.classes()).not.toContain('icon-btn--pressed')
     await favorites.trigger('click')
     // then: ancestors and favorite remain visible
     expect(favorites.attributes('aria-pressed')).toBe('true')
+    expect(favorites.classes()).toContain('icon-btn--pressed')
     expect(wrapper.text()).toContain('Manager')
     expect(wrapper.text()).toContain('Employee')
     expect(wrapper.text()).toContain('Person')
@@ -194,13 +197,17 @@ describe('ClassTree classic TreeView accessibility', () => {
     expect(wrapper.find('[role="listbox"]').exists()).toBe(true)
     await wrapper.get('[data-testid="class-tree-view-toggle"]').trigger('click')
 
-    // when: expand all is clicked
-    await wrapper.get('[data-testid="class-tree-expand-all"]').trigger('click')
-    // then: nested rows become visible
+    const expandToggle = wrapper.get('[data-testid="class-tree-expand-toggle"]')
+    // when: expand toggle is clicked
+    expect(expandToggle.attributes('aria-label')).toBe('Expand all')
+    await expandToggle.trigger('click')
+    // then: nested rows become visible and the control switches to collapse
     expect(wrapper.text()).toContain('Person')
-    // when: collapse all is clicked
-    await wrapper.get('[data-testid="class-tree-collapse-all"]').trigger('click')
-    // then: children are hidden again
+    expect(expandToggle.attributes('aria-label')).toBe('Collapse all')
+    // when: the same toggle is clicked again
+    await expandToggle.trigger('click')
+    // then: children are hidden again and the control switches back
     expect(wrapper.text()).not.toContain('Person')
+    expect(expandToggle.attributes('aria-label')).toBe('Expand all')
   })
 })

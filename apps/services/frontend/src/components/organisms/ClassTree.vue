@@ -41,21 +41,13 @@
         </IconButton>
         <IconButton
           size="sm"
-          :label="t('class_tree.expand_all')"
-          data-testid="class-tree-expand-all"
-          :title="t('class_tree.expand_all')"
-          @click="expandAll"
+          :label="isAllExpanded ? t('class_tree.collapse_all') : t('class_tree.expand_all')"
+          data-testid="class-tree-expand-toggle"
+          :title="isAllExpanded ? t('class_tree.collapse_all') : t('class_tree.expand_all')"
+          @click="toggleExpandAll"
         >
-          <ChevronsUpDown :size="16" aria-hidden="true" />
-        </IconButton>
-        <IconButton
-          size="sm"
-          :label="t('class_tree.collapse_all')"
-          data-testid="class-tree-collapse-all"
-          :title="t('class_tree.collapse_all')"
-          @click="collapseAll"
-        >
-          <ChevronsDownUp :size="16" aria-hidden="true" />
+          <ChevronsDownUp v-if="isAllExpanded" :size="16" aria-hidden="true" />
+          <ChevronsUpDown v-else :size="16" aria-hidden="true" />
         </IconButton>
       </div>
       <SearchInput
@@ -327,6 +319,18 @@ const flatVisibleNodes = computed<TreeNode[]>(() => {
   return out
 })
 
+const expandableIds = computed<Set<string>>(() => {
+  const ids = new Set<string>()
+  collectIds(filteredNodes.value, ids, true)
+  return ids
+})
+
+const isAllExpanded = computed(
+  () =>
+    expandableIds.value.size > 0 &&
+    [...expandableIds.value].every((id) => expandedIds.value.has(id))
+)
+
 const firstVisibleId = computed<string | null>(() => {
   if (viewMode.value === 'list') return flatVisibleNodes.value[0]?.id ?? null
   return filteredNodes.value[0]?.id ?? null
@@ -482,6 +486,11 @@ function toggleViewMode(): void {
   )
 }
 
+function toggleExpandAll(): void {
+  if (isAllExpanded.value) collapseAll()
+  else expandAll()
+}
+
 function expandAll(): void {
   const next = new Set<string>()
   collectIds(filteredNodes.value, next, true)
@@ -584,7 +593,6 @@ function findParentIds(nodes: TreeNode[], targetId: string): string[] {
 
 <style scoped>
 .class-tree {
-  --class-tree-row-height: 32px;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -638,8 +646,8 @@ function findParentIds(nodes: TreeNode[], targetId: string): string[] {
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  min-height: var(--target-min-size);
-  padding: var(--space-1) var(--space-3);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
   cursor: pointer;
   border-radius: var(--radius-sm);
 }
@@ -690,10 +698,6 @@ function findParentIds(nodes: TreeNode[], targetId: string): string[] {
 }
 
 @media (max-width: 1023px), (pointer: coarse) {
-  .class-tree {
-    --class-tree-row-height: var(--touch-target);
-  }
-
   .class-tree__flat-item {
     min-height: var(--touch-target);
   }

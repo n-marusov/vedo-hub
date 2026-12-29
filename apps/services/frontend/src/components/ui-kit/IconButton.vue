@@ -4,7 +4,11 @@
   <button
     ref="buttonRef"
     :type="type"
-    :class="['icon-btn', `icon-btn--${size}`, { 'icon-btn--disabled': disabled }]"
+    :class="[
+      'icon-btn',
+      `icon-btn--${size}`,
+      { 'icon-btn--disabled': disabled, 'icon-btn--pressed': pressed }
+    ]"
     :disabled="disabled"
     :aria-label="label"
     :aria-pressed="pressed"
@@ -55,6 +59,11 @@ defineExpose({
 }
 .icon-btn:active:not(.icon-btn--disabled) {
   background-color: var(--surface-active);
+}
+.icon-btn--pressed,
+.icon-btn--pressed:hover:not(.icon-btn--disabled) {
+  background-color: var(--primary-muted);
+  color: var(--primary-text);
 }
 .icon-btn:focus-visible {
   outline: 2px solid var(--border-focus);

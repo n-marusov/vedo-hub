@@ -143,7 +143,7 @@ const tabindex = computed(() =>
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
-  min-height: var(--class-tree-row-height, 32px);
+  min-height: var(--control-height-sm);
   padding: 0 var(--space-2) 0 var(--space-1);
   border-radius: var(--radius-sm);
   transition: background-color var(--transition-fast), color var(--transition-fast);
@@ -200,13 +200,13 @@ const tabindex = computed(() =>
 
 .class-tree__children > .class-tree__item:last-child::before {
   bottom: auto;
-  height: calc(var(--class-tree-row-height, 32px) / 2);
+  height: calc(var(--control-height-sm) / 2);
 }
 
 .class-tree__children > .class-tree__item > .class-tree__node > .class-tree__row::before {
   content: '';
   position: absolute;
-  top: calc(var(--class-tree-row-height, 32px) / 2);
+  top: calc(var(--control-height-sm) / 2);
   left: -12px;
   width: 12px;
   height: 1px;
@@ -282,6 +282,18 @@ const tabindex = computed(() =>
 }
 
 @media (max-width: 1023px), (pointer: coarse) {
+  .class-tree__row {
+    min-height: var(--touch-target);
+  }
+
+  .class-tree__children > .class-tree__item:last-child::before {
+    height: calc(var(--touch-target) / 2);
+  }
+
+  .class-tree__children > .class-tree__item > .class-tree__node > .class-tree__row::before {
+    top: calc(var(--touch-target) / 2);
+  }
+
   .class-tree__toggle {
     width: var(--touch-target);
     height: var(--touch-target);

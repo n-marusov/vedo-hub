@@ -42,7 +42,7 @@ describe('AboxObjectsToolbar', () => {
     // then: class-only favorites/tree/expand actions are absent
     expect(wrapper.find('[data-testid="class-tree-favorites"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="class-tree-view-toggle"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="class-tree-expand-all"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="class-tree-expand-toggle"]').exists()).toBe(false)
   })
 
   it('should persist visible columns per ontology when column checkboxes change', async () => {

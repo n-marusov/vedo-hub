@@ -1222,8 +1222,7 @@
       ],
       "testids": [
         "`class-tree-favorite-${node.id}`",
-        "class-tree-collapse-all",
-        "class-tree-expand-all",
+        "class-tree-expand-toggle",
         "class-tree-favorites",
         "class-tree-no-favorites",
         "class-tree-view-toggle",
