@@ -33,10 +33,29 @@ parsed from `envo.obo` by `deploy/seeds/dev/seed.mjs`.
 ## ENVO
 
 `envo.obo` is the Environment Ontology release `2026-10-23` downloaded from
-<https://purl.obolibrary.org/obo/envo.obo> (CC0 1.0). `seed.mjs` parses it at
-seed time into classes (`is_a` hierarchy + definitions) and object properties
-(ENVO/BFO/RO relations used between ENVO classes), filtering out obsolete terms
-and keeping direct external parents (BFO, RO, PATO, UBERON, ...) as stubs.
+<https://purl.obolibrary.org/obo/envo.obo> (CC0 1.0). `seed.mjs` parses the
+bundled OBO at seed time and seeds the full live content rather than an
+ENVO-prefix subset:
+
+- all 6,612 non-obsolete terms in the file (ENVO plus terms from imported
+  ontologies included in the OBO) as classes, with the `is_a` hierarchy and
+  definitions kept in `comment`;
+- OBO literals preserved as class annotations: synonyms, xrefs, alternate IDs,
+  subsets, OBO comments, `property_value`, `created_by` / `creation_date`,
+  `replaced_by` / `consider`, `intersection_of` / `union_of` / `disjoint_from`;
+- `relationship` statements preserved as class annotations (`property_iri` is
+  the relation IRI, value is the target class ID) because VEDO's class model has
+  no dedicated TBox relation edge; the relation itself is also seeded as a
+  property;
+- all 165 non-obsolete `[Typedef]` properties with definitions, domains/ranges,
+  characteristics (`transitive`, `symmetric`, `functional`,
+  `inverse_functional`) and typedef annotations, plus synthetic annotation
+  properties for the literal annotations (209 properties total).
+
+Obsolete terms/typedefs are still filtered out. The seed commit step chunks
+large ENVO deltas and tags them with the revision plus a content digest, so an
+updated OBO refreshes an already-seeded dev project as well as seeding a fresh
+one.
 
 ## Architecture
 

@@ -190,6 +190,13 @@ function classTriples(cls) {
   for (const parent of cls.parents ?? []) {
     out.push({ s: cls.id, p: 'rdfs:subClassOf', o: parent })
   }
+  for (const annotation of cls.annotations ?? []) {
+    out.push({
+      s: cls.id,
+      p: `vedo:annotation:${annotation.propertyIri}`,
+      o: String(annotation.value)
+    })
+  }
   return out
 }
 
@@ -214,6 +221,20 @@ function propertyTriples(prop) {
     for (const range of prop.ranges ?? []) {
       out.push({ s: prop.id, p: 'rdfs:range', o: range })
     }
+  }
+  if (prop.characteristics) {
+    out.push({
+      s: prop.id,
+      p: 'vedo:characteristics',
+      o: JSON.stringify(prop.characteristics)
+    })
+  }
+  for (const annotation of prop.annotations ?? []) {
+    out.push({
+      s: prop.id,
+      p: `vedo:annotation:${annotation.propertyIri}`,
+      o: String(annotation.value)
+    })
   }
   return out
 }
@@ -314,6 +335,45 @@ function loadDemoOntology(projectKey) {
 // ── ENVO ontology loader (deploy/seeds/vedo-demos/envo.obo) ─────────────
 
 const ENVO_OBO_PATH = path.resolve(__dirname, '..', 'vedo-demos', 'envo.obo')
+const ENVO_SEED_REVISION = 'envo-obo-2026-10-23-full'
+
+const OBO_SYNONYM_IRIS = {
+  EXACT: 'oboInOwl:hasExactSynonym',
+  RELATED: 'oboInOwl:hasRelatedSynonym',
+  BROAD: 'oboInOwl:hasBroadSynonym',
+  NARROW: 'oboInOwl:hasNarrowSynonym'
+}
+
+// Relation-like OBO tags are preserved as annotations where the VEDO class
+// model has no dedicated edge field. They do not need synthetic property
+// nodes: the real relation/OBO property is defined elsewhere or is built in.
+const OBO_STRUCTURAL_ANNOTATION_IRIS = new Set([
+  'owl:disjointWith',
+  'rdfs:subPropertyOf',
+  'owl:inverseOf',
+  'owl:propertyChainAxiom',
+  'oboInOwl:intersection_of',
+  'oboInOwl:union_of',
+  'oboInOwl:transitive_over',
+  'oboInOwl:expandExpressionTo',
+  'oboInOwl:expandAssertionTo'
+])
+
+const OBO_ANNOTATION_LABELS = {
+  'rdfs:comment': 'comment',
+  'oboInOwl:hasExactSynonym': 'exact synonym',
+  'oboInOwl:hasRelatedSynonym': 'related synonym',
+  'oboInOwl:hasBroadSynonym': 'broad synonym',
+  'oboInOwl:hasNarrowSynonym': 'narrow synonym',
+  'oboInOwl:hasDbXref': 'database cross-reference',
+  'oboInOwl:hasAlternativeId': 'alternative ID',
+  'oboInOwl:inSubset': 'in subset',
+  'oboInOwl:hasOBONamespace': 'has OBO namespace',
+  'oboInOwl:consider': 'consider',
+  'oboInOwl:created_by': 'created by',
+  'oboInOwl:creation_date': 'creation date',
+  'IAO:0100001': 'term replaced by'
+}
 
 function cleanOboTarget(value) {
   return value
@@ -322,9 +382,83 @@ function cleanOboTarget(value) {
     .trim()
 }
 
+function cleanOboClause(value) {
+  return value.split('!')[0].trim()
+}
+
 function cleanOboDefinition(value) {
   const match = /^"(.*)"(?:\s*\[.*\])?\s*$/.exec(value.trim())
   return match ? match[1] : value.trim()
+}
+
+function unescapeOboString(value) {
+  return value.replace(/\\n/g, '\n').replace(/\\"/g, '"')
+}
+
+function parseOboSynonym(value) {
+  const match = /^"((?:[^"\\]|\\.)*)"\s+(\w+)/.exec(value.trim())
+  if (!match) return null
+  return { text: unescapeOboString(match[1]), scope: match[2] }
+}
+
+function parseOboPropertyValue(value) {
+  const match = /^(\S+)\s+([\s\S]+)$/.exec(value.trim())
+  if (!match) return null
+  const [, predicate, rawValue] = match
+  let parsed = rawValue.trim()
+  if (parsed.startsWith('"')) {
+    let end = -1
+    for (let index = 1; index < parsed.length; index += 1) {
+      if (parsed[index] === '\\') {
+        index += 1
+      } else if (parsed[index] === '"') {
+        end = index
+        break
+      }
+    }
+    if (end > 0) parsed = parsed.slice(1, end)
+  } else {
+    parsed = parsed.split(/\s+/)[0]
+  }
+  return { predicate, value: unescapeOboString(parsed) }
+}
+
+function createOboEntity() {
+  return {
+    id: '',
+    name: '',
+    def: '',
+    comment: '',
+    isA: [],
+    relationships: [],
+    synonyms: [],
+    xrefs: [],
+    altIds: [],
+    subsets: [],
+    propertyValues: [],
+    replacedBy: [],
+    consider: [],
+    createdBy: [],
+    creationDate: [],
+    intersectionOf: [],
+    unionOf: [],
+    disjointFrom: [],
+    namespaces: [],
+    domain: [],
+    range: [],
+    inverseOf: [],
+    holdsOverChain: [],
+    transitiveOver: [],
+    expandExpressionTo: [],
+    expandAssertionTo: [],
+    obsolete: false,
+    metadataTag: false,
+    classLevel: false,
+    transitive: false,
+    symmetric: false,
+    functional: false,
+    inverseFunctional: false
+  }
 }
 
 function parseOboFile(filePath) {
@@ -345,92 +479,227 @@ function parseOboFile(filePath) {
       flush()
       section = line.slice(1, -1)
       current =
-        section === 'Term' || section === 'Typedef'
-          ? {
-              id: '',
-              name: '',
-              def: '',
-              isA: [],
-              relationships: [],
-              domain: [],
-              range: [],
-              obsolete: false,
-              metadataTag: false
-            }
-          : null
+        section === 'Term' || section === 'Typedef' ? createOboEntity() : null
       continue
     }
     if (!current) continue
     if (line.startsWith('id: ')) current.id = line.slice(4).trim()
     else if (line.startsWith('name: ')) current.name = line.slice(6).trim()
     else if (line.startsWith('def: ')) current.def = cleanOboDefinition(line.slice(5))
+    else if (line.startsWith('comment: ')) current.comment = line.slice(9).trim()
+    else if (line.startsWith('namespace: ')) current.namespaces.push(line.slice(11).trim())
     else if (line.startsWith('is_a: ')) current.isA.push(cleanOboTarget(line.slice(6)))
     else if (line.startsWith('relationship: ')) {
       const [predicate, ...rest] = line.slice(14).split('!')[0].trim().split(/\s+/)
       const target = rest.length > 0 ? cleanOboTarget(rest.join(' ')) : ''
-      if (predicate && target) current.relationships.push([predicate, target])
-    } else if (line.startsWith('domain: ')) current.domain.push(cleanOboTarget(line.slice(8)))
-    else if (line.startsWith('range: ')) current.range.push(cleanOboTarget(line.slice(6)))
-    else if (line === 'is_obsolete: true') current.obsolete = true
+      if (predicate && target) current.relationships.push({ predicate, target })
+    } else if (line.startsWith('synonym: ')) {
+      const synonym = parseOboSynonym(line.slice(9))
+      if (synonym) current.synonyms.push(synonym)
+    } else if (line.startsWith('xref: ')) current.xrefs.push(line.slice(6).trim())
+    else if (line.startsWith('alt_id: ')) current.altIds.push(line.slice(8).trim())
+    else if (line.startsWith('subset: ')) current.subsets.push(line.slice(8).trim())
+    else if (line.startsWith('property_value: ')) {
+      const propertyValue = parseOboPropertyValue(line.slice(16))
+      if (propertyValue) current.propertyValues.push(propertyValue)
+    } else if (line.startsWith('replaced_by: ')) current.replacedBy.push(cleanOboTarget(line.slice(13)))
+    else if (line.startsWith('consider: ')) current.consider.push(cleanOboTarget(line.slice(10)))
+    else if (line.startsWith('created_by: ')) current.createdBy.push(line.slice(12).trim())
+    else if (line.startsWith('creation_date: ')) current.creationDate.push(line.slice(15).trim())
+    else if (line.startsWith('intersection_of: ')) {
+      current.intersectionOf.push(cleanOboClause(line.slice('intersection_of: '.length)))
+    } else if (line.startsWith('union_of: ')) current.unionOf.push(cleanOboTarget(line.slice(10)))
+    else if (line.startsWith('disjoint_from: ')) current.disjointFrom.push(cleanOboTarget(line.slice(15)))
+    else if (line.startsWith('domain: ')) current.domain.push(cleanOboTarget(line.slice(8)))
+    else if (line.startsWith('range: ')) current.range.push(cleanOboTarget(line.slice(7)))
+    else if (line.startsWith('inverse_of: ')) current.inverseOf.push(cleanOboTarget(line.slice(12)))
+    else if (line.startsWith('holds_over_chain: ')) {
+      current.holdsOverChain.push(cleanOboClause(line.slice('holds_over_chain: '.length)))
+    } else if (line.startsWith('transitive_over: ')) {
+      current.transitiveOver.push(cleanOboTarget(line.slice(16)))
+    } else if (line.startsWith('expand_expression_to: ')) {
+      current.expandExpressionTo.push(cleanOboClause(line.slice('expand_expression_to: '.length)))
+    } else if (line.startsWith('expand_assertion_to: ')) {
+      current.expandAssertionTo.push(cleanOboClause(line.slice('expand_assertion_to: '.length)))
+    } else if (line === 'is_obsolete: true') current.obsolete = true
     else if (line === 'is_metadata_tag: true') current.metadataTag = true
+    else if (line === 'is_class_level: true') current.classLevel = true
+    else if (line === 'is_transitive: true') current.transitive = true
+    else if (line === 'is_symmetric: true') current.symmetric = true
+    else if (line === 'is_functional: true') current.functional = true
+    else if (line === 'is_inverse_functional: true') current.inverseFunctional = true
   }
   flush()
   return { terms, typedefs }
 }
 
+function pushOboAnnotation(annotations, propertyIri, value) {
+  if (!propertyIri || value === undefined || value === null || value === '') return
+  annotations.push({ propertyIri, value: String(value) })
+}
+
+function dedupeAnnotations(annotations) {
+  const seen = new Set()
+  return annotations.filter((annotation) => {
+    const key = `${annotation.propertyIri}\u0000${annotation.value}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
+function buildOboAnnotations(entity) {
+  const annotations = []
+  for (const synonym of entity.synonyms) {
+    pushOboAnnotation(
+      annotations,
+      OBO_SYNONYM_IRIS[synonym.scope] ?? 'oboInOwl:hasRelatedSynonym',
+      synonym.text
+    )
+  }
+  for (const xref of entity.xrefs) pushOboAnnotation(annotations, 'oboInOwl:hasDbXref', xref)
+  for (const altId of entity.altIds) {
+    pushOboAnnotation(annotations, 'oboInOwl:hasAlternativeId', altId)
+  }
+  for (const subset of entity.subsets) pushOboAnnotation(annotations, 'oboInOwl:inSubset', subset)
+  if (entity.comment) pushOboAnnotation(annotations, 'rdfs:comment', entity.comment)
+  for (const replacedBy of entity.replacedBy) {
+    pushOboAnnotation(annotations, 'IAO:0100001', replacedBy)
+  }
+  for (const consider of entity.consider) {
+    pushOboAnnotation(annotations, 'oboInOwl:consider', consider)
+  }
+  for (const createdBy of entity.createdBy) {
+    pushOboAnnotation(annotations, 'oboInOwl:created_by', createdBy)
+  }
+  for (const creationDate of entity.creationDate) {
+    pushOboAnnotation(annotations, 'oboInOwl:creation_date', creationDate)
+  }
+  for (const propertyValue of entity.propertyValues) {
+    pushOboAnnotation(annotations, propertyValue.predicate, propertyValue.value)
+  }
+  for (const relationship of entity.relationships) {
+    pushOboAnnotation(annotations, relationship.predicate, relationship.target)
+  }
+  for (const intersection of entity.intersectionOf) {
+    pushOboAnnotation(annotations, 'oboInOwl:intersection_of', intersection)
+  }
+  for (const union of entity.unionOf) pushOboAnnotation(annotations, 'oboInOwl:union_of', union)
+  for (const disjoint of entity.disjointFrom) {
+    pushOboAnnotation(annotations, 'owl:disjointWith', disjoint)
+  }
+  for (const namespace of entity.namespaces) {
+    pushOboAnnotation(annotations, 'oboInOwl:hasOBONamespace', namespace)
+  }
+  return dedupeAnnotations(annotations)
+}
+
+function buildOboPropertyAnnotations(typedef) {
+  const annotations = buildOboAnnotations(typedef)
+  for (const parent of typedef.isA) {
+    pushOboAnnotation(annotations, 'rdfs:subPropertyOf', parent)
+  }
+  for (const inverse of typedef.inverseOf) {
+    pushOboAnnotation(annotations, 'owl:inverseOf', inverse)
+  }
+  for (const chain of typedef.holdsOverChain) {
+    pushOboAnnotation(annotations, 'owl:propertyChainAxiom', chain)
+  }
+  for (const over of typedef.transitiveOver) {
+    pushOboAnnotation(annotations, 'oboInOwl:transitive_over', over)
+  }
+  for (const expression of typedef.expandExpressionTo) {
+    pushOboAnnotation(annotations, 'oboInOwl:expandExpressionTo', expression)
+  }
+  for (const assertion of typedef.expandAssertionTo) {
+    pushOboAnnotation(annotations, 'oboInOwl:expandAssertionTo', assertion)
+  }
+  return dedupeAnnotations(annotations)
+}
+
 function loadEnvoOntology() {
   const { terms, typedefs } = parseOboFile(ENVO_OBO_PATH)
-  const envoTerms = new Map()
-  for (const [id, term] of terms) {
-    if (id.startsWith('ENVO:') && !term.obsolete && term.name) envoTerms.set(id, term)
-  }
+  const liveTerms = [...terms.values()]
+    .filter((term) => !term.obsolete && term.name)
+    .sort((a, b) => a.id.localeCompare(b.id))
+  const classIds = new Set(liveTerms.map((term) => term.id))
 
-  // Keep the ENVO hierarchy connected: direct external parents (BFO, RO, PATO,
-  // UBERON, ...) are added as minimal stubs so top-level ENVO classes are not
-  // all roots.
-  const externalParents = new Map()
-  for (const term of envoTerms.values()) {
-    for (const parentId of term.isA) {
-      if (envoTerms.has(parentId) || externalParents.has(parentId)) continue
-      const parent = terms.get(parentId)
-      if (parent && !parent.obsolete && parent.name) externalParents.set(parentId, parent)
-    }
-  }
-
-  const classIds = new Set([...envoTerms.keys(), ...externalParents.keys()])
-  const classes = []
-  for (const [id, term] of [...externalParents, ...envoTerms].sort(([a], [b]) => a.localeCompare(b))) {
+  const classes = liveTerms.map((term) => {
     const parents = [...new Set(term.isA.filter((parentId) => classIds.has(parentId)))]
-    const cls = { id, label: term.name }
+    const cls = { id: term.id, label: term.name }
     if (term.def) cls.comment = term.def
     if (parents.length > 0) cls.parents = parents
-    classes.push(cls)
-  }
-
-  const usedProperties = new Set()
-  for (const term of envoTerms.values()) {
-    for (const [predicate, target] of term.relationships) {
-      if (classIds.has(target) && typedefs.has(predicate) && !typedefs.get(predicate).obsolete) {
-        usedProperties.add(predicate)
-      }
-    }
-  }
+    const annotations = buildOboAnnotations(term)
+    if (annotations.length > 0) cls.annotations = annotations
+    return cls
+  })
 
   const properties = []
-  for (const id of [...usedProperties].sort()) {
-    const typedef = typedefs.get(id)
+  const propertyIds = new Set()
+  const liveTypedefs = [...typedefs.values()]
+    .filter((typedef) => !typedef.obsolete && typedef.id)
+    .sort((a, b) => a.id.localeCompare(b.id))
+
+  for (const typedef of liveTypedefs) {
+    if (propertyIds.has(typedef.id)) continue
     const prop = {
-      id,
-      label: typedef.name || id,
+      id: typedef.id,
+      label: typedef.name || typedef.id,
       type: typedef.metadataTag ? 'annotation' : 'object',
       domains: [...new Set(typedef.domain.filter((domain) => classIds.has(domain)))],
       ranges: [...new Set(typedef.range.filter((range) => classIds.has(range)))]
     }
     if (typedef.def) prop.comment = typedef.def
+    if (
+      typedef.transitive ||
+      typedef.symmetric ||
+      typedef.functional ||
+      typedef.inverseFunctional
+    ) {
+      prop.characteristics = {
+        functional: typedef.functional,
+        inverse_functional: typedef.inverseFunctional,
+        transitive: typedef.transitive,
+        symmetric: typedef.symmetric
+      }
+    }
+    const annotations = buildOboPropertyAnnotations(typedef)
+    if (annotations.length > 0) prop.annotations = annotations
     properties.push(prop)
+    propertyIds.add(prop.id)
   }
 
-  return { name: 'ENVO', classes, properties, individuals: [] }
+  // Define annotation properties that carry OBO literals (synonyms, xrefs,
+  // definitions, editor notes, ...) so the property list is self-describing.
+  const annotationPropertyIris = new Set()
+  for (const entity of [...classes, ...properties]) {
+    for (const annotation of entity.annotations ?? []) {
+      if (
+        !propertyIds.has(annotation.propertyIri) &&
+        !OBO_STRUCTURAL_ANNOTATION_IRIS.has(annotation.propertyIri)
+      ) {
+        annotationPropertyIris.add(annotation.propertyIri)
+      }
+    }
+  }
+  for (const iri of [...annotationPropertyIris].sort()) {
+    properties.push({
+      id: iri,
+      label: OBO_ANNOTATION_LABELS[iri] ?? iri.split(/[:#/]/).filter(Boolean).pop() ?? iri,
+      type: 'annotation',
+      domains: [],
+      ranges: []
+    })
+    propertyIds.add(iri)
+  }
+
+  return {
+    name: 'ENVO',
+    revision: ENVO_SEED_REVISION,
+    classes,
+    properties,
+    individuals: []
+  }
 }
 
 // ── Org seeding ──────────────────────────────────────────────────────────
@@ -577,6 +846,26 @@ async function checkoutCommit(branchId, commitId) {
   })
 }
 
+const MAX_SEED_COMMIT_BYTES = 900_000
+
+function chunkTripleUnits(units, maxBytes) {
+  const chunks = []
+  let current = []
+  let currentBytes = 0
+  for (const unit of units) {
+    const unitBytes = Buffer.byteLength(JSON.stringify(unit))
+    if (current.length > 0 && currentBytes + unitBytes > maxBytes) {
+      chunks.push(current.flat())
+      current = []
+      currentBytes = 0
+    }
+    current.push(unit)
+    currentBytes += unitBytes
+  }
+  if (current.length > 0) chunks.push(current.flat())
+  return chunks
+}
+
 async function ensureMainHistory(project, ontology) {
   let main = await getBranch(project.id, 'main')
   if (!main) {
@@ -589,26 +878,45 @@ async function ensureMainHistory(project, ontology) {
   const plan = [
     {
       message: `Add classes: ${ontology.name}`,
-      triples: ontology.classes.flatMap(classTriples),
+      units: ontology.classes.map(classTriples),
       author: 'alice'
     },
     {
       message: `Add properties: ${ontology.name}`,
-      triples: ontology.properties.flatMap(propertyTriples),
+      units: ontology.properties.map(propertyTriples),
       author: 'alice'
     }
   ]
   if (ontology.individuals.length > 0) {
     plan.push({
       message: `Add sample individuals: ${ontology.name}`,
-      triples: ontology.individuals.flatMap(individualTriples),
+      units: ontology.individuals.map(individualTriples),
       author: 'bob'
     })
   }
 
   for (const step of plan) {
-    if (step.triples.length === 0 || existingMessages.has(step.message)) continue
-    await createCommit(main.id, step.message, step.triples, step.author)
+    const triples = step.units.flat()
+    if (triples.length === 0) continue
+    if (ontology.revision) {
+      const digest = crypto
+        .createHash('sha256')
+        .update(JSON.stringify(triples))
+        .digest('hex')
+        .slice(0, 10)
+      const chunks = chunkTripleUnits(step.units, MAX_SEED_COMMIT_BYTES)
+      for (const [index, chunk] of chunks.entries()) {
+        const part = chunks.length > 1 ? ` (${index + 1}/${chunks.length})` : ''
+        const message = `${step.message} [${ontology.revision}:${digest}]${part}`
+        if (existingMessages.has(message)) continue
+        await createCommit(main.id, message, chunk, step.author)
+        existingMessages.add(message)
+      }
+    } else {
+      if (existingMessages.has(step.message)) continue
+      await createCommit(main.id, step.message, triples, step.author)
+      existingMessages.add(step.message)
+    }
   }
 
   main = await getBranch(project.id, 'main')
