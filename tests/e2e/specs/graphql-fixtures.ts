@@ -362,6 +362,7 @@ export const test = base.extend({
     await page.route('**/api/v1/sparql', handleSparqlRest);
     await page.route(/\/api\/v1\/groups(?:\/[^?]*)?(?:\?.*)?$/, handleRestGroups);
     await page.route(/\/api\/v1\/projects(\?.*)?$/, handleRestProjects);
+    await page.route(/\/api\/v1\/merge_requests(\?.*)?$/, handleRestMergeRequests);
     await page.route(/\/api\/v1\/projects\/[^/]+\/merge_requests(\?.*)?$/, handleRestMergeRequests);
     // Versioning REST: legacy flat paths AND GitLab-aligned project-scoped paths
     // (ADR-DES.API.rest-gitlab-alignment) — frontend uses /projects/{pid}/repository/*

@@ -1,7 +1,7 @@
 <!-- @hlv:artifact code-frontend implements spec-ux-theme-001 -->
 <template>
   <Panel class="ui-list-panel" flush :aria-label="ariaLabel" :data-testid="testid">
-    <div v-if="$slots.tabs" class="ui-list-tabs" role="tablist" :aria-label="tabsLabel">
+    <div v-if="$slots.tabs" class="ui-list-tabs">
       <slot name="tabs" />
     </div>
     <div v-if="$slots.toolbar && showToolbar !== false" class="ui-list-toolbar">

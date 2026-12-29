@@ -86,6 +86,9 @@ export function downloadSparqlResults(result: SparqlResultSet, format: SparqlExp
   const a = document.createElement('a')
   a.href = url
   a.download = sparqlResultFilename(format)
+  document.body.appendChild(a)
   a.click()
-  URL.revokeObjectURL(url)
+  a.remove()
+  // Revoking synchronously cancels the download in Chromium before it starts.
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }

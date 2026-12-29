@@ -74,14 +74,16 @@ test.describe('Keyboard Navigation', () => {
   test('dashboard — widgets focusable', async ({ page }) => {
     await setupAuth(page)
     await page.goto('/dashboard')
-    // Tab through sidebar, header, and greeting to reach widget cards
-    for (let i = 0; i < 25; i++) {
+    // Tab through sidebar, header, greeting and quick start to reach widget cards.
+    const widgetCards = page.locator('.widget-card').first()
+    for (let i = 0; i < 80; i++) {
       await page.keyboard.press('Tab')
-      const count = await page.locator('.widget-card:focus').count()
-      if (count > 0) break
+      const focused = await widgetCards
+        .evaluate((el) => el === document.activeElement)
+        .catch(() => false)
+      if (focused) break
     }
-    const widgetCards = page.locator('.widget-card:focus')
-    await expect(widgetCards).toBeVisible()
+    await expect(widgetCards).toBeFocused()
   })
 
   test('versioning tabs — Arrow key navigation', async ({ page }) => {

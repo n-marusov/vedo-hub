@@ -110,7 +110,8 @@ const contextItems = computed<ContextBarItem[]>(() => [
   {
     icon: Calendar,
     text: t('validation.last_validation', { date: lastValidatedAt.value }),
-    muted: true
+    muted: true,
+    class: 'validation-timestamp'
   }
 ])
 

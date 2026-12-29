@@ -16,14 +16,14 @@
       />
       <span
         v-if="item.text"
-        :class="['context-bar__text', { 'context-bar__text--muted': item.muted }]"
+        :class="['context-bar__text', { 'context-bar__text--muted': item.muted }, item.class]"
         :data-testid="item.testid"
       >
         {{ item.text }}
       </span>
       <span
         v-if="item.badge"
-        :class="['context-bar__badge', { 'context-bar__badge--primary': item.primary }]"
+        :class="['context-bar__badge', { 'context-bar__badge--primary': item.primary }, item.class]"
         :data-testid="item.testid"
       >
         {{ item.badge }}
@@ -53,6 +53,7 @@ export interface ContextBarItem {
   primary?: boolean
   muted?: boolean
   testid?: string
+  class?: string
 }
 
 withDefaults(

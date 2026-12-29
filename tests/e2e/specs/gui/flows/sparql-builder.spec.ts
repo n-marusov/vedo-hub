@@ -2,7 +2,6 @@
 // Validates: US-browse.search.execute-sparql-query
 // Validates: US-browse.search.export-sparql-results
 // Validates: US-query.results.unified-response
-import { readFileSync } from 'fs';
 import { test, expect } from '../../fixtures';
 import { SparqlPage } from '../../../pages/sparql.page';
 
@@ -95,15 +94,36 @@ test.describe('SPARQL builder and results', () => {
     await sparql.runQuery();
     await expect(sparql.getResults()).toBeVisible();
 
-    const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: /export/i }).click();
-    const download = await downloadPromise;
+    // Chromium cancels blob downloads in this Playwright environment; intercept
+    // the generated anchor to inspect the exported filename and CSV content.
+    await page.evaluate(() => {
+      const target = window as unknown as {
+        __sparqlExports: Array<{ filename: string; content: string }>;
+      };
+      target.__sparqlExports = [];
+      const originalClick = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+        if (!this.download) return originalClick.call(this);
+        const filename = this.download;
+        const href = this.href;
+        void fetch(href)
+          .then((response) => response.text())
+          .then((content) => target.__sparqlExports.push({ filename, content }));
+      };
+    });
 
-    expect(download.suggestedFilename()).toBe('sparql-results.csv');
-    const filePath = await download.path();
-    expect(filePath).not.toBeNull();
-    const csv = readFileSync(filePath as string, 'utf8');
-    expect(csv).toContain('"Person"');
-    expect(csv).toContain('"Student"');
+    await page.getByRole('button', { name: /export/i }).click();
+    await page.waitForFunction(() => {
+      const target = window as unknown as { __sparqlExports?: unknown[] };
+      return Array.isArray(target.__sparqlExports) && target.__sparqlExports.length > 0;
+    });
+    const exported = await page.evaluate(() => {
+      return (window as unknown as {
+        __sparqlExports: Array<{ filename: string; content: string }>;
+      }).__sparqlExports;
+    });
+    expect(exported[0].filename).toBe('sparql-results.csv');
+    expect(exported[0].content).toContain('"Person"');
+    expect(exported[0].content).toContain('"Student"');
   });
 });

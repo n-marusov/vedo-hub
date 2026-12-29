@@ -258,16 +258,23 @@ baseTest.describe('UI known issues — project context, history, and navigation'
     await page.setViewportSize({ width: 1365, height: 768 })
     await openWithEnglishLocale(page, `/project/${PROJECT_ID}/versioning/commits`)
 
-    // then: project section heading exists and active item is visible in the rail
-    await expect(page.locator('.sidebar-section')).toContainText('Project')
+    // then: project rail uses the project section as its heading and keeps the active item visible
+    await expect(page.locator('.sidebar-header-text')).toContainText('Project')
+    await expect(page.locator('.sidebar-section')).toHaveCount(0)
     const active = page.locator('.sidebar-item--active')
     await expect(active).toContainText('Versioning')
     await expect(active).toBeVisible()
 
-    // then: global and project MR items have distinct labels
+    // then: project and global MR items have distinct labels
     const labels = await page.locator('.sidebar-item-label').allInnerTexts()
-    expect(labels).toContain('All requests')
     expect(labels).toContain('Merge requests')
+    expect(labels).not.toContain('All requests')
+
+    await page.goto('/dashboard/home')
+    await page.waitForLoadState('networkidle')
+    const globalLabels = await page.locator('.sidebar-item-label').allInnerTexts()
+    expect(globalLabels).toContain('All requests')
+    expect(globalLabels).not.toContain('Merge requests')
   })
 
   baseTest('should give links and controls at least 24px hit targets', async ({ page }) => {

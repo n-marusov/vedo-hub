@@ -144,6 +144,9 @@ function formatDate(value: string): string {
 
 .release-item__link,
 .release-item__diff {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min-size);
   white-space: nowrap;
 }
 

@@ -14,7 +14,7 @@
     :aria-busy="loading"
     @click="$emit('click', $event)"
   >
-    <span v-if="loading" class="btn__spinner" aria-hidden="true"></span>
+    <span v-if="loading" class="btn__spinner spinning" aria-hidden="true"></span>
     <slot />
   </button>
 </template>
