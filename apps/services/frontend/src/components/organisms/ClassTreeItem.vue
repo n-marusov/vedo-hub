@@ -3,14 +3,7 @@
   <li role="none" class="class-tree__item">
     <div
       role="treeitem"
-      :class="[
-        'class-tree__node',
-        {
-          'class-tree__node--selected': selected,
-          'class-tree__node--dragging': dragging,
-          'class-tree__drop-target': dropTarget
-        }
-      ]"
+      :class="['class-tree__node', { 'class-tree__drop-target': dropTarget }]"
       :aria-level="level"
       :aria-expanded="hasChildren ? expanded : undefined"
       :aria-selected="selected"
@@ -24,7 +17,17 @@
       @dragleave.stop="emit('dragleave', $event, node)"
       @drop.prevent.stop="emit('drop', $event, node)"
     >
-      <div class="class-tree__row">
+      <div
+        :class="[
+          'class-tree__row',
+          {
+            'class-tree__row--selected': selected,
+            'class-tree__row--dragging': dragging,
+            'class-tree__row--drop-target': dropTarget
+          }
+        ]"
+        :data-selected="selected ? 'true' : undefined"
+      >
         <button
           v-if="hasChildren"
           type="button"
@@ -37,6 +40,7 @@
           <ChevronRight v-else :size="14" aria-hidden="true" />
         </button>
         <span v-else class="class-tree__indent" aria-hidden="true"></span>
+        <Shapes :size="14" class="class-tree__node-icon" aria-hidden="true" />
         <span class="class-tree__label">{{ node.label }}</span>
         <span v-if="node.childrenCount" class="class-tree__count">{{ node.childrenCount }}</span>
         <IconButton
@@ -85,7 +89,7 @@
 import IconButton from '@/components/ui-kit/IconButton.vue'
 import { useI18n } from '@/composables/useI18n'
 import type { ClassTreeNode } from '@/types/classTree'
-import { ChevronDown, ChevronRight, Star } from '@lucide/vue'
+import { ChevronDown, ChevronRight, Shapes, Star } from '@lucide/vue'
 import { computed } from 'vue'
 
 const props = defineProps<{
@@ -128,54 +132,85 @@ const tabindex = computed(() =>
 
 <style scoped>
 .class-tree__item {
+  position: relative;
   margin: 0;
   padding: 0;
 }
 
 .class-tree__row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
-  padding: var(--space-1) var(--space-2) var(--space-1) 0;
+  min-height: var(--class-tree-row-height, 32px);
+  padding: 0 var(--space-2) 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
 .class-tree__node {
   cursor: pointer;
-  border-radius: var(--radius-sm);
-  border: 1px solid transparent;
-  transition: background-color var(--transition-fast);
 }
 
-.class-tree__node:hover {
-  background-color: var(--surface-secondary);
+.class-tree__node:focus {
+  outline: none;
 }
 
-.class-tree__node:focus-visible {
+.class-tree__node:focus-visible > .class-tree__row {
   outline: 2px solid var(--border-focus);
   outline-offset: -2px;
 }
 
-.class-tree__node--selected {
+.class-tree__row:hover {
+  background-color: var(--surface-hover);
+}
+
+.class-tree__row--selected {
   background-color: var(--primary-muted);
-  border-color: var(--primary-border);
   color: var(--primary-text);
 }
 
-.class-tree__node--dragging {
+.class-tree__row--dragging {
   opacity: 0.5;
 }
 
-.class-tree__drop-target {
-  border-color: var(--primary);
-  border-style: dashed;
+.class-tree__row--drop-target {
+  outline: 1px dashed var(--primary);
+  outline-offset: -1px;
   background-color: var(--primary-muted);
 }
 
 .class-tree__children {
   list-style: none;
-  margin: 0;
-  padding-left: 24px;
+  margin: 0 0 0 12px;
+  padding-left: 12px;
+}
+
+/* Vuetify-style guide lines: vertical per nesting level, horizontal to each row. */
+.class-tree__children > .class-tree__item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -12px;
+  width: 1px;
+  background: var(--border-default);
+}
+
+.class-tree__children > .class-tree__item:last-child::before {
+  bottom: auto;
+  height: calc(var(--class-tree-row-height, 32px) / 2);
+}
+
+.class-tree__children > .class-tree__item > .class-tree__node > .class-tree__row::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--class-tree-row-height, 32px) / 2);
+  left: -12px;
+  width: 12px;
+  height: 1px;
+  background: var(--border-default);
 }
 
 .class-tree__toggle {
@@ -204,9 +239,18 @@ const tabindex = computed(() =>
 }
 
 .class-tree__indent {
-  width: 24px;
+  width: 0;
   height: 24px;
-  flex: 0 0 24px;
+  flex: 0 0 0;
+}
+
+.class-tree__node-icon {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+}
+
+.class-tree__row--selected .class-tree__node-icon {
+  color: inherit;
 }
 
 .class-tree__label {
@@ -216,6 +260,7 @@ const tabindex = computed(() =>
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--font-size-sm);
+  line-height: 1.4;
 }
 
 .class-tree__count {
@@ -237,14 +282,6 @@ const tabindex = computed(() =>
 }
 
 @media (max-width: 1023px), (pointer: coarse) {
-  .class-tree__node {
-    min-height: var(--touch-target);
-  }
-
-  .class-tree__row {
-    min-height: var(--touch-target);
-  }
-
   .class-tree__toggle {
     width: var(--touch-target);
     height: var(--touch-target);
@@ -252,8 +289,8 @@ const tabindex = computed(() =>
   }
 
   .class-tree__indent {
-    width: var(--touch-target);
-    flex-basis: var(--touch-target);
+    width: 0;
+    flex-basis: 0;
   }
 }
 </style>

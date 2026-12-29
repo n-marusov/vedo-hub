@@ -584,6 +584,7 @@ function findParentIds(nodes: TreeNode[], targetId: string): string[] {
 
 <style scoped>
 .class-tree {
+  --class-tree-row-height: 32px;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -622,7 +623,7 @@ function findParentIds(nodes: TreeNode[], targetId: string): string[] {
 .class-tree__list,
 .class-tree__flat {
   flex: 1;
-  padding: var(--space-2) 0;
+  padding: var(--space-2);
   list-style: none;
   margin: 0;
 }
@@ -689,6 +690,10 @@ function findParentIds(nodes: TreeNode[], targetId: string): string[] {
 }
 
 @media (max-width: 1023px), (pointer: coarse) {
+  .class-tree {
+    --class-tree-row-height: var(--touch-target);
+  }
+
   .class-tree__flat-item {
     min-height: var(--touch-target);
   }

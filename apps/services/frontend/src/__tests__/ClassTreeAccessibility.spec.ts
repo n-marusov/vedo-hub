@@ -66,7 +66,26 @@ describe('ClassTree classic TreeView accessibility', () => {
     expect(toggle.find('svg').exists()).toBe(true)
     expect(toggle.attributes('aria-label')).toBeTruthy()
     expect(wrapper.findAll('.class-tree__indent').length).toBeGreaterThanOrEqual(1)
+    expect(wrapper.findAll('.class-tree__node-icon')).toHaveLength(4)
     expect(wrapper.find('.class-tree__icon').exists()).toBe(false)
+  })
+
+  it('should keep the leaf spacer compact so leaf icons sit next to the branch guide', () => {
+    // given/when: tree mounts with an expandable root and a nested leaf
+    const wrapper = mountWithProviders(ClassTree, { props: { nodes, ontologyId: 'ont-1' } })
+    const leaf = wrapper.get('[role="treeitem"][aria-level="4"]')
+    const leafRow = leaf.get('.class-tree__row')
+    // then: the leaf has no toggle slot and its icon immediately follows the compact spacer
+    expect(leaf.find('.class-tree__toggle').exists()).toBe(false)
+    expect(leafRow.find('.class-tree__indent').exists()).toBe(true)
+    expect(leafRow.element.children[0]?.classList.contains('class-tree__indent')).toBe(true)
+    expect(leafRow.element.children[1]?.classList.contains('class-tree__node-icon')).toBe(true)
+    // then: expandable rows keep their toggle before the icon
+    const expandableRow = wrapper.get('[role="treeitem"][aria-level="1"] > .class-tree__row')
+    expect(expandableRow.element.children[0]?.classList.contains('class-tree__toggle')).toBe(true)
+    expect(expandableRow.element.children[1]?.classList.contains('class-tree__node-icon')).toBe(
+      true
+    )
   })
 
   it('should keep treeitem semantics and roving tabindex on the same focusable row', () => {
@@ -79,6 +98,8 @@ describe('ClassTree classic TreeView accessibility', () => {
     expect(selected.text()).toContain('Person')
     expect(selected.attributes('tabindex')).toBe('0')
     expect(selected.attributes('aria-expanded')).toBe('true')
+    expect(selected.get('.class-tree__row').classes()).toContain('class-tree__row--selected')
+    expect(selected.get('.class-tree__row').attributes('data-selected')).toBe('true')
     const other = wrapper.get('[role="treeitem"][aria-level="1"]')
     expect(other.attributes('tabindex')).toBe('-1')
   })
