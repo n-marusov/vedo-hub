@@ -289,7 +289,7 @@ const searchActive = computed(() => filter.value.trim().length > 0 || favoritesO
 
 function filterTree(nodes: TreeNode[], query: string): TreeNode[] {
   return nodes.reduce<TreeNode[]>((acc, node) => {
-    const matches = node.label.toLowerCase().includes(query)
+    const matches = (node.label ?? '').toLowerCase().includes(query)
     const filteredChildren = node.children ? filterTree(node.children, query) : []
     if (matches || filteredChildren.length > 0) {
       acc.push({ ...node, children: filteredChildren, expanded: true })

@@ -34,7 +34,11 @@ defineEmits<{
 }>()
 
 const checkboxId = computed(
-  () => props.id ?? `checkbox-${props.label.toLowerCase().replace(/\s+/g, '-')}`
+  () =>
+    props.id ??
+    `checkbox-${String(props.label ?? '')
+      .toLowerCase()
+      .replace(/\s+/g, '-')}`
 )
 </script>
 

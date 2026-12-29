@@ -43,7 +43,7 @@ export class OntologyWorkspacePage {
       await this.page.getByPlaceholder(/enter description/i).fill(comment);
     }
     if (parents.length > 0) {
-      const select = this.page.getByRole('combobox').first();
+      const select = dialog.getByRole('combobox').first();
       const optionEntries = await select.locator('option').evaluateAll((options) =>
         options.map((option) => ({
           value: (option as HTMLOptionElement).value,
@@ -181,7 +181,7 @@ export class OntologyWorkspacePage {
     // Fill Property Name
     await this.page.getByPlaceholder(/e\.g\. hasName/i).fill(label);
     // Select "Datatype Property" from Property Type
-    await this.page.getByRole('combobox').selectOption('datatype');
+    await dialog.getByRole('combobox').selectOption('datatype');
     // Fill Domain
     await this.page.getByPlaceholder(/e\.g\. Person/i).first().fill(domain);
     // Fill Range (xsd type is entered as the range value, e.g. "xsd:string")
@@ -201,7 +201,7 @@ export class OntologyWorkspacePage {
     // Fill Property Name
     await this.page.getByPlaceholder(/e\.g\. hasName/i).fill(label);
     // Select "Object Property" from Property Type
-    await this.page.getByRole('combobox').selectOption('object');
+    await dialog.getByRole('combobox').selectOption('object');
     // Fill Domain
     await this.page.getByPlaceholder(/e\.g\. Person/i).first().fill(domain);
     // Fill Range
@@ -221,7 +221,7 @@ export class OntologyWorkspacePage {
     // Fill Individual Name
     await this.page.getByPlaceholder(/e\.g\. JohnDoe/i).fill(individualLabel);
     // Select class from the <select>. If the requested class isn't an option, pick 'owl:Thing'.
-    const classSelect = this.page.getByRole('combobox');
+    const classSelect = dialog.getByRole('combobox');
     const classOptions = await classSelect.locator('option').allTextContents();
     const classMatch = classOptions.find((o) => o.trim() === classLabel || o.trim().includes(classLabel));
     if (classMatch) {
@@ -372,6 +372,7 @@ export class OntologyWorkspacePage {
 
   /** Inject individuals into the ABox 2D graph DOM (for mock-based tests). */
   async injectABoxIndividuals(individuals: Array<{ label: string; classLabel: string }>) {
+    await this.page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
     await this.page.evaluate((inds) => {
       let pane = document.querySelector('.vue-flow__pane');
       // Create the Vue Flow pane if it doesn't exist (e.g., GraphVisualization

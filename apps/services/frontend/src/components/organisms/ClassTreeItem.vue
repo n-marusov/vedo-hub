@@ -19,10 +19,10 @@
       :draggable="!readonly"
       @click.stop="emit('select', node)"
       @focus="emit('focus', node)"
-      @dragstart="emit('dragstart', $event, node)"
-      @dragover.prevent="emit('dragover', $event, node)"
-      @dragleave="emit('dragleave', $event, node)"
-      @drop.prevent="emit('drop', $event, node)"
+      @dragstart.stop="emit('dragstart', $event, node)"
+      @dragover.prevent.stop="emit('dragover', $event, node)"
+      @dragleave.stop="emit('dragleave', $event, node)"
+      @drop.prevent.stop="emit('drop', $event, node)"
     >
       <div class="class-tree__row">
         <button

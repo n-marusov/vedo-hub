@@ -155,8 +155,26 @@ const MOCK_CLASS_TREE = [
 // Mock individuals data — used for graph edge generation (individual → class links)
 const MOCK_INDIVIDUALS = {
   items: [
-    { id: 'John', label: 'John', comment: '', classId: 'Professor', classLabel: 'Professor' },
-    { id: 'Alice', label: 'Alice', comment: '', classId: 'Student', classLabel: 'Student' },
+    {
+      __typename: 'Individual',
+      id: 'John',
+      label: 'John',
+      comment: '',
+      classId: 'Professor',
+      classLabel: 'Professor',
+      literalValues: [],
+      referenceValues: [],
+    },
+    {
+      __typename: 'Individual',
+      id: 'Alice',
+      label: 'Alice',
+      comment: '',
+      classId: 'Student',
+      classLabel: 'Student',
+      literalValues: [],
+      referenceValues: [],
+    },
   ],
   total: 2,
   page: 0,

@@ -148,7 +148,7 @@ async function mockWorkspace(page: Page, options: { cycle?: boolean } = {}) {
 async function expandAnimalAndMammal(page: Page) {
   await expect(page.locator('.class-tree__label', { hasText: 'Animal' })).toBeVisible();
   const animalToggle = page
-    .locator('.class-tree__node', { hasText: 'Animal' })
+    .locator('.class-tree__node[data-node-id="Animal"]')
     .locator('.class-tree__toggle')
     .first();
   if (await animalToggle.isVisible().catch(() => false)) {
@@ -156,7 +156,7 @@ async function expandAnimalAndMammal(page: Page) {
   }
   await expect(page.locator('.class-tree__label', { hasText: 'Mammal' })).toBeVisible();
   const mammalToggle = page
-    .locator('.class-tree__node', { hasText: 'Mammal' })
+    .locator('.class-tree__node[data-node-id="Mammal"]')
     .locator('.class-tree__toggle')
     .first();
   await mammalToggle.click();
@@ -174,9 +174,8 @@ test.describe('Class hierarchy move E2E', () => {
     await expect(page.locator('.class-tree__label', { hasText: 'Dog' })).toBeVisible();
 
     await page
-      .locator('li[role="treeitem"]', { hasText: 'Dog' })
-      .last()
-      .dragTo(page.locator('.class-tree__node', { hasText: 'Animal' }).first());
+      .locator('.class-tree__node[data-node-id="Dog"] > .class-tree__row')
+      .dragTo(page.locator('.class-tree__node[data-node-id="Animal"] > .class-tree__row').first());
 
     const confirm = page.getByTestId('workspace-class-move-confirm-confirm');
     await expect(confirm).toBeVisible();
@@ -202,9 +201,8 @@ test.describe('Class hierarchy move E2E', () => {
     await expect(page.locator('.class-tree__label', { hasText: 'Dog' })).toBeVisible();
 
     await page
-      .locator('li[role="treeitem"]', { hasText: 'Dog' })
-      .last()
-      .dragTo(page.locator('.class-tree__node', { hasText: 'Animal' }).first());
+      .locator('.class-tree__node[data-node-id="Dog"] > .class-tree__row')
+      .dragTo(page.locator('.class-tree__node[data-node-id="Animal"] > .class-tree__row').first());
 
     const status = page.locator('[data-testid="organism-class-tree-move-status"]');
     await expect(status).toHaveAttribute('data-state', 'error');

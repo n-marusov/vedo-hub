@@ -67,7 +67,7 @@ export class DocumentUploadPage {
   /// the "Document Import" sub-tab by default.
   async openNLToOWLImport(ontologyName: string) {
     await this.openDocumentUpload(ontologyName);
-    await this.page.getByRole('button', { name: /nl→owl/i }).click();
+    await this.page.getByTestId('ai-tab-nl-to-owl').click();
     await this.nlInput().waitFor({ state: 'visible' });
   }
 
@@ -95,7 +95,7 @@ export class DocumentUploadPage {
   }
 
   async uploadMultipleFiles(filePaths: string[]) {
-    await this.page.getByRole('button', { name: /batch upload/i }).click();
+    await this.page.getByRole('radio', { name: /batch upload/i }).click();
     const fileChooserPromise = this.page.waitForEvent('filechooser');
     await this.page.getByRole('region', { name: /batch document upload/i }).getByRole('button', { name: /browse/i }).click();
     const fileChooser = await fileChooserPromise;

@@ -444,8 +444,9 @@
                         >
                           <Checkbox
                             :model-value="selectedIndividualIds.includes(item.id)"
-                            :label="item.label"
+                            :label="item.label ?? item.id"
                             :testid="'abox-row-checkbox'"
+                            @click.stop
                             @update:model-value="toggleIndividualSelection(item.id)"
                           />
                           <span v-if="aboxColumns.includes('name')" class="i-name">
@@ -2077,7 +2078,7 @@ const selectedClassLabel = computed(
 const filteredAndSortedIndividuals = computed<IndividualGraphItem[]>(() => {
   const query = individualSearch.value.trim().toLowerCase()
   const filtered = individuals.value.filter((item) => {
-    if (query && !item.label.toLowerCase().includes(query)) return false
+    if (query && !(item.label ?? '').toLowerCase().includes(query)) return false
     if (selectedClassId.value && item.classId && item.classId !== selectedClassId.value) {
       return false
     }
@@ -2180,7 +2181,14 @@ async function loadOntologyProperties(): Promise<void> {
     ontologyProperties.value = result.items
   } catch (err) {
     ontologyProperties.value = []
-    addApiError(err, t, 'workspace')
+    // The property list is background context for the editor; keep the
+    // workspace usable when it is unavailable and log the failure instead of
+    // surfacing a blocking global error overlay.
+    logUiEvent(
+      'workspace.properties.load_failed',
+      { error: err instanceof Error ? err.message : String(err) },
+      'warn'
+    )
   }
 }
 
@@ -3432,6 +3440,9 @@ watch(currentRef, () => {
 
 @media (max-width: 1280px) {
   .workspace-row > .splitter { display: none; }
+}
+
+@media (max-width: 1279px) {
   .workspace-drawer-scrim {
     display: block;
     position: fixed;

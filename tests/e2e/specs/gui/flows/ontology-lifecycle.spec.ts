@@ -144,6 +144,18 @@ test.describe('Ontology Lifecycle E2E', () => {
       }
     });
 
+    await page.route('**/api/v1/ontologies/*/draft', async (route) => {
+      if (route.request().method() === 'PUT' || route.request().method() === 'POST') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ success: true }),
+        });
+      } else {
+        await route.continue();
+      }
+    });
+
     await page.route('**/api/v1/ontologies/*/classes**', async (route) => {
       const url = route.request().url();
       if (route.request().method() === 'POST') {
