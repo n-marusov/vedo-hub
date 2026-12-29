@@ -31,7 +31,7 @@ domains:
     subdomains: [trace]
   editor:
     vision: VF2
-    subdomains: [annotations, classes, properties, rules]
+    subdomains: [annotations, classes, properties, rules, workspace]
   git:
     vision: VF3
     subdomains: [branches, commits]

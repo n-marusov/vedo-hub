@@ -67,8 +67,10 @@
       "apps/services/api-gateway/handlers/dashboard_handler_test.go",
       "apps/services/api-gateway/handlers/dashboard_inbox_search_test.go",
       "apps/services/api-gateway/openapi_contract_test.go",
+      "apps/services/frontend/src/__tests__/AboxObjectsToolbar.spec.ts",
       "apps/services/frontend/src/__tests__/AnnotationDialog.spec.ts",
       "apps/services/frontend/src/__tests__/api-clients.spec.ts",
+      "apps/services/frontend/src/__tests__/AppShellStandalone.spec.ts",
       "apps/services/frontend/src/__tests__/CommentsPage.spec.ts",
       "apps/services/frontend/src/__tests__/ControlsAccessibility.spec.ts",
       "apps/services/frontend/src/__tests__/CreateClassDialog.spec.ts",
@@ -86,19 +88,28 @@
       "apps/services/frontend/src/__tests__/MetricsPage.spec.ts",
       "apps/services/frontend/src/__tests__/MfaChallengeDialog.spec.ts",
       "apps/services/frontend/src/__tests__/Navigation.spec.ts",
+      "apps/services/frontend/src/__tests__/OntologyWorkspaceAbox.spec.ts",
+      "apps/services/frontend/src/__tests__/OntologyWorkspaceAiPanel.spec.ts",
+      "apps/services/frontend/src/__tests__/OntologyWorkspaceFullscreen.spec.ts",
+      "apps/services/frontend/src/__tests__/OntologyWorkspaceInspector.spec.ts",
       "apps/services/frontend/src/__tests__/OntologyWorkspaceSave.spec.ts",
       "apps/services/frontend/src/__tests__/OntologyWorkspaceViews.spec.ts",
+      "apps/services/frontend/src/__tests__/Panel.spec.ts",
+      "apps/services/frontend/src/__tests__/ProjectContextBar.spec.ts",
       "apps/services/frontend/src/__tests__/ProjectMetadataEnvelope.spec.ts",
+      "apps/services/frontend/src/__tests__/ProjectPage.spec.ts",
       "apps/services/frontend/src/__tests__/ProjectsPage.spec.ts",
       "apps/services/frontend/src/__tests__/RemediationRoutes.spec.ts",
       "apps/services/frontend/src/__tests__/RouteResilience.spec.ts",
       "apps/services/frontend/src/__tests__/SearchFlow.spec.ts",
       "apps/services/frontend/src/__tests__/ShellMenus.spec.ts",
       "apps/services/frontend/src/__tests__/ShellPermissions.spec.ts",
+      "apps/services/frontend/src/__tests__/StatCard.spec.ts",
       "apps/services/frontend/src/__tests__/useI18n.spec.ts",
       "apps/services/frontend/src/__tests__/ValidationPage.spec.ts",
       "apps/services/frontend/src/__tests__/VersioningPage.spec.ts",
       "apps/services/frontend/src/__tests__/ViewerRouteGuard.spec.ts",
+      "apps/services/frontend/src/__tests__/WorkspaceResizeHandle.spec.ts",
       "apps/services/frontend/src/components/ontology/ApplySequenceButton.spec.ts",
       "apps/services/frontend/src/components/ontology/DocumentUploader.spec.ts",
       "apps/services/frontend/src/components/ontology/SequencePreview.spec.ts",
@@ -359,9 +370,46 @@
     "REQ-FR-cross.cross-cutting.sequences": [
       "apps/services/document-extractor/sequence/validator_test.py"
     ],
+    "REQ-FR-ui.experience.graph-navigation": [
+      "apps/services/frontend/src/__tests__/AboxBulkToolbar.spec.ts",
+      "apps/services/frontend/src/__tests__/ClassTreeAccessibility.spec.ts",
+      "apps/services/frontend/src/__tests__/CustomEdgeTooltip.spec.ts",
+      "apps/services/frontend/src/__tests__/Graph3DCanvas.spec.ts",
+      "apps/services/frontend/src/__tests__/graphLayout.spec.ts",
+      "apps/services/frontend/src/__tests__/graphNeighborhood.spec.ts",
+      "apps/services/frontend/src/__tests__/GraphVisualizationAccessibility.spec.ts",
+      "apps/services/frontend/src/__tests__/OntologyToolbar.spec.ts",
+      "apps/services/frontend/src/__tests__/OntologyWorkspaceInspector.spec.ts",
+      "apps/services/frontend/src/__tests__/OntologyWorkspaceViews.spec.ts",
+      "apps/services/frontend/src/__tests__/p0_ui_graph_search.spec.ts",
+      "apps/services/frontend/src/__tests__/WorkspaceResponsive.spec.ts"
+    ],
+    "REQ-NFR-ui.usability.style-unification": [
+      "apps/services/frontend/src/__tests__/AboxBulkToolbar.spec.ts",
+      "apps/services/frontend/src/__tests__/ClassTreeAccessibility.spec.ts",
+      "apps/services/frontend/src/__tests__/GraphVisualizationAccessibility.spec.ts",
+      "apps/services/frontend/src/__tests__/OntologyToolbar.spec.ts"
+    ],
+    "REQ-FR-ui.experience.abox-editor": [
+      "apps/services/frontend/src/__tests__/AboxObjectsToolbar.spec.ts",
+      "apps/services/frontend/src/__tests__/OntologyWorkspaceAbox.spec.ts",
+      "apps/services/frontend/src/__tests__/OntologyWorkspaceViews.spec.ts",
+      "apps/services/frontend/src/__tests__/WorkspaceResponsive.spec.ts",
+      "apps/services/ontology-service/tests/individual_integration_test.rs"
+    ],
     "REQ-FR-api.contract.validation-pr": [
       "apps/services/frontend/src/__tests__/ChecksList.spec.ts",
       "apps/services/ontology-service/tests/validation_p0_test.rs"
+    ],
+    "REQ-NFR-ui.usability.design-system-consistency": [
+      "apps/services/frontend/src/__tests__/ClassTreeAccessibility.spec.ts",
+      "apps/services/frontend/src/__tests__/ControlsAccessibility.spec.ts",
+      "apps/services/frontend/src/__tests__/graphLayout.spec.ts",
+      "apps/services/frontend/src/__tests__/GraphVisualizationAccessibility.spec.ts",
+      "apps/services/frontend/src/__tests__/OntologyWorkspaceAiPanel.spec.ts",
+      "apps/services/frontend/src/__tests__/OntologyWorkspaceFullscreen.spec.ts",
+      "apps/services/frontend/src/__tests__/WorkspaceResizeHandle.spec.ts",
+      "tests/e2e/specs/gui/smoke/mvp-states.spec.ts"
     ],
     "REQ-FR-ui.experience.commit-propose-changes": [
       "apps/services/frontend/src/__tests__/CommitChangesDialog.spec.ts",
@@ -385,10 +433,6 @@
       "tests/e2e/specs/design/pilot.spec.ts",
       "tests/e2e/specs/gui/smoke/mvp-states.spec.ts"
     ],
-    "REQ-NFR-ui.usability.design-system-consistency": [
-      "apps/services/frontend/src/__tests__/ControlsAccessibility.spec.ts",
-      "tests/e2e/specs/gui/smoke/mvp-states.spec.ts"
-    ],
     "REQ-FR-ui.experience.sparql-gui-search": [
       "apps/services/frontend/src/__tests__/ControlsAccessibility.spec.ts",
       "apps/services/frontend/src/__tests__/p0_ui_graph_search.spec.ts",
@@ -402,10 +446,8 @@
       "apps/services/frontend/src/__tests__/EntityHistoryPanel.spec.ts",
       "tests/e2e/specs/gui/flows/review-workflow.spec.ts"
     ],
-    "REQ-FR-ui.experience.graph-navigation": [
-      "apps/services/frontend/src/__tests__/GraphVisualizationAccessibility.spec.ts",
-      "apps/services/frontend/src/__tests__/p0_ui_graph_search.spec.ts",
-      "apps/services/frontend/src/__tests__/WorkspaceResponsive.spec.ts"
+    "REQ-NFR-infra.maintainability.client-environment-support": [
+      "apps/services/frontend/src/__tests__/Graph3DCanvas.spec.ts"
     ],
     "REQ-FR-org.organization.group-dashboard-navigation": [
       "apps/services/frontend/src/__tests__/GroupsPage.spec.ts",
@@ -561,10 +603,6 @@
     ],
     "REQ-FR-api.contract.rest-versioning": [
       "apps/services/frontend/src/__tests__/VersioningPolish.spec.ts"
-    ],
-    "REQ-FR-ui.experience.abox-editor": [
-      "apps/services/frontend/src/__tests__/WorkspaceResponsive.spec.ts",
-      "apps/services/ontology-service/tests/individual_integration_test.rs"
     ],
     "REQ-FR-api.contract.no-cyclic-hierarchy": [
       "apps/services/ontology-service/tests/class_integration_test.rs"
