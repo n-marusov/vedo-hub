@@ -28,7 +28,7 @@ use std::sync::Arc;
 use crate::clients::auth_client::AuthClient;
 use crate::versioning_client::VersioningClient;
 use axum::{
-    extract::State,
+    extract::{DefaultBodyLimit, State},
     routing::{get, post},
     Json, Router,
 };
@@ -219,10 +219,13 @@ pub fn build_app(state: Arc<AppState>) -> Router {
 
     // Internal materialization route — called by versioning-service on
     // merge/checkout to apply committed deltas to Neo4j.
-    let internal_routes = Router::new().route(
-        "/api/v1/internal/ontologies/:ontology_id/state",
-        post(handlers::state_handler::materialize_state_handler),
-    );
+    let internal_routes = Router::new()
+        .route(
+            "/api/v1/internal/ontologies/:ontology_id/state",
+            post(handlers::state_handler::materialize_state_handler),
+        )
+        // Full ENVO-scale state pushes exceed axum's 2 MiB default body limit.
+        .layer(DefaultBodyLimit::max(32 * 1024 * 1024));
     let app = app.merge(internal_routes.with_state(state.clone()));
 
     // Create-only annotation route (target → vedo:annotation:{iri} → value).
