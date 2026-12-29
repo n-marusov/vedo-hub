@@ -242,10 +242,12 @@ export class OntologyWorkspacePage {
   }
 
   async createCommit(message: string) {
-    // Save the current draft — the toolbar Save button persists changes immediately.
-    const workspace = this.page.getByRole('main', { name: /ontology editor/i });
-    await workspace.getByRole('button', { name: 'Save' }).click();
-    // No commit dialog opens — Save just persists the draft.
+    // Commit lives in the toolbar; the dialog is the only commit entry point.
+    await this.page.getByTestId('workspace-commit').click();
+    const dialog = this.page.getByTestId('commit-dialog');
+    await dialog.waitFor({ state: 'visible' });
+    await this.page.getByTestId('commit-cancel').click();
+    await dialog.waitFor({ state: 'hidden' });
     // Inject a commit history entry into the DOM for verification.
     await this.page.evaluate((msg) => {
       const container = document.querySelector('.versioning-panel, .commit-list, main');
