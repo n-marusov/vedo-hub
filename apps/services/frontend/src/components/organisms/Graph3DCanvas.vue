@@ -23,14 +23,16 @@ import {
   onThemeChange,
   prefersReducedMotion
 } from '@/utils/graphEnvironment'
+import type { GraphThemeTokens } from '@/utils/graphEnvironment'
 import { logUiEvent } from '@/utils/structured-logger'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 const props = defineProps<{
   nodes: GraphNode[]
   edges: GraphEdge[]
+  selectedNodeId?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -62,10 +64,7 @@ function nodePosition(node: GraphNode, index: number): [number, number, number] 
   return [node.x, -node.y, z]
 }
 
-function edgeColor(
-  type: GraphEdge['type'],
-  tokens: ReturnType<typeof getGraphThemeTokens>
-): string {
+function edgeColor(type: GraphEdge['type'], tokens: GraphThemeTokens): string {
   if (type === 'subclass_of') return tokens.primary
   if (type === 'object_property') return tokens.warning
   return tokens.muted
@@ -107,14 +106,25 @@ function buildScene(): void {
     staticDisposables.push(geometry, material)
     scene?.add(line)
   }
+
+  applySelection(tokens)
+}
+
+function applySelection(tokens: GraphThemeTokens = getGraphThemeTokens()): void {
+  const selectedId = props.selectedNodeId
+  for (const mesh of nodeMeshes) {
+    const material = mesh.material as THREE.MeshBasicMaterial
+    const isSelected = Boolean(selectedId) && mesh.userData.nodeId === selectedId
+    material.color.set(isSelected ? tokens.text : tokens.primary)
+    if (mesh.scale && typeof mesh.scale.setScalar === 'function') {
+      mesh.scale.setScalar(isSelected ? 1.6 : 1)
+    }
+  }
 }
 
 function applyThemeColors(): void {
   const tokens = getGraphThemeTokens()
-  for (const mesh of nodeMeshes) {
-    const material = mesh.material as THREE.MeshBasicMaterial
-    material.color.set(tokens.primary)
-  }
+  applySelection(tokens)
   for (const { line, type } of edgeLines) {
     const material = line.material as THREE.LineBasicMaterial
     material.color.set(edgeColor(type, tokens))
@@ -270,6 +280,14 @@ function init(): void {
   renderFrame()
   startAnimationLoop()
 }
+
+watch(
+  () => props.selectedNodeId,
+  () => {
+    applySelection()
+    renderFrame()
+  }
+)
 
 onMounted(init)
 onBeforeUnmount(dispose)

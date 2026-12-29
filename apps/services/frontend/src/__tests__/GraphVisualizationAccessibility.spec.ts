@@ -235,4 +235,49 @@ describe('GraphVisualization accessibility and controls', () => {
     expect(wrapper.text()).toContain('Select a class to see its neighborhood')
     wrapper.unmount()
   })
+
+  it('should visually distinguish the currently selected class or individual node', async () => {
+    // given: a class is selected in the graph
+    const wrapper = mountGraph({ selectedNodeId: 'cls-2', scope: 'full' })
+    await nextTick()
+    // then: only the selected node carries the selected state
+    let selected = wrapper.findAll('.graph-viz__flow-node--selected')
+    expect(selected).toHaveLength(1)
+    expect(selected[0]?.text()).toContain('Person')
+    expect(selected[0]?.attributes('data-selected')).toBe('true')
+
+    // when: an individual becomes selected instead
+    await wrapper.setProps({ selectedNodeId: 'ind-1' })
+    await nextTick()
+    // then: highlight moves to the individual node
+    selected = wrapper.findAll('.graph-viz__flow-node--selected')
+    expect(selected).toHaveLength(1)
+    expect(selected[0]?.text()).toContain('Alice')
+    expect(selected[0]?.classes()).toContain('graph-viz__flow-node--individual')
+    wrapper.unmount()
+  })
+
+  it('should redraw the neighborhood graph when depth changes in the toolbox', async () => {
+    // given: neighborhood scope with depth 1 and cls-1 selected
+    const wrapper = mountGraph({
+      selectedNodeId: 'cls-1',
+      scope: 'neighborhood',
+      neighborhoodDepth: 1
+    })
+    await nextTick()
+    await nextTick()
+    expect(flowNodesOf(wrapper)).toEqual(['cls-1', 'cls-2'])
+    fitViewMock.mockClear()
+
+    // when: the toolbox depth control changes to 2
+    const depthSelect = wrapper.get('[data-testid="graph-depth"]')
+    await depthSelect.setValue('2')
+    await nextTick()
+    await nextTick()
+    // then: the graph is recomputed for the selected depth and re-fitted
+    expect(flowNodesOf(wrapper)).toEqual(['cls-1', 'cls-2', 'cls-3'])
+    expect(wrapper.emitted('update:neighborhoodDepth')?.[0]).toEqual([2])
+    expect(fitViewMock).toHaveBeenCalled()
+    wrapper.unmount()
+  })
 })

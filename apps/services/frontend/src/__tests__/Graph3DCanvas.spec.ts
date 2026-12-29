@@ -12,6 +12,7 @@ const threeState = vi.hoisted(() => ({
   },
   controls: null as null | { dispose: ReturnType<typeof vi.fn> },
   intersects: [] as Array<{ object: { userData: { nodeId?: string } } }>,
+  materials: [] as Array<{ color: { set: ReturnType<typeof vi.fn> } }>,
   rafSpy: vi.fn(),
   reducedMotion: false
 }))
@@ -75,9 +76,13 @@ vi.mock('three', () => {
   class MeshBasicMaterial {
     color = { set: vi.fn() }
     dispose = vi.fn()
+    constructor() {
+      threeState.materials.push(this)
+    }
   }
   class Mesh {
     position = { x: 0, y: 0, z: 0, set: vi.fn() }
+    scale = { setScalar: vi.fn() }
     userData: Record<string, unknown> = {}
     rotation = { x: 0, y: 0, z: 0 }
     constructor(
@@ -162,6 +167,7 @@ describe('Graph3DCanvas', () => {
     threeState.renderer = null
     threeState.controls = null
     threeState.intersects = []
+    threeState.materials = []
     threeState.reducedMotion = false
     vi.stubGlobal('requestAnimationFrame', threeState.rafSpy)
     vi.stubGlobal('cancelAnimationFrame', vi.fn())
@@ -216,6 +222,20 @@ describe('Graph3DCanvas', () => {
     // then: context-lost is emitted and the event is cancelled
     expect(wrapper.emitted('context-lost')).toBeTruthy()
     expect(event.defaultPrevented).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('should visually distinguish the selected node in 3D', async () => {
+    // given/when: the 3D canvas mounts with cls-2 selected
+    const wrapper = mountWithProviders(Graph3DCanvas, {
+      props: { nodes, edges, selectedNodeId: 'cls-2' }
+    })
+    await nextTick()
+    // then: the selected node is recolored with the highlight token
+    const selectedColorCalls = threeState.materials.flatMap((material) =>
+      material.color.set.mock.calls.map((call) => call[0])
+    )
+    expect(selectedColorCalls).toContain('#000000')
     wrapper.unmount()
   })
 

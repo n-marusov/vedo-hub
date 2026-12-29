@@ -94,12 +94,13 @@
       <div class="graph-viz__depth-label">
         <span aria-hidden="true">{{ t('graph.depth') }}</span>
         <Select
-          :model-value="String(depth)"
+          :model-value="String(currentDepthValue)"
           class="graph-viz__depth"
+          data-testid="graph-depth"
           hide-label
           :label="t('graph.depth_label')"
           :options="depthOptions"
-          @update:model-value="depth = Number($event)"
+          @update:model-value="onDepthChange"
         />
       </div>
       <div class="graph-viz__filter-label">
@@ -184,6 +185,7 @@
         v-if="viewMode === '3d'"
         :nodes="positionedNodes"
         :edges="visibleEdges"
+        :selected-node-id="selectedNodeId"
         @node-click="onNodeClick3D"
         @context-lost="on3DContextLost"
       />
@@ -201,7 +203,13 @@
       >
         <template #node-ontology-class="nodeProps">
           <div
-            class="graph-viz__flow-node graph-viz__flow-node--class"
+            :class="[
+              'graph-viz__flow-node',
+              'graph-viz__flow-node--class',
+              { 'graph-viz__flow-node--selected': nodeProps.data.selected }
+            ]"
+            :data-selected="nodeProps.data.selected ? 'true' : undefined"
+            :aria-current="nodeProps.data.selected ? 'true' : undefined"
             tabindex="0"
             @mouseenter="onNodeHover($event, nodeProps.data.label)"
             @mousemove="onNodeHover($event, nodeProps.data.label)"
@@ -231,7 +239,13 @@
         </template>
         <template #node-ontology-property="nodeProps">
           <div
-            class="graph-viz__flow-node graph-viz__flow-node--property"
+            :class="[
+              'graph-viz__flow-node',
+              'graph-viz__flow-node--property',
+              { 'graph-viz__flow-node--selected': nodeProps.data.selected }
+            ]"
+            :data-selected="nodeProps.data.selected ? 'true' : undefined"
+            :aria-current="nodeProps.data.selected ? 'true' : undefined"
             tabindex="0"
             @mouseenter="onNodeHover($event, nodeProps.data.label)"
             @mousemove="onNodeHover($event, nodeProps.data.label)"
@@ -261,7 +275,13 @@
         </template>
         <template #node-ontology-individual="nodeProps">
           <div
-            class="graph-viz__flow-node graph-viz__flow-node--individual"
+            :class="[
+              'graph-viz__flow-node',
+              'graph-viz__flow-node--individual',
+              { 'graph-viz__flow-node--selected': nodeProps.data.selected }
+            ]"
+            :data-selected="nodeProps.data.selected ? 'true' : undefined"
+            :aria-current="nodeProps.data.selected ? 'true' : undefined"
             tabindex="0"
             @mouseenter="onNodeHover($event, nodeProps.data.label)"
             @mousemove="onNodeHover($event, nodeProps.data.label)"
@@ -462,6 +482,10 @@ const depthOptions = [
   { value: '10', label: '10' }
 ]
 
+const currentDepthValue = computed(() =>
+  currentScope.value === 'neighborhood' ? neighborhoodDepthValue.value : depth.value
+)
+
 const graphKindOptions = computed(() => [
   { value: 'tbox', label: t('graph.kind_tbox') },
   { value: 'abox', label: t('graph.kind_abox') }
@@ -541,6 +565,13 @@ watch(
   () => props.neighborhoodDepth,
   (value) => {
     neighborhoodDepthValue.value = value
+  }
+)
+
+watch(
+  () => props.maxDepth,
+  (value) => {
+    if (typeof value === 'number') depth.value = value
   }
 )
 
@@ -685,6 +716,16 @@ function onNeighborhoodDepthChange(value: string): void {
   emit('update:neighborhoodDepth', next)
 }
 
+function onDepthChange(value: string): void {
+  const next = Number(value) || 3
+  depth.value = next
+  emit('update:maxDepth', next)
+  if (currentScope.value === 'neighborhood') {
+    neighborhoodDepthValue.value = next
+    emit('update:neighborhoodDepth', next)
+  }
+}
+
 function toggleNodeExpansion(nodeId: string): void {
   if (currentScope.value !== 'neighborhood') return
   const next = new Set(expandedNodeIds.value)
@@ -805,7 +846,8 @@ const flowNodes = computed<Node[]>(() => {
         id: n.id,
         label: n.label,
         type: n.type,
-        depth: n.depth
+        depth: n.depth,
+        selected: props.selectedNodeId === n.id
       }
     }
   })
@@ -1053,6 +1095,16 @@ watch(depth, (val) => {
   box-shadow: var(--shadow-md);
   z-index: 10;
   outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+:deep(.graph-viz__flow-node--selected) {
+  border-color: var(--primary);
+  background: var(--primary-muted);
+  box-shadow: var(--focus-ring), var(--shadow-md);
+  font-weight: var(--font-weight-semibold);
+  z-index: 11;
+  outline: 3px solid var(--primary);
   outline-offset: 2px;
 }
 

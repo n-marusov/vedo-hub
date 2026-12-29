@@ -513,7 +513,7 @@
                     <GraphVisualization
                       :nodes="centerGraphNodes"
                       :edges="centerGraphEdges"
-                      :selected-node-id="selectedClassId"
+                      :selected-node-id="selectedGraphNodeId"
                       :graph-kind="graphKind"
                       :scope="graphScope"
                       :neighborhood-depth="graphNeighborhoodDepth"
@@ -1640,6 +1640,12 @@ const centerGraphNodes = computed<GraphNode[]>(() =>
 const centerGraphEdges = computed<GraphEdge[]>(() =>
   graphKind.value === 'abox' ? aboxGraphEdges.value : tboxGraphEdges.value
 )
+const selectedGraphNodeId = computed(() => {
+  if (graphKind.value === 'abox' && selectedIndividualId.value) {
+    return selectedIndividualId.value
+  }
+  return selectedClassId.value
+})
 
 // ClassTree expects a TreeNode shape (id, label, children, childrenCount).
 // The workspace's classTree from CLASS_TREE_QUERY has { id, label, comment,

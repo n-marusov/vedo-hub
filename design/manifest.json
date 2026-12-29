@@ -1704,7 +1704,8 @@
       "core": false,
       "props": [
         "nodes",
-        "edges"
+        "edges",
+        "selectedNodeId"
       ],
       "slots": [],
       "events": [],
@@ -1755,6 +1756,7 @@
       ],
       "testids": [
         "`graph-node-toggle-${nodeProps.data.id}`",
+        "graph-depth",
         "graph-expand-toggle",
         "graph-kind-toggle",
         "graph-layout-select",
