@@ -130,6 +130,32 @@ func TestHandleListMembers_ForeignUserDenied(t *testing.T) {
 	}
 }
 
+// Validates: US-api.sparql.execute
+func TestListProjects_SearchByOntologyID_FindsProject(t *testing.T) {
+	// given: a visible project paired with an ontology identifier
+	store := org.NewMemStore()
+	_ = store.UpsertScope(org.ScopeNode{ID: "p-visible", Type: org.ScopeProject, Visibility: org.VisibilityPublic, Name: "Organization"})
+	if err := store.CreateOntology(org.Ontology{ProjectScope: "p-visible", OntologyID: "ont-search-123"}); err != nil {
+		t.Fatalf("create ontology: %v", err)
+	}
+	svc := org.NewOrgService(store)
+	srv := NewOrgGrpcServerWithAuthenticator(svc, StaticAuthenticator{User: "viewer"})
+
+	// when: projects are searched by paired ontology id
+	resp, err := srv.ListProjects(context.Background(), &authv1.ListProjectsRequest{Search: "ont-search-123"})
+
+	// then: the owning project is returned with its ontology id
+	if err != nil {
+		t.Fatalf("ListProjects returned error: %v", err)
+	}
+	if len(resp.GetProjects()) != 1 || resp.GetProjects()[0].GetId() != "p-visible" {
+		t.Fatalf("expected project by ontology id, got %+v", resp.GetProjects())
+	}
+	if resp.GetProjects()[0].GetOntologyId() != "ont-search-123" {
+		t.Fatalf("ontology id = %q, want ont-search-123", resp.GetProjects()[0].GetOntologyId())
+	}
+}
+
 func TestHandleListProjects_FiltersInaccessibleScopes(t *testing.T) {
 	store := org.NewMemStore()
 	_ = store.UpsertScope(org.ScopeNode{ID: "p-visible", Type: org.ScopeProject, Visibility: org.VisibilityPublic, Name: "Visible"})

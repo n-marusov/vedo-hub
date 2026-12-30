@@ -272,6 +272,18 @@ func scopeMatchesSearch(scope org.ScopeNode, search string) bool {
 		strings.Contains(strings.ToLower(scope.Description), needle)
 }
 
+func (s *OrgGrpcServer) projectMatchesSearch(scope org.ScopeNode, search string) bool {
+	if scopeMatchesSearch(scope, search) {
+		return true
+	}
+	needle := strings.ToLower(strings.TrimSpace(search))
+	if needle == "" {
+		return true
+	}
+	ont, err := s.svc.Store().GetOntologyByProjectScope(scope.ID)
+	return err == nil && ont != nil && strings.Contains(strings.ToLower(ont.OntologyID), needle)
+}
+
 func (s *OrgGrpcServer) UpdateGroup(ctx context.Context, req *authv1.UpdateGroupRequest) (*authv1.UpdateGroupResponse, error) {
 	requesterID, err := s.requester(ctx)
 	if err != nil {
@@ -472,7 +484,7 @@ func (s *OrgGrpcServer) ListProjects(ctx context.Context, req *authv1.ListProjec
 		if scopes[i].Type != org.ScopeProject && scopes[i].Type != org.ScopeOntology {
 			continue
 		}
-		if !scopeMatchesSearch(scopes[i], req.GetSearch()) {
+		if !s.projectMatchesSearch(scopes[i], req.GetSearch()) {
 			continue
 		}
 		if err := s.svc.CheckAccess(requesterID, scopes[i].ID, "read_scope"); err != nil {

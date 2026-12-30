@@ -145,7 +145,13 @@ func authUnaryClientInterceptor() grpc.UnaryClientInterceptor {
 	) error {
 		// Extract JWT token from context (set by api-gateway auth middleware)
 		if token, ok := ctx.Value(auth.CtxKeyJWTToken).(string); ok && token != "" {
-			md := metadata.Pairs("authorization", "Bearer "+token)
+			md, _ := metadata.FromOutgoingContext(ctx)
+			if md == nil {
+				md = metadata.New(nil)
+			} else {
+				md = md.Copy()
+			}
+			md.Set("authorization", "Bearer "+token)
 			ctx = metadata.NewOutgoingContext(ctx, md)
 			slog.Debug("grpc.auth.token_propagated", "method", method)
 		}
