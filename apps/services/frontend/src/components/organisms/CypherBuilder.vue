@@ -48,6 +48,8 @@
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import Panel from '@/components/ui-kit/Panel.vue'
 import Select from '@/components/ui-kit/Select.vue'
+import { useI18n } from '@/composables/useI18n'
+import { computed, ref, watch } from 'vue'
 
 const { t } = useI18n()
 const props = withDefaults(

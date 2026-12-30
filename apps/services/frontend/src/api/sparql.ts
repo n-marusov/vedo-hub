@@ -30,20 +30,11 @@ export interface SparqlErrorResponse {
   }
 }
 
-/**
- * Execute a read-only SPARQL query against the ontology through the REST
- * endpoint. Bearer JWT is attached by the request interceptor.
- *
- * Errors:
- *   - 400 SPARQL-SYNTAX-ERROR       — malformed SPARQL
- *   - 400 SPARQL-FORBIDDEN-PATTERN  — pre-filter level 1 blocked the query
- *                                     (see ADR-DES.API.sparql-dos-protection § 2)
- *   - 429 SPARQL-RATE-LIMITED       — gateway rate limit exceeded
- *   - 503 SPARQL-CIRCUIT-OPEN       — circuit breaker is open
- *
- * Re-throws as a plain Error so callers can render `.message` directly.
- */
-export async function executeSparql(req: SparqlRequest): Promise<SparqlResult> {
+async function executeQuery(
+  req: SparqlRequest,
+  path: '/sparql' | '/cypher',
+  dialect: QueryDialect
+): Promise<QueryResult> {
   console.info(
     JSON.stringify({
       level: 'info',
@@ -90,4 +81,107 @@ export async function executeSparql(req: SparqlRequest): Promise<SparqlResult> {
     )
     throw mapApiError(err)
   }
+}
+
+export async function executeSparql(req: SparqlRequest): Promise<QueryResult> {
+  return executeQuery(req, '/sparql', 'sparql')
+}
+
+export async function executeCypher(req: SparqlRequest): Promise<QueryResult> {
+  return executeQuery(req, '/cypher', 'cypher')
+}
+
+export interface NlQueryProvider {
+  id: string
+  label: string
+  external: boolean
+  is_default: boolean
+}
+
+export interface NlQueryPolicy {
+  available: boolean
+  external_provider: boolean
+  provider_name: string
+  providers: NlQueryProvider[]
+  default_provider: string
+  ontology_visibility: string
+  external_allowed: boolean
+  max_length: number
+}
+
+export async function fetchNlQueryPolicy(projectId: string): Promise<NlQueryPolicy> {
+  const data = await apiRequest<NlQueryPolicy>(
+    'sparql',
+    'nlPolicy',
+    {
+      method: 'GET',
+      url: withQuery(`/projects/${encodeURIComponent(projectId)}/query/nl-policy`, {})
+    },
+    { projectId }
+  )
+  return {
+    available: Boolean(data?.available),
+    external_provider: Boolean(data?.external_provider),
+    provider_name: String(data?.provider_name ?? ''),
+    providers: Array.isArray(data?.providers) ? data.providers : [],
+    default_provider: String(data?.default_provider ?? data?.provider_name ?? ''),
+    ontology_visibility: String(data?.ontology_visibility ?? 'private'),
+    external_allowed: Boolean(data?.external_allowed),
+    max_length: typeof data?.max_length === 'number' ? data.max_length : 2000
+  }
+}
+
+export interface GenerateNlQueryPayload {
+  query: string
+  dialect: QueryDialect
+  provider?: string
+  consent?: boolean
+  model?: string
+}
+
+export async function generateNlQuery(
+  projectId: string,
+  payload: GenerateNlQueryPayload
+): Promise<{
+  query: string
+  dialect: QueryDialect
+  provider_name: string
+  external_provider: boolean
+  tokens_used: number
+}> {
+  const data = await apiRequest<Record<string, unknown>>(
+    'sparql',
+    'nlGenerate',
+    {
+      method: 'POST',
+      url: `/projects/${encodeURIComponent(projectId)}/query/generate`,
+      data: payload
+    },
+    { projectId, dialect: payload.dialect, queryLength: payload.query.length }
+  )
+  return {
+    query: String(data?.query ?? ''),
+    dialect: (String(data?.dialect ?? payload.dialect) === 'cypher'
+      ? 'cypher'
+      : 'sparql') as QueryDialect,
+    provider_name: String(data?.provider_name ?? ''),
+    external_provider: Boolean(data?.external_provider),
+    tokens_used: typeof data?.tokens_used === 'number' ? data.tokens_used : 0
+  }
+}
+
+export async function recordNlConsent(
+  projectId: string,
+  payload: { decision: 'granted' | 'denied'; provider_name: string }
+): Promise<void> {
+  await apiRequest<void>(
+    'sparql',
+    'nlConsent',
+    {
+      method: 'POST',
+      url: `/projects/${encodeURIComponent(projectId)}/query/nl-consent`,
+      data: payload
+    },
+    { projectId, decision: payload.decision }
+  )
 }

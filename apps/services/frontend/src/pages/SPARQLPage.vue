@@ -175,6 +175,13 @@ import {
   listSavedQueries
 } from '@/api/query-library'
 import type { QueryResult } from '@/api/query-result'
+import {
+  type NlQueryPolicy,
+  executeCypher,
+  executeSparql,
+  fetchNlQueryPolicy,
+  generateNlQuery
+} from '@/api/sparql'
 import ProjectContextBar, { type ContextBarItem } from '@/components/layout/ProjectContextBar.vue'
 import ProjectPage from '@/components/layout/ProjectPage.vue'
 import SegmentedControl from '@/components/layout/SegmentedControl.vue'
@@ -233,6 +240,25 @@ const properties = ref<IntrospectionProperty[]>([])
 const relationshipTypes = ref<string[]>([])
 const schemaLoading = ref(false)
 const schemaError = ref<string | null>(null)
+
+const nlPolicy = ref<NlQueryPolicy | null>(null)
+const nlQuestion = ref('')
+const nlDialogOpen = ref(false)
+const nlGenerating = ref(false)
+const nlError = ref<string | null>(null)
+const selectedProvider = ref('')
+const nlConsent = useNlQueryConsent(projectId.value, projectId.value)
+const activeProvider = computed(() => selectedProvider.value || nlPolicy.value?.provider_name || '')
+const showProviderSelector = computed(() => {
+  const providers = nlPolicy.value?.providers ?? []
+  return Boolean(nlPolicy.value?.external_provider && providers.length > 1)
+})
+const providerOptions = computed(() =>
+  (nlPolicy.value?.providers ?? []).map((provider) => ({
+    value: provider.id,
+    label: provider.label
+  }))
+)
 
 const savedQueries = ref<SavedQuery[]>([])
 const savedLoading = ref(false)
@@ -295,6 +321,22 @@ async function loadSavedQueries(): Promise<void> {
   }
 }
 
+async function loadNlPolicy(): Promise<void> {
+  if (!projectId.value) return
+  try {
+    const policy = await fetchNlQueryPolicy(projectId.value)
+    nlPolicy.value = policy
+    selectedProvider.value = policy.default_provider || policy.provider_name
+  } catch (err) {
+    nlPolicy.value = null
+    logUiEvent(
+      'sparql.nl_policy.failed',
+      { projectId: projectId.value, errorCode: errorCodeOf(err) },
+      'debug'
+    )
+  }
+}
+
 onMounted(() => {
   void loadSchema()
   void loadSavedQueries()
@@ -319,7 +361,10 @@ function onLoadSavedQuery(item: {
   logUiEvent('sparql.saved_query.loaded', { id: item.id })
 }
 
-async function onSaveQuery(name: string): Promise<void> {
+async function onSaveQuery(payload: {
+  name: string
+  visibility: 'private' | 'project'
+}): Promise<void> {
   if (!queryText.value.trim()) {
     savedError.value = t('sparql.save_requires_query')
     return
@@ -372,12 +417,20 @@ async function onRunQuery(q?: string): Promise<void> {
 
   try {
     // REST call — goes through API Gateway DoS protection (CircuitBreakerMiddleware).
-    const data = await executeSparql({
-      ontologyId: projectId.value,
-      query: sparqlQuery,
-      limit: 100,
-      offset: 0
-    })
+    const data =
+      queryLanguage.value === 'cypher'
+        ? await executeCypher({
+            ontologyId: projectId.value,
+            query: sparqlQuery,
+            limit: 100,
+            offset: 0
+          })
+        : await executeSparql({
+            ontologyId: projectId.value,
+            query: sparqlQuery,
+            limit: 100,
+            offset: 0
+          })
 
     results.value = data
   } catch (err) {
@@ -400,6 +453,63 @@ async function onRunQuery(q?: string): Promise<void> {
 function onExportQuery(_q: string, format: SparqlExportFormat): void {
   if (!results.value) return
   onExportResults(format)
+}
+
+async function runNl(): Promise<void> {
+  const question = nlQuestion.value.trim()
+  if (!question || !nlPolicy.value?.available) return
+  if (question.length > (nlPolicy.value.max_length || 2000)) {
+    nlError.value = t('sparql.nl_query_too_long')
+    return
+  }
+  nlGenerating.value = true
+  nlError.value = null
+  try {
+    const response = await generateNlQuery(projectId.value, {
+      query: question,
+      dialect: queryLanguage.value,
+      provider: activeProvider.value,
+      consent: !nlPolicy.value.external_provider || nlConsent.granted.value
+    })
+    queryText.value = response.query
+    logUiEvent(
+      'nl_query.generated',
+      { dialect: response.dialect, length: response.query.length },
+      'debug'
+    )
+  } catch (err) {
+    nlError.value = describeApiError(err, t, 'sparql')
+    logUiEvent('nl_query.failed', { errorCode: errorCodeOf(err) }, 'debug')
+  } finally {
+    nlGenerating.value = false
+  }
+}
+
+function onNlClick(): void {
+  if (!nlPolicy.value?.available) return
+  if (nlPolicy.value.external_provider && !nlConsent.granted.value) {
+    nlDialogOpen.value = true
+    return
+  }
+  void runNl()
+}
+
+async function onAllowNl(): Promise<void> {
+  await nlConsent.grant(activeProvider.value)
+  nlDialogOpen.value = false
+  logUiEvent('nl_query.opt_in', { provider: activeProvider.value }, 'debug')
+  await runNl()
+}
+
+async function onCancelNl(): Promise<void> {
+  await nlConsent.deny(activeProvider.value)
+  nlDialogOpen.value = false
+  logUiEvent('nl_query.opt_in', { decision: 'denied', provider: activeProvider.value }, 'debug')
+}
+
+async function onWithdrawConsent(): Promise<void> {
+  await nlConsent.withdraw(activeProvider.value)
+  logUiEvent('nl_query.withdrawn', { provider: activeProvider.value }, 'debug')
 }
 
 function onExportResults(format: string): void {

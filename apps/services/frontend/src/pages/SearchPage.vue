@@ -65,11 +65,25 @@
         </EmptyState>
       </div>
       <ul v-else-if="inlineResults.length > 0" class="ui-list search-inline__list" data-testid="search-inline-results">
-        <li v-for="item in inlineResults" :key="`${item.type}:${item.id}`" class="ui-list-row search-inline__item">
-          <span class="ui-list-row-icon" aria-hidden="true"><SearchIcon :size="16" /></span>
-          <span class="ui-list-row-main">
-            <span class="ui-list-row-name search-inline__label">{{ item.label }}</span>
-            <span class="ui-list-row-desc search-inline__subtitle">{{ item.subtitle }}</span>
+        <li v-for="item in inlineResults" :key="`${item.type}:${item.id}`">
+          <RouterLink
+            v-if="item.route"
+            :to="item.route"
+            class="ui-list-row search-inline__item"
+            :data-testid="`search-inline-result-${item.type}-${item.id}`"
+          >
+            <span class="ui-list-row-icon" aria-hidden="true"><SearchIcon :size="16" /></span>
+            <span class="ui-list-row-main">
+              <span class="ui-list-row-name search-inline__label">{{ item.label }}</span>
+              <span class="ui-list-row-desc search-inline__subtitle">{{ item.subtitle }}</span>
+            </span>
+          </RouterLink>
+          <span v-else class="ui-list-row search-inline__item">
+            <span class="ui-list-row-icon" aria-hidden="true"><SearchIcon :size="16" /></span>
+            <span class="ui-list-row-main">
+              <span class="ui-list-row-name search-inline__label">{{ item.label }}</span>
+              <span class="ui-list-row-desc search-inline__subtitle">{{ item.subtitle }}</span>
+            </span>
           </span>
         </li>
       </ul>
@@ -88,21 +102,17 @@ import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
-import { useCommandPalette } from '@/composables/useCommandPalette'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError } from '@/utils/user-facing-error'
 import { Search as SearchIcon } from '@lucide/vue'
-import { nextTick, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { onMounted, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
-const palette = useCommandPalette()
-
 const showInline = ref(false)
-const paletteAvailable = ref(false)
 const inlineQuery = ref('')
 const inlineResults = ref<SearchResultItem[]>([])
 const inlineLoading = ref(false)
@@ -111,13 +121,6 @@ const inlineSeenQuery = ref(false)
 
 function routeQueryText(): string {
   return typeof route.query.q === 'string' ? route.query.q : ''
-}
-
-function paletteDomMounted(): boolean {
-  return (
-    typeof document !== 'undefined' &&
-    document.querySelector('[data-testid="command-palette"]') !== null
-  )
 }
 
 async function runInlineSearch(): Promise<void> {
@@ -160,35 +163,20 @@ function submitInline(): void {
   void runInlineSearch()
 }
 
-async function applyInitialQuery(initial: string): Promise<void> {
-  palette.openPalette(initial)
-  await nextTick()
-  paletteAvailable.value = paletteDomMounted()
-  if (!paletteAvailable.value) {
-    showInline.value = true
-    inlineQuery.value = initial
-    if (initial) void runInlineSearch()
-  } else {
-    showInline.value = false
-  }
+function applyInitialQuery(initial: string): void {
+  showInline.value = true
+  inlineQuery.value = initial
+  if (initial) void runInlineSearch()
 }
 
 onMounted(() => {
-  void applyInitialQuery(routeQueryText())
+  applyInitialQuery(routeQueryText())
 })
 
 watch(
   () => route.query.q,
   (value) => {
     const initial = typeof value === 'string' ? value : ''
-    if (paletteAvailable.value) {
-      if (!palette.isOpen.value) {
-        palette.openPalette(initial)
-      } else if (palette.query.value !== initial) {
-        palette.setQuery(initial)
-      }
-      return
-    }
     showInline.value = true
     inlineQuery.value = initial
     if (initial) void runInlineSearch()
