@@ -42,7 +42,7 @@ test.describe('SPARQL builder and results', () => {
               id: 'worksFor',
               iri: 'http://vedo.app/worksFor',
               label: 'works for',
-              domain: 'Organization',
+              domains: ['Organization'],
             },
           ],
           datatypes: ['xsd:string'],

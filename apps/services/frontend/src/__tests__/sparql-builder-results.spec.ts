@@ -15,7 +15,7 @@ describe('SparqlBuilder', () => {
           { id: 'Person', label: 'Person' },
           { id: 'Organization', label: 'Organization' }
         ],
-        properties: [{ id: 'worksFor', label: 'works for', domain: 'Person' }]
+        properties: [{ id: 'worksFor', label: 'works for', domains: ['Person'] }]
       }
     })
 
@@ -56,25 +56,92 @@ describe('SparqlBuilder', () => {
     expect(query).toContain('FILTER(?name = "Alice")')
   })
 
-  it('should block properties outside the selected subject class domain', async () => {
-    // given: a property with domain Person
+  it('should show only properties available for the selected subject class', async () => {
+    // given: worksFor is limited to Person while name has no domain
     const wrapper = mount(SparqlBuilder, {
       props: {
         classes: [
           { id: 'Person', label: 'Person' },
           { id: 'Organization', label: 'Organization' }
         ],
-        properties: [{ id: 'worksFor', label: 'works for', domain: 'Person' }]
+        properties: [
+          { id: 'worksFor', label: 'works for', domains: ['Person'] },
+          { id: 'name', label: 'name', domains: [] }
+        ]
       }
     })
 
     // when: Organization is selected as subject class
     await wrapper.find('[data-testid="sparql-builder-subject-class"]').setValue('Organization')
 
-    // then: the worksFor property is disabled and the domain hint is shown
-    const propertyButton = wrapper.find('[data-testid="sparql-builder-property-worksFor"]')
-    expect(propertyButton.attributes('disabled')).toBeDefined()
+    // then: worksFor is not rendered and the domain filter hint is shown
+    expect(wrapper.find('[data-testid="sparql-builder-property-worksFor"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="sparql-builder-property-name"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="sparql-builder-domain-hint"]').exists()).toBe(true)
+  })
+
+  it('should show all properties while no subject class is selected', () => {
+    // given: properties with different domains
+    const wrapper = mount(SparqlBuilder, {
+      props: {
+        classes: [
+          { id: 'Person', label: 'Person' },
+          { id: 'Organization', label: 'Organization' }
+        ],
+        properties: [
+          { id: 'worksFor', label: 'works for', domains: ['Person'] },
+          { id: 'name', label: 'name', domains: [] }
+        ]
+      }
+    })
+
+    // then: no class filter is applied yet
+    expect(wrapper.find('[data-testid="sparql-builder-property-worksFor"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="sparql-builder-property-name"]').exists()).toBe(true)
+  })
+
+  it('should show properties inherited from a parent class domain', async () => {
+    // given: Student inherits from Person and worksFor has domain Person
+    const wrapper = mount(SparqlBuilder, {
+      props: {
+        classes: [
+          { id: 'Person', label: 'Person' },
+          { id: 'Student', label: 'Student', parents: ['Person'] }
+        ],
+        properties: [{ id: 'worksFor', label: 'works for', domains: ['Person'] }]
+      }
+    })
+
+    // when: Student is selected as subject class
+    await wrapper.find('[data-testid="sparql-builder-subject-class"]').setValue('Student')
+
+    // then: the inherited property remains available
+    expect(wrapper.find('[data-testid="sparql-builder-property-worksFor"]').exists()).toBe(true)
+  })
+
+  it('should clear the selected property when the subject class changes', async () => {
+    // given: worksFor is selected for Person
+    const wrapper = mount(SparqlBuilder, {
+      props: {
+        classes: [
+          { id: 'Person', label: 'Person' },
+          { id: 'Organization', label: 'Organization' }
+        ],
+        properties: [{ id: 'worksFor', label: 'works for', domains: ['Person'] }]
+      }
+    })
+    await wrapper.find('[data-testid="sparql-builder-subject-class"]').setValue('Person')
+    await wrapper.find('[data-testid="sparql-builder-property-worksFor"]').trigger('click')
+
+    // when: Organization is selected and has no available properties
+    await wrapper.find('[data-testid="sparql-builder-subject-class"]').setValue('Organization')
+
+    // then: the stale property is cleared and an empty-state message is shown
+    expect(wrapper.find('[data-testid="sparql-builder-property-worksFor"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="sparql-builder-no-properties"]').exists()).toBe(true)
+    const events = wrapper.emitted('update:query')
+    const query = events?.[events.length - 1]?.[0] as string
+    expect(query).not.toContain('worksFor')
   })
 })
 
