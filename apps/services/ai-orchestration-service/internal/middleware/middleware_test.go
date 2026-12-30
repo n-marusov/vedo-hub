@@ -226,6 +226,18 @@ func TestIsAIRPCMethod_Complete_ReturnsTrue(t *testing.T) {
 	}
 }
 
+func TestIsAIRPCMethod_GenerateQuery_ReturnsTrue(t *testing.T) {
+	if !isAIRPCMethod("/vedo.ai_orchestration.v1.AIOrchestrationService/GenerateQuery") {
+		t.Error("expected GenerateQuery to be an AI RPC method")
+	}
+}
+
+func TestIsAIRPCMethod_GetQueryPolicy_ReturnsTrue(t *testing.T) {
+	if !isAIRPCMethod("/vedo.ai_orchestration.v1.AIOrchestrationService/GetQueryPolicy") {
+		t.Error("expected GetQueryPolicy to be an AI RPC method")
+	}
+}
+
 func TestIsAIRPCMethod_HealthCheck_ReturnsFalse(t *testing.T) {
 	if isAIRPCMethod("/grpc.health.v1.Health/Check") {
 		t.Error("expected Health/Check to NOT be an AI RPC method")

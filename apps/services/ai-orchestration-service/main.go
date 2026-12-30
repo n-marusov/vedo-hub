@@ -17,6 +17,7 @@ import (
 	"google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/reflection"
 
+	"vedo-core/src/services/ai-orchestration-service/internal/middleware"
 	"vedo-core/src/services/shared/llm"
 	ai_orchestrationv1 "vedo-core/src/services/shared/proto/ai-orchestration/v1"
 )
@@ -99,8 +100,8 @@ func main() {
 
 	// Create the gRPC AI orchestration server.
 	grpcServer := grpc.NewServer(
-		grpc.UnaryInterceptor(unaryLoggingInterceptor()),
-		grpc.StreamInterceptor(streamLoggingInterceptor()),
+		grpc.ChainUnaryInterceptor(unaryLoggingInterceptor(), middleware.UnaryLLMPolicyInterceptor()),
+		grpc.ChainStreamInterceptor(streamLoggingInterceptor(), middleware.StreamLLMPolicyInterceptor()),
 	)
 
 	// Register the AI orchestration service implementation.

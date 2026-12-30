@@ -67,6 +67,43 @@ func (c *AIOrchestrationServiceClient) GenerateOWL(ctx context.Context, req *ai_
 	return resp, nil
 }
 
+// GenerateQuery sends an NL→SPARQL/CYPHER generation request to ai-orchestration-service.
+func (c *AIOrchestrationServiceClient) GenerateQuery(ctx context.Context, req *ai_orchestrationv1.GenerateQueryRequest) (*ai_orchestrationv1.GenerateQueryResponse, error) {
+	stub, err := c.getStub()
+	if err != nil {
+		return nil, err
+	}
+	gctx, cancel := context.WithTimeout(ctx, c.pool.GetUpstreamTimeout())
+	defer cancel()
+	slog.Debug("grpc.ai_orch.generate_query",
+		"ontology_id", req.GetOntologyId(),
+		"dialect", req.GetDialect(),
+	)
+	resp, err := stub.GenerateQuery(gctx, req)
+	if err != nil {
+		slog.Error("grpc.ai_orch.generate_query_failed", "ontology_id", req.GetOntologyId(), "error", err)
+		return nil, err
+	}
+	return resp, nil
+}
+
+// GetQueryPolicy reads provider metadata and consent policy from ai-orchestration-service.
+func (c *AIOrchestrationServiceClient) GetQueryPolicy(ctx context.Context, req *ai_orchestrationv1.GetQueryPolicyRequest) (*ai_orchestrationv1.GetQueryPolicyResponse, error) {
+	stub, err := c.getStub()
+	if err != nil {
+		return nil, err
+	}
+	gctx, cancel := context.WithTimeout(ctx, c.pool.GetUpstreamTimeout())
+	defer cancel()
+	slog.Debug("grpc.ai_orch.get_query_policy", "ontology_id", req.GetOntologyId())
+	resp, err := stub.GetQueryPolicy(gctx, req)
+	if err != nil {
+		slog.Error("grpc.ai_orch.get_query_policy_failed", "ontology_id", req.GetOntologyId(), "error", err)
+		return nil, err
+	}
+	return resp, nil
+}
+
 // Complete sends an AI completion request to the ai-orchestration-service.
 func (c *AIOrchestrationServiceClient) Complete(ctx context.Context, req *ai_orchestrationv1.CompleteRequest) (*ai_orchestrationv1.CompleteResponse, error) {
 	stub, err := c.getStub()

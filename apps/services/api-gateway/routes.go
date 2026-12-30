@@ -528,6 +528,12 @@ func RegisterRoutesWithDatabases(r *gin.Engine, grpcPool *proxy.GrpcClientPool, 
 	api.POST("/sparql", handlers.RequireQueryObjectAccess(orgClient), queryHandler.HandleSPARQL)
 	api.POST("/cypher", handlers.RequireQueryObjectAccess(orgClient), queryHandler.HandleCYPHER)
 
+	// NL query opt-in endpoints — provider policy, consent-gated generation, consent audit.
+	nlQueryHandler := handlers.NewNLQueryHandler(aiOrchGrpc, orgClient)
+	api.GET("/projects/:id/query/nl-policy", handlers.RequireObjectAccess(orgClient), nlQueryHandler.HandlePolicy)
+	api.POST("/projects/:id/query/generate", handlers.RequireObjectAccess(orgClient), nlQueryHandler.HandleGenerate)
+	api.POST("/projects/:id/query/nl-consent", handlers.RequireObjectAccess(orgClient), nlQueryHandler.HandleConsent)
+
 	// Metrics-service proxy — ontology metrics read endpoints (Python FastAPI, port 8084).
 	metricsProxy := mustNewProxy(
 		getEnv("METRICS_SERVICE_URL", "http://localhost:8084"),

@@ -28,6 +28,8 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	AIOrchestrationService_GenerateOWL_FullMethodName          = "/vedo.ai_orchestration.v1.AIOrchestrationService/GenerateOWL"
 	AIOrchestrationService_NaturalLanguageQuery_FullMethodName = "/vedo.ai_orchestration.v1.AIOrchestrationService/NaturalLanguageQuery"
+	AIOrchestrationService_GenerateQuery_FullMethodName        = "/vedo.ai_orchestration.v1.AIOrchestrationService/GenerateQuery"
+	AIOrchestrationService_GetQueryPolicy_FullMethodName       = "/vedo.ai_orchestration.v1.AIOrchestrationService/GetQueryPolicy"
 	AIOrchestrationService_RefineOntology_FullMethodName       = "/vedo.ai_orchestration.v1.AIOrchestrationService/RefineOntology"
 	AIOrchestrationService_Complete_FullMethodName             = "/vedo.ai_orchestration.v1.AIOrchestrationService/Complete"
 	AIOrchestrationService_CheckPolicy_FullMethodName          = "/vedo.ai_orchestration.v1.AIOrchestrationService/CheckPolicy"
@@ -42,6 +44,10 @@ type AIOrchestrationServiceClient interface {
 	GenerateOWL(ctx context.Context, in *GenerateOWLRequest, opts ...grpc.CallOption) (*GenerateOWLResponse, error)
 	// NaturalLanguageQuery — Answer NL questions grounded in ontology context (unary)
 	NaturalLanguageQuery(ctx context.Context, in *NaturalLanguageQueryRequest, opts ...grpc.CallOption) (*NaturalLanguageQueryResponse, error)
+	// GenerateQuery — Generate read-only SPARQL or CYPHER from natural language
+	GenerateQuery(ctx context.Context, in *GenerateQueryRequest, opts ...grpc.CallOption) (*GenerateQueryResponse, error)
+	// GetQueryPolicy — Provider metadata and consent policy for NL queries
+	GetQueryPolicy(ctx context.Context, in *GetQueryPolicyRequest, opts ...grpc.CallOption) (*GetQueryPolicyResponse, error)
 	// RefineOntology — Iterative refinement with server-streaming updates
 	RefineOntology(ctx context.Context, in *RefineOntologyRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[RefineOntologyResponse], error)
 	// Complete — AI-assisted completion with server-streaming tokens
@@ -74,6 +80,26 @@ func (c *aIOrchestrationServiceClient) NaturalLanguageQuery(ctx context.Context,
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(NaturalLanguageQueryResponse)
 	err := c.cc.Invoke(ctx, AIOrchestrationService_NaturalLanguageQuery_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *aIOrchestrationServiceClient) GenerateQuery(ctx context.Context, in *GenerateQueryRequest, opts ...grpc.CallOption) (*GenerateQueryResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GenerateQueryResponse)
+	err := c.cc.Invoke(ctx, AIOrchestrationService_GenerateQuery_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *aIOrchestrationServiceClient) GetQueryPolicy(ctx context.Context, in *GetQueryPolicyRequest, opts ...grpc.CallOption) (*GetQueryPolicyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetQueryPolicyResponse)
+	err := c.cc.Invoke(ctx, AIOrchestrationService_GetQueryPolicy_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -146,6 +172,10 @@ type AIOrchestrationServiceServer interface {
 	GenerateOWL(context.Context, *GenerateOWLRequest) (*GenerateOWLResponse, error)
 	// NaturalLanguageQuery — Answer NL questions grounded in ontology context (unary)
 	NaturalLanguageQuery(context.Context, *NaturalLanguageQueryRequest) (*NaturalLanguageQueryResponse, error)
+	// GenerateQuery — Generate read-only SPARQL or CYPHER from natural language
+	GenerateQuery(context.Context, *GenerateQueryRequest) (*GenerateQueryResponse, error)
+	// GetQueryPolicy — Provider metadata and consent policy for NL queries
+	GetQueryPolicy(context.Context, *GetQueryPolicyRequest) (*GetQueryPolicyResponse, error)
 	// RefineOntology — Iterative refinement with server-streaming updates
 	RefineOntology(*RefineOntologyRequest, grpc.ServerStreamingServer[RefineOntologyResponse]) error
 	// Complete — AI-assisted completion with server-streaming tokens
@@ -169,6 +199,12 @@ func (UnimplementedAIOrchestrationServiceServer) GenerateOWL(context.Context, *G
 }
 func (UnimplementedAIOrchestrationServiceServer) NaturalLanguageQuery(context.Context, *NaturalLanguageQueryRequest) (*NaturalLanguageQueryResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method NaturalLanguageQuery not implemented")
+}
+func (UnimplementedAIOrchestrationServiceServer) GenerateQuery(context.Context, *GenerateQueryRequest) (*GenerateQueryResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GenerateQuery not implemented")
+}
+func (UnimplementedAIOrchestrationServiceServer) GetQueryPolicy(context.Context, *GetQueryPolicyRequest) (*GetQueryPolicyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetQueryPolicy not implemented")
 }
 func (UnimplementedAIOrchestrationServiceServer) RefineOntology(*RefineOntologyRequest, grpc.ServerStreamingServer[RefineOntologyResponse]) error {
 	return status.Error(codes.Unimplemented, "method RefineOntology not implemented")
@@ -236,6 +272,42 @@ func _AIOrchestrationService_NaturalLanguageQuery_Handler(srv interface{}, ctx c
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(AIOrchestrationServiceServer).NaturalLanguageQuery(ctx, req.(*NaturalLanguageQueryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AIOrchestrationService_GenerateQuery_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GenerateQueryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AIOrchestrationServiceServer).GenerateQuery(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AIOrchestrationService_GenerateQuery_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AIOrchestrationServiceServer).GenerateQuery(ctx, req.(*GenerateQueryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AIOrchestrationService_GetQueryPolicy_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetQueryPolicyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AIOrchestrationServiceServer).GetQueryPolicy(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AIOrchestrationService_GetQueryPolicy_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AIOrchestrationServiceServer).GetQueryPolicy(ctx, req.(*GetQueryPolicyRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -312,6 +384,14 @@ var AIOrchestrationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "NaturalLanguageQuery",
 			Handler:    _AIOrchestrationService_NaturalLanguageQuery_Handler,
+		},
+		{
+			MethodName: "GenerateQuery",
+			Handler:    _AIOrchestrationService_GenerateQuery_Handler,
+		},
+		{
+			MethodName: "GetQueryPolicy",
+			Handler:    _AIOrchestrationService_GetQueryPolicy_Handler,
 		},
 		{
 			MethodName: "CheckPolicy",

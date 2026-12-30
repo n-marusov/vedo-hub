@@ -139,6 +139,8 @@ func isAIRPCMethod(method string) bool {
 	aiMethods := []string{
 		"/vedo.ai_orchestration.v1.AIOrchestrationService/GenerateOWL",
 		"/vedo.ai_orchestration.v1.AIOrchestrationService/NaturalLanguageQuery",
+		"/vedo.ai_orchestration.v1.AIOrchestrationService/GenerateQuery",
+		"/vedo.ai_orchestration.v1.AIOrchestrationService/GetQueryPolicy",
 		"/vedo.ai_orchestration.v1.AIOrchestrationService/RefineOntology",
 		"/vedo.ai_orchestration.v1.AIOrchestrationService/Complete",
 	}
