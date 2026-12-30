@@ -194,6 +194,37 @@ impl QueryRoot {
         Ok(tree.into_iter().map(convert).collect())
     }
 
+    /// Returns every class with parents and annotations for graph views.
+    async fn class_graph(
+        &self,
+        ctx: &Context<'_>,
+        #[graphql(desc = "Ontology ID")] ontology_id: String,
+    ) -> Result<Vec<GqlClassGraphNode>> {
+        let pool = pool_from_ctx(ctx)?;
+        let repo = ClassRepository::new(pool);
+        let nodes = repo
+            .get_class_graph(&ontology_id)
+            .await
+            .map_err(map_error)?;
+        Ok(nodes
+            .into_iter()
+            .map(|node| GqlClassGraphNode {
+                id: node.id,
+                label: node.label,
+                comment: node.comment,
+                parents: node.parents,
+                annotations: node
+                    .annotations
+                    .into_iter()
+                    .map(|a| GqlAnnotation {
+                        property_iri: a.property_iri,
+                        value: a.value,
+                    })
+                    .collect(),
+            })
+            .collect())
+    }
+
     /// Returns the ancestor chain (breadcrumb) for a class.
     async fn class_ancestors(
         &self,

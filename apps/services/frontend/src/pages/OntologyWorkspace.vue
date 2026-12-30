@@ -869,7 +869,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { generateFromText, refineSequence } from '../api/ai'
 import type { AiGenerationResult } from '../api/ai'
 import type { RefInfo } from '../api/versioning'
-import { CLASS_TREE_QUERY, LIST_INDIVIDUALS_QUERY } from '../apollo/queries'
+import { CLASS_GRAPH_QUERY, CLASS_TREE_QUERY, LIST_INDIVIDUALS_QUERY } from '../apollo/queries'
 import type { AiSuggestion, ExtractionPreview, SequenceStep } from '../types/extraction'
 
 const route = useRoute()
@@ -1426,10 +1426,27 @@ async function handleRefine(): Promise<void> {
 
 // ── Graph visualization data ───────────────────────────────────────────────────────────
 
+type ClassGraphAnnotation = { propertyIri: string; value: string }
+type ClassGraphNode = {
+  id: string
+  label: string
+  comment?: string | null
+  parents?: string[] | null
+  annotations?: ClassGraphAnnotation[] | null
+}
+
+type FlatClassNode = {
+  id: string
+  label: string
+  comment?: string | null
+  parentId?: string
+  parents: string[]
+  annotations: ClassGraphAnnotation[]
+}
+
 // Recursively flatten the class tree so nested children appear as graph nodes.
 // CLASS_TREE_QUERY returns a recursive { id, label, comment, children } shape;
-// without flattening, only top-level classes would be visualized and subclass edges
-// (and any individual→child-class edges) would silently drop.
+// CLASS_GRAPH_QUERY returns a flat list with every parent and annotation.
 function flattenClassTree(
   nodes: ReadonlyArray<{
     id: string
@@ -1437,18 +1454,8 @@ function flattenClassTree(
     comment?: string | null
     children?: unknown[]
   }>
-): Array<{
-  id: string
-  label: string
-  comment?: string | null
-  parentId?: string
-}> {
-  const out: Array<{
-    id: string
-    label: string
-    comment?: string | null
-    parentId?: string
-  }> = []
+): FlatClassNode[] {
+  const out: FlatClassNode[] = []
   const walk = (
     list: ReadonlyArray<{
       id: string
@@ -1459,7 +1466,14 @@ function flattenClassTree(
     parentId?: string
   ) => {
     for (const n of list) {
-      out.push({ id: n.id, label: n.label, comment: n.comment, parentId })
+      out.push({
+        id: n.id,
+        label: n.label,
+        comment: n.comment,
+        parentId,
+        parents: parentId ? [parentId] : [],
+        annotations: []
+      })
       const kids = Array.isArray(n.children)
         ? (n.children as Array<{
             id: string
@@ -1476,7 +1490,22 @@ function flattenClassTree(
 }
 
 // Flattened class list (all classes including nested children) for graph rendering
-const flatClasses = computed(() => flattenClassTree(classTree.value))
+const flatClasses = computed<FlatClassNode[]>(() => {
+  if (classGraph.value.length > 0) {
+    return classGraph.value.map((node) => {
+      const parents = node.parents ?? []
+      return {
+        id: node.id,
+        label: node.label,
+        comment: node.comment,
+        parentId: parents[0],
+        parents,
+        annotations: node.annotations ?? []
+      }
+    })
+  }
+  return flattenClassTree(classTree.value)
+})
 
 // Currently selected class details (label + comment) for the detail panel
 const selectedClass = computed(
@@ -1514,6 +1543,31 @@ const applicableReferenceProperties = computed(() =>
   )
 )
 
+const classRelations = computed(() => {
+  const cls = selectedClass.value
+  if (!cls) return []
+  const objectProperties = new Map(
+    ontologyProperties.value
+      .filter((property) => property.propertyType === 'object')
+      .map((property) => [property.id, property])
+  )
+  const classLabels = new Map(flatClasses.value.map((item) => [item.id, item.label]))
+  const seen = new Set<string>()
+  const relations: Array<{ type: string; target: string }> = []
+  for (const annotation of cls.annotations) {
+    const property = objectProperties.get(annotation.propertyIri)
+    if (!property) continue
+    const key = `${property.id}\u0000${annotation.value}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    relations.push({
+      type: property.label || property.id,
+      target: classLabels.get(annotation.value) ?? annotation.value
+    })
+  }
+  return relations
+})
+
 const selectedClassEntity = computed(() =>
   selectedClass.value
     ? {
@@ -1521,7 +1575,8 @@ const selectedClassEntity = computed(() =>
         label: selectedClass.value.label,
         type: 'class',
         description: selectedClass.value.comment ?? undefined,
-        properties: classProperties.value
+        properties: classProperties.value,
+        relations: classRelations.value
       }
     : null
 )
@@ -1579,32 +1634,61 @@ const tboxGraphEdges = computed(() => {
   }> = []
   const classLabels = new Map(flatClasses.value.map((cls) => [cls.id, cls.label]))
   const classIds = new Set(classLabels.keys())
+  const seen = new Set<string>()
+  const pushEdge = (edge: (typeof edges)[number]) => {
+    const key = `${edge.source}\u0000${edge.target}\u0000${edge.type}\u0000${edge.label ?? ''}`
+    if (seen.has(key)) return
+    seen.add(key)
+    edges.push(edge)
+  }
   for (const cls of flatClasses.value) {
-    if (cls.parentId) {
-      const parentLabel = classLabels.get(cls.parentId) ?? cls.parentId
-      edges.push({
+    for (const parentId of cls.parents) {
+      if (!classIds.has(parentId)) continue
+      const parentLabel = classLabels.get(parentId) ?? parentId
+      pushEdge({
         source: cls.id,
-        target: cls.parentId,
+        target: parentId,
         type: 'subclass_of',
         label: `${cls.label} — subClassOf — ${parentLabel}`
       })
     }
   }
-  for (const property of ontologyProperties.value) {
-    if (property.propertyType !== 'object') continue
+  const objectProperties = new Map(
+    ontologyProperties.value
+      .filter((property) => property.propertyType === 'object')
+      .map((property) => [property.id, property])
+  )
+  for (const property of objectProperties.values()) {
     const propertyLabel = property.label || property.id
     for (const domain of property.domains ?? []) {
       for (const range of property.ranges ?? []) {
         if (!classIds.has(domain) || !classIds.has(range)) continue
         const domainLabel = classLabels.get(domain) ?? domain
         const rangeLabel = classLabels.get(range) ?? range
-        edges.push({
+        pushEdge({
           source: domain,
           target: range,
           type: 'object_property',
           label: `${domainLabel} — ${propertyLabel} — ${rangeLabel}`
         })
       }
+    }
+  }
+  // OBO ontologies store class relations as annotations (part_of, develops_from,
+  // has_part, ...). Render every annotation whose predicate is an object
+  // property and whose target is a class in the graph.
+  for (const cls of flatClasses.value) {
+    for (const annotation of cls.annotations) {
+      const property = objectProperties.get(annotation.propertyIri)
+      if (!property || !classIds.has(annotation.value) || annotation.value === cls.id) continue
+      const propertyLabel = property.label || property.id
+      const targetLabel = classLabels.get(annotation.value) ?? annotation.value
+      pushEdge({
+        source: cls.id,
+        target: annotation.value,
+        type: 'object_property',
+        label: `${cls.label} — ${propertyLabel} — ${targetLabel}`
+      })
     }
   }
   return edges
@@ -1752,7 +1836,36 @@ type ClassTreeNode = {
   childrenCount?: number
 }
 
+type MutableClassTreeNode = {
+  id: string
+  label: string
+  children: MutableClassTreeNode[]
+}
+
+function buildClassTreeFromGraph(nodes: ClassGraphNode[]): ClassTreeNode[] {
+  const byId = new Map<string, MutableClassTreeNode>()
+  for (const node of nodes) {
+    byId.set(node.id, { id: node.id, label: node.label, children: [] })
+  }
+  const roots: MutableClassTreeNode[] = []
+  for (const node of nodes) {
+    const target = byId.get(node.id)
+    if (!target) continue
+    const parentId = (node.parents ?? []).find((parent) => byId.has(parent))
+    if (parentId) byId.get(parentId)?.children.push(target)
+    else roots.push(target)
+  }
+  const finalize = (node: MutableClassTreeNode): ClassTreeNode => ({
+    id: node.id,
+    label: node.label,
+    children: node.children.length ? node.children.map(finalize) : undefined,
+    childrenCount: node.children.length || undefined
+  })
+  return roots.map(finalize)
+}
+
 const classTreeNodes = computed<ClassTreeNode[]>(() => {
+  if (classGraph.value.length > 0) return buildClassTreeFromGraph(classGraph.value)
   const mapNode = (node: ClassTreeSourceNode): ClassTreeNode => ({
     id: node.id,
     label: node.label,
@@ -2045,6 +2158,17 @@ const { result: classTreeResult, refetch: refetchClassTree } = useQuery(
 )
 
 const classTree = computed(() => classTreeResult.value?.classTree || [])
+
+const { result: classGraphResult } = useQuery(
+  CLASS_GRAPH_QUERY,
+  () => ({ ontologyId: ontologyId.value }),
+  {
+    fetchPolicy: 'cache-and-network',
+    enabled: computed(() => !!ontologyId.value)
+  }
+)
+
+const classGraph = computed<ClassGraphNode[]>(() => classGraphResult.value?.classGraph || [])
 
 watch(flatClasses, (classes) => {
   if (classes.length === 0) return

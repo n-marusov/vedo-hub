@@ -645,6 +645,53 @@ impl ClassRepository {
         Ok(roots)
     }
 
+    /// Returns every class with its parents and annotations for graph views.
+    pub async fn get_class_graph(
+        &self,
+        ontology_id: &str,
+    ) -> Result<Vec<ClassGraphNode>, ClassError> {
+        let query = r"
+            MATCH (c:Class {ontology_id: $ontology_id})
+            OPTIONAL MATCH (c)-[:CHILD_OF]->(p:Class {ontology_id: $ontology_id})
+            RETURN c.id AS id, c.label AS label, c.comment AS comment,
+                   collect(DISTINCT p.id) AS parent_ids, c.annotations AS annotations
+            ORDER BY c.label
+        ";
+
+        let mut result = self
+            .pool
+            .graph()
+            .execute(
+                neo4rs::Query::new(query.to_string()).param("ontology_id", ontology_id.to_owned()),
+            )
+            .await
+            .map_err(|e| {
+                error!(error = %e, ontology_id, "Failed to get class graph");
+                ClassError::Database(e.to_string())
+            })?;
+
+        let mut nodes = Vec::new();
+        while let Ok(Some(row)) = result.next().await {
+            if let Ok(id) = row.get::<String>("id") {
+                let label: String = row.get("label").unwrap_or_default();
+                let comment: Option<String> = row
+                    .get::<String>("comment")
+                    .ok()
+                    .filter(|value| !value.is_empty());
+                let parents: Vec<String> = row.get("parent_ids").unwrap_or_default();
+                let annotations_raw: Option<String> = row.get("annotations").ok();
+                nodes.push(ClassGraphNode {
+                    id,
+                    label,
+                    comment,
+                    parents,
+                    annotations: mutations::parse_annotations_json(annotations_raw.as_deref()),
+                });
+            }
+        }
+        Ok(nodes)
+    }
+
     /// Returns root classes (no parent).
     pub async fn get_root_classes(
         &self,
@@ -1700,6 +1747,18 @@ pub struct ClassTreeNode {
     pub label: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<ClassTreeNode>,
+}
+
+/// A flat class node with annotations for graph views.
+#[derive(Debug, Clone, Serialize)]
+pub struct ClassGraphNode {
+    pub id: String,
+    pub label: String,
+    pub comment: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub parents: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub annotations: Vec<EntityAnnotation>,
 }
 
 /// A single item in a breadcrumb trail.
