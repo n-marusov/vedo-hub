@@ -239,9 +239,9 @@ const tabindex = computed(() =>
 }
 
 .class-tree__indent {
-  width: 0;
+  width: 24px;
   height: 24px;
-  flex: 0 0 0;
+  flex: 0 0 24px;
 }
 
 .class-tree__node-icon {
