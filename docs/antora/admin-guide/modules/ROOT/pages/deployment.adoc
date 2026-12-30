@@ -368,10 +368,11 @@ It creates through the public API surface (API Gateway + ontology
 materialization):
 
 . Groups `VEDO Dev` (with subgroup `Platform`) and public `VEDO Demos`.
-. Default project `VEDO Hub Domain` with the VEDO Hub domain ontology (classes,
-  properties, sample individuals).
-. Five public demo projects in `VEDO Demos` (Organization, Product, Process,
-  Glossary, Event) with TBox and minimal ABox content.
+. Default project `VEDO Hub Domain` with the extended VEDO Hub domain ontology
+  (27 classes, 56 properties, 32 sample individuals and annotations).
+. Five public demo projects in `VEDO Demos` (ENVO, UO, PO, QUDT, Brick) with
+  real class hierarchies, properties, literals and, for QUDT/Brick, ABox
+  individuals.
 . `main` branches with three commits per ontology and a
   `feature/review-notes` branch on the default project.
 . Threaded comments on classes, properties and individuals.

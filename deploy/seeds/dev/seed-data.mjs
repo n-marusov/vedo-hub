@@ -1,10 +1,12 @@
 // Seed definitions for the VEDO Core dev environment.
 //
-// The default ontology mirrors specs/domain/ontology.ttl (VEDO Hub domain
-// model) and adds a small ABox so the workspace, commits, comments and
-// releases have realistic content. The demo projects are built from
-// deploy/seeds/vedo-demos/*.json plus a minimal ABox per project, except
-// ENVO which is parsed from deploy/seeds/vedo-demos/envo.obo.
+// The default ontology extends specs/domain/ontology.ttl (VEDO Hub domain
+// model) with the platform concepts used by the dev seed: versioning, review,
+// publishing, collaboration, validation, AI sandboxes, social features and
+// support. It also adds an ABox so the workspace, commits, comments, merge
+// requests and releases have realistic linked content. The public demo
+// projects are loaded from deploy/seeds/vedo-demos/: ENVO/UO/PO from OBO and
+// QUDT/Brick from normalized RDF JSON.
 
 export const GROUPS = [
   {
@@ -37,38 +39,143 @@ export const DEFAULT_PROJECT = {
   slug: 'vedo-hub-domain',
   group: 'platform',
   visibility: 'Private',
-  description: 'Default ontology: VEDO Hub domain model (organization, ontologies, versioning, publishing, support)',
+  description:
+    'Default ontology: VEDO Hub domain model (organization, ontologies, versioning, review, publishing, collaboration, AI and support)',
   ontology: {
     name: 'VEDO Hub Domain',
+    revision: 'vedo-hub-domain-2026-12-30',
     classes: [
       {
         id: 'ScopeNode',
         label: 'Узел области',
-        comment: 'Группа или проект в иерархии организации.'
+        comment: 'Группа или проект в иерархии организации.',
+        annotations: [{ propertyIri: 'skos:altLabel', value: 'Область' }]
       },
-      { id: 'Group', label: 'Группа', parents: ['ScopeNode'] },
-      { id: 'Project', label: 'Проект', parents: ['ScopeNode'] },
+      {
+        id: 'Group',
+        label: 'Группа',
+        comment: 'Организационная группа, объединяющая проекты и подгруппы.',
+        parents: ['ScopeNode']
+      },
+      {
+        id: 'Project',
+        label: 'Проект',
+        comment: 'Проект с одной парной онтологией (1:1).',
+        parents: ['ScopeNode'],
+        annotations: [{ propertyIri: 'skos:altLabel', value: 'Репозиторий' }]
+      },
+      {
+        id: 'User',
+        label: 'Пользователь',
+        comment: 'Учётная запись участника платформы.'
+      },
+      {
+        id: 'Membership',
+        label: 'Членство',
+        comment: 'Связь пользователя с областью и его роль.'
+      },
+      {
+        id: 'AuthorProfile',
+        label: 'Профиль автора',
+        comment: 'Публичный профиль автора онтологий.'
+      },
       {
         id: 'OntologyArtifact',
         label: 'Онтология',
-        comment: 'Контейнер классов, свойств и индивидов проекта.'
+        comment: 'Контейнер классов, свойств и индивидов проекта.',
+        annotations: [{ propertyIri: 'skos:altLabel', value: 'Граф знаний' }]
       },
-      { id: 'Class', label: 'Класс' },
-      { id: 'Property', label: 'Свойство' },
-      { id: 'Individual', label: 'Индивид' },
+      { id: 'Class', label: 'Класс', comment: 'Понятие предметной области в онтологии.' },
+      { id: 'Property', label: 'Свойство', comment: 'Бинарное отношение или атрибут класса.' },
+      { id: 'Individual', label: 'Индивид', comment: 'Экземпляр класса (ABox).' },
+      { id: 'Branch', label: 'Ветка', comment: 'Именованная линия истории коммитов.' },
       {
         id: 'Commit',
         label: 'Коммит',
-        comment: 'Атомарное изменение онтологии в ветке.'
+        comment: 'Атомарное изменение онтологии в ветке.',
+        annotations: [{ propertyIri: 'skos:altLabel', value: 'Ревизия' }]
       },
-      { id: 'Branch', label: 'Ветка' },
-      { id: 'MergeRequest', label: 'Запрос на слияние' },
-      { id: 'Release', label: 'Релиз' },
-      { id: 'Comment', label: 'Комментарий' },
-      { id: 'SupportTicket', label: 'Тикет поддержки' },
-      { id: 'Membership', label: 'Членство' }
+      {
+        id: 'MergeRequest',
+        label: 'Запрос на слияние',
+        comment: 'Предложение изменить защищённую ветку через ревью.',
+        annotations: [{ propertyIri: 'skos:altLabel', value: 'MR' }]
+      },
+      {
+        id: 'Release',
+        label: 'Релиз',
+        comment: 'Опубликованный снимок онтологии с версией и DOI.',
+        annotations: [{ propertyIri: 'skos:altLabel', value: 'Публикация' }]
+      },
+      {
+        id: 'Snapshot',
+        label: 'Снимок',
+        comment: 'Неизменяемое представление онтологии для публичного чтения.'
+      },
+      { id: 'ApiKey', label: 'API-ключ', comment: 'Ключ доступа к ограниченному снимку.' },
+      {
+        id: 'Comment',
+        label: 'Комментарий',
+        comment: 'Обсуждение сущности онтологии или запроса на слияние.'
+      },
+      { id: 'Issue', label: 'Задача', comment: 'Вопрос или задача по проекту.' },
+      {
+        id: 'SavedQuery',
+        label: 'Сохранённый запрос',
+        comment: 'Именованный SPARQL- или Cypher-запрос проекта.'
+      },
+      {
+        id: 'AttributePolicy',
+        label: 'Политика атрибутов',
+        comment: 'Правило доступа к атрибутам онтологии.'
+      },
+      {
+        id: 'ValidationRun',
+        label: 'Запуск валидации',
+        comment: 'Результат проверки онтологии на коммите.'
+      },
+      {
+        id: 'AgentSandbox',
+        label: 'Песочница агента',
+        comment: 'Изолированная ветка для предложений ИИ-агента.'
+      },
+      {
+        id: 'AgentProposal',
+        label: 'Предложение агента',
+        comment: 'Черновик изменения онтологии от ИИ-агента.'
+      },
+      {
+        id: 'AuditRecord',
+        label: 'Запись аудита',
+        comment: 'Журнал значимых действий в платформе.'
+      },
+      { id: 'Star', label: 'Звезда', comment: 'Отметка «нравится» на проекте.' },
+      {
+        id: 'Fork',
+        label: 'Форк',
+        comment: 'Копия проекта в личном пространстве пользователя.'
+      },
+      {
+        id: 'SupportTicket',
+        label: 'Тикет поддержки',
+        comment: 'Обращение пользователя в службу поддержки.'
+      }
     ],
     properties: [
+      {
+        id: 'parentScope',
+        label: 'родительская область',
+        type: 'object',
+        domains: ['ScopeNode'],
+        ranges: ['ScopeNode']
+      },
+      {
+        id: 'hasProject',
+        label: 'содержит проект',
+        type: 'object',
+        domains: ['Group'],
+        ranges: ['Project']
+      },
       {
         id: 'belongsTo',
         label: 'принадлежит',
@@ -91,11 +198,25 @@ export const DEFAULT_PROJECT = {
         ranges: ['Commit']
       },
       {
+        id: 'sourceBranch',
+        label: 'исходная ветка',
+        type: 'object',
+        domains: ['MergeRequest'],
+        ranges: ['Branch']
+      },
+      {
         id: 'mergesInto',
         label: 'сливается в',
         type: 'object',
         domains: ['MergeRequest'],
         ranges: ['Branch']
+      },
+      {
+        id: 'approvedBy',
+        label: 'утверждён участником',
+        type: 'object',
+        domains: ['MergeRequest'],
+        ranges: ['Membership']
       },
       {
         id: 'publishedAs',
@@ -105,11 +226,46 @@ export const DEFAULT_PROJECT = {
         ranges: ['Release']
       },
       {
+        id: 'hasRelease',
+        label: 'имеет релиз',
+        type: 'object',
+        domains: ['Project'],
+        ranges: ['Release']
+      },
+      {
+        id: 'hasSnapshot',
+        label: 'содержит снимок',
+        type: 'object',
+        domains: ['Release'],
+        ranges: ['Snapshot']
+      },
+      {
+        id: 'hasApiKey',
+        label: 'защищён ключом',
+        type: 'object',
+        domains: ['Snapshot'],
+        ranges: ['ApiKey']
+      },
+      {
         id: 'hasMember',
         label: 'имеет участника',
         type: 'object',
         domains: ['ScopeNode'],
         ranges: ['Membership']
+      },
+      {
+        id: 'memberUser',
+        label: 'пользователь членства',
+        type: 'object',
+        domains: ['Membership'],
+        ranges: ['User']
+      },
+      {
+        id: 'hasProfile',
+        label: 'имеет профиль автора',
+        type: 'object',
+        domains: ['User'],
+        ranges: ['AuthorProfile']
       },
       {
         id: 'hasClass',
@@ -136,8 +292,121 @@ export const DEFAULT_PROJECT = {
         id: 'hasComment',
         label: 'имеет комментарий',
         type: 'object',
-        domains: ['Commit'],
+        domains: [
+          'Commit',
+          'MergeRequest',
+          'Issue',
+          'Release',
+          'Class',
+          'Property',
+          'Individual'
+        ],
         ranges: ['Comment']
+      },
+      {
+        id: 'repliesTo',
+        label: 'ответ на комментарий',
+        type: 'object',
+        domains: ['Comment'],
+        ranges: ['Comment']
+      },
+      {
+        id: 'hasIssue',
+        label: 'имеет задачу',
+        type: 'object',
+        domains: ['Project'],
+        ranges: ['Issue']
+      },
+      {
+        id: 'hasSavedQuery',
+        label: 'имеет сохранённый запрос',
+        type: 'object',
+        domains: ['Project'],
+        ranges: ['SavedQuery']
+      },
+      {
+        id: 'hasPolicy',
+        label: 'имеет политику атрибутов',
+        type: 'object',
+        domains: ['Project'],
+        ranges: ['AttributePolicy']
+      },
+      {
+        id: 'hasValidationRun',
+        label: 'имеет запуск валидации',
+        type: 'object',
+        domains: ['Project'],
+        ranges: ['ValidationRun']
+      },
+      {
+        id: 'validatesCommit',
+        label: 'проверяет коммит',
+        type: 'object',
+        domains: ['ValidationRun'],
+        ranges: ['Commit']
+      },
+      {
+        id: 'hasSandbox',
+        label: 'имеет песочницу агента',
+        type: 'object',
+        domains: ['Project'],
+        ranges: ['AgentSandbox']
+      },
+      {
+        id: 'hasProposal',
+        label: 'содержит предложение',
+        type: 'object',
+        domains: ['AgentSandbox'],
+        ranges: ['AgentProposal']
+      },
+      {
+        id: 'hasAuditRecord',
+        label: 'имеет запись аудита',
+        type: 'object',
+        domains: ['Project'],
+        ranges: ['AuditRecord']
+      },
+      {
+        id: 'actor',
+        label: 'субъект действия',
+        type: 'object',
+        domains: ['AuditRecord'],
+        ranges: ['User']
+      },
+      {
+        id: 'hasStar',
+        label: 'имеет звезду',
+        type: 'object',
+        domains: ['Project'],
+        ranges: ['Star']
+      },
+      {
+        id: 'starredBy',
+        label: 'поставлена пользователем',
+        type: 'object',
+        domains: ['Star'],
+        ranges: ['User']
+      },
+      {
+        id: 'hasFork',
+        label: 'имеет форк',
+        type: 'object',
+        domains: ['Project'],
+        ranges: ['Fork']
+      },
+      {
+        id: 'upstreamProject',
+        label: 'форк проекта',
+        type: 'object',
+        domains: ['Fork'],
+        ranges: ['Project']
+      },
+      {
+        id: 'forkedBy',
+        label: 'форкнут пользователем',
+        type: 'object',
+        domains: ['Fork'],
+        ranges: ['User']
       },
       {
         id: 'hasSupportTicket',
@@ -145,6 +414,24 @@ export const DEFAULT_PROJECT = {
         type: 'object',
         domains: ['Project'],
         ranges: ['SupportTicket']
+      },
+      {
+        id: 'createdBy',
+        label: 'создан пользователем',
+        type: 'object',
+        domains: [
+          'Commit',
+          'MergeRequest',
+          'Comment',
+          'Issue',
+          'Release',
+          'ValidationRun',
+          'AgentSandbox',
+          'AgentProposal',
+          'AuditRecord',
+          'SupportTicket'
+        ],
+        ranges: ['User']
       },
       {
         id: 'role',
@@ -175,22 +462,182 @@ export const DEFAULT_PROJECT = {
         xsdType: 'string'
       },
       {
+        id: 'version',
+        label: 'версия',
+        type: 'datatype',
+        domains: ['Release'],
+        xsdType: 'string'
+      },
+      {
+        id: 'tagName',
+        label: 'тег релиза',
+        type: 'datatype',
+        domains: ['Release'],
+        xsdType: 'string'
+      },
+      {
+        id: 'message',
+        label: 'сообщение коммита',
+        type: 'datatype',
+        domains: ['Commit'],
+        xsdType: 'string'
+      },
+      {
+        id: 'state',
+        label: 'состояние',
+        type: 'datatype',
+        domains: ['MergeRequest', 'Issue'],
+        xsdType: 'string'
+      },
+      {
+        id: 'status',
+        label: 'статус',
+        type: 'datatype',
+        domains: ['ValidationRun', 'AgentProposal', 'AgentSandbox'],
+        xsdType: 'string'
+      },
+      {
+        id: 'severity',
+        label: 'важность',
+        type: 'datatype',
+        domains: ['SupportTicket', 'Issue'],
+        xsdType: 'string'
+      },
+      {
+        id: 'body',
+        label: 'текст',
+        type: 'datatype',
+        domains: ['Comment', 'Issue'],
+        xsdType: 'string'
+      },
+      {
+        id: 'queryText',
+        label: 'текст запроса',
+        type: 'datatype',
+        domains: ['SavedQuery'],
+        xsdType: 'string'
+      },
+      {
+        id: 'dialect',
+        label: 'диалект запроса',
+        type: 'datatype',
+        domains: ['SavedQuery'],
+        xsdType: 'string'
+      },
+      {
+        id: 'pattern',
+        label: 'шаблон',
+        type: 'datatype',
+        domains: ['AttributePolicy'],
+        xsdType: 'string'
+      },
+      {
+        id: 'right',
+        label: 'право доступа',
+        type: 'datatype',
+        domains: ['AttributePolicy'],
+        xsdType: 'string'
+      },
+      {
+        id: 'keyPrefix',
+        label: 'префикс ключа',
+        type: 'datatype',
+        domains: ['ApiKey'],
+        xsdType: 'string'
+      },
+      {
+        id: 'handle',
+        label: 'идентификатор автора',
+        type: 'datatype',
+        domains: ['AuthorProfile'],
+        xsdType: 'string'
+      },
+      {
+        id: 'createdAt',
+        label: 'создано',
+        type: 'datatype',
+        domains: [
+          'Commit',
+          'Release',
+          'Issue',
+          'Comment',
+          'ValidationRun',
+          'AuditRecord',
+          'SupportTicket',
+          'Star',
+          'Fork'
+        ],
+        xsdType: 'dateTime'
+      },
+      {
         id: 'isAggregateRoot',
         label: 'агрегатный корень',
         type: 'datatype',
         xsdType: 'boolean'
+      },
+      {
+        id: 'skos:altLabel',
+        label: 'синоним',
+        type: 'annotation'
       }
     ],
     individuals: [
+      { id: 'vedoDevGroup', classId: 'Group', label: 'VEDO Dev' },
+      {
+        id: 'platformGroup',
+        classId: 'Group',
+        label: 'Platform',
+        refs: [
+          { propertyId: 'parentScope', targetId: 'vedoDevGroup' },
+          { propertyId: 'hasProject', targetId: 'vedoHub' }
+        ]
+      },
+      {
+        id: 'ownerUser',
+        classId: 'User',
+        label: 'VEDO Owner',
+        refs: [{ propertyId: 'hasProfile', targetId: 'ownerProfile' }]
+      },
+      {
+        id: 'aliceUser',
+        classId: 'User',
+        label: 'Alice Researcher',
+        refs: [{ propertyId: 'hasProfile', targetId: 'aliceProfile' }]
+      },
+      { id: 'bobUser', classId: 'User', label: 'Bob Analyst' },
+      {
+        id: 'ownerProfile',
+        classId: 'AuthorProfile',
+        label: 'VEDO Owner',
+        literals: [{ propertyId: 'handle', value: 'user-123', xsdType: 'string' }]
+      },
+      {
+        id: 'aliceProfile',
+        classId: 'AuthorProfile',
+        label: 'Alice Researcher',
+        literals: [{ propertyId: 'handle', value: 'alice', xsdType: 'string' }]
+      },
       {
         id: 'vedoHub',
         classId: 'Project',
         label: 'VEDO Hub',
         comment: 'Демонстрационный проект онтологии домена VEDO Hub.',
-        literals: [{ propertyId: 'visibility', value: 'Public', xsdType: 'string' }],
+        literals: [{ propertyId: 'visibility', value: 'Private', xsdType: 'string' }],
         refs: [
+          { propertyId: 'parentScope', targetId: 'platformGroup' },
+          { propertyId: 'hasMember', targetId: 'ownerMembership' },
           { propertyId: 'hasMember', targetId: 'aliceMembership' },
-          { propertyId: 'hasSupportTicket', targetId: 'supportTicket1' }
+          { propertyId: 'hasMember', targetId: 'bobMembership' },
+          { propertyId: 'hasSupportTicket', targetId: 'supportTicket1' },
+          { propertyId: 'hasIssue', targetId: 'issue1' },
+          { propertyId: 'hasSavedQuery', targetId: 'savedQuery1' },
+          { propertyId: 'hasPolicy', targetId: 'policy1' },
+          { propertyId: 'hasValidationRun', targetId: 'validationRun1' },
+          { propertyId: 'hasSandbox', targetId: 'agentSandbox1' },
+          { propertyId: 'hasAuditRecord', targetId: 'auditRecord1' },
+          { propertyId: 'hasRelease', targetId: 'release1' },
+          { propertyId: 'hasStar', targetId: 'star1' },
+          { propertyId: 'hasFork', targetId: 'fork1' }
         ]
       },
       {
@@ -204,6 +651,27 @@ export const DEFAULT_PROJECT = {
         ]
       },
       {
+        id: 'ownerMembership',
+        classId: 'Membership',
+        label: 'VEDO Owner — Owner',
+        literals: [{ propertyId: 'role', value: 'Owner', xsdType: 'string' }],
+        refs: [{ propertyId: 'memberUser', targetId: 'ownerUser' }]
+      },
+      {
+        id: 'aliceMembership',
+        classId: 'Membership',
+        label: 'Alice — Maintainer',
+        literals: [{ propertyId: 'role', value: 'Maintainer', xsdType: 'string' }],
+        refs: [{ propertyId: 'memberUser', targetId: 'aliceUser' }]
+      },
+      {
+        id: 'bobMembership',
+        classId: 'Membership',
+        label: 'Bob — Developer',
+        literals: [{ propertyId: 'role', value: 'Developer', xsdType: 'string' }],
+        refs: [{ propertyId: 'memberUser', targetId: 'bobUser' }]
+      },
+      {
         id: 'mainBranch',
         classId: 'Branch',
         label: 'main',
@@ -212,13 +680,50 @@ export const DEFAULT_PROJECT = {
         refs: [{ propertyId: 'hasCommit', targetId: 'initialCommit' }]
       },
       {
+        id: 'reviewBranch',
+        classId: 'Branch',
+        label: 'feature/review-notes',
+        comment: 'Ветка с предложением добавить класс ReviewNote.',
+        literals: [{ propertyId: 'isProtected', value: 'false', xsdType: 'boolean' }],
+        refs: [{ propertyId: 'hasCommit', targetId: 'reviewCommit' }]
+      },
+      {
         id: 'initialCommit',
         classId: 'Commit',
         label: 'Initial ontology',
         comment: 'Первый коммит с классами, свойствами и примерами индивидов.',
+        literals: [
+          { propertyId: 'message', value: 'Initial ontology', xsdType: 'string' },
+          { propertyId: 'createdAt', value: '2026-01-15T10:00:00Z', xsdType: 'dateTime' }
+        ],
         refs: [
           { propertyId: 'publishedAs', targetId: 'release1' },
-          { propertyId: 'hasComment', targetId: 'demoComment' }
+          { propertyId: 'hasComment', targetId: 'demoComment' },
+          { propertyId: 'createdBy', targetId: 'aliceUser' }
+        ]
+      },
+      {
+        id: 'reviewCommit',
+        classId: 'Commit',
+        label: 'Add review note class',
+        literals: [
+          { propertyId: 'message', value: 'Add review note class', xsdType: 'string' },
+          { propertyId: 'createdAt', value: '2026-02-01T09:30:00Z', xsdType: 'dateTime' }
+        ],
+        refs: [{ propertyId: 'createdBy', targetId: 'aliceUser' }]
+      },
+      {
+        id: 'mergeRequest1',
+        classId: 'MergeRequest',
+        label: 'Add review note class',
+        comment: 'Предложение добавить ReviewNote в основную ветку.',
+        literals: [{ propertyId: 'state', value: 'open', xsdType: 'string' }],
+        refs: [
+          { propertyId: 'sourceBranch', targetId: 'reviewBranch' },
+          { propertyId: 'mergesInto', targetId: 'mainBranch' },
+          { propertyId: 'createdBy', targetId: 'aliceUser' },
+          { propertyId: 'approvedBy', targetId: 'aliceMembership' },
+          { propertyId: 'hasComment', targetId: 'mrComment' }
         ]
       },
       {
@@ -226,25 +731,159 @@ export const DEFAULT_PROJECT = {
         classId: 'Release',
         label: 'v1.0.0',
         comment: 'Первый публичный релиз онтологии.',
-        literals: [{ propertyId: 'doi', value: '10.5281/vedo.hub.demo', xsdType: 'string' }]
+        literals: [
+          { propertyId: 'doi', value: '10.5281/vedo.hub.demo', xsdType: 'string' },
+          { propertyId: 'version', value: '1.0.0', xsdType: 'string' },
+          { propertyId: 'tagName', value: 'v1.0.0', xsdType: 'string' },
+          { propertyId: 'createdAt', value: '2026-01-20T12:00:00Z', xsdType: 'dateTime' }
+        ],
+        refs: [{ propertyId: 'hasSnapshot', targetId: 'snapshot1' }]
       },
       {
-        id: 'aliceMembership',
-        classId: 'Membership',
-        label: 'Alice — Owner',
-        literals: [{ propertyId: 'role', value: 'Owner', xsdType: 'string' }]
+        id: 'snapshot1',
+        classId: 'Snapshot',
+        label: 'v1.0.0 public snapshot',
+        comment: 'Публичный снимок релиза v1.0.0.',
+        refs: [{ propertyId: 'hasApiKey', targetId: 'apiKey1' }]
+      },
+      {
+        id: 'apiKey1',
+        classId: 'ApiKey',
+        label: 'vedo_demo_public_key',
+        literals: [{ propertyId: 'keyPrefix', value: 'vedo_pk_', xsdType: 'string' }]
       },
       {
         id: 'demoComment',
         classId: 'Comment',
         label: 'Комментарий к классу Commit',
-        comment: 'Коммит хранит только дельту изменений, а Neo4j материализуется при checkout.'
+        comment: 'Коммит хранит только дельту изменений, а Neo4j материализуется при checkout.',
+        literals: [
+          {
+            propertyId: 'body',
+            value: 'Коммит хранит только дельту изменений, а Neo4j материализуется при checkout.',
+            xsdType: 'string'
+          },
+          { propertyId: 'createdAt', value: '2026-01-15T10:05:00Z', xsdType: 'dateTime' }
+        ],
+        refs: [{ propertyId: 'createdBy', targetId: 'aliceUser' }]
+      },
+      {
+        id: 'mrComment',
+        classId: 'Comment',
+        label: 'Проверка ReviewNote',
+        comment: 'Проверил: класс ReviewNote не конфликтует с базовой онтологией.',
+        literals: [
+          {
+            propertyId: 'body',
+            value: 'Проверил: класс ReviewNote не конфликтует с базовой онтологией.',
+            xsdType: 'string'
+          }
+        ],
+        refs: [{ propertyId: 'createdBy', targetId: 'bobUser' }]
+      },
+      {
+        id: 'issue1',
+        classId: 'Issue',
+        label: 'Add bulk export of saved queries',
+        literals: [
+          {
+            propertyId: 'body',
+            value: 'Export all project-visible saved queries as a single archive from the query library.',
+            xsdType: 'string'
+          },
+          { propertyId: 'state', value: 'open', xsdType: 'string' },
+          { propertyId: 'severity', value: 'P2', xsdType: 'string' }
+        ],
+        refs: [{ propertyId: 'createdBy', targetId: 'bobUser' }]
+      },
+      {
+        id: 'savedQuery1',
+        classId: 'SavedQuery',
+        label: 'Class hierarchy',
+        literals: [
+          { propertyId: 'dialect', value: 'sparql', xsdType: 'string' },
+          {
+            propertyId: 'queryText',
+            value:
+              'PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nSELECT ?child ?parent WHERE { ?child rdfs:subClassOf ?parent }\nLIMIT 100',
+            xsdType: 'string'
+          }
+        ],
+        refs: [{ propertyId: 'createdBy', targetId: 'aliceUser' }]
+      },
+      {
+        id: 'policy1',
+        classId: 'AttributePolicy',
+        label: 'Confidential prefix read rule',
+        literals: [
+          { propertyId: 'pattern', value: 'ex:confidential/', xsdType: 'string' },
+          { propertyId: 'right', value: 'read', xsdType: 'string' }
+        ]
+      },
+      {
+        id: 'validationRun1',
+        classId: 'ValidationRun',
+        label: 'Validation #1',
+        literals: [
+          { propertyId: 'status', value: 'passed', xsdType: 'string' },
+          { propertyId: 'createdAt', value: '2026-01-15T10:10:00Z', xsdType: 'dateTime' }
+        ],
+        refs: [
+          { propertyId: 'validatesCommit', targetId: 'initialCommit' },
+          { propertyId: 'createdBy', targetId: 'ownerUser' }
+        ]
+      },
+      {
+        id: 'agentSandbox1',
+        classId: 'AgentSandbox',
+        label: 'review-assistant',
+        literals: [{ propertyId: 'status', value: 'active', xsdType: 'string' }],
+        refs: [
+          { propertyId: 'hasProposal', targetId: 'proposal1' },
+          { propertyId: 'createdBy', targetId: 'aliceUser' }
+        ]
+      },
+      {
+        id: 'proposal1',
+        classId: 'AgentProposal',
+        label: 'Add ReviewNote class',
+        literals: [{ propertyId: 'status', value: 'accepted', xsdType: 'string' }],
+        refs: [{ propertyId: 'createdBy', targetId: 'aliceUser' }]
+      },
+      {
+        id: 'auditRecord1',
+        classId: 'AuditRecord',
+        label: 'Seeded ontology import',
+        literals: [
+          { propertyId: 'createdAt', value: '2026-01-15T10:00:00Z', xsdType: 'dateTime' }
+        ],
+        refs: [{ propertyId: 'actor', targetId: 'ownerUser' }]
+      },
+      {
+        id: 'star1',
+        classId: 'Star',
+        label: 'Alice starred VEDO Hub',
+        refs: [{ propertyId: 'starredBy', targetId: 'aliceUser' }]
+      },
+      {
+        id: 'fork1',
+        classId: 'Fork',
+        label: 'Fork of VEDO Hub',
+        refs: [
+          { propertyId: 'upstreamProject', targetId: 'vedoHub' },
+          { propertyId: 'forkedBy', targetId: 'bobUser' }
+        ]
       },
       {
         id: 'supportTicket1',
         classId: 'SupportTicket',
         label: 'Тикет #1',
-        comment: 'Проверить отображение истории коммитов в рабочем пространстве.'
+        comment: 'Проверить отображение истории коммитов в рабочем пространстве.',
+        literals: [
+          { propertyId: 'severity', value: 'P2', xsdType: 'string' },
+          { propertyId: 'state', value: 'open', xsdType: 'string' }
+        ],
+        refs: [{ propertyId: 'createdBy', targetId: 'bobUser' }]
       }
     ]
   }
@@ -307,189 +946,53 @@ export const DEV_PROJECT = {
 
 export const DEMO_PROJECTS = [
   {
-    key: 'organization',
-    name: 'Organization',
-    slug: 'organization',
-    description: 'Organization structure: departments, employees and positions',
-    visibility: 'Public',
-    group: 'demos'
-  },
-  {
-    key: 'product',
-    name: 'Product',
-    slug: 'product',
-    description: 'Product catalog: products, categories, manufacturers and reviews',
-    visibility: 'Public',
-    group: 'demos'
-  },
-  {
-    key: 'process',
-    name: 'Process',
-    slug: 'process',
-    description: 'Business processes: steps, inputs, outputs and agents',
-    visibility: 'Public',
-    group: 'demos'
-  },
-  {
-    key: 'glossary',
-    name: 'Glossary',
-    slug: 'glossary',
-    description: 'Controlled glossary: terms, definitions, related terms and sources',
-    visibility: 'Public',
-    group: 'demos'
-  },
-  {
-    key: 'event',
-    name: 'Event',
-    slug: 'event',
-    description: 'Events: participants, locations and dates',
-    visibility: 'Public',
-    group: 'demos'
-  },
-  {
     key: 'envo',
+    loader: 'obo',
     name: 'ENVO',
     slug: 'envo',
     description: 'Environment Ontology (ENVO): environments, materials, biomes, processes and habitats',
     visibility: 'Public',
     group: 'demos'
+  },
+  {
+    key: 'uo',
+    loader: 'obo',
+    name: 'UO',
+    slug: 'uo',
+    description: 'Units of Measurement Ontology (UO): measurement units and their definitions',
+    visibility: 'Public',
+    group: 'demos'
+  },
+  {
+    key: 'po',
+    loader: 'obo',
+    name: 'PO',
+    slug: 'po',
+    description: 'Plant Ontology (PO): plant anatomy, morphology and developmental stages',
+    visibility: 'Public',
+    group: 'demos'
+  },
+  {
+    key: 'qudt',
+    loader: 'json',
+    name: 'QUDT',
+    slug: 'qudt',
+    description:
+      'Quantities, Units, Dimensions and Types (QUDT): quantities, units, dimensions, constants and prefixes',
+    visibility: 'Public',
+    group: 'demos'
+  },
+  {
+    key: 'brick',
+    loader: 'json',
+    name: 'Brick',
+    slug: 'brick',
+    description:
+      'Brick Schema: smart-building entities, locations, points, equipment and tags',
+    visibility: 'Public',
+    group: 'demos'
   }
 ]
-
-// Minimal ABox per demo project; TBox comes from deploy/seeds/vedo-demos/*.json.
-export const DEMO_INDIVIDUALS = {
-  organization: [
-    {
-      id: 'acme',
-      classId: 'Organization',
-      label: 'Acme Knowledge Systems',
-      comment: 'Пример организации.',
-      literals: [
-        { propertyId: 'foundedYear', value: '1998', xsdType: 'integer' }
-      ],
-      refs: [
-        { propertyId: 'hasDepartment', targetId: 'researchDept' },
-        { propertyId: 'employs', targetId: 'aliceEmployee' }
-      ]
-    },
-    {
-      id: 'researchDept',
-      classId: 'Department',
-      label: 'Research Department',
-      refs: [{ propertyId: 'hasPosition', targetId: 'researchLead' }]
-    },
-    {
-      id: 'aliceEmployee',
-      classId: 'Employee',
-      label: 'Alice Researcher',
-      literals: [
-        { propertyId: 'employeeName', value: 'Alice Researcher', xsdType: 'string' }
-      ],
-      refs: [
-        { propertyId: 'worksIn', targetId: 'researchDept' },
-        { propertyId: 'hasPosition', targetId: 'researchLead' }
-      ]
-    },
-    {
-      id: 'researchLead',
-      classId: 'Position',
-      label: 'Research Lead'
-    }
-  ],
-  product: [
-    {
-      id: 'atlasLaptop',
-      classId: 'Product',
-      label: 'Atlas Laptop',
-      literals: [
-        { propertyId: 'productName', value: 'Atlas Laptop', xsdType: 'string' },
-        { propertyId: 'price', value: '1299.00', xsdType: 'float' }
-      ],
-      refs: [
-        { propertyId: 'hasCategory', targetId: 'electronics' },
-        { propertyId: 'manufacturedBy', targetId: 'atlasCorp' },
-        { propertyId: 'hasReview', targetId: 'atlasReview' }
-      ]
-    },
-    { id: 'electronics', classId: 'Category', label: 'Electronics' },
-    { id: 'atlasCorp', classId: 'Manufacturer', label: 'Atlas Corp' },
-    {
-      id: 'atlasReview',
-      classId: 'Review',
-      label: 'Atlas Laptop review',
-      literals: [{ propertyId: 'rating', value: '5', xsdType: 'integer' }]
-    }
-  ],
-  process: [
-    {
-      id: 'onboardingProcess',
-      classId: 'Process',
-      label: 'Employee Onboarding',
-      refs: [{ propertyId: 'hasStep', targetId: 'collectDocs' }]
-    },
-    {
-      id: 'collectDocs',
-      classId: 'Step',
-      label: 'Collect documents',
-      refs: [
-        { propertyId: 'consumes', targetId: 'applicantDocs' },
-        { propertyId: 'produces', targetId: 'verifiedProfile' },
-        { propertyId: 'performedBy', targetId: 'hrAgent' }
-      ]
-    },
-    { id: 'applicantDocs', classId: 'Input', label: 'Applicant documents' },
-    { id: 'verifiedProfile', classId: 'Output', label: 'Verified profile' },
-    { id: 'hrAgent', classId: 'Agent', label: 'HR Agent' }
-  ],
-  glossary: [
-    {
-      id: 'ontologyTerm',
-      classId: 'Term',
-      label: 'Ontology',
-      literals: [
-        { propertyId: 'termName', value: 'Ontology', xsdType: 'string' }
-      ],
-      refs: [
-        { propertyId: 'hasDefinition', targetId: 'ontologyDefinition' },
-        { propertyId: 'relatedTo', targetId: 'knowledgeGraph' }
-      ]
-    },
-    {
-      id: 'ontologyDefinition',
-      classId: 'Definition',
-      label: 'Ontology definition',
-      literals: [
-        {
-          propertyId: 'definitionText',
-          value: 'A formal, explicit specification of a shared conceptualization.',
-          xsdType: 'string'
-        }
-      ],
-      refs: [{ propertyId: 'fromSource', targetId: 'specSource' }]
-    },
-    { id: 'knowledgeGraph', classId: 'RelatedTerm', label: 'Knowledge graph' },
-    { id: 'specSource', classId: 'Source', label: 'Specification corpus' }
-  ],
-  event: [
-    {
-      id: 'vedoSummit',
-      classId: 'Event',
-      label: 'VEDO Summit 2026',
-      literals: [
-        { propertyId: 'eventName', value: 'VEDO Summit 2026', xsdType: 'string' },
-        { propertyId: 'description', value: 'Annual ontology engineering meetup.', xsdType: 'string' }
-      ],
-      refs: [
-        { propertyId: 'hasParticipant', targetId: 'aliceParticipant' },
-        { propertyId: 'takesPlaceAt', targetId: 'berlin' },
-        { propertyId: 'occursOn', targetId: 'summitDate' }
-      ]
-    },
-    { id: 'aliceParticipant', classId: 'Participant', label: 'Alice Researcher' },
-    { id: 'berlin', classId: 'Location', label: 'Berlin' },
-    { id: 'summitDate', classId: 'DateTime', label: '2026-09-15T10:00:00Z' }
-  ]
-}
 
 export const FEATURE_BRANCHES = {
   default: {
@@ -584,30 +1087,6 @@ export const MERGE_REQUESTS = {
       ],
       approval: 'owner'
     }
-  ],
-  organization: [
-    {
-      sourceBranch: 'feature/department-head',
-      targetBranch: 'main',
-      title: 'Add DepartmentHead class',
-      description: 'Adds a class for department leadership.',
-      author: 'bob',
-      state: 'closed',
-      commits: [
-        {
-          message: 'Add DepartmentHead class',
-          author: 'bob',
-          triples: [
-            { s: 'DepartmentHead', p: 'rdf:type', o: 'owl:Class' },
-            { s: 'DepartmentHead', p: 'rdfs:label', o: 'Руководитель подразделения' },
-            { s: 'DepartmentHead', p: 'rdfs:subClassOf', o: 'Employee' }
-          ]
-        }
-      ],
-      notes: [
-        { author: 'alice', body: 'Закрываю: класс будет добавлен отдельным MR после уточнения модели.' }
-      ]
-    }
   ]
 }
 
@@ -685,40 +1164,7 @@ export const COMMENTS = {
         }
       ]
     }
-  ],
-  organization: [
-    {
-      entityId: 'Organization',
-      entityType: 'class',
-      threads: [
-        {
-          author: 'alice',
-          body: 'Базовая сущность для организационной структуры.'
-        }
-      ]
-    }
-  ],
-  product: [
-    {
-      entityId: 'Product',
-      entityType: 'class',
-      threads: [
-        {
-          author: 'bob',
-          body: 'Добавить ли сюда цену как отдельное свойство?',
-          replies: [
-            {
-              author: 'alice',
-              body: 'Цена уже есть в свойстве price.'
-            }
-          ]
-        }
-      ]
-    }
-  ],
-  process: [],
-  glossary: [],
-  event: []
+  ]
 }
 
 export const STARS = {
@@ -738,46 +1184,6 @@ export const ISSUES = {
       title: 'Add bulk export of saved queries',
       body: 'Export all project-visible saved queries as a single archive from the query library.',
       templateId: 'feature',
-      author: 'alice'
-    }
-  ],
-  organization: [
-    {
-      title: 'Should Department have a head position?',
-      body: 'Clarify whether department leadership is modelled as a Position or a dedicated property.',
-      templateId: 'question',
-      author: 'alice'
-    }
-  ],
-  product: [
-    {
-      title: 'Price datatype uses float instead of decimal',
-      body: 'The price property currently maps to xsd:float; consider xsd:decimal for money values.',
-      templateId: 'bug',
-      author: 'bob'
-    }
-  ],
-  process: [
-    {
-      title: 'Model approval gate as a Step',
-      body: 'Add an explicit approval step to the onboarding process example.',
-      templateId: 'feature',
-      author: 'alice'
-    }
-  ],
-  glossary: [
-    {
-      title: 'How to link glossary terms to classes?',
-      body: 'Should glossary terms reuse class IDs or attach through a dedicated annotation property?',
-      templateId: 'question',
-      author: 'bob'
-    }
-  ],
-  event: [
-    {
-      title: 'DateTime literals lack timezone',
-      body: 'Event dates should include an explicit timezone offset in the sample data.',
-      templateId: 'bug',
       author: 'alice'
     }
   ]
@@ -808,56 +1214,6 @@ export const SAVED_QUERIES = {
         'MATCH (c:Commit) RETURN c.author_name AS author, count(*) AS commits ORDER BY commits DESC LIMIT 20',
       visibility: 'project',
       tags: ['versioning']
-    }
-  ],
-  organization: [
-    {
-      name: 'Organizations with departments',
-      dialect: 'cypher',
-      queryText:
-        'MATCH (o:Organization)-[:hasDepartment]->(d:Department) RETURN o.label AS organization, d.label AS department LIMIT 20',
-      visibility: 'project',
-      tags: ['organization']
-    }
-  ],
-  product: [
-    {
-      name: 'Products with categories',
-      dialect: 'cypher',
-      queryText:
-        'MATCH (p:Product)-[:hasCategory]->(c:Category) RETURN p.label AS product, c.label AS category LIMIT 20',
-      visibility: 'project',
-      tags: ['product']
-    }
-  ],
-  process: [
-    {
-      name: 'Process steps',
-      dialect: 'cypher',
-      queryText:
-        'MATCH (p:Process)-[:hasStep]->(s:Step) RETURN p.label AS process, s.label AS step LIMIT 20',
-      visibility: 'project',
-      tags: ['process']
-    }
-  ],
-  glossary: [
-    {
-      name: 'Terms and definitions',
-      dialect: 'cypher',
-      queryText:
-        'MATCH (t:Term)-[:hasDefinition]->(d:Definition) RETURN t.label AS term, d.label AS definition LIMIT 20',
-      visibility: 'project',
-      tags: ['glossary']
-    }
-  ],
-  event: [
-    {
-      name: 'Events and locations',
-      dialect: 'cypher',
-      queryText:
-        'MATCH (e:Event)-[:takesPlaceAt]->(l:Location) RETURN e.label AS event, l.label AS location LIMIT 20',
-      visibility: 'project',
-      tags: ['event']
     }
   ]
 }
