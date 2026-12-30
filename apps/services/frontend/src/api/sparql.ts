@@ -1,17 +1,12 @@
-// REST API client for SPARQL query execution
-//
-// Per ADR-DES.API.rest-graphql-mutation-boundary.md and
-// ADR-DES.API.graphql-sparql-split-strategy.md § «Разделение ответственности»,
-// SPARQL execution is only available through the REST endpoint
-// `POST /api/v1/sparql` with DoS protection (CircuitBreakerMiddleware, rate
-// limiting, query complexity checks). SPARQL via GraphQL (`sparqlQuery`
-// resolver) is forbidden because it bypasses the gateway-side DoS defenses.
+// REST API client for SPARQL/CYPHER query execution and NL query generation.
+// Per ADR-DES.API.rest-graphql-mutation-boundary.md, execution is REST-only so
+// it goes through the gateway DoS defenses and read-only enforcement.
 
 import { createAuthenticatedClient } from '@/api/auth-client'
 import { mapApiError } from '@/api/errors'
+import { normalizeQueryResponse } from '@/api/query-result'
 
 const SPARQL_BASE = '/api/v1'
-
 const api = createAuthenticatedClient({ baseURL: SPARQL_BASE })
 
 export interface SparqlRequest {
@@ -21,10 +16,6 @@ export interface SparqlRequest {
   offset?: number
 }
 
-// Matches the response shape of REST `POST /api/v1/sparql`
-// (handler `queryHandler.HandleSPARQL`). Same column/rows shape that the
-// prior GraphQL `sparqlQuery` resolver returned — so the Vue UI can consume
-// the data without further transformation.
 export interface SparqlResult {
   columns: string[]
   rows: unknown[][]
@@ -56,7 +47,7 @@ export async function executeSparql(req: SparqlRequest): Promise<SparqlResult> {
   console.info(
     JSON.stringify({
       level: 'info',
-      msg: 'sparql.rest.request',
+      msg: dialect === 'cypher' ? 'cypher.rest.request' : 'sparql.rest.request',
       ontologyId: req.ontologyId,
       queryLength: req.query?.length ?? 0,
       limit: req.limit,
@@ -66,43 +57,37 @@ export async function executeSparql(req: SparqlRequest): Promise<SparqlResult> {
   )
 
   try {
-    const response = await api.post<SparqlResult>('/sparql', {
+    const response = await api.post<unknown>(path, {
       ontologyId: req.ontologyId,
       query: req.query,
       limit: req.limit,
       offset: req.offset
     })
-
+    const result = normalizeQueryResponse(response.data, dialect)
     console.info(
       JSON.stringify({
         level: 'info',
-        msg: 'sparql.rest.success',
+        msg: dialect === 'cypher' ? 'cypher.rest.success' : 'sparql.rest.success',
         ontologyId: req.ontologyId,
-        totalResults: response.data.total,
-        executionTimeMs: response.data.executionTimeMs,
+        totalResults: result.total,
+        executionTimeMs: result.executionTimeMs,
         ts: new Date().toISOString()
       })
     )
-
-    return response.data
+    return result
   } catch (err) {
-    const axiosErr = err as {
-      response?: { data?: SparqlErrorResponse }
-      message?: string
-    }
+    const axiosErr = err as { response?: { data?: SparqlErrorResponse }; message?: string }
     const serverMessage = axiosErr.response?.data?.error?.message
-    const message = serverMessage ?? axiosErr.message ?? 'SPARQL execution failed'
-
+    const message = serverMessage ?? axiosErr.message ?? `${dialect.toUpperCase()} execution failed`
     console.error(
       JSON.stringify({
         level: 'error',
-        msg: 'sparql.rest.failed',
+        msg: dialect === 'cypher' ? 'cypher.rest.failed' : 'sparql.rest.failed',
         ontologyId: req.ontologyId,
         error: message,
         ts: new Date().toISOString()
       })
     )
-
     throw mapApiError(err)
   }
 }

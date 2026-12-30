@@ -6,6 +6,7 @@ import { apiRequest, asString, withQuery } from '@/api/http'
 
 export interface IntrospectionClass {
   id: string
+  iri?: string
   label: string
   comment?: string
   parents?: string[]
@@ -13,6 +14,7 @@ export interface IntrospectionClass {
 
 export interface IntrospectionProperty {
   id: string
+  iri?: string
   label: string
   property_type?: string
   domains?: string[]
@@ -66,6 +68,7 @@ function normalizeIntrospection(raw: unknown): IntrospectionFragment {
         const c = (item ?? {}) as Record<string, unknown>
         return {
           id: asString(c.id),
+          iri: c.iri ? asString(c.iri) : undefined,
           label: asString(c.label) || asString(c.id),
           comment: c.comment ? asString(c.comment) : undefined,
           parents: Array.isArray(c.parents) ? c.parents.map((p) => asString(p)) : []
@@ -77,6 +80,7 @@ function normalizeIntrospection(raw: unknown): IntrospectionFragment {
         const p = (item ?? {}) as Record<string, unknown>
         return {
           id: asString(p.id),
+          iri: p.iri ? asString(p.iri) : undefined,
           label: asString(p.label) || asString(p.id),
           property_type: p.property_type ? asString(p.property_type) : undefined,
           domains: Array.isArray(p.domains) ? p.domains.map((d) => asString(d)) : [],

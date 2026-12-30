@@ -127,9 +127,10 @@ const { t } = useI18n()
 
 const props = withDefaults(
   defineProps<{
-    classes?: Array<{ id: string; label: string }>
+    classes?: Array<{ id: string; iri?: string; label: string }>
     properties?: Array<{
       id: string
+      iri?: string
       label: string
       domain?: string | null
       range?: string | null
@@ -168,16 +169,26 @@ function escapeLiteral(value: string): string {
   return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
 }
 
+function classToken(id: string): string {
+  const cls = props.classes.find((item) => item.id === id)
+  return cls?.iri ? `<${escapeIri(cls.iri)}>` : `<${escapeIri(id)}>`
+}
+
+function propertyToken(id: string): string {
+  const prop = props.properties.find((item) => item.id === id)
+  return prop?.iri ? `<${escapeIri(prop.iri)}>` : `<${escapeIri(id)}>`
+}
+
 const generatedQuery = computed(() => {
   const lines: string[] = ['SELECT ?subject ?object WHERE {']
   if (subjectClass.value) {
-    lines.push(`  ?subject a <${escapeIri(subjectClass.value)}> .`)
+    lines.push(`  ?subject a ${classToken(subjectClass.value)} .`)
   }
   if (selectedProperty.value) {
-    lines.push(`  ?subject <${escapeIri(selectedProperty.value)}> ?object .`)
+    lines.push(`  ?subject ${propertyToken(selectedProperty.value)} ?object .`)
   }
   if (objectClass.value) {
-    lines.push(`  ?object a <${escapeIri(objectClass.value)}> .`)
+    lines.push(`  ?object a ${classToken(objectClass.value)} .`)
   }
   const filterProp = filterProperty.value.trim()
   const filterVal = filterValue.value.trim()

@@ -18,11 +18,69 @@
       :items="contextItems"
     />
 
+    <div class="spq-controls">
+      <SegmentedControl
+        v-model="queryLanguage"
+        data-testid="query-language-switch"
+        :label="t('sparql.language_label')"
+        :options="languageOptions"
+      />
+      <LlmPolicyIndicator
+        v-if="nlPolicy"
+        :external-provider="nlPolicy.external_provider"
+        :visibility="nlPolicy.ontology_visibility"
+        :provider-name="nlPolicy.provider_name"
+        :blocked="!nlPolicy.available || !nlPolicy.external_allowed && nlPolicy.external_provider"
+      />
+      <Select
+        v-if="showProviderSelector"
+        v-model="selectedProvider"
+        data-testid="llm-provider-selector"
+        :label="t('sparql.llm_provider_label')"
+        hide-label
+        :options="providerOptions"
+      />
+      <div class="spq-nl ui-form-inline">
+        <input
+          v-model="nlQuestion"
+          class="ui-input spq-nl__input"
+          type="text"
+          data-testid="sparql-nl-question"
+          :aria-label="t('sparql.nl_placeholder')"
+          :placeholder="t('sparql.nl_placeholder')"
+          :disabled="!nlPolicy?.available || nlGenerating"
+        />
+        <GhostButton
+          data-testid="sparql-nl-button"
+          :disabled="!nlPolicy?.available || nlGenerating"
+          @click="onNlClick"
+        >
+          🎤 {{ t('sparql.nl_button') }}
+        </GhostButton>
+        <GhostButton
+          v-if="nlConsent.granted.value"
+          data-testid="sparql-nl-withdraw"
+          @click="onWithdrawConsent"
+        >
+          {{ t('sparql.nl_dialog_withdraw') }}
+        </GhostButton>
+      </div>
+    </div>
+    <p v-if="nlError" class="spq-nl-error" role="alert" data-testid="sparql-nl-error">{{ nlError }}</p>
+
     <div class="spq-workspace">
       <aside class="spq-side">
         <SparqlBuilder
+          v-if="queryLanguage === 'sparql'"
           :classes="classes"
           :properties="properties"
+          :disabled="schemaLoading"
+          @update:query="onBuilderQuery"
+        />
+        <CypherBuilder
+          v-else
+          :classes="classes"
+          :relationship-types="relationshipTypes"
           :disabled="schemaLoading"
           @update:query="onBuilderQuery"
         />
@@ -80,6 +138,15 @@
       />
     </div>
 
+    <NlQueryOptInDialog
+      :open="nlDialogOpen"
+      :ontology-name="projectLabel"
+      :visibility="nlPolicy?.ontology_visibility || 'private'"
+      :provider-name="activeProvider"
+      @allow="onAllowNl"
+      @cancel="onCancelNl"
+    />
+
     <div v-if="error && !results" class="spq-error" data-testid="spq-error">
       <ErrorState
         :title="t('common.load_error')"
@@ -107,18 +174,25 @@ import {
   fetchIntrospection,
   listSavedQueries
 } from '@/api/query-library'
-import { executeSparql } from '@/api/sparql'
+import type { QueryResult } from '@/api/query-result'
 import ProjectContextBar, { type ContextBarItem } from '@/components/layout/ProjectContextBar.vue'
 import ProjectPage from '@/components/layout/ProjectPage.vue'
+import SegmentedControl from '@/components/layout/SegmentedControl.vue'
+import CypherBuilder from '@/components/organisms/CypherBuilder.vue'
+import LlmPolicyIndicator from '@/components/organisms/LlmPolicyIndicator.vue'
+import NlQueryOptInDialog from '@/components/organisms/NlQueryOptInDialog.vue'
 import QueryResultView from '@/components/organisms/QueryResultView.vue'
 import SPARQLQueryEditor from '@/components/organisms/SPARQLQueryEditor.vue'
 import SavedQueryLibrary from '@/components/organisms/SavedQueryLibrary.vue'
 import SparqlBuilder from '@/components/organisms/SparqlBuilder.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import Panel from '@/components/ui-kit/Panel.vue'
+import Select from '@/components/ui-kit/Select.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import StatusBadge from '@/components/ui-kit/StatusBadge.vue'
 import { useI18n } from '@/composables/useI18n'
+import { useNlQueryConsent } from '@/composables/useNlQueryConsent'
 import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
 import { type SparqlExportFormat, downloadSparqlResults } from '@/utils/sparql-export'
 import { logUiEvent } from '@/utils/structured-logger'
@@ -146,16 +220,17 @@ const contextItems = computed<ContextBarItem[]>(() => {
 
 const error = ref<string | null>(null)
 const queryText = ref('')
-const results = ref<{
-  columns: string[]
-  rows: unknown[][]
-  total: number
-  executionTimeMs: number
-} | null>(null)
+const queryLanguage = ref<'sparql' | 'cypher'>('sparql')
+const results = ref<QueryResult | null>(null)
 const loading = ref(false)
+const languageOptions = computed(() => [
+  { value: 'sparql', label: t('sparql.language_sparql') },
+  { value: 'cypher', label: t('sparql.language_cypher') }
+])
 
 const classes = ref<IntrospectionClass[]>([])
 const properties = ref<IntrospectionProperty[]>([])
+const relationshipTypes = ref<string[]>([])
 const schemaLoading = ref(false)
 const schemaError = ref<string | null>(null)
 
@@ -194,6 +269,7 @@ async function loadSchema(): Promise<void> {
     const fragment = await fetchIntrospection(projectId.value, branch.value)
     classes.value = fragment.classes
     properties.value = fragment.properties
+    relationshipTypes.value = fragment.relationship_types
   } catch (err) {
     schemaError.value = describeApiError(err, t, 'sparql')
     logUiEvent(
@@ -222,6 +298,7 @@ async function loadSavedQueries(): Promise<void> {
 onMounted(() => {
   void loadSchema()
   void loadSavedQueries()
+  void loadNlPolicy()
 })
 
 function onBuilderQuery(q: string): void {
@@ -234,7 +311,9 @@ function onLoadSavedQuery(item: {
   id: string
   name: string
   query_text: string
+  dialect?: string
 }): void {
+  queryLanguage.value = item.dialect === 'cypher' ? 'cypher' : 'sparql'
   queryText.value = item.query_text
   error.value = null
   logUiEvent('sparql.saved_query.loaded', { id: item.id })
@@ -249,10 +328,10 @@ async function onSaveQuery(name: string): Promise<void> {
   savedError.value = null
   try {
     const created = await createSavedQuery(projectId.value, {
-      name,
-      dialect: 'sparql',
+      name: payload.name,
+      dialect: queryLanguage.value,
       query_text: queryText.value,
-      visibility: 'private'
+      visibility: payload.visibility
     })
     savedQueries.value = [...savedQueries.value, created]
     logUiEvent('sparql.saved_query.created', { id: created.id })
@@ -300,12 +379,7 @@ async function onRunQuery(q?: string): Promise<void> {
       offset: 0
     })
 
-    results.value = {
-      columns: data.columns || [],
-      rows: data.rows || [],
-      total: data.total || 0,
-      executionTimeMs: data.executionTimeMs || 0
-    }
+    results.value = data
   } catch (err) {
     const mapped = mapApiError(err)
     const message =

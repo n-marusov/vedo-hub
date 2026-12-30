@@ -57,6 +57,14 @@
 				data-testid="saved-query-name"
 				:disabled="disabled || saving"
 			/>
+			<Select
+				v-model="visibility"
+				data-testid="saved-query-visibility"
+				:label="t('sparql.saved_query_visibility')"
+				hide-label
+				:options="visibilityOptions"
+				:disabled="disabled || saving"
+			/>
 			<PrimaryButton
 				type="submit"
 				class="saved-queries__save"
@@ -88,10 +96,11 @@ import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import IconButton from '@/components/ui-kit/IconButton.vue'
 import Panel from '@/components/ui-kit/Panel.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
+import Select from '@/components/ui-kit/Select.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import { useI18n } from '@/composables/useI18n'
 import { X } from '@lucide/vue'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 export interface SavedQuerySummary {
   id: string
@@ -120,13 +129,18 @@ withDefaults(
 
 const emit = defineEmits<{
   load: [query: SavedQuerySummary]
-  save: [name: string]
+  save: [payload: { name: string; visibility: 'private' | 'project' }]
   remove: [id: string]
   retry: []
 }>()
 
 const { t } = useI18n()
 const name = ref('')
+const visibility = ref<'private' | 'project'>('private')
+const visibilityOptions = computed(() => [
+  { value: 'private', label: t('sparql.saved_query_visibility_private') },
+  { value: 'project', label: t('sparql.saved_query_visibility_project') }
+])
 
 const pendingRemove = ref<SavedQuerySummary | null>(null)
 
@@ -143,7 +157,7 @@ function confirmRemove(): void {
 function onSave(): void {
   const trimmed = name.value.trim()
   if (!trimmed) return
-  emit('save', trimmed)
+  emit('save', { name: trimmed, visibility: visibility.value })
   name.value = ''
 }
 </script>

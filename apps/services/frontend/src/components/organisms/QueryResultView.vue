@@ -73,13 +73,19 @@
 				</tbody>
 			</table>
 
-			<ul v-else class="query-result-view__graph" data-testid="query-results-graph" role="list">
-				<li v-for="(row, rowIndex) in rows" :key="rowIndex" class="query-result-view__edge">
-					<span class="query-result-view__node">{{ display(row[0]) }}</span>
-					<span class="query-result-view__predicate">{{ display(row[1]) }}</span>
-					<span class="query-result-view__node">{{ display(row[2]) }}</span>
-				</li>
-			</ul>
+			<QueryResultGraph v-else-if="canRenderGraph" :columns="columns" :rows="rows" />
+			<table v-else class="query-result-view__table" data-testid="query-results-table">
+				<thead>
+					<tr>
+						<th v-for="col in columns" :key="col" scope="col">{{ col }}</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr v-for="(row, rowIndex) in rows" :key="rowIndex">
+						<td v-for="(col, colIndex) in columns" :key="col">{{ display(row[colIndex]) }}</td>
+					</tr>
+				</tbody>
+			</table>
 
 			<footer class="query-result-view__summary spq-results-summary" data-testid="query-results-summary">
 				{{ t("query_results.summary", { total: String(total), ms: String(executionTimeMs) }) }}
@@ -89,6 +95,7 @@
 </template>
 
 <script setup lang="ts">
+import QueryResultGraph from '@/components/organisms/QueryResultGraph.vue'
 import EmptyState from '@/components/ui-kit/EmptyState.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
@@ -122,6 +129,9 @@ defineEmits<{
 }>()
 
 const view = ref<'table' | 'graph'>('table')
+const canRenderGraph = computed(() =>
+  props.columns.some((column) => ['s', 'o', 'subject', 'object'].includes(column.toLowerCase()))
+)
 const exportFormats = ['csv', 'json', 'turtle'] as const
 const canExport = computed(() => !props.loading && !props.error && props.rows.length > 0)
 

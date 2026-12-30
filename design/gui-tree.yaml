@@ -653,8 +653,12 @@ gui:
     - OnboardingChecklist    # чек-лист онбординга проекта
     - ReleaseList            # список релизов
     - SparqlBuilder          # визуальный построитель SPARQL (drag-n-drop, domain/range)
+    - CypherBuilder          # визуальный построитель CYPHER (node/relationship/class)
+    - NlQueryOptInDialog     # диалог явного согласия NL-режима (checkbox + allow/cancel)
+    - LlmPolicyIndicator     # индикатор LLM-политики и провайдера
     - SavedQueryLibrary      # библиотека сохранённых запросов
     - QueryResultView        # унифицированный просмотр результатов (table/graph, export)
+    - QueryResultGraph       # адаптер результатов SPARQL/CYPHER в граф
     - AboxBulkToolbar        # панель массовых действий над индивидами
     - IndividualExportDialog # диалог экспорта индивидов в XLSX
     - IndividualReferenceLink # переход к связанному индивиду
