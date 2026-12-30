@@ -14,13 +14,14 @@
       </div>
 
       <div v-if="!readonly" class="property-panel__actions">
-        <GhostButton size="sm" data-testid="organism-property-panel-edit" @click="startEdit">
+        <GhostButton size="sm" data-testid="organism-property-panel-edit" :data-tooltip="t('editor_tooltips.property_edit')" @click="startEdit">
           {{ t('property_panel.edit') }}
         </GhostButton>
         <GhostButton
           size="sm"
           variant="danger"
           data-testid="organism-property-panel-delete"
+          :data-tooltip="t('editor_tooltips.property_delete')"
           @click="deleteConfirmOpen = true"
         >
           {{ t('property_panel.delete') }}
@@ -28,6 +29,7 @@
         <GhostButton
           size="sm"
           data-testid="organism-property-panel-add-annotation"
+          :data-tooltip="t('editor_tooltips.property_add_annotation')"
           @click="$emit('annotate')"
         >
           {{ t('property_panel.add_annotation') }}
@@ -36,6 +38,7 @@
           v-if="entity.type === 'class'"
           size="sm"
           data-testid="workspace-create-property"
+          :data-tooltip="t('editor_tooltips.property_create')"
           @click="$emit('create-property')"
         >
           <Plus :size="14" aria-hidden="true" />
@@ -61,6 +64,7 @@
               class="ui-input"
               type="text"
               data-testid="organism-property-panel-label-input"
+              :data-tooltip="t('editor_tooltips.property_edit_label')"
               :disabled="readonly"
               @keyup.enter="submitEdit"
             />
@@ -72,6 +76,7 @@
               class="ui-textarea"
               rows="2"
               data-testid="organism-property-panel-description-input"
+              :data-tooltip="t('editor_tooltips.property_edit_description')"
             />
           </label>
           <p
@@ -83,10 +88,10 @@
             {{ validationError }}
           </p>
           <div class="property-panel__edit-actions">
-            <PrimaryButton size="sm" data-testid="organism-property-panel-save" @click="submitEdit">
+            <PrimaryButton size="sm" data-testid="organism-property-panel-save" :data-tooltip="t('editor_tooltips.property_save')" @click="submitEdit">
               {{ t('property_panel.save') }}
             </PrimaryButton>
-            <GhostButton size="sm" data-testid="organism-property-panel-cancel" @click="cancelEdit">
+            <GhostButton size="sm" data-testid="organism-property-panel-cancel" :data-tooltip="t('editor_tooltips.property_cancel')" @click="cancelEdit">
               {{ t('property_panel.cancel') }}
             </GhostButton>
           </div>
@@ -125,6 +130,7 @@
                   v-if="entity.type === 'class' && prop.id"
                   size="sm"
                   data-testid="organism-property-panel-property-link"
+                  :data-tooltip="t('editor_tooltips.property_link')"
                   @click="emit('select-property', prop.id)"
                 >
                   {{ prop.name }}
@@ -138,6 +144,7 @@
                   v-if="prop.id"
                   size="sm"
                   :label="`${t('property_panel.remove_value')}: ${prop.name}`"
+                  :data-tooltip="t('editor_tooltips.property_value_remove', { name: prop.name })"
                   data-testid="organism-property-panel-value-remove"
                   @click="removeValue(prop)"
                 >
@@ -156,6 +163,7 @@
               type="text"
               :placeholder="t('property_panel.property_id')"
               :aria-label="t('property_panel.property_id')"
+              :data-tooltip="t('editor_tooltips.literal_property')"
               data-testid="organism-property-panel-literal-property"
             />
             <input
@@ -164,9 +172,10 @@
               type="text"
               :placeholder="t('property_panel.value')"
               :aria-label="t('property_panel.value')"
+              :data-tooltip="t('editor_tooltips.literal_value')"
               data-testid="organism-property-panel-literal-value"
             />
-            <GhostButton size="sm" data-testid="organism-property-panel-value-add" @click="addLiteral">
+            <GhostButton size="sm" data-testid="organism-property-panel-value-add" :data-tooltip="t('editor_tooltips.literal_add')" @click="addLiteral">
               {{ t('property_panel.values_add_literal') }}
             </GhostButton>
           </div>
@@ -177,6 +186,7 @@
               type="text"
               :placeholder="t('property_panel.property_id')"
               :aria-label="t('property_panel.property_id')"
+              :data-tooltip="t('editor_tooltips.reference_property')"
               data-testid="organism-property-panel-reference-property"
             />
             <input
@@ -185,11 +195,13 @@
               type="text"
               :placeholder="t('property_panel.target_id')"
               :aria-label="t('property_panel.target_id')"
+              :data-tooltip="t('editor_tooltips.reference_target')"
               data-testid="organism-property-panel-reference-target"
             />
             <GhostButton
               size="sm"
               data-testid="organism-property-panel-reference-add"
+              :data-tooltip="t('editor_tooltips.reference_add')"
               @click="addReference"
             >
               {{ t('property_panel.values_add_reference') }}
@@ -312,24 +324,33 @@ const tabs = computed(() => [
   {
     value: 'general',
     label: t('property_panel.tab_general'),
-    testid: 'property-panel-tab-general'
+    testid: 'property-panel-tab-general',
+    tooltip: t('editor_tooltips.property_tab_general')
   },
   {
     value: 'properties',
     label: t('property_panel.tab_properties'),
-    testid: 'property-panel-tab-properties'
+    testid: 'property-panel-tab-properties',
+    tooltip: t('editor_tooltips.property_tab_properties')
   },
   {
     value: 'relations',
     label: t('property_panel.tab_relations'),
-    testid: 'property-panel-tab-relations'
+    testid: 'property-panel-tab-relations',
+    tooltip: t('editor_tooltips.property_tab_relations')
   },
   {
     value: 'history',
     label: t('property_panel.tab_history'),
-    testid: 'property-panel-tab-history'
+    testid: 'property-panel-tab-history',
+    tooltip: t('editor_tooltips.property_tab_history')
   },
-  { value: 'blame', label: t('property_panel.tab_blame'), testid: 'property-panel-tab-blame' }
+  {
+    value: 'blame',
+    label: t('property_panel.tab_blame'),
+    testid: 'property-panel-tab-blame',
+    tooltip: t('editor_tooltips.property_tab_blame')
+  }
 ])
 
 function onTabChange(value: string): void {

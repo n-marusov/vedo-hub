@@ -37,15 +37,16 @@
               :value="commitMessage"
               class="modal__input"
               :placeholder="t('apply_import.commit_placeholder')"
+              :data-tooltip="t('editor_tooltips.apply_commit_message')"
               @input="$emit('update:commitMessage', ($event.target as HTMLInputElement).value)"
             />
           </div>
 
           <div class="modal__footer">
-            <button class="modal__btn modal__btn--secondary" type="button" @click="$emit('cancel')">
+            <button class="modal__btn modal__btn--secondary" type="button" :data-tooltip="t('editor_tooltips.apply_progress_cancel')" @click="$emit('cancel')">
               {{ t('common.cancel') }}
             </button>
-            <button class="modal__btn modal__btn--primary" type="button" :disabled="!commitMessage.trim()" @click="$emit('confirm')">
+            <button class="modal__btn modal__btn--primary" type="button" :disabled="!commitMessage.trim()" :data-tooltip="t('editor_tooltips.apply_progress_confirm')" @click="$emit('confirm')">
               {{ t('apply_import.confirm_button', { count: String(totalSteps) }) }}
             </button>
           </div>
@@ -87,13 +88,14 @@
               class="modal__commit-hash"
               target="_blank"
               rel="noopener noreferrer"
+              :data-tooltip="t('editor_tooltips.apply_commit_link')"
             >
               <GitCommit :size="14" />
               {{ t('apply_import.commit', { sha: applyResult.commitId.substring(0, 7) }) }}
             </a>
           </div>
           <div class="modal__footer modal__footer--center">
-            <button class="modal__btn modal__btn--primary" type="button" @click="$emit('close')">
+            <button class="modal__btn modal__btn--primary" type="button" :data-tooltip="t('editor_tooltips.apply_progress_done')" @click="$emit('close')">
               {{ t('common.done') }}
             </button>
           </div>
@@ -112,10 +114,10 @@
             </p>
           </div>
           <div class="modal__footer modal__footer--center">
-            <button class="modal__btn modal__btn--secondary" type="button" @click="$emit('close')">
+            <button class="modal__btn modal__btn--secondary" type="button" :data-tooltip="t('editor_tooltips.apply_progress_close')" @click="$emit('close')">
               {{ t('common.close') }}
             </button>
-            <button class="modal__btn modal__btn--primary" type="button" @click="$emit('retry')">
+            <button class="modal__btn modal__btn--primary" type="button" :data-tooltip="t('editor_tooltips.apply_progress_retry')" @click="$emit('retry')">
               {{ t('common.retry') }}
             </button>
           </div>

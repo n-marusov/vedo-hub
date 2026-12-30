@@ -17,6 +17,7 @@
         class="graph-viz__tool"
         :label="t('graph.zoom_in')"
         :title="t('graph.zoom_in')"
+        :data-tooltip="t('editor_tooltips.graph_zoom_in')"
         @click="handleZoomIn"
       >
         <ZoomIn :size="16" aria-hidden="true" />
@@ -26,6 +27,7 @@
         class="graph-viz__tool"
         :label="t('graph.zoom_out')"
         :title="t('graph.zoom_out')"
+        :data-tooltip="t('editor_tooltips.graph_zoom_out')"
         @click="handleZoomOut"
       >
         <ZoomOut :size="16" aria-hidden="true" />
@@ -35,6 +37,7 @@
         class="graph-viz__tool"
         :label="t('graph.fit_view')"
         :title="t('graph.fit_view')"
+        :data-tooltip="t('editor_tooltips.graph_fit_view')"
         @click="handleFitView"
       >
         <Maximize :size="16" aria-hidden="true" />
@@ -46,6 +49,7 @@
         data-testid="graph-expand-toggle"
         :label="expanded ? t('graph.collapse') : t('graph.expand')"
         :title="expanded ? t('graph.collapse') : t('graph.expand')"
+        :data-tooltip="expanded ? t('editor_tooltips.graph_collapse') : t('editor_tooltips.graph_expand')"
         :pressed="expanded"
         @click="toggleExpand"
       >
@@ -78,6 +82,7 @@
             data-testid="graph-depth"
             hide-label
             :label="t('graph.depth_label')"
+            :data-tooltip="t('editor_tooltips.graph_depth')"
             :options="depthOptions"
             @update:model-value="onNeighborhoodDepthChange"
           />
@@ -89,6 +94,7 @@
             class="graph-viz__filter"
             hide-label
             :label="t('graph.type_label')"
+            :data-tooltip="t('editor_tooltips.graph_type_filter')"
             :options="[
               { value: 'all', label: t('graph.all') },
               { value: 'class', label: t('graph.classes') },
@@ -103,6 +109,7 @@
         data-testid="graph-legend-toggle"
         :label="t('graph.legend_label')"
         :title="t('graph.legend_label')"
+        :data-tooltip="t('editor_tooltips.graph_legend')"
         :pressed="legendOpen"
         @click="toggleLegend"
       >

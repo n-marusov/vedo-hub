@@ -15,6 +15,7 @@
           data-testid="workspace-create-class"
           :disabled="readonly"
           :title="t('class_tree.create')"
+          :data-tooltip="readonly ? t('editor_tooltips.readonly_action') : t('editor_tooltips.class_create')"
           @click="onCreateClass"
         >
           <Plus :size="16" aria-hidden="true" />
@@ -25,6 +26,7 @@
           data-testid="class-tree-favorites"
           :pressed="favoritesOnly"
           :title="t('class_tree.favorites')"
+          :data-tooltip="t('editor_tooltips.class_favorites')"
           @click="toggleFavoritesOnly"
         >
           <Star :size="16" aria-hidden="true" />
@@ -34,6 +36,7 @@
           :label="viewMode === 'tree' ? t('class_tree.view_list') : t('class_tree.view_tree')"
           data-testid="class-tree-view-toggle"
           :title="viewMode === 'tree' ? t('class_tree.view_list') : t('class_tree.view_tree')"
+          :data-tooltip="t('editor_tooltips.class_view_toggle')"
           @click="toggleViewMode"
         >
           <List v-if="viewMode === 'tree'" :size="16" aria-hidden="true" />
@@ -44,6 +47,7 @@
           :label="isAllExpanded ? t('class_tree.collapse_all') : t('class_tree.expand_all')"
           data-testid="class-tree-expand-toggle"
           :title="isAllExpanded ? t('class_tree.collapse_all') : t('class_tree.expand_all')"
+          :data-tooltip="t('editor_tooltips.class_expand_toggle')"
           @click="toggleExpandAll"
         >
           <ChevronsDownUp v-if="isAllExpanded" :size="16" aria-hidden="true" />
@@ -55,6 +59,8 @@
         :placeholder="t('class_tree.filter_placeholder')"
         :label="t('class_tree.filter_label')"
         clearable
+        :tooltip="t('editor_tooltips.class_filter')"
+        :clear-tooltip="t('editor_tooltips.class_filter_clear')"
         :clear-label="t('common.clear')"
         @update:model-value="filter = $event"
       />
@@ -64,6 +70,7 @@
           class="class-tree__undo-btn"
           :disabled="moveStatus?.state === 'pending'"
           :title="t('class_tree.undo_title')"
+          :data-tooltip="t('editor_tooltips.class_undo')"
           @click="undoDrop"
         >
           {{ t('class_tree.undo') }}
@@ -138,6 +145,7 @@
         role="option"
         :aria-selected="node.id === selectedId"
         :tabindex="flatTabindex(node, index)"
+        :data-tooltip="t('editor_tooltips.class_node', { label: node.label })"
         :class="[
           'class-tree__flat-item',
           {
@@ -154,6 +162,7 @@
           :label="t('class_tree.favorites')"
           :pressed="favoriteIds.has(node.id)"
           :data-testid="`class-tree-favorite-${node.id}`"
+          :data-tooltip="t('editor_tooltips.class_favorite_item')"
           @click.stop="toggleFavorite(node.id)"
         >
           <Star :size="14" aria-hidden="true" />

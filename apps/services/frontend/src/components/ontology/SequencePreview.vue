@@ -27,6 +27,7 @@
             class="preview__group-header"
             type="button"
             :aria-expanded="group.expanded"
+            :data-tooltip="t('editor_tooltips.preview_group_toggle')"
             @click="toggleGroup(group.sourceFile)"
           >
             <ChevronRight :size="14" :class="['preview__group-chevron', { 'preview__group-chevron--open': group.expanded }]" />
@@ -83,10 +84,10 @@
       <!-- Footer actions -->
       <div class="preview__footer">
         <div class="preview__footer-actions">
-          <button class="preview__select-all-btn" type="button" @click="selectAll">
+          <button class="preview__select-all-btn" type="button" :data-tooltip="t('editor_tooltips.preview_select_all')" @click="selectAll">
             {{ t('sequence_preview.select_all') }}
           </button>
-          <button class="preview__deselect-all-btn" type="button" @click="deselectAll">
+          <button class="preview__deselect-all-btn" type="button" :data-tooltip="t('editor_tooltips.preview_deselect_all')" @click="deselectAll">
             {{ t('sequence_preview.deselect_all') }}
           </button>
           <span class="preview__separator">|</span>
@@ -100,6 +101,7 @@
             class="preview__apply-btn"
             type="button"
             :disabled="includedCount === 0"
+            :data-tooltip="t('editor_tooltips.preview_apply')"
             @click="$emit('apply', filteredIncluded)"
           >
             {{ t('sequence_preview.apply', { count: String(includedCount) }) }}
@@ -107,6 +109,7 @@
           <button
             class="preview__cancel-btn"
             type="button"
+            :data-tooltip="t('editor_tooltips.preview_cancel')"
             @click="$emit('cancel')"
           >
             {{ t('common.cancel') }}

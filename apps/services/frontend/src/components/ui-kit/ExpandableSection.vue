@@ -2,7 +2,7 @@
 <!-- @ctx: UI-Kit ExpandableSection — disclosure section with lucide chevron -->
 <template>
   <details :class="['expandable', { 'expandable--open': open }]" :open="open">
-    <summary class="expandable__header" @click="$emit('toggle')">
+    <summary class="expandable__header" :data-tooltip="tooltip" @click="$emit('toggle')">
       <ChevronRight :size="14" class="expandable__icon" aria-hidden="true" />
       <span class="expandable__title">{{ title }}</span>
       <span v-if="badge" class="expandable__badge">{{ badge }}</span>
@@ -14,7 +14,7 @@
 <script setup lang="ts">
 import { ChevronRight } from '@lucide/vue'
 
-defineProps<{ title: string; open?: boolean; badge?: string }>()
+defineProps<{ title: string; open?: boolean; badge?: string; tooltip?: string }>()
 defineEmits<{ toggle: [] }>()
 </script>
 

@@ -47,6 +47,7 @@
           data-testid="commit-message"
           rows="3"
           :placeholder="t('commit_dialog.message_placeholder')"
+          :data-tooltip="t('editor_tooltips.commit_message')"
           :aria-invalid="Boolean(messageError)"
         />
       </label>
@@ -60,6 +61,7 @@
             name="commit-mode"
             value="commit"
             data-testid="commit-mode-commit"
+            :data-tooltip="t('editor_tooltips.commit_mode_commit')"
             :disabled="isProtected || submitting"
           />
           <span>{{ t('commit_dialog.mode_commit') }}</span>
@@ -71,6 +73,7 @@
             name="commit-mode"
             value="proposal"
             data-testid="commit-mode-proposal"
+            :data-tooltip="t('editor_tooltips.commit_mode_proposal')"
             :disabled="submitting"
           />
           <span>{{ t('commit_dialog.mode_proposal') }}</span>
@@ -87,6 +90,7 @@
             data-testid="commit-proposal-branch"
             type="text"
             :placeholder="t('commit_dialog.proposal_branch_placeholder')"
+            :data-tooltip="t('editor_tooltips.commit_proposal_branch')"
             :disabled="submitting"
           />
         </label>
@@ -95,6 +99,7 @@
             v-model="openMr"
             type="checkbox"
             data-testid="commit-open-mr"
+            :data-tooltip="t('editor_tooltips.commit_open_mr')"
             :disabled="submitting"
           />
           <span>{{ t('commit_dialog.open_mr') }}</span>
@@ -113,13 +118,14 @@
     </div>
 
     <template #footer>
-      <GhostButton :disabled="submitting" data-testid="commit-cancel" @click="handleClose">
+      <GhostButton :disabled="submitting" data-testid="commit-cancel" :data-tooltip="t('editor_tooltips.dialog_cancel')" @click="handleClose">
         {{ t('common.cancel') }}
       </GhostButton>
       <PrimaryButton
         :disabled="submitDisabled"
         :loading="submitting"
         data-testid="commit-submit"
+        :data-tooltip="t('editor_tooltips.commit_submit')"
         @click="submit"
       >
         {{ submitting ? t('commit_dialog.submitting') : t('commit_dialog.submit') }}

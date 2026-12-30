@@ -7,6 +7,7 @@ import {
   setMockOperationResult,
   waitForQuery
 } from '@/__tests__/setup/mock-providers'
+import { CONTROL_SELECTOR } from '@/utils/controlTooltip'
 import { afterEach, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 
@@ -264,6 +265,18 @@ describePage('OntologyWorkspaceAbox', () => {
     const dialog = wrapper.findComponent({ name: 'CreateIndividualDialog' })
     expect(dialog.props('open')).toBe(true)
     expect(dialog.props('initialClassId')).toBe('cls-2')
+  })
+
+  it('should give every interactive control in the editor an explicit descriptive tooltip', async () => {
+    // given: workspace mounted with the objects list and class tree
+    const wrapper = await mountWorkspace()
+    const controls = Array.from(wrapper.element.querySelectorAll(CONTROL_SELECTOR)) as HTMLElement[]
+    // when/then: every control carries an explicit hint, not just a repeated accessible label
+    const missing = controls
+      .filter((control) => !control.getAttribute('data-tooltip')?.trim())
+      .map((control) => control.outerHTML.slice(0, 160))
+    expect(controls.length).toBeGreaterThan(0)
+    expect(missing).toEqual([])
   })
 
   it('should switch graph kind and view mode in Navigation tab while keeping Objects controls available', async () => {

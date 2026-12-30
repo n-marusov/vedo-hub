@@ -7,6 +7,7 @@
 			:class="{ 'individual-ref__link--missing': missing }"
 			:data-testid="`individual-ref-${targetId}`"
 			:aria-label="t('abox.reference_open', { label: label || targetId })"
+			:data-tooltip="t('editor_tooltips.reference_link', { label: label || targetId })"
 			:disabled="disabled"
 			@click="$emit('navigate', targetId)"
 		>

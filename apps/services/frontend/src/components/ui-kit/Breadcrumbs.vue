@@ -9,6 +9,7 @@
           :to="item.to"
           class="breadcrumbs__link"
           :title="item.label"
+          :data-tooltip="t('editor_tooltips.breadcrumb_link', { label: item.label })"
         >
           {{ item.label }}
         </RouterLink>

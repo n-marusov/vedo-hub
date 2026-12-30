@@ -9,6 +9,7 @@
       :aria-selected="selected"
       :tabindex="tabindex"
       :data-node-id="node.id"
+      :data-tooltip="t('editor_tooltips.class_node', { label: node.label })"
       :draggable="!readonly"
       @click.stop="emit('select', node)"
       @focus="emit('focus', node)"
@@ -33,6 +34,7 @@
           type="button"
           class="class-tree__toggle"
           :aria-label="expanded ? t('class_tree.collapse') : t('class_tree.expand')"
+          :data-tooltip="t('editor_tooltips.class_node_toggle')"
           :aria-expanded="expanded"
           @click.stop="emit('toggle', node)"
         >
@@ -50,6 +52,7 @@
           :label="t('class_tree.favorites')"
           :pressed="favorite"
           :data-testid="`class-tree-favorite-${node.id}`"
+          :data-tooltip="t('editor_tooltips.class_node_favorite')"
           @click.stop="emit('toggle-favorite', node.id)"
         >
           <Star :size="14" aria-hidden="true" />

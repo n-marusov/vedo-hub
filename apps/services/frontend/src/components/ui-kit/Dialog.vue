@@ -17,7 +17,7 @@
             <h2 :id="titleId" class="dialog__title">{{ title }}</h2>
             <p v-if="description" :id="descriptionId" class="dialog__description">{{ description }}</p>
           </div>
-          <button class="dialog__close" type="button" :aria-label="t('common.close_dialog')" @click="requestClose('close_button')">
+          <button class="dialog__close" type="button" :aria-label="t('common.close_dialog')" :data-tooltip="t('editor_tooltips.dialog_close')" @click="requestClose('close_button')">
             <X :size="16" aria-hidden="true" />
           </button>
         </div>

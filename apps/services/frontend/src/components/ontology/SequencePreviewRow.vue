@@ -16,6 +16,7 @@
           :id="checkboxId"
           type="checkbox"
           :checked="step.included"
+          :data-tooltip="t('editor_tooltips.preview_include')"
           class="preview-row__toggle-input"
           @change="toggleInclude"
         />
@@ -41,6 +42,7 @@
         <input
           ref="editInputRef"
           :value="editValue"
+          :data-tooltip="t('editor_tooltips.preview_edit_input')"
           class="preview-row__edit-input"
           @input="editValue = ($event.target as HTMLInputElement).value"
           @keyup.enter="saveEdit"
@@ -53,6 +55,7 @@
         class="preview-row__label-text"
         type="button"
         :title="t('sequence_preview.edit_label')"
+        :data-tooltip="t('editor_tooltips.preview_edit_label')"
         @click="startEdit"
       >
         {{ step.label || step.entityId }}

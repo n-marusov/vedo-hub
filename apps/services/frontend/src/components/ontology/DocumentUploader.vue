@@ -26,13 +26,22 @@
     />
 
     <!-- Idle state — drop zone -->
-    <div v-if="state === 'idle'" class="uploader__dropzone" @click="onBrowseClick">
+    <div
+      v-if="state === 'idle'"
+      class="uploader__dropzone"
+      role="button"
+      tabindex="0"
+      :data-tooltip="t('editor_tooltips.upload_browse')"
+      @click="onBrowseClick"
+      @keydown.enter.prevent="onBrowseClick"
+      @keydown.space.prevent="onBrowseClick"
+    >
       <Upload :size="32" class="uploader__icon" />
       <p class="uploader__title">
         {{ mode === 'batch' ? t('document_uploader.drop_files') : t('document_uploader.drop_document') }}
       </p>
       <p class="uploader__subtitle">
-        {{ t('document_uploader.or') }} <button type="button" class="uploader__browse-link" @click.stop="onBrowseClick">{{ t('document_uploader.browse') }}</button> {{ t('document_uploader.to_upload') }}
+        {{ t('document_uploader.or') }} <button type="button" class="uploader__browse-link" :data-tooltip="t('editor_tooltips.upload_browse')" @click.stop="onBrowseClick">{{ t('document_uploader.browse') }}</button> {{ t('document_uploader.to_upload') }}
       </p>
       <p class="uploader__formats">
         {{ t('document_uploader.supported', { formats: formatList }) }}
@@ -66,10 +75,10 @@
       <p class="uploader__error-title">{{ t('document_uploader.upload_failed') }}</p>
       <p class="uploader__error-message">{{ localError?.message }}</p>
       <div class="uploader__error-actions">
-        <button class="uploader__retry-btn" type="button" @click="retryUpload">
+        <button class="uploader__retry-btn" type="button" :data-tooltip="t('editor_tooltips.upload_retry')" @click="retryUpload">
           {{ t('common.retry') }}
         </button>
-        <button class="uploader__dismiss-btn" type="button" @click="dismissError">
+        <button class="uploader__dismiss-btn" type="button" :data-tooltip="t('editor_tooltips.upload_dismiss')" @click="dismissError">
           {{ t('common.dismiss') }}
         </button>
       </div>
@@ -79,7 +88,7 @@
     <div v-if="state === 'success'" class="uploader__success">
       <CheckCircle :size="24" class="uploader__success-icon" />
       <p class="uploader__success-text">{{ t('document_uploader.success', { count: String(stepCount), file: currentFileName }) }}</p>
-      <button class="uploader__clear-btn" type="button" @click="resetUpload">
+      <button class="uploader__clear-btn" type="button" :data-tooltip="t('editor_tooltips.upload_another')" @click="resetUpload">
         {{ t('document_uploader.upload_another') }}
       </button>
     </div>

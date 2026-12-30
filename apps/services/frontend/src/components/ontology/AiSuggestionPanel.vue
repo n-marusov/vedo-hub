@@ -20,6 +20,7 @@
         type="button"
         data-testid="suggest-subclasses"
         :disabled="isRequesting"
+        :data-tooltip="t('editor_tooltips.suggest_subclasses')"
         @click="fetchSuggestions('class')"
       >
         {{ t('ai_suggestions.suggest_subclasses') }}
@@ -29,6 +30,7 @@
         type="button"
         data-testid="suggest-properties"
         :disabled="isRequesting"
+        :data-tooltip="t('editor_tooltips.suggest_properties')"
         @click="fetchSuggestions('property')"
       >
         {{ t('ai_suggestions.suggest_properties') }}
@@ -38,6 +40,7 @@
         type="button"
         data-testid="suggest-relationships"
         :disabled="isRequesting"
+        :data-tooltip="t('editor_tooltips.suggest_relationships')"
         @click="fetchSuggestions('relationship')"
       >
         {{ t('ai_suggestions.suggest_relationships') }}
@@ -54,7 +57,7 @@
     <div v-if="errorMsg" class="ai-suggestions__error">
       <span class="ai-suggestions__error-icon">!</span>
       <span class="ai-suggestions__error-text">{{ errorMsg }}</span>
-      <button class="ai-suggestions__retry-btn" type="button" @click="retry">{{ t('ai_suggestions.retry') }}</button>
+      <button class="ai-suggestions__retry-btn" type="button" :data-tooltip="t('editor_tooltips.suggestion_retry')" @click="retry">{{ t('ai_suggestions.retry') }}</button>
     </div>
 
     <!-- Empty state -->
@@ -93,6 +96,7 @@
             class="ai-suggestion-item__accept-btn"
             type="button"
             :disabled="acceptingId === suggestion.id"
+            :data-tooltip="t('editor_tooltips.suggestion_accept')"
             @click="acceptSuggestion(suggestion)"
           >
             <span v-if="acceptingId === suggestion.id" class="ai-suggestions__spinner"></span>
@@ -103,6 +107,7 @@
             class="ai-suggestion-item__accepted-btn"
             type="button"
             disabled
+            :data-tooltip="t('editor_tooltips.suggestion_accept')"
           >
             ✓ {{ t('ai_suggestions.accepted') }}
           </button>
@@ -110,6 +115,7 @@
             class="ai-suggestion-item__reject-btn"
             type="button"
             :disabled="acceptingId === suggestion.id"
+            :data-tooltip="t('editor_tooltips.suggestion_dismiss')"
             @click="rejectSuggestion(suggestion.id)"
           >
             {{ t('ai_suggestions.dismiss') }}

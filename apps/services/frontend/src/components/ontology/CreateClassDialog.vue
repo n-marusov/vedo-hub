@@ -5,7 +5,7 @@
     <div v-if="open" class="dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="create-class-dialog-title" @click.self="onOverlayClick">
       <div ref="modalRef" class="dialog-card" tabindex="-1">
         <!-- Close button — absolute top-right -->
-        <IconButton class="dialog-close" :label="t('common.close')" @click="$emit('close')">
+        <IconButton class="dialog-close" :label="t('common.close')" :data-tooltip="t('editor_tooltips.dialog_close')" @click="$emit('close')">
           <X :size="16" aria-hidden="true" />
         </IconButton>
 
@@ -39,6 +39,7 @@
               class="form-input ui-input"
               type="text"
               :placeholder="t('create_class.name_placeholder')"
+              :data-tooltip="t('editor_tooltips.create_class_name')"
               :disabled="submitting"
               :aria-invalid="validationError?.field === 'name' ? 'true' : undefined"
               :aria-describedby="validationError?.field === 'name' ? 'create-class-name-error' : undefined"
@@ -60,6 +61,7 @@
               v-model="description"
               class="form-textarea form-input ui-textarea"
               :placeholder="t('create_class.description_placeholder')"
+              :data-tooltip="t('editor_tooltips.create_class_comment')"
               :disabled="submitting"
             ></textarea>
           </div>
@@ -72,6 +74,7 @@
               v-model="selectedParents"
               class="form-select form-input ui-select"
               multiple
+              :data-tooltip="t('editor_tooltips.create_class_parents')"
               :disabled="submitting"
               :aria-describedby="'create-class-parents-hint'"
             >
@@ -84,15 +87,15 @@
 
           <!-- Flags -->
           <div class="form-checks">
-            <Checkbox v-model="isAbstract" :label="t('create_class.abstract')" :disabled="submitting" />
-            <Checkbox v-model="isDeprecated" :label="t('create_class.deprecated')" :disabled="submitting" />
+            <Checkbox v-model="isAbstract" :label="t('create_class.abstract')" :tooltip="t('editor_tooltips.create_class_abstract')" :disabled="submitting" />
+            <Checkbox v-model="isDeprecated" :label="t('create_class.deprecated')" :tooltip="t('editor_tooltips.create_class_deprecated')" :disabled="submitting" />
           </div>
         </div>
 
         <!-- Footer actions -->
         <div class="ui-form-actions">
-          <GhostButton :disabled="submitting" @click="$emit('close')">{{ t('common.cancel') }}</GhostButton>
-          <PrimaryButton :loading="submitting" :disabled="submitting" @click="submit">
+          <GhostButton :disabled="submitting" :data-tooltip="t('editor_tooltips.dialog_cancel')" @click="$emit('close')">{{ t('common.cancel') }}</GhostButton>
+          <PrimaryButton :loading="submitting" :disabled="submitting" :data-tooltip="t('editor_tooltips.dialog_create')" @click="submit">
             {{ submitting ? t('common.creating') : t('common.create') }}
           </PrimaryButton>
         </div>

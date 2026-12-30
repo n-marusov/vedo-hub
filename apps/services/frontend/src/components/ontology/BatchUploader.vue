@@ -12,7 +12,7 @@
     >
       <Upload :size="28" class="batch-uploader__drop-icon" />
       <p class="batch-uploader__drop-text">
-        {{ t('batch_uploader.drop_before') }} <button type="button" class="batch-uploader__browse-link" @click="onBrowseClick" :disabled="isProcessing">{{ t('batch_uploader.browse') }}</button>
+        {{ t('batch_uploader.drop_before') }} <button type="button" class="batch-uploader__browse-link" :data-tooltip="t('editor_tooltips.upload_browse')" @click="onBrowseClick" :disabled="isProcessing">{{ t('batch_uploader.browse') }}</button>
       </p>
       <p class="batch-uploader__drop-hint">
         {{ t('batch_uploader.hint', { max: '10', formats: ALLOWED_FORMATS.join(', ') }) }}
@@ -60,6 +60,7 @@
           class="batch-uploader__file-remove"
           type="button"
           :aria-label="t('batch_uploader.remove', { name: fileState.fileName })"
+          :data-tooltip="t('editor_tooltips.batch_remove_file', { name: fileState.fileName })"
           @click="removeFile(fileState.fileName)"
         >
           <X :size="14" />
@@ -77,6 +78,7 @@
           v-if="isProcessing"
           class="batch-uploader__cancel-btn"
           type="button"
+          :data-tooltip="t('editor_tooltips.batch_cancel')"
           @click="cancelUpload"
         >
           {{ t('common.cancel') }}
@@ -86,6 +88,7 @@
           class="batch-uploader__upload-btn"
           type="button"
           :disabled="pendingCount === 0 && failedCount === 0"
+          :data-tooltip="t('editor_tooltips.batch_upload')"
           @click="startUpload"
         >
           {{ t('batch_uploader.upload') }} {{ pendingCount > 0 ? `(${pendingCount})` : '' }}
@@ -95,7 +98,7 @@
 
     <!-- Retry failed -->
     <div v-if="hasFailedFiles && !isProcessing" class="batch-uploader__retry">
-      <button class="batch-uploader__retry-btn" type="button" @click="retryFailed">
+      <button class="batch-uploader__retry-btn" type="button" :data-tooltip="t('editor_tooltips.batch_retry_failed')" @click="retryFailed">
         {{ t('batch_uploader.retry_failed', { count: String(failedCount) }) }}
       </button>
     </div>

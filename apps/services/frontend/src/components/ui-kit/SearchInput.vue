@@ -11,6 +11,7 @@
       :disabled="disabled"
       :aria-busy="loading"
       :data-testid="testid"
+      :data-tooltip="tooltip"
       type="search"
       class="search-input__field"
       @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
@@ -20,6 +21,7 @@
       type="button"
       class="search-input__clear"
       :aria-label="clearLabel"
+      :data-tooltip="clearTooltip || clearLabel"
       @click="$emit('update:modelValue', '')"
     >
       <X :size="13" aria-hidden="true" />
@@ -40,6 +42,8 @@ withDefaults(
     loading?: boolean
     clearable?: boolean
     clearLabel?: string
+    clearTooltip?: string
+    tooltip?: string
     id?: string
     testid?: string
   }>(),

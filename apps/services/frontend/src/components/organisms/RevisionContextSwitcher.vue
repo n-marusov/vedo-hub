@@ -11,6 +11,7 @@
         :aria-expanded="open"
         :aria-controls="listboxId"
         :disabled="loading"
+        :data-tooltip="t('editor_tooltips.branch_switcher')"
         @click="toggleOpen"
         @keydown.down.prevent="openList"
         @keydown.esc="close"
@@ -37,6 +38,7 @@
             data-testid="revision-context-search"
             :placeholder="t('revision_context.search_placeholder')"
             :aria-label="t('revision_context.search_placeholder')"
+            :data-tooltip="t('editor_tooltips.revision_search')"
             :aria-controls="listboxId"
             :aria-activedescendant="activeOptionId"
             @keydown.down.prevent="moveActive(1)"
@@ -64,6 +66,7 @@
             role="option"
             :aria-selected="refItem.name === currentRef"
             :data-testid="`revision-context-option-${refItem.name}`"
+            :data-tooltip="t('editor_tooltips.revision_option')"
             @mouseenter="activeIndex = index"
             @click="requestSelect(refItem)"
           >
@@ -98,6 +101,7 @@
             class="revision-context__btn"
             type="button"
             data-testid="revision-context-confirm-cancel"
+            :data-tooltip="t('editor_tooltips.revision_cancel')"
             @click="cancelPending"
           >
             {{ t('common.cancel') }}
@@ -106,6 +110,7 @@
             class="revision-context__btn revision-context__btn--danger"
             type="button"
             data-testid="revision-context-confirm-accept"
+            :data-tooltip="t('editor_tooltips.revision_accept')"
             @click="acceptPending"
           >
             {{ t('revision_context.dirty_confirm_action') }}
@@ -128,6 +133,7 @@
         class="revision-context__btn"
         type="button"
         data-testid="revision-context-return"
+        :data-tooltip="t('editor_tooltips.return_to_branch')"
         @click="$emit('returnToBranch')"
       >
         {{ t('revision_context.return_to_branch', { branch: workingBranch || 'main' }) }}
