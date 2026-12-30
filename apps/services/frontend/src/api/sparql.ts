@@ -4,7 +4,8 @@
 
 import { createAuthenticatedClient } from '@/api/auth-client'
 import { mapApiError } from '@/api/errors'
-import { normalizeQueryResponse } from '@/api/query-result'
+import { apiRequest, withQuery } from '@/api/http'
+import { type QueryDialect, type QueryResult, normalizeQueryResponse } from '@/api/query-result'
 
 const SPARQL_BASE = '/api/v1'
 const api = createAuthenticatedClient({ baseURL: SPARQL_BASE })

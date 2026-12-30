@@ -713,8 +713,7 @@ fn strip_sparql_prologue(query: &str) -> Result<(String, HashMap<String, String>
         let prefix_boundary = s
             .as_bytes()
             .get(6)
-            .map(|b| !b.is_ascii_alphanumeric() && *b != b'_')
-            .unwrap_or(true);
+            .is_none_or(|b| !b.is_ascii_alphanumeric() && *b != b'_');
         if lower.starts_with("prefix") && prefix_boundary {
             let rest = skip_sparql_ws_comments(&s[6..]);
             let colon = rest
@@ -735,8 +734,7 @@ fn strip_sparql_prologue(query: &str) -> Result<(String, HashMap<String, String>
         let base_boundary = s
             .as_bytes()
             .get(4)
-            .map(|b| !b.is_ascii_alphanumeric() && *b != b'_')
-            .unwrap_or(true);
+            .is_none_or(|b| !b.is_ascii_alphanumeric() && *b != b'_');
         if lower.starts_with("base") && base_boundary {
             let rest = skip_sparql_ws_comments(&s[4..]);
             if !rest.starts_with('<') {
@@ -884,10 +882,7 @@ fn tokenize_triple(statement: &str) -> Vec<String> {
 fn extract_filters(where_body: &str) -> Result<(String, Vec<(String, String)>), String> {
     let mut remaining = where_body.to_string();
     let mut filters = Vec::new();
-    loop {
-        let Some(idx) = remaining.to_ascii_uppercase().find("FILTER") else {
-            break;
-        };
+    while let Some(idx) = remaining.to_ascii_uppercase().find("FILTER") {
         let after = &remaining[idx + "FILTER".len()..];
         let open_rel = after
             .find('(')
@@ -1033,12 +1028,12 @@ fn translate_sparql_to_cypher(query: &str) -> Result<Translation, String> {
             let o_alias = o_ident.clone().ok_or_else(|| {
                 format!("rdfs:subClassOf object '{o_tok}' must be a SPARQL variable")
             })?;
-            if !bound.contains(&s_alias) {
+            if bound.contains(&s_alias) {
+                clauses.push(format!("MATCH ({s_alias})-[:CHILD_OF]->({o_alias}:Class)"));
+            } else {
                 clauses.push(format!(
                     "MATCH ({s_alias}:Class)-[:CHILD_OF]->({o_alias}:Class)"
                 ));
-            } else {
-                clauses.push(format!("MATCH ({s_alias})-[:CHILD_OF]->({o_alias}:Class)"));
             }
             add_scope(&mut where_parts, &s_alias);
             add_scope(&mut where_parts, &o_alias);
@@ -1054,35 +1049,32 @@ fn translate_sparql_to_cypher(query: &str) -> Result<Translation, String> {
             bound.insert(s_alias.clone());
         }
         add_scope(&mut where_parts, &s_alias);
-        match o_ident {
-            Some(o_alias) => {
-                let ref_alias = format!("{o_alias}_ref");
-                clauses.push(format!(
-                    "OPTIONAL MATCH ({s_alias})-[ref_{o_alias}:HAS_REF {{property_id: '{property_literal}'}}]->({ref_alias}:Individual {{ontology_id: $vedo_ontology_id}})"
-                ));
-                clauses.push(format!(
-                    "OPTIONAL MATCH ({s_alias})-[:HAS_VALUE]->(lv_{o_alias}:LiteralValue {{property_id: '{property_literal}'}})"
-                ));
-                clauses.push(format!(
-                    "WITH *, coalesce({ref_alias}, lv_{o_alias}.value) AS {o_alias}"
-                ));
-                bound.insert(o_alias.clone());
-                where_parts.push(format!("{o_alias} IS NOT NULL"));
-            }
-            None => {
-                let literal = if (o_tok.starts_with('"') && o_tok.ends_with('"'))
-                    || (o_tok.starts_with('\'') && o_tok.ends_with('\''))
-                {
-                    o_tok[1..o_tok.len() - 1].to_string()
-                } else {
-                    local_iri_id(&resolve_term(o_tok, &prefixes))
-                };
-                let lv_alias = format!("lv_literal_{s_alias}");
-                let literal_escaped = cypher_quote(&literal);
-                where_parts.push(format!(
-                    "EXISTS {{ MATCH ({s_alias})-[:HAS_VALUE]->({lv_alias}:LiteralValue {{property_id: '{property_literal}', value: '{literal_escaped}'}}) }}"
-                ));
-            }
+        if let Some(o_alias) = o_ident {
+            let ref_alias = format!("{o_alias}_ref");
+            clauses.push(format!(
+                "OPTIONAL MATCH ({s_alias})-[ref_{o_alias}:HAS_REF {{property_id: '{property_literal}'}}]->({ref_alias}:Individual {{ontology_id: $vedo_ontology_id}})"
+            ));
+            clauses.push(format!(
+                "OPTIONAL MATCH ({s_alias})-[:HAS_VALUE]->(lv_{o_alias}:LiteralValue {{property_id: '{property_literal}'}})"
+            ));
+            clauses.push(format!(
+                "WITH *, coalesce({ref_alias}, lv_{o_alias}.value) AS {o_alias}"
+            ));
+            bound.insert(o_alias.clone());
+            where_parts.push(format!("{o_alias} IS NOT NULL"));
+        } else {
+            let literal = if (o_tok.starts_with('"') && o_tok.ends_with('"'))
+                || (o_tok.starts_with('\'') && o_tok.ends_with('\''))
+            {
+                o_tok[1..o_tok.len() - 1].to_string()
+            } else {
+                local_iri_id(&resolve_term(o_tok, &prefixes))
+            };
+            let lv_alias = format!("lv_literal_{s_alias}");
+            let literal_escaped = cypher_quote(&literal);
+            where_parts.push(format!(
+                "EXISTS {{ MATCH ({s_alias})-[:HAS_VALUE]->({lv_alias}:LiteralValue {{property_id: '{property_literal}', value: '{literal_escaped}'}}) }}"
+            ));
         }
     }
 
