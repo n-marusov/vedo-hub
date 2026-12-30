@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -18,6 +19,8 @@ import (
 	"vedo-core/src/services/api-gateway/proxy"
 	"vedo-core/src/services/api-gateway/services"
 )
+
+const maxQueryBodyBytes = 1 << 20
 
 // QueryRequest is the expected JSON body for SPARQL/CYPHER queries.
 type QueryRequest struct {
@@ -71,9 +74,29 @@ func (h *QueryHandler) handleQuery(c *gin.Context, queryType string) {
 	userID := c.GetHeader("X-User-Id")
 	sourceIP := c.ClientIP()
 
-	// Parse the request body
+	// Parse the request body with the documented 1 MiB boundary.
+	if c.Request.Body != nil && c.Request.ContentLength > maxQueryBodyBytes {
+		slog.Warn("query.body_too_large", "type", queryType, "trace_id", traceID)
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": gin.H{
+				"code":    "GATEWAY-QUERY-BODY-TOO-LARGE",
+				"message": "Query request body exceeds the 1 MiB limit.",
+			},
+		})
+		return
+	}
+	if c.Request.Body != nil {
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxQueryBodyBytes)
+	}
 	var req QueryRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
+		var maxErr *http.MaxBytesError
+		code := "GATEWAY-QUERY-INVALID-BODY"
+		message := "Invalid request body. Expected {\"query\": \"...\", \"ontologyId\": \"...\"}."
+		if errors.As(err, &maxErr) {
+			code = "GATEWAY-QUERY-BODY-TOO-LARGE"
+			message = "Query request body exceeds the 1 MiB limit."
+		}
 		slog.Warn("query.invalid_body",
 			"type", queryType,
 			"trace_id", traceID,
@@ -81,8 +104,8 @@ func (h *QueryHandler) handleQuery(c *gin.Context, queryType string) {
 		)
 		c.JSON(http.StatusBadRequest, gin.H{
 			"error": gin.H{
-				"code":    "GATEWAY-QUERY-INVALID-BODY",
-				"message": "Invalid request body. Expected {\"query\": \"...\", \"ontologyId\": \"...\"}.",
+				"code":    code,
+				"message": message,
 			},
 		})
 		return
@@ -223,6 +246,7 @@ func (h *QueryHandler) forwardViaGRPC(c *gin.Context, queryType, ontologyID, san
 	if ontologyID == "" {
 		return errGRPCNotAvailable
 	}
+	start := time.Now()
 
 	switch queryType {
 	case "sparql":
@@ -238,7 +262,7 @@ func (h *QueryHandler) forwardViaGRPC(c *gin.Context, queryType, ontologyID, san
 		if resp.GetError() != nil {
 			return fmt.Errorf("sparql gRPC error: %s", resp.GetError().GetMessage())
 		}
-		return writeGRPCQueryResponse(c, resp.GetResultsJson(), resp.GetResultCount())
+		return writeGRPCQueryResponse(c, resp.GetResultsJson(), resp.GetResultCount(), time.Since(start).Milliseconds())
 	case "cypher":
 		resp, err := h.grpcClient.ExecuteCYPHER(c.Request.Context(), &ontologyv1.ExecuteCYPHERRequest{
 			OntologyId: ontologyID,
@@ -252,12 +276,12 @@ func (h *QueryHandler) forwardViaGRPC(c *gin.Context, queryType, ontologyID, san
 		if resp.GetError() != nil {
 			return fmt.Errorf("cypher gRPC error: %s", resp.GetError().GetMessage())
 		}
-		return writeGRPCQueryResponse(c, resp.GetResultsJson(), resp.GetResultCount())
+		return writeGRPCQueryResponse(c, resp.GetResultsJson(), resp.GetResultCount(), time.Since(start).Milliseconds())
 	}
 	return fmt.Errorf("unsupported query type %q", queryType)
 }
 
-func writeGRPCQueryResponse(c *gin.Context, resultsJSON string, count int32) error {
+func writeGRPCQueryResponse(c *gin.Context, resultsJSON string, count int32, executionTimeMs int64) error {
 	var results any = []any{}
 	if resultsJSON != "" {
 		if err := json.Unmarshal([]byte(resultsJSON), &results); err != nil {
@@ -266,8 +290,9 @@ func writeGRPCQueryResponse(c *gin.Context, resultsJSON string, count int32) err
 		}
 	}
 	c.JSON(http.StatusOK, gin.H{
-		"results":      results,
-		"triple_count": count,
+		"results":           results,
+		"triple_count":      count,
+		"execution_time_ms": executionTimeMs,
 	})
 	return nil
 }

@@ -3,6 +3,7 @@
 package services
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -80,6 +81,40 @@ func TestValidateAndSanitizeSPARQL_SelectQuery_Allowed(t *testing.T) {
 	result := ValidateAndSanitizeSPARQL("SELECT ?s ?p ?o WHERE { ?s ?p ?o }", 100)
 	if !result.Valid {
 		t.Errorf("expected valid SELECT, got error %s: %s", result.ErrorCode, result.ErrorMessage)
+	}
+}
+
+func TestValidateAndSanitizeSPARQL_PrefixSelect_Allowed(t *testing.T) {
+	result := ValidateAndSanitizeSPARQL("PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nSELECT ?child ?parent WHERE { ?child rdfs:subClassOf ?parent }", 100)
+	if !result.Valid {
+		t.Errorf("expected PREFIX SELECT to be valid, got error %s: %s", result.ErrorCode, result.ErrorMessage)
+	}
+	if result.SanitizedQuery == "" || !strings.Contains(result.SanitizedQuery, "PREFIX rdfs:") {
+		t.Errorf("sanitized query must preserve the prologue, got %q", result.SanitizedQuery)
+	}
+}
+
+func TestValidateAndSanitizeSPARQL_PrefixInsert_Rejected(t *testing.T) {
+	result := ValidateAndSanitizeSPARQL("PREFIX ex: <http://example.org/>\nINSERT DATA { ex:a ex:b ex:c }", 100)
+	if result.Valid {
+		t.Fatal("expected PREFIX INSERT to be rejected")
+	}
+	if result.ErrorCode != "GATEWAY-QUERY-READONLY" {
+		t.Errorf("expected GATEWAY-QUERY-READONLY, got %s", result.ErrorCode)
+	}
+}
+
+func TestValidateAndSanitizeSPARQL_CommentBeforeSelect_Allowed(t *testing.T) {
+	result := ValidateAndSanitizeSPARQL("# comment before query\nSELECT ?s WHERE { ?s ?p ?o }", 100)
+	if !result.Valid {
+		t.Errorf("expected comment-prefixed SELECT to be valid, got error %s: %s", result.ErrorCode, result.ErrorMessage)
+	}
+}
+
+func TestValidateAndSanitizeSPARQL_MutationKeywordInStringLiteral_Allowed(t *testing.T) {
+	result := ValidateAndSanitizeSPARQL("SELECT ?s WHERE { ?s ?p \"DELETE\" }", 100)
+	if !result.Valid {
+		t.Errorf("expected mutation keyword inside string literal to be allowed, got error %s: %s", result.ErrorCode, result.ErrorMessage)
 	}
 }
 

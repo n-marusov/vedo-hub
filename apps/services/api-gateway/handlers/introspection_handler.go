@@ -55,6 +55,7 @@ func DefaultFragmentAuditLogger(event FragmentAuditEvent) {
 // IntrospectionClass is the scope-limited class fragment.
 type IntrospectionClass struct {
 	ID      string   `json:"id"`
+	IRI     string   `json:"iri"`
 	Label   string   `json:"label"`
 	Comment string   `json:"comment,omitempty"`
 	Parents []string `json:"parents,omitempty"`
@@ -63,6 +64,7 @@ type IntrospectionClass struct {
 // IntrospectionProperty is the scope-limited property fragment.
 type IntrospectionProperty struct {
 	ID           string   `json:"id"`
+	IRI          string   `json:"iri"`
 	Label        string   `json:"label"`
 	PropertyType string   `json:"property_type"`
 	Domains      []string `json:"domains,omitempty"`
@@ -348,6 +350,7 @@ func (h *IntrospectionHandler) fetchClasses(ctx context.Context, projectID strin
 		for _, item := range payload.Items {
 			all = append(all, IntrospectionClass{
 				ID:      item.ID,
+				IRI:     canonicalOntologyIRI(projectID, item.ID),
 				Label:   item.Label,
 				Comment: item.Comment,
 				Parents: item.Parents,
@@ -378,6 +381,7 @@ func (h *IntrospectionHandler) fetchProperties(ctx context.Context, projectID st
 		for _, item := range payload.Items {
 			all = append(all, IntrospectionProperty{
 				ID:           item.ID,
+				IRI:          canonicalOntologyIRI(projectID, item.ID),
 				Label:        item.Label,
 				PropertyType: item.PropertyType,
 				Domains:      item.Domains,
@@ -410,18 +414,22 @@ func collectDatatypes(properties []IntrospectionProperty) []string {
 	return out
 }
 
+func canonicalOntologyIRI(ontologyID, entityID string) string {
+	return fmt.Sprintf("http://vedo.dev/ontology/%s#%s", ontologyID, entityID)
+}
+
 func collectRelationshipTypes(properties []IntrospectionProperty) []string {
 	seen := make(map[string]bool)
 	out := make([]string, 0)
 	for _, prop := range properties {
-		kind := prop.PropertyType
-		if kind == "" {
-			kind = "object"
+		if prop.PropertyType != "" && prop.PropertyType != "object" {
+			continue
 		}
-		if !seen[kind] {
-			seen[kind] = true
-			out = append(out, kind)
+		if prop.ID == "" || seen[prop.ID] {
+			continue
 		}
+		seen[prop.ID] = true
+		out = append(out, prop.ID)
 	}
 	return out
 }
