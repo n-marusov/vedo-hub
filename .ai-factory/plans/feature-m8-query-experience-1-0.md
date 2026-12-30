@@ -51,21 +51,21 @@ Open questions (resolve during implementation, record in plan notes if changed):
 
 **Spec clarification:** phase implements the UI contract requirements from `ADR-DES.UI.design-system-contract` (`specs/adr/ADR-DES.UI.design-system-contract.md`), `REQ-FR-ui.experience.sparql-gui-search` (`specs/fun-req/REQ-FR-ui.experience.sparql-gui-search.yaml`), `REQ-FR-ui.experience.command-palette` (`specs/fun-req/REQ-FR-ui.experience.command-palette.yaml`), and `REQ-FR-api.contract.cypher-query-language` (`specs/fun-req/REQ-FR-api.contract.cypher-query-language.yaml`). It also fixes the shared normalized query-result shape needed by both SPARQL and CYPHER UI phases (US-query.results.unified-response, `specs/user-stories/US-query.results.unified-response.feature`).
 
-- [ ] Task 0.1: Update design contract for Query Experience 1.0
+- [x] Task 0.1: Update design contract for Query Experience 1.0
   - Files: `design/gui-tree.yaml`, `design/UI-ACCEPTANCE.md` only if acceptance notes need the new states. Do NOT edit `design/manifest.json` in this phase: `component-manifest.mjs` derives it from Vue SFCs and `design:validate` runs `manifest:check`; new components do not exist until Phase 4.
   - Deliverable: SPARQLPage contract declares a query language switch (SPARQL/CYPHER), dialect-aware visual builder node, microphone NL button plus opt-in dialog, saved-query dialect, unified `QueryResultView` table/graph/export, and command-palette scope/gating expectations. Keep new component names in page children/comments only; do not add them to top-level `organisms`/`ui_kit` sections until the SFCs exist and `design/manifest.json` is regenerated in Task 4.3. Do not touch `.pen` files or `design/archive/pen/`.
   - Logging: static contract artifact; record `pnpm --dir apps/services/frontend gui-tree:validate` output in phase notes.
   - Specs: `ADR-DES.UI.design-system-contract` → `specs/adr/ADR-DES.UI.design-system-contract.md`; `REQ-FR-ui.experience.sparql-gui-search` → `specs/fun-req/REQ-FR-ui.experience.sparql-gui-search.yaml`; `REQ-FR-ui.experience.command-palette` → `specs/fun-req/REQ-FR-ui.experience.command-palette.yaml`; `REQ-FR-api.contract.cypher-query-language` → `specs/fun-req/REQ-FR-api.contract.cypher-query-language.yaml`.
   - DoD: `pnpm --dir apps/services/frontend gui-tree:validate` passes; `design/manifest.json` is unchanged and `manifest:check` passes; diff contains only design-contract artifacts.
 
-- [ ] Task 0.2: Create shared normalized query-result contract and tests
+- [x] Task 0.2: Create shared normalized query-result contract and tests
   - Files: `apps/services/frontend/src/api/query-result.ts` (new), `apps/services/frontend/src/__tests__/query-result.spec.ts` (new).
   - Deliverable: export `QueryDialect`, `QueryResult` (`columns`, `rows`, `total`, `executionTimeMs`, `dialect`) and `normalizeQueryResponse(raw, dialect)` that handles: (1) `{columns, rows, total, executionTimeMs}`, (2) gateway `{results: Array<Record<string, unknown>>, triple_count, execution_time_ms}` (including empty/`null`/`{value}` cell shapes; missing `execution_time_ms` defaults to `0`), (3) SPARQL JSON `{head:{vars}, results:{bindings}}`. Column order is deterministic (first row key order then sorted extras), `total` falls back to row length or `triple_count`, unknown shapes throw a typed error.
   - Logging: pure utility emits no logs; callers log `sparql.query.normalized` / `cypher.query.normalized` at debug with dialect and row count only.
   - Specs: `US-query.results.unified-response` → `specs/user-stories/US-query.results.unified-response.feature`; `REQ-FR-api.contract.cypher-query-language` F4 → `specs/fun-req/REQ-FR-api.contract.cypher-query-language.yaml`; `KI-106` → `specs/known-issues.md` §KI-106.
   - DoD: new tests pass (RED before implementation), `pnpm --dir apps/services/frontend test -- query-result` green, `pnpm --dir apps/services/frontend typecheck` green.
 
-- [ ] Task 0.3: Add all new M8 i18n keys for query experience UI
+- [x] Task 0.3: Add all new M8 i18n keys for query experience UI
   - Files: `apps/services/frontend/src/locales/en.json`, `apps/services/frontend/src/locales/ru.json`.
   - Deliverable: keys for language switch, CYPHER builder labels, NL button/dialog warning (ontology name, visibility, provider name, confirmation checkbox, allow/cancel), session consent wording, max-length error, actionable gateway SPARQL/CYPHER errors, saved-query dialect, command-palette scopes (classes/properties/individuals/comments), and project-command unavailable explanation.
   - Logging: static locale artifacts; no runtime logs.

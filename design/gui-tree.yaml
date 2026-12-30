@@ -381,29 +381,34 @@ gui:
         contract: design/manifest.json
         # Specs: US-browse.search.construct-sparql-query, US-browse.search.execute-sparql-query,
         # US-browse.search.export-sparql-results, US-browse.search.save-sparql-query,
-        # US-query.results.unified-response, REQ-FR-ui.experience.sparql-gui-search
+        # US-query.results.unified-response, REQ-FR-ui.experience.sparql-gui-search,
+        # REQ-FR-ui.experience.external-llm-consent
         children:
           - 'title + BadgeInfo "Read-only queries only"'
           - context_bar: project | branch | commit from route state
-          - SparqlBuilder:
-              - subject class select
-              - property chips (domain-gated, drag-n-drop)
-              - object class select
-              - filter property + value
-              - generated read-only query (synchronized with editor)
+          - query_language_switch: SPARQL | CYPHER (updates builder, editor, run, save, export)
+          - SparqlBuilder / CypherBuilder:
+              - dialect-aware visual builder node
+              - subject/node class select
+              - property/relationship chips (domain-gated, drag-n-drop)
+              - object/target class select
+              - filter property/relationship + value
+              - generated read-only query synchronized with editor
           - SavedQueryLibrary:
-              - saved query list (load/delete)
-              - save current query form
+              - saved query list with dialect and visibility (private | project)
+              - load switches active language to saved dialect
+              - save current query form with visibility selector
               - loading / empty / error states
           - SPARQLQueryEditor:
               - query_input (syntax highlighting)
-              - microphone button
+              - microphone NL button with explicit opt-in dialog (ontology name, visibility, provider, required confirmation checkbox, allow/cancel)
               - Run / Format / Export buttons
               - result format selector (table | json | csv | turtle)
           - QueryResultView:
-              - table / graph toggle
+              - unified table / graph toggle for SPARQL and CYPHER
               - CSV / JSON / Turtle export
               - loading / empty / error states
+          - NL consent state: per-session per-ontology allow/deny with withdraw action and audit event
 
       - page: DeploymentsPage
         route: /dashboard/deployments
@@ -643,7 +648,7 @@ gui:
     - ChecksList             # проверки MR
     - ReviewActions          # approve / request changes / comment
     - InboxList              # список уведомлений
-    - CommandPalette         # глобальная палитра команд и поиска
+    - CommandPalette         # глобальная палитра команд и поиска: scoped filtering (classes/properties/individuals/comments), project commands gated to /project/:id/*
     - EntityHistoryPanel     # история/blame сущности
     - OnboardingChecklist    # чек-лист онбординга проекта
     - ReleaseList            # список релизов
