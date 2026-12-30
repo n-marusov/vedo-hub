@@ -270,14 +270,14 @@ Open questions (resolve during implementation, record in plan notes if changed):
 
 **Spec clarification:** verifies all M8 acceptance criteria against `specs/user-stories/US-browse.search.construct-sparql-query.feature`, `US-browse.search.execute-sparql-query.feature`, `US-browse.search.export-sparql-results.feature`, `US-browse.search.save-sparql-query.feature`, `US-query.results.unified-response.feature`, `US-query.introspection.load-schema.feature`, `US-api.sparql.execute.feature`, `US-api.cypher.execute.feature`, `REQ-FR-ui.experience.command-palette.yaml`, `REQ-FR-ui.experience.sparql-gui-search.yaml`, `REQ-FR-api.contract.cypher-query-language.yaml`, `REQ-FR-docs.content.user-guide-sparql-gui.yaml` (`specs/fun-req/REQ-FR-docs.content.user-guide-sparql-gui.yaml`), and `REQ-FR-api.contract.query-export-api.yaml`.
 
-- [ ] Task 6.1: Update OpenAPI contract and user/integrator documentation
+- [x] Task 6.1: Update OpenAPI contract and user/integrator documentation
   - Files: `apps/services/api-gateway/docs/openapi.json`, `apps/services/api-gateway/openapi_contract_test.go`, `docs/antora/user-guide/modules/ROOT/pages/query-abox-and-collaboration.adoc`, `docs/antora/integrator-guide/modules/ROOT/pages/api-reference.adoc`, and `docs/antora/user-guide/modules/ROOT/pages/ontology-editing.adoc` only if query entry points are described there.
   - Deliverable: document `/api/v1/projects/{id}/query/nl-policy`, `POST /api/v1/projects/{id}/query/generate`, `POST /api/v1/projects/{id}/query/nl-consent`, PREFIX/BGP support and response contract for `/sparql` and `/cypher` (including `execution_time_ms`), and `/search` scopes/qualifiers; update contract test path list/schema assertions; document SPARQL/CYPHER modes, NL opt-in and privacy warning, provider selector/LLM-policy indicator, saved queries/visibility sharing, export formats, graph results, and palette/global search behavior.
   - Logging: static docs/OpenAPI; record `go test ./... -run TestOpenAPI` output.
   - Specs: `REQ-FR-api.contract.query-export-api` → `specs/fun-req/REQ-FR-api.contract.query-export-api.yaml`; `REQ-FR-docs.content.user-guide-sparql-gui` → `specs/fun-req/REQ-FR-docs.content.user-guide-sparql-gui.yaml`.
   - DoD: OpenAPI contract tests pass; documentation builds or link checks pass; all documented paths match `routes.go`.
 
-- [ ] Task 6.2: Update `specs/known-issues.md` and `specs/traceability.yaml`, regenerate indexes
+- [x] Task 6.2: Update `specs/known-issues.md` and `specs/traceability.yaml`, regenerate indexes
   - Files: `specs/known-issues.md`, `specs/traceability.yaml`, generated `specs/manifest.json`, `specs/index/*`.
   - Deliverable:
     - Mark `KI-076`, `KI-078`, `KI-079`, `KI-106` as `fixed` with date, evidence files/tests, and updated "Актуализация" notes; keep all other KIs unchanged.
