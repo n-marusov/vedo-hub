@@ -154,7 +154,7 @@ Open questions (resolve during implementation, record in plan notes if changed):
 
 **Spec clarification:** implements `KI-078` from `specs/known-issues.md`; global search satisfies `US-browse.search.fulltext` (`specs/user-stories/US-browse.search.fulltext.feature`), `US-browse.search.command-palette` (`specs/user-stories/US-browse.search.command-palette.feature`), `REQ-FR-ui.experience.command-palette` F1–F3 (`specs/fun-req/REQ-FR-ui.experience.command-palette.yaml`), and `UC-browse.search.search-ontology-elements` (`specs/use-cases/UC-browse.search.search-ontology-elements.puml`). Search must only return caller-accessible scopes (existing authorization model; no cross-tenant leaks).
 
-- [ ] Task 3.1: Write failing search backend tests
+- [x] Task 3.1: Write failing search backend tests
   - Files: `apps/services/auth-service/internal/grpc/server_test.go`, `apps/services/api-gateway/handlers/dashboard_inbox_search_test.go` (extend or add `search_handler_test.go`), `apps/services/commenting-service/handlers_test.go`, plus fake source types in test helpers.
   - Read `apps/services/auth-service/internal/grpc/server.go`, `apps/services/api-gateway/handlers/search_handler.go`, and `apps/services/commenting-service/handlers.go` first; derive query parameters, envelope shape, limits, and status codes from source.
   - Cases: `ListProjects_SearchFilter_ReturnsMatchingOnly`, `ListGroups_SearchFilter_ReturnsMatchingOnly`, case-insensitive match on name/slug/description, empty search returns accessible scopes only; gateway `GET /api/v1/search?q=Per` returns class/property/individual matches and not unrelated items; `q=zzzz` returns `items: []`; `scope=entities` excludes projects/MRs; `scope=merge_requests` and `scope=commits` return matching objects with `projectId` and route; `scope=comments` with `q=event` returns only matching comments; `limit` caps all sources; inaccessible project items are excluded; `is_open`/`author`/`branch` qualifiers filter MR/commit results; project-scoped commit search never returns commits from another project.
@@ -163,7 +163,7 @@ Open questions (resolve during implementation, record in plan notes if changed):
   - Specs: `KI-078` → `specs/known-issues.md`; `US-browse.search.fulltext` → `specs/user-stories/US-browse.search.fulltext.feature`.
   - DoD: new tests fail (RED) on current implementation (auth-service ignores `Search`, gateway only returns projects/groups).
 
-- [ ] Task 3.2: Add search filters to versioning commit listing (tests first)
+- [x] Task 3.2: Add search filters to versioning commit listing (tests first)
   - Files: `apps/services/versioning-service/src/models/commit.rs`, `apps/services/versioning-service/src/repositories/commit_repo.rs`, `apps/services/versioning-service/src/handlers/commit_handler.rs`, `apps/services/versioning-service/src/handlers/project_scoped_handler.rs`; tests in the existing Rust test modules.
   - Read the commit repo and handler source first; derive SQL placeholders, pagination fields, and error behavior before writing assertions.
   - Cases: `list_commits_with_search_filter_returns_matching_only` (case-insensitive match on message/author), `list_commits_with_author_filter_returns_matching_only`, `list_commits_without_filters_returns_all`, `list_project_commits_returns_only_current_project`, `list_project_commits_accepts_branch_filter`, project-scoped handler forwards filters. Extend `ListCommitsParams` with optional `search`, `author`, `branch`/`branch_id` fields and apply them in `CommitRepository::list` without breaking existing callers/tests. Scope `list_project_commits_handler` by resolving the path project to its ontology and filtering commits through `branches.ontology_id` (the handler currently ignores `_project_id`; do not return commits from other projects); resolve a branch-name qualifier via the existing `resolve_ref_branch` helper or accept `branch_id` explicitly.
@@ -172,7 +172,7 @@ Open questions (resolve during implementation, record in plan notes if changed):
   - Specs: `US-browse.search.fulltext` → `specs/user-stories/US-browse.search.fulltext.feature`; `REQ-FR-ui.experience.command-palette` F1–F3 → `specs/fun-req/REQ-FR-ui.experience.command-palette.yaml`; `KI-078` → `specs/known-issues.md` §KI-078.
   - DoD: new Rust tests fail (RED) before implementation and pass after; `cargo test --lib` in `apps/services/versioning-service` passes.
 
-- [ ] Task 3.3: Implement search filtering and entity/MR/commit/comment aggregation (depends on Task 3.1, Task 3.2)
+- [x] Task 3.3: Implement search filtering and entity/MR/commit/comment aggregation (depends on Task 3.1, Task 3.2)
   - Files: `apps/services/auth-service/internal/grpc/server.go`; `apps/services/commenting-service/handlers.go`, `apps/services/commenting-service/store.go`; `apps/services/api-gateway/routes.go`, `apps/services/api-gateway/handlers/search_handler.go`, `apps/services/api-gateway/handlers/aggregation.go`, new `apps/services/api-gateway/handlers/search_sources.go` if needed; tests from 3.1 and 3.2.
   - Deliverable:
     - auth-service `ListProjects`/`ListGroups` apply case-insensitive substring filter to accessible scopes using `req.GetSearch()`.

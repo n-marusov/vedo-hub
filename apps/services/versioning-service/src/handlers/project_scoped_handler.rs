@@ -67,9 +67,10 @@ pub async fn create_project_commit_handler(
 /// GET /api/v1/projects/{pid}/repository/commits — list commits (paginated).
 pub async fn list_project_commits_handler(
     State(state): State<Arc<AppState>>,
-    Path(_project_id): Path<String>,
-    Query(params): Query<ListCommitsParams>,
+    Path(project_id): Path<String>,
+    Query(mut params): Query<ListCommitsParams>,
 ) -> Result<Json<PaginatedResponse<CommitSummary>>, VersionError> {
+    params.ontology_id = Some(uuid_from_project(&project_id)?);
     commit_handler::list_commits_handler(State(state), Query(params)).await
 }
 

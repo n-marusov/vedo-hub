@@ -126,7 +126,12 @@ func RegisterRoutesWithDatabases(r *gin.Engine, grpcPool *proxy.GrpcClientPool, 
 		getEnv("VERSIONING_SERVICE_URL", "http://localhost:8083"),
 		getEnv("COMMENTING_SERVICE_URL", "http://localhost:8087"),
 	)
-	searchHandler := handlers.NewSearchHandler(scopeSource)
+	searchHandler := handlers.NewSearchHandlerWithSources(
+		scopeSource,
+		getEnv("ONTOLOGY_SERVICE_URL", "http://localhost:8082"),
+		getEnv("VERSIONING_SERVICE_URL", "http://localhost:8083"),
+		getEnv("COMMENTING_SERVICE_URL", "http://localhost:8087"),
+	)
 	api.GET("/dashboard", dashboardHandler.HandleGetDashboard)
 	api.GET("/inbox", inboxHandler.HandleList)
 	api.GET("/inbox/counters", inboxHandler.HandleCounters)

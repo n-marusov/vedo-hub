@@ -394,6 +394,10 @@ mod tests {
         let state = test_state();
         let params = ListCommitsParams {
             branch_id: None,
+            search: None,
+            author: None,
+            branch: None,
+            ontology_id: None,
             page: 0,
             per_page: 20,
             include_delta: None,

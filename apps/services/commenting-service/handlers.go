@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -37,7 +38,7 @@ type commentStore interface {
 	DeleteComment(ctx context.Context, id string) error
 	ListCommentsByEntity(ctx context.Context, ontologyID, entityID string, page, pageSize int) ([]Comment, int, error)
 	getRepliesRaw(ctx context.Context, ontologyID, parentID string) ([]Comment, error)
-	ListCommentFeed(ctx context.Context, ontologyID string, since *time.Time, limit int) ([]Comment, int, error)
+	ListCommentFeed(ctx context.Context, ontologyID string, since *time.Time, q string, limit int) ([]Comment, int, error)
 	CountComments(ctx context.Context) (int, error)
 	CountCommentsFiltered(ctx context.Context, ontologyID, entityID string) (int, error)
 }
@@ -397,8 +398,9 @@ func (h *commentHandlers) listCommentFeed(w http.ResponseWriter, r *http.Request
 	slog.Debug("comment.feed.handler", "canonical_ontology_id", ontologyID)
 
 	limit := parseIntParam(r.URL.Query().Get("limit"), DefaultPageSize)
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
 
-	comments, total, err := h.store.ListCommentFeed(r.Context(), ontologyID, since, limit)
+	comments, total, err := h.store.ListCommentFeed(r.Context(), ontologyID, since, q, limit)
 	if err != nil {
 		slog.Error("Failed to list comment feed",
 			"ontology_id", ontologyID,

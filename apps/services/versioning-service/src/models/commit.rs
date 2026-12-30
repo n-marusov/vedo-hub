@@ -160,6 +160,18 @@ pub struct CreateCommitRequest {
 pub struct ListCommitsParams {
     /// Filter by branch ID (optional).
     pub branch_id: Option<Uuid>,
+    /// Optional full-text filter over commit message and author.
+    #[serde(default)]
+    pub search: Option<String>,
+    /// Optional author filter.
+    #[serde(default)]
+    pub author: Option<String>,
+    /// Optional branch name filter.
+    #[serde(default)]
+    pub branch: Option<String>,
+    /// Internal project/ontology scope (set by project-scoped handlers).
+    #[serde(skip)]
+    pub ontology_id: Option<Uuid>,
     /// Zero-based page offset (default: 0).
     #[serde(default = "default_page")]
     pub page: u64,

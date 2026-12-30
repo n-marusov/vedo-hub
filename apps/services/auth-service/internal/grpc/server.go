@@ -246,6 +246,9 @@ func (s *OrgGrpcServer) ListGroups(ctx context.Context, req *authv1.ListGroupsRe
 		if scopes[i].Type != org.ScopeGroup {
 			continue
 		}
+		if !scopeMatchesSearch(scopes[i], req.GetSearch()) {
+			continue
+		}
 		if err := s.svc.CheckAccess(requesterID, scopes[i].ID, "read_scope"); err != nil {
 			continue
 		}
@@ -257,6 +260,16 @@ func (s *OrgGrpcServer) ListGroups(ctx context.Context, req *authv1.ListGroupsRe
 	}
 
 	return &authv1.ListGroupsResponse{Groups: groups}, nil
+}
+
+func scopeMatchesSearch(scope org.ScopeNode, search string) bool {
+	needle := strings.ToLower(strings.TrimSpace(search))
+	if needle == "" {
+		return true
+	}
+	return strings.Contains(strings.ToLower(scope.Name), needle) ||
+		strings.Contains(strings.ToLower(scope.Slug), needle) ||
+		strings.Contains(strings.ToLower(scope.Description), needle)
 }
 
 func (s *OrgGrpcServer) UpdateGroup(ctx context.Context, req *authv1.UpdateGroupRequest) (*authv1.UpdateGroupResponse, error) {
@@ -457,6 +470,9 @@ func (s *OrgGrpcServer) ListProjects(ctx context.Context, req *authv1.ListProjec
 	for i := range scopes {
 		// Accept both 'project' (canonical) and 'ontology' (legacy alias) types.
 		if scopes[i].Type != org.ScopeProject && scopes[i].Type != org.ScopeOntology {
+			continue
+		}
+		if !scopeMatchesSearch(scopes[i], req.GetSearch()) {
 			continue
 		}
 		if err := s.svc.CheckAccess(requesterID, scopes[i].ID, "read_scope"); err != nil {
