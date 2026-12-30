@@ -32,6 +32,7 @@
             class="retry-btn"
             data-testid="page-members-add"
             :aria-expanded="showAddForm"
+            :data-tooltip="t('ui_tooltips.members_add_toggle')"
             @click="toggleAddForm"
           >
             <Plus :size="14" aria-hidden="true" />
@@ -51,6 +52,7 @@
                 type="text"
                 autocomplete="off"
                 data-testid="page-members-add-user"
+                :data-tooltip="t('ui_tooltips.members_user_id')"
                 :placeholder="t('members.add_user_placeholder')"
               />
             </label>
@@ -59,6 +61,7 @@
               class="members-add-role"
               data-testid="page-members-add-role"
               :label="t('members.select_role')"
+              :data-tooltip="t('ui_tooltips.members_role')"
               :options="roleOptions"
             />
             <p v-if="addMemberError" class="members-add-error ui-error-text" role="alert">{{ addMemberError }}</p>
@@ -68,10 +71,11 @@
                 data-testid="page-members-add-submit"
                 :loading="addMemberBusy"
                 :disabled="!newMemberUserId.trim()"
+                :data-tooltip="t('ui_tooltips.members_add_submit')"
               >
                 {{ addMemberBusy ? t('members.adding') : t('members.add_submit') }}
               </PrimaryButton>
-              <GhostButton type="button" @click="cancelAddMember">
+              <GhostButton type="button" :data-tooltip="t('ui_tooltips.members_cancel')" @click="cancelAddMember">
                 {{ t('common.cancel') }}
               </GhostButton>
             </div>
@@ -97,7 +101,7 @@
       <div v-else-if="members.length === 0" class="ui-list-state members-empty" data-testid="members-empty">
         <EmptyState :title="t('members.no_members')" :description="t('members.empty_hint')">
           <template #actions>
-            <GhostButton type="button" data-testid="members-refresh" @click="fetchMembers">
+            <GhostButton type="button" data-testid="members-refresh" :data-tooltip="t('ui_tooltips.members_refresh')" @click="fetchMembers">
               {{ t('common.refresh') }}
             </GhostButton>
           </template>
@@ -125,6 +129,7 @@
               class="role-select"
               hide-label
               :label="t('members.select_role')"
+              :data-tooltip="t('ui_tooltips.members_role')"
               :options="roleOptions"
               @update:model-value="onRoleChange(member, $event)"
               @blur="onRoleBlur(member)"
@@ -135,6 +140,7 @@
             <IconButton
               size="sm"
               :label="t('members.edit_member')"
+              :data-tooltip="t('ui_tooltips.members_edit')"
               @click="startEdit(member)"
             >
               <Pencil :size="14" />
@@ -145,6 +151,7 @@
               :label="t('members.remove_member')"
               :disabled="isLastOwner(member.userId)"
               :title="isLastOwner(member.userId) ? t('members.cannot_remove_last_owner') : ''"
+              :data-tooltip="isLastOwner(member.userId) ? t('members.cannot_remove_last_owner') : t('ui_tooltips.members_remove')"
               @click="confirmRemove(member)"
             >
               <Trash2 :size="14" />
@@ -162,8 +169,8 @@
     >
       <p>{{ t('members.confirm_remove', { name: removingMemberName }) }}</p>
       <template #footer>
-        <GhostButton type="button" @click="removeDialogOpen = false">{{ t('common.cancel') }}</GhostButton>
-        <PrimaryButton type="button" class="dialog-confirm-btn" @click="doRemoveMember">{{ t('common.confirm') }}</PrimaryButton>
+        <GhostButton type="button" :data-tooltip="t('ui_tooltips.members_remove_cancel')" @click="removeDialogOpen = false">{{ t('common.cancel') }}</GhostButton>
+        <PrimaryButton type="button" class="dialog-confirm-btn" :data-tooltip="t('ui_tooltips.members_remove_confirm')" @click="doRemoveMember">{{ t('common.confirm') }}</PrimaryButton>
       </template>
     </Dialog>
 

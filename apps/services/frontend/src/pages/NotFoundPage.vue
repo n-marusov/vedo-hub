@@ -4,7 +4,7 @@
     <BrandLogo :size="40" />
     <h1 id="nf-title" class="nf-code">404</h1>
     <p class="nf-message">{{ t('not_found.message') }}</p>
-    <PrimaryButton size="lg" :aria-label="t('not_found.go_dashboard')" @click="goHome">{{ t('not_found.go_dashboard') }}</PrimaryButton>
+    <PrimaryButton size="lg" :aria-label="t('not_found.go_dashboard')" :data-tooltip="t('ui_tooltips.not_found_home')" @click="goHome">{{ t('not_found.go_dashboard') }}</PrimaryButton>
   </div>
 </template>
 

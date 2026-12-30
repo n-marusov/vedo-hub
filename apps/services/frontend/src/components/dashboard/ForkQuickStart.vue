@@ -38,6 +38,7 @@
           class="fork-card-action"
           data-testid="dashboard-fork-quick-start-fork"
           :aria-label="t('dashboard.fork_project_aria', { project: proj.name })"
+          :data-tooltip="t('ui_tooltips.fork_project', { project: proj.name })"
           :disabled="forkingId !== null"
           :aria-busy="forkingId === proj.id"
           @click="handleFork(proj)"

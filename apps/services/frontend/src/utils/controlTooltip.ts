@@ -23,8 +23,6 @@ export const CONTROL_SELECTOR = [
   '[contenteditable="true"]'
 ].join(', ')
 
-export const EDITOR_TOOLTIP_SCOPE_SELECTOR = '.workspace-page, [role="dialog"]'
-
 const MAX_TOOLTIP_LENGTH = 240
 
 export function normalizeTooltipText(value: string | null | undefined): string {
@@ -94,10 +92,10 @@ export function resolveControlTooltipText(element: Element): string {
   return normalizeTooltipText(element.textContent)
 }
 
-export function isEditorControl(element: Element): boolean {
+export function isTooltipControl(element: Element): boolean {
   if (!element.matches(CONTROL_SELECTOR)) return false
   if (element.closest('.editor-tooltip')) return false
-  return Boolean(element.closest(EDITOR_TOOLTIP_SCOPE_SELECTOR))
+  return !element.closest('[data-tooltip-disabled]')
 }
 
 export function hasExistingTooltip(element: Element): boolean {

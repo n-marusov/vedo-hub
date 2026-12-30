@@ -54,7 +54,7 @@
           :description="t('metrics.landing_hint')"
         >
           <template #actions>
-            <RouterLink class="ui-link" :to="{ name: 'projects' }">
+            <RouterLink class="ui-link" :to="{ name: 'projects' }" :data-tooltip="t('ui_tooltips.metrics_open_projects')">
               {{ t('metrics.landing_empty_cta') }}
             </RouterLink>
           </template>
@@ -77,6 +77,7 @@
             v-if="entry.ontologyId"
             class="ui-link landing-row__link"
             :to="{ name: 'metrics', query: { ontologyId: entry.ontologyId } }"
+            :data-tooltip="t('ui_tooltips.metrics_open_project', { name: entry.name || entry.ontologyId || '' })"
           >
             {{ t('metrics.open_metrics') }}
           </RouterLink>

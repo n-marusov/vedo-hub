@@ -34,6 +34,7 @@
           size="sm"
           :class="['public-tree-row', { 'public-tree-row--active': selectedClassId === node.id }]"
           :aria-pressed="selectedClassId === node.id"
+          :data-tooltip="t('ui_tooltips.public_class_filter', { label: node.label })"
           @click="selectClass(node.id)"
         >
           <ChevronDown :size="12" aria-hidden="true" />

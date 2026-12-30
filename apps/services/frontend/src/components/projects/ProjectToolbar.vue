@@ -7,16 +7,18 @@
       class="pp-search"
       :label="t('projects.search_label')"
       :placeholder="t('projects.search_placeholder')"
+      :tooltip="t('ui_tooltips.projects_search')"
+      :clear-tooltip="t('ui_tooltips.clear_filter')"
       clearable
       @update:model-value="$emit('update:searchQuery', $event)"
     />
     <div class="pp-sort-wrap">
-      <GhostButton size="sm" class="pp-sort-btn" @click="$emit('toggle-field')">
+      <GhostButton size="sm" class="pp-sort-btn" :data-tooltip="t('ui_tooltips.projects_sort_field')" @click="$emit('toggle-field')">
         <span class="pp-sort-label">{{ sortLabel }}</span>
         <ChevronDown :size="12" class="pp-sort-chevron" aria-hidden="true" />
       </GhostButton>
       <span class="pp-sort-divider" aria-hidden="true"></span>
-      <GhostButton size="sm" class="pp-sort-btn" @click="$emit('toggle-dir')">
+      <GhostButton size="sm" class="pp-sort-btn" :data-tooltip="t('ui_tooltips.projects_sort_dir')" @click="$emit('toggle-dir')">
         <span class="pp-sort-label">{{ sortDir === 'ASC' ? t('groups.sort_ascending') : t('groups.sort_descending') }}</span>
         <ChevronDown :size="12" class="pp-sort-chevron" aria-hidden="true" />
       </GhostButton>

@@ -7,7 +7,7 @@
       <div v-if="error" class="callback-error" role="alert">
         <h1>{{ t('auth_callback.error_title') }}</h1>
         <p>{{ error }}</p>
-        <PrimaryButton type="button" @click="retryLogin">{{ t('auth_callback.return_to_login') }}</PrimaryButton>
+        <PrimaryButton type="button" :data-tooltip="t('ui_tooltips.auth_retry')" @click="retryLogin">{{ t('auth_callback.return_to_login') }}</PrimaryButton>
       </div>
       <div v-else class="callback-loading" role="status" aria-live="polite">
         <div class="spinner" aria-hidden="true"></div>

@@ -25,10 +25,11 @@
             type="search"
             data-testid="search-inline-input"
             :aria-label="t('common.search')"
+            :data-tooltip="t('ui_tooltips.search_input')"
             :placeholder="t('palette.placeholder')"
             @input="runInlineSearch"
           />
-          <PrimaryButton type="submit">{{ t('common.search') }}</PrimaryButton>
+          <PrimaryButton type="submit" :data-tooltip="t('ui_tooltips.search_submit')">{{ t('common.search') }}</PrimaryButton>
         </form>
       </template>
 
@@ -58,7 +59,7 @@
       >
         <EmptyState :title="t('palette.empty')">
           <template #actions>
-            <GhostButton size="sm" @click="clearInlineSearch">
+            <GhostButton size="sm" :data-tooltip="t('ui_tooltips.search_clear')" @click="clearInlineSearch">
               {{ t('common.clear') }}
             </GhostButton>
           </template>
@@ -71,6 +72,7 @@
             :to="item.route"
             class="ui-list-row search-inline__item"
             :data-testid="`search-inline-result-${item.type}-${item.id}`"
+            :data-tooltip="t('ui_tooltips.search_result', { label: item.label })"
           >
             <span class="ui-list-row-icon" aria-hidden="true"><SearchIcon :size="16" /></span>
             <span class="ui-list-row-main">

@@ -37,6 +37,7 @@
         v-model="selectedProvider"
         data-testid="llm-provider-selector"
         :label="t('sparql.llm_provider_label')"
+        :data-tooltip="t('ui_tooltips.sparql_provider')"
         hide-label
         :options="providerOptions"
       />
@@ -47,12 +48,14 @@
           type="text"
           data-testid="sparql-nl-question"
           :aria-label="t('sparql.nl_placeholder')"
+          :data-tooltip="t('ui_tooltips.sparql_nl_question')"
           :placeholder="t('sparql.nl_placeholder')"
           :disabled="nlDisabled"
         />
         <GhostButton
           data-testid="sparql-nl-button"
           :disabled="nlDisabled"
+          :data-tooltip="t('ui_tooltips.sparql_nl_button')"
           @click="onNlClick"
         >
           🎤 {{ t('sparql.nl_button') }}
@@ -60,6 +63,7 @@
         <GhostButton
           v-if="nlConsent.granted.value"
           data-testid="sparql-nl-withdraw"
+          :data-tooltip="t('ui_tooltips.sparql_withdraw_consent')"
           @click="onWithdrawConsent"
         >
           {{ t('sparql.nl_dialog_withdraw') }}
@@ -240,8 +244,16 @@ const queryLanguage = ref<'sparql' | 'cypher'>('sparql')
 const results = ref<QueryResult | null>(null)
 const loading = ref(false)
 const languageOptions = computed(() => [
-  { value: 'sparql', label: t('sparql.language_sparql') },
-  { value: 'cypher', label: t('sparql.language_cypher') }
+  {
+    value: 'sparql',
+    label: t('sparql.language_sparql'),
+    tooltip: t('ui_tooltips.sparql_language_sparql')
+  },
+  {
+    value: 'cypher',
+    label: t('sparql.language_cypher'),
+    tooltip: t('ui_tooltips.sparql_language_cypher')
+  }
 ])
 watch(
   queryLanguage,

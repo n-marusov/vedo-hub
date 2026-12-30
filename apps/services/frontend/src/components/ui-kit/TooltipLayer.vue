@@ -1,4 +1,4 @@
-<!-- @ctx: Editor-scoped accessible tooltip layer for every interactive control in OntologyWorkspace -->
+<!-- @ctx: App-wide accessible tooltip layer for interactive controls (shared across all pages) -->
 <template>
   <Teleport to="body">
     <div
@@ -18,7 +18,7 @@
 import {
   CONTROL_SELECTOR,
   hasExistingTooltip,
-  isEditorControl,
+  isTooltipControl,
   resolveControlTooltipText
 } from '@/utils/controlTooltip'
 import { nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
@@ -110,7 +110,7 @@ function showTooltip(control: Element): void {
   }
   if (
     !control.matches(CONTROL_SELECTOR) ||
-    !isEditorControl(control) ||
+    !isTooltipControl(control) ||
     hasExistingTooltip(control)
   ) {
     return
@@ -152,7 +152,7 @@ function setHoverControl(control: Element | null): void {
 function resolvePointerControl(target: EventTarget | null): Element | null {
   if (!(target instanceof Element)) return null
   const control = target.closest(CONTROL_SELECTOR)
-  return control && isEditorControl(control) ? control : null
+  return control && isTooltipControl(control) ? control : null
 }
 
 function onPointerOver(event: PointerEvent): void {

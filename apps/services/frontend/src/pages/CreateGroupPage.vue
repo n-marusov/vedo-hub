@@ -31,6 +31,7 @@
           class="cgp-input ui-input"
           :placeholder="t('groups.name_placeholder')"
           :aria-label="t('groups.group_name')"
+          :data-tooltip="t('ui_tooltips.create_group_name')"
           @input="onNameInput"
         />
         <p v-if="nameError" class="cgp-error-text ui-error-text" role="alert">{{ nameError }}</p>
@@ -79,6 +80,7 @@
               :value="opt.value"
               v-model="selectedVisibility"
               class="cgp-vis-radio ui-choice-radio"
+              :data-tooltip="t('ui_tooltips.create_group_visibility')"
             />
             <div class="cgp-vis-body ui-choice-body">
               <span class="cgp-vis-name ui-choice-name">{{ t(opt.labelKey) }}</span>
@@ -101,13 +103,14 @@
 
       <!-- Actions -->
       <div class="cgp-actions ui-form-actions">
-        <LinkButton to="/dashboard/groups" class="cgp-btn-cancel">
+        <LinkButton to="/dashboard/groups" class="cgp-btn-cancel" :data-tooltip="t('ui_tooltips.create_group_cancel')">
           {{ t('groups.cancel') }}
         </LinkButton>
         <PrimaryButton
           class="cgp-btn-create"
           :loading="creating"
           :disabled="creating"
+          :data-tooltip="t('ui_tooltips.create_group_submit')"
           @click="handleCreate"
         >
           {{ creating ? t('groups.creating') : t('groups.create_button') }}

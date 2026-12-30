@@ -15,6 +15,7 @@
         type="button"
         :loading="loading"
         :disabled="loading"
+        :data-tooltip="t('ui_tooltips.validation_run')"
         @click="runValidation"
       >
         <Play v-if="!loading" :size="14" aria-hidden="true" />

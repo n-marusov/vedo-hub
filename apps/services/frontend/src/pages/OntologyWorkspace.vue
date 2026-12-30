@@ -817,7 +817,6 @@
           </PrimaryButton>
         </template>
       </Dialog>
-      <EditorTooltipLayer />
   </div>
 </template>
 
@@ -875,7 +874,6 @@ import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Select from '@/components/ui-kit/Select.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import Tab from '@/components/ui-kit/Tab.vue'
-import EditorTooltipLayer from '@/components/workspace/EditorTooltipLayer.vue'
 import WorkspaceResizeHandle from '@/components/workspace/WorkspaceResizeHandle.vue'
 import { useDraftState } from '@/composables/useDraftState'
 import { useErrorPresentation } from '@/composables/useErrorPresentation'

@@ -38,6 +38,7 @@
               class="filter-select"
               hide-label
               :label="t('versioning.branch_filter_label')"
+              :data-tooltip="t('ui_tooltips.versioning_branch_filter')"
               :options="[
                 { value: '', label: t('versioning.all_branches') },
                 ...branchesData.map((branch) => ({ value: branch.id, label: branch.name }))
@@ -52,6 +53,7 @@
               class="filter-select"
               hide-label
               :label="t('versioning.author_filter_label')"
+              :data-tooltip="t('ui_tooltips.versioning_author_filter')"
               :options="[
                 { value: '', label: t('versioning.all_authors') },
                 ...commitAuthors.map((author) => ({ value: author, label: author }))
@@ -66,6 +68,7 @@
               type="search"
               :placeholder="t('versioning.search_message')"
               :aria-label="t('versioning.search_message')"
+              :data-tooltip="t('ui_tooltips.versioning_search')"
             />
           </div>
         </section>
@@ -97,6 +100,7 @@
           <template #actions>
             <LinkButton
               variant="primary"
+              :data-tooltip="t('ui_tooltips.versioning_open_workspace')"
               :to="{ name: 'ontology-workspace', params: { id: ontologyId } }"
             >
               {{ t('overview.open_workspace') }}
@@ -107,21 +111,21 @@
       <div v-else-if="view === 'branches' && branches.length === 0" class="ui-list-state version-empty" data-testid="versioning-branches-empty">
         <EmptyState :title="t('versioning.empty_branches')" :description="t('versioning.empty_branches_hint')">
           <template #actions>
-            <GhostButton size="sm" type="button" @click="refetchAll">{{ t('common.refresh') }}</GhostButton>
+            <GhostButton size="sm" type="button" :data-tooltip="t('ui_tooltips.versioning_refresh')" @click="refetchAll">{{ t('common.refresh') }}</GhostButton>
           </template>
         </EmptyState>
       </div>
       <div v-else-if="view === 'tags' && tags.length === 0" class="ui-list-state version-empty" data-testid="versioning-tags-empty">
         <EmptyState :title="t('versioning.empty_tags')" :description="t('versioning.empty_tags_hint')">
           <template #actions>
-            <GhostButton size="sm" type="button" @click="refetchAll">{{ t('common.refresh') }}</GhostButton>
+            <GhostButton size="sm" type="button" :data-tooltip="t('ui_tooltips.versioning_refresh')" @click="refetchAll">{{ t('common.refresh') }}</GhostButton>
           </template>
         </EmptyState>
       </div>
       <div v-else-if="view === 'graph' && graphNodes.length === 0" class="ui-list-state version-empty" data-testid="versioning-graph-empty">
         <EmptyState :title="t('versioning.empty_graph')" :description="t('versioning.empty_graph_hint')">
           <template #actions>
-            <GhostButton size="sm" type="button" @click="refetchAll">{{ t('common.refresh') }}</GhostButton>
+            <GhostButton size="sm" type="button" :data-tooltip="t('ui_tooltips.versioning_refresh')" @click="refetchAll">{{ t('common.refresh') }}</GhostButton>
           </template>
         </EmptyState>
       </div>
@@ -131,7 +135,7 @@
           :description="t('versioning.empty_merge_requests_hint')"
         >
           <template #actions>
-            <GhostButton size="sm" type="button" @click="refetchAll">{{ t('common.refresh') }}</GhostButton>
+            <GhostButton size="sm" type="button" :data-tooltip="t('ui_tooltips.versioning_refresh')" @click="refetchAll">{{ t('common.refresh') }}</GhostButton>
           </template>
         </EmptyState>
       </div>

@@ -13,6 +13,7 @@
         v-if="!showForm"
         data-testid="issues-new-button"
         :disabled="loading"
+        :data-tooltip="t('ui_tooltips.issues_new')"
         @click="showForm = true"
       >
         {{ t("social.issue_create") }}

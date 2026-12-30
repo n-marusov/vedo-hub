@@ -11,7 +11,7 @@
       ]"
     >
       <template #actions>
-        <PrimaryButton class="gp-new-btn" @click="router.push('/dashboard/groups/new')">
+        <PrimaryButton class="gp-new-btn" :data-tooltip="t('ui_tooltips.groups_new')" @click="router.push('/dashboard/groups/new')">
           <Plus :size="14" aria-hidden="true" />{{ t('groups.new_group') }}
         </PrimaryButton>
       </template>
@@ -41,6 +41,8 @@
           class="ui-list-toolbar__search gp-search-wrap"
           :placeholder="t('groups.search_placeholder')"
           :label="t('groups.search_placeholder')"
+          :tooltip="t('ui_tooltips.groups_search')"
+          :clear-tooltip="t('ui_tooltips.clear_filter')"
           clearable
           :clear-label="t('common.clear')"
         />
@@ -48,6 +50,7 @@
           class="gp-sort-btn"
           :aria-label="t('groups.sort_by_name')"
           data-testid="groups-sort-field"
+          :data-tooltip="t('ui_tooltips.groups_sort_field')"
           @click="toggleSortField"
         >
           <span class="gp-sort-label">{{ sortFieldLabel }}</span>
@@ -56,6 +59,7 @@
         <IconButton
           class="gp-sort-dir"
           :label="sortDir === 'ASC' ? t('groups.sort_ascending') : t('groups.sort_descending')"
+          :data-tooltip="t('ui_tooltips.groups_sort_dir')"
           size="md"
           data-testid="groups-sort-dir"
           @click="toggleSortDir"
@@ -104,7 +108,7 @@
           :description="t('groups.empty_hint')"
         >
           <template #actions>
-            <PrimaryButton data-testid="groups-empty-create" @click="router.push('/dashboard/groups/new')">
+            <PrimaryButton data-testid="groups-empty-create" :data-tooltip="t('ui_tooltips.groups_new')" @click="router.push('/dashboard/groups/new')">
               <Plus :size="14" aria-hidden="true" />{{ t('groups.new_group') }}
             </PrimaryButton>
           </template>

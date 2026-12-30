@@ -23,6 +23,7 @@
             type="button"
             class="drawer__close"
             :aria-label="t('nav.close')"
+            :data-tooltip="t('ui_tooltips.mobile_close')"
             @click="$emit('close', 'close_button')"
           >
             <X :size="18" aria-hidden="true" />
@@ -35,6 +36,7 @@
             type="button"
             :class="['drawer__item', { 'drawer__item--active': isActive(item.matches) }]"
             :aria-current="isActive(item.matches) ? 'page' : undefined"
+            :data-tooltip="t('ui_tooltips.sidebar_item', { label: item.label })"
             @click="navigate(item.to)"
           >
             <component :is="item.icon" :size="18" aria-hidden="true" />

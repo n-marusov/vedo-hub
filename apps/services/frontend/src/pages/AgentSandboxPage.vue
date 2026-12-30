@@ -47,6 +47,7 @@
         <PrimaryButton
           :loading="gating"
           data-testid="agent-run-gate"
+          :data-tooltip="t('ui_tooltips.agent_gate')"
           @click="onRunGate"
         >
           {{ t("agent.gate_button") }}
@@ -82,6 +83,7 @@
             size="sm"
             :data-testid="`agent-accept-${proposal.id}`"
             :disabled="acceptingId === proposal.id"
+            :data-tooltip="t('ui_tooltips.agent_accept')"
             @click="onAccept(proposal.id)"
           >
             {{ t("agent.accept_button") }}

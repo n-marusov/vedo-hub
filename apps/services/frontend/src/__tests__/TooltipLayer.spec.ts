@@ -1,11 +1,11 @@
 // Validates: REQ-FR-ui.experience.tooltips
-import EditorTooltipLayer from '@/components/workspace/EditorTooltipLayer.vue'
+import TooltipLayer from '@/components/ui-kit/TooltipLayer.vue'
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, nextTick } from 'vue'
 
 const Host = defineComponent({
-  components: { EditorTooltipLayer },
+  components: { TooltipLayer },
   template: `
     <div>
       <div class="workspace-page">
@@ -18,8 +18,9 @@ const Host = defineComponent({
         <button id="described-btn" type="button" aria-describedby="existing-tip">Info</button>
         <span id="existing-tip" role="tooltip">Existing hint</span>
       </div>
-      <button id="outside-btn" type="button">Outside editor</button>
-      <EditorTooltipLayer />
+      <button id="outside-btn" type="button" data-tooltip="Open global action">Outside editor</button>
+      <button id="optout-btn" type="button" data-tooltip-disabled>No tooltip</button>
+      <TooltipLayer />
     </div>
   `
 })
@@ -34,7 +35,7 @@ function tooltip(): HTMLElement | null {
   return document.body.querySelector('.editor-tooltip')
 }
 
-describe('EditorTooltipLayer', () => {
+describe('TooltipLayer', () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.restoreAllMocks()
@@ -70,7 +71,7 @@ describe('EditorTooltipLayer', () => {
     expect(titleButton.hasAttribute('title')).toBe(false)
 
     await hover(wrapper.get('#outside-btn').element)
-    expect(tooltip()).toBeNull()
+    expect(tooltip()?.textContent?.trim()).toBe('Open global action')
     expect(titleButton.getAttribute('title')).toBe('Native title')
 
     wrapper.unmount()
@@ -96,11 +97,14 @@ describe('EditorTooltipLayer', () => {
     wrapper.unmount()
   })
 
-  it('does not show tooltips for controls outside the editor scope or controls with an existing tooltip', async () => {
+  it('works across the app, respects data-tooltip-disabled, and skips controls with an existing tooltip', async () => {
     vi.useFakeTimers()
     const wrapper = mount(Host, { attachTo: document.body })
 
     await hover(wrapper.get('#outside-btn').element)
+    expect(tooltip()?.textContent?.trim()).toBe('Open global action')
+
+    await hover(wrapper.get('#optout-btn').element)
     expect(tooltip()).toBeNull()
 
     await hover(wrapper.get('#described-btn').element)
