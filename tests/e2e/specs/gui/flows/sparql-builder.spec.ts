@@ -6,16 +6,92 @@ import { test, expect } from '../../fixtures';
 import { SparqlPage } from '../../../pages/sparql.page';
 
 const SPARQL_RESULT = {
-  columns: ['s', 'p', 'o'],
-  rows: [
-    ['Person', 'rdf:type', 'Class'],
-    ['Student', 'rdfs:subClassOf', 'Person'],
+  results: [
+    { s: 'Person', p: 'rdf:type', o: 'Class' },
+    { s: 'Student', p: 'rdfs:subClassOf', o: 'Person' },
   ],
-  total: 2,
-  executionTimeMs: 12,
+  triple_count: 2,
+  execution_time_ms: 12,
 };
 
 test.describe('SPARQL builder and results', () => {
+  test('should generate a canonical multi-pattern query when builder selections use introspection IRIs', async ({
+    page,
+  }) => {
+    // given: introspection exposes canonical class/property IRIs
+    await page.route('**/api/v1/projects/ont-123', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: { id: 'ont-123', name: 'Test Project', ontology_id: 'ont-123' } }),
+      })
+    );
+    await page.route('**/api/v1/projects/ont-123/introspection*', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          project_id: 'ont-123',
+          branch: 'main',
+          classes: [
+            { id: 'Organization', iri: 'http://vedo.app/Organization', label: 'Organization' },
+            { id: 'Department', iri: 'http://vedo.app/Department', label: 'Department' },
+          ],
+          properties: [
+            {
+              id: 'worksFor',
+              iri: 'http://vedo.app/worksFor',
+              label: 'works for',
+              domain: 'Organization',
+            },
+          ],
+          datatypes: ['xsd:string'],
+          relationship_types: ['hasDepartment'],
+        }),
+      })
+    );
+    await page.route('**/api/v1/projects/ont-123/saved_queries', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ queries: [] }),
+      })
+    );
+    await page.route('**/api/v1/projects/ont-123/query/nl-policy', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ available: false }),
+      })
+    );
+    let executedBody = '';
+    await page.route('**/api/v1/sparql', (route) => {
+      executedBody = route.request().postData() ?? '';
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(SPARQL_RESULT),
+      });
+    });
+
+    // when: the visual builder selects Organization -> worksFor -> Department and runs
+    const sparql = new SparqlPage(page);
+    await sparql.goto('ont-123');
+    await expect(page.getByTestId('sparql-builder-subject-class')).toBeVisible();
+    await sparql.selectSparqlBuilder('Organization', 'worksFor', 'Department');
+    const editor = page.locator('.sparql-editor textarea');
+    await expect(editor).toHaveValue(/<http:\/\/vedo\.app\/Organization>/);
+    await expect(editor).toHaveValue(/<http:\/\/vedo\.app\/worksFor>/);
+    await expect(editor).toHaveValue(/<http:\/\/vedo\.app\/Department>/);
+    await sparql.runQuery();
+
+    // then: the executed query uses canonical IRIs and multiple triple patterns
+    await expect(sparql.getResults()).toBeVisible();
+    expect(executedBody).toContain('?subject a <http://vedo.app/Organization>');
+    expect(executedBody).toContain('?subject <http://vedo.app/worksFor> ?object');
+    expect(executedBody).toContain('?object a <http://vedo.app/Department>');
+  });
+
   test('constructs and formats a query in the SPARQL editor', async ({ page }) => {
     // US-browse.search.construct-sparql-query: build and format a query
     const sparql = new SparqlPage(page);

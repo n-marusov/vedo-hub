@@ -109,7 +109,6 @@
         <SPARQLQueryEditor
           :query="queryText"
           :loading="loading"
-          :error="error"
           :results="resultsData"
           :show-results="false"
           @update:query="queryText = $event"
@@ -147,7 +146,7 @@
       @cancel="onCancelNl"
     />
 
-    <div v-if="error && !results" class="spq-error" data-testid="spq-error">
+    <div v-if="error" class="spq-error" data-testid="spq-error">
       <ErrorState
         :title="t('common.load_error')"
         :message="error"
@@ -404,10 +403,11 @@ async function onRunQuery(q?: string): Promise<void> {
   error.value = null
   loading.value = true
 
+  const dialect = queryLanguage.value
   console.debug(
     JSON.stringify({
       level: 'debug',
-      msg: 'sparql.query.executing',
+      msg: dialect === 'cypher' ? 'cypher.query.executing' : 'sparql.query.executing',
       ontologyId: projectId.value,
       branch: branch.value,
       queryLength: sparqlQuery.length,
@@ -418,7 +418,7 @@ async function onRunQuery(q?: string): Promise<void> {
   try {
     // REST call — goes through API Gateway DoS protection (CircuitBreakerMiddleware).
     const data =
-      queryLanguage.value === 'cypher'
+      dialect === 'cypher'
         ? await executeCypher({
             ontologyId: projectId.value,
             query: sparqlQuery,
@@ -433,6 +433,17 @@ async function onRunQuery(q?: string): Promise<void> {
           })
 
     results.value = data
+    logUiEvent(
+      dialect === 'cypher' ? 'cypher.query.executed' : 'sparql.query.executed',
+      {
+        ontologyId: projectId.value,
+        dialect,
+        queryLength: sparqlQuery.length,
+        rowCount: data.total,
+        executionTimeMs: data.executionTimeMs
+      },
+      'debug'
+    )
   } catch (err) {
     const mapped = mapApiError(err)
     const message =
@@ -440,6 +451,7 @@ async function onRunQuery(q?: string): Promise<void> {
         ? t('sparql.readonly_error')
         : describeApiError(err, t, 'sparql')
     error.value = message
+    results.value = null
     logUiEvent(
       'sparql.query.failed',
       { ontologyId: projectId.value, errorCode: errorCodeOf(err) },

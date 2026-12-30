@@ -4,6 +4,20 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
 describe('CypherBuilder', () => {
+  it('should not overwrite a loaded saved query when the CYPHER builder mounts', () => {
+    // given: the CYPHER language is opened after a saved CYPHER query was loaded
+    const wrapper = mount(CypherBuilder, {
+      props: {
+        classes: [{ id: 'Organization', label: 'Organization' }],
+        relationshipTypes: ['hasDepartment']
+      }
+    })
+
+    // when: the component mounts without user selection
+    // then: no default MATCH query is emitted to replace the loaded query
+    expect(wrapper.emitted('update:query')).toBeUndefined()
+  })
+
   it('should emit a read-only MATCH query when node, relationship and target class are selected', async () => {
     // given: a visual CYPHER builder with introspection classes and relationship ids
     const wrapper = mount(CypherBuilder, {

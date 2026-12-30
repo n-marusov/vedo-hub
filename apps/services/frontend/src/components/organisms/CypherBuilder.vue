@@ -88,7 +88,7 @@ const generatedQuery = computed(() => {
   return `MATCH (n:${label})${rel}(m${targetLabel}) RETURN n, r, m LIMIT 100`
 })
 
-watch(generatedQuery, (query) => emit('update:query', query), { immediate: true })
+watch(generatedQuery, (query) => emit('update:query', query))
 
 function reset(): void {
   nodeClass.value = ''

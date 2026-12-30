@@ -58,9 +58,20 @@ const canUseVueFlow =
 
 const graphData = computed(() => {
   const columns = props.columns.map((column) => column.toLowerCase())
-  const subjectIndex = columns.findIndex((column) => column === 's' || column === 'subject')
-  const predicateIndex = columns.findIndex((column) => column === 'p' || column === 'predicate')
-  const objectIndex = columns.findIndex((column) => column === 'o' || column === 'object')
+  const subjectIndex = columns.findIndex(
+    (column) => column === 's' || column === 'subject' || column === 'n' || column === 'node'
+  )
+  const predicateIndex = columns.findIndex(
+    (column) =>
+      column === 'p' ||
+      column === 'predicate' ||
+      column === 'r' ||
+      column === 'relationship' ||
+      column === 'rel'
+  )
+  const objectIndex = columns.findIndex(
+    (column) => column === 'o' || column === 'object' || column === 'm' || column === 'target'
+  )
   if (subjectIndex < 0 || objectIndex < 0)
     return { nodes: [] as GraphNode[], edges: [] as GraphEdge[] }
   const nodeMap = new Map<string, GraphNode>()

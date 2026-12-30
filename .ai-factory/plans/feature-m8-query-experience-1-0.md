@@ -287,7 +287,7 @@ Open questions (resolve during implementation, record in plan notes if changed):
   - Specs: `KI-076`/`KI-078`/`KI-079`/`KI-106` → `specs/known-issues.md`; `US-query.results.unified-response` → `specs/user-stories/US-query.results.unified-response.feature`.
   - DoD: all four spec validators/indexers pass; `specs/manifest.json` and `specs/index/` are regenerated and committed with the submodule update; no unrelated KI status changed.
 
-- [ ] Task 6.3: Run full M8 verification and test-quality gate
+- [x] Task 6.3: Run full M8 verification and test-quality gate
   - Files: no production changes expected; update plan/verification notes only if a regression is fixed.
   - Deliverable:
     - Go: `go test ./...` in `apps/services/api-gateway`, `apps/services/auth-service`, `apps/services/ai-orchestration-service`.
@@ -303,11 +303,11 @@ Open questions (resolve during implementation, record in plan notes if changed):
 **Phase 6 DoD:** OpenAPI and docs are updated; `specs/known-issues.md` moves the four M8 KIs to `fixed`; `specs/traceability.yaml` and indexes are regenerated; full targeted verification and TQS gate pass. Commit the phase changes after these criteria pass using the message `docs(specs): close M8 known issues and update traceability`.
 
 ## Acceptance Criteria
-- [ ] All targeted tests pass: `go test ./...` in `api-gateway`, `auth-service`, `ai-orchestration-service`; `cargo test --lib` in `ontology-service` and `versioning-service`; `pnpm --dir apps/services/frontend test`; updated Playwright query/search specs; `make proto-lint`.
-- [ ] Test Quality Score (TQS) ≥ bronze (6.0) for all new/modified test files; no B1–B7 anti-patterns (`.ai-factory/rules/test-quality.md`).
-- [ ] Every requirement test has a `// Validates: ...` annotation and matching `vdo:validates` triple in `specs/traceability.yaml`.
-- [ ] `specs/known-issues.md` marks KI-076, KI-078, KI-079, KI-106 as `fixed` with evidence; other KIs unchanged.
-- [ ] `specs/manifest.json` and `specs/index/` regenerated; `build_manifest.py --check`, `build_index.py --check`, `validate_yaml.py`, `validate_markdown.py` pass.
-- [ ] `pnpm --dir apps/services/frontend design:validate` passes.
-- [ ] NL-query consent and length-limit negative tests use real HTTP requests and prove missing consent / oversized query / cross-project access are rejected before AI or query execution.
-- [ ] OpenAPI contract tests pass; documentation updated; no M8 tests skipped.
+- [x] All targeted tests pass: `go test ./...` in `api-gateway`, `auth-service`, `ai-orchestration-service`; `cargo test --lib` in `ontology-service` and `versioning-service`; `pnpm --dir apps/services/frontend test`; updated Playwright query/search specs; `make proto-lint`.
+- [x] Test Quality Score (TQS) ≥ bronze (6.0) for all new/modified test files; no B1–B7 anti-patterns (`.ai-factory/rules/test-quality.md`).
+- [x] Every requirement test has a `// Validates: ...` annotation and matching `vdo:validates` triple in `specs/traceability.yaml`.
+- [x] `specs/known-issues.md` marks KI-076, KI-078, KI-079, KI-106 as `fixed` with evidence; other KIs unchanged.
+- [x] `specs/manifest.json` and `specs/index/` regenerated; `build_manifest.py --check`, `build_index.py --check`, `validate_yaml.py`, `validate_markdown.py` pass.
+- [x] `pnpm --dir apps/services/frontend design:validate` passes.
+- [x] NL-query consent and length-limit negative tests use real HTTP requests and prove missing consent / oversized query / cross-project access are rejected before AI or query execution.
+- [x] OpenAPI contract tests pass; documentation updated; no M8 tests skipped.

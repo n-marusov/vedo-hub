@@ -150,6 +150,25 @@ describe('QueryResultView', () => {
     expect(wrapper.find('[data-testid="query-results-table"]').exists()).toBe(false)
   })
 
+  it('should render graph view when CYPHER returns n/r/m relationship columns', async () => {
+    // given: a CYPHER result with node/relationship/target columns
+    const wrapper = mount(QueryResultView, {
+      props: {
+        columns: ['n', 'r', 'm'],
+        rows: [['Organization', 'hasDepartment', 'Department']],
+        total: 1,
+        executionTimeMs: 7
+      }
+    })
+
+    // when: the graph view button is clicked
+    await wrapper.find('[data-testid="query-results-graph-view"]').trigger('click')
+
+    // then: the graph adapter renders nodes from n/m instead of falling back to a table
+    expect(wrapper.find('[data-testid="query-results-graph"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="query-results-table"]').exists()).toBe(false)
+  })
+
   it('should emit export with the selected format', async () => {
     // given: a result view with rows
     const wrapper = mount(QueryResultView, {

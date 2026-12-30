@@ -129,9 +129,12 @@ defineEmits<{
 }>()
 
 const view = ref<'table' | 'graph'>('table')
-const canRenderGraph = computed(() =>
-  props.columns.some((column) => ['s', 'o', 'subject', 'object'].includes(column.toLowerCase()))
-)
+const canRenderGraph = computed(() => {
+  const columns = props.columns.map((column) => column.toLowerCase())
+  const hasSubject = columns.some((column) => ['s', 'subject', 'n', 'node'].includes(column))
+  const hasObject = columns.some((column) => ['o', 'object', 'm', 'target'].includes(column))
+  return hasSubject && hasObject
+})
 const exportFormats = ['csv', 'json', 'turtle'] as const
 const canExport = computed(() => !props.loading && !props.error && props.rows.length > 0)
 
