@@ -169,6 +169,33 @@ describe('QueryResultView', () => {
     expect(wrapper.find('[data-testid="query-results-table"]').exists()).toBe(false)
   })
 
+  it('should render real Neo4j node and relationship objects as graph labels', async () => {
+    // given: node/relationship cells shaped like serde_json property maps
+    const wrapper = mount(QueryResultView, {
+      props: {
+        columns: ['n', 'r', 'm'],
+        rows: [
+          [
+            { id: 'org-1', label: 'Organization' },
+            { property_id: 'hasDepartment', edge_id: 'e-1' },
+            { id: 'dep-1', label: 'Department' }
+          ]
+        ],
+        total: 1,
+        executionTimeMs: 7
+      }
+    })
+
+    // when: the graph view is opened
+    await wrapper.find('[data-testid="query-results-graph-view"]').trigger('click')
+
+    // then: labels and edge type are extracted instead of [object Object]
+    expect(wrapper.text()).toContain('Organization')
+    expect(wrapper.text()).toContain('Department')
+    expect(wrapper.text()).not.toContain('[object Object]')
+    expect(wrapper.find('[data-testid="query-results-graph"]').exists()).toBe(true)
+  })
+
   it('should emit export with the selected format', async () => {
     // given: a result view with rows
     const wrapper = mount(QueryResultView, {

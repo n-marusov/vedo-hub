@@ -26,7 +26,7 @@ func (f *fakeNLQueryService) GetQueryPolicy(_ context.Context, req *ai_orchestra
 	if f.policy != nil {
 		return f.policy, nil
 	}
-	return &ai_orchestrationv1.GetQueryPolicyResponse{Available: true, ExternalProvider: true, ProviderName: "openai", DefaultProvider: "openai", Providers: []*ai_orchestrationv1.QueryProvider{{Id: "openai", Label: "OpenAI", External: true, IsDefault: true}}, MaxLength: 2000}, nil
+	return &ai_orchestrationv1.GetQueryPolicyResponse{Available: true, ExternalProvider: true, ExternalAllowed: true, ProviderName: "openai", DefaultProvider: "openai", Providers: []*ai_orchestrationv1.QueryProvider{{Id: "openai", Label: "OpenAI", External: true, IsDefault: true}}, MaxLength: 2000}, nil
 }
 
 func (f *fakeNLQueryService) GenerateQuery(_ context.Context, req *ai_orchestrationv1.GenerateQueryRequest) (*ai_orchestrationv1.GenerateQueryResponse, error) {

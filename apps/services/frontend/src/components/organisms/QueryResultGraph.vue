@@ -45,8 +45,45 @@ const props = withDefaults(
   { columns: () => [], rows: () => [] }
 )
 
-function text(value: unknown): string {
-  return value === null || value === undefined ? '' : String(value)
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function firstScalar(record: Record<string, unknown>, keys: string[]): string | undefined {
+  for (const key of keys) {
+    const value = record[key]
+    if (typeof value === 'string' && value.trim() !== '') return value
+    if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+  }
+  return undefined
+}
+
+// Neo4j node/relationship values arrive from the gateway as property maps
+// (e.g. {id, label, ontology_id} or {property_id, edge_id}), not scalar labels.
+function cellText(value: unknown): string {
+  if (value === null || value === undefined) return ''
+  if (isRecord(value)) {
+    return (
+      firstScalar(value, ['id', 'label', 'name', 'property_id', 'type', 'edge_id', 'value']) ?? ''
+    )
+  }
+  return String(value)
+}
+
+function nodeLabel(value: unknown, fallback: string): string {
+  if (isRecord(value)) {
+    return firstScalar(value, ['label', 'id', 'name']) ?? fallback
+  }
+  return fallback
+}
+
+function edgeLabel(value: unknown): string | undefined {
+  if (value === null || value === undefined) return undefined
+  if (isRecord(value)) {
+    return firstScalar(value, ['property_id', 'type', 'label', 'edge_id', 'id'])
+  }
+  const label = String(value)
+  return label || undefined
 }
 
 const canUseVueFlow =
@@ -77,13 +114,15 @@ const graphData = computed(() => {
   const nodeMap = new Map<string, GraphNode>()
   const edges: GraphEdge[] = []
   for (const row of props.rows) {
-    const source = text(row[subjectIndex])
-    const target = text(row[objectIndex])
+    const sourceCell = row[subjectIndex]
+    const targetCell = row[objectIndex]
+    const source = cellText(sourceCell)
+    const target = cellText(targetCell)
     if (!source || !target) continue
     if (!nodeMap.has(source)) {
       nodeMap.set(source, {
         id: source,
-        label: source,
+        label: nodeLabel(sourceCell, source),
         type: 'class',
         x: (nodeMap.size % 4) * 180,
         y: Math.floor(nodeMap.size / 4) * 120
@@ -92,7 +131,7 @@ const graphData = computed(() => {
     if (!nodeMap.has(target)) {
       nodeMap.set(target, {
         id: target,
-        label: target,
+        label: nodeLabel(targetCell, target),
         type: 'class',
         x: (nodeMap.size % 4) * 180,
         y: Math.floor(nodeMap.size / 4) * 120
@@ -102,7 +141,7 @@ const graphData = computed(() => {
       source,
       target,
       type: 'object_property',
-      label: predicateIndex >= 0 ? text(row[predicateIndex]) : undefined
+      label: predicateIndex >= 0 ? edgeLabel(row[predicateIndex]) : undefined
     })
   }
   return { nodes: [...nodeMap.values()], edges }

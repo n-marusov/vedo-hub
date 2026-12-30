@@ -75,17 +75,31 @@ const relationshipOptions = computed(() => [
   ...props.relationshipTypes.map((item) => ({ value: item, label: item }))
 ])
 
-function escapeId(value: string): string {
-  return value.replace(/[^A-Za-z0-9_]/g, '')
+function escapeCypherLiteral(value: string): string {
+  return value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")
 }
 
 const generatedQuery = computed(() => {
-  const label = escapeId(nodeClass.value) || 'Class'
-  const relation = escapeId(relationship.value)
-  const target = escapeId(targetClass.value)
-  const rel = relation ? `-[r:${relation}]->` : '-[r]->'
-  const targetLabel = target ? `:${target}` : ''
-  return `MATCH (n:${label})${rel}(m${targetLabel}) RETURN n, r, m LIMIT 100`
+  // Ontology graph schema: classes are (:Class {id, ontology_id}), individuals
+  // are (:Individual)-[:INSTANCE_OF]->(:Class), object-property links are
+  // (:Individual)-[:HAS_REF {property_id}]->(:Individual).
+  const patterns = ['(n:Individual)-[r]->(m:Individual)']
+  const predicates: string[] = []
+  const relation = relationship.value.trim()
+  if (relation) {
+    patterns[0] = '(n:Individual)-[r:HAS_REF]->(m:Individual)'
+    predicates.push(`r.property_id = '${escapeCypherLiteral(relation)}'`)
+  }
+  if (nodeClass.value.trim()) {
+    patterns.push('(n)-[:INSTANCE_OF]->(c:Class)')
+    predicates.push(`c.id = '${escapeCypherLiteral(nodeClass.value.trim())}'`)
+  }
+  if (targetClass.value.trim()) {
+    patterns.push('(m)-[:INSTANCE_OF]->(d:Class)')
+    predicates.push(`d.id = '${escapeCypherLiteral(targetClass.value.trim())}'`)
+  }
+  const where = predicates.length > 0 ? ` WHERE ${predicates.join(' AND ')}` : ''
+  return `MATCH ${patterns.join(', ')}${where} RETURN n, r, m LIMIT 100`
 })
 
 watch(generatedQuery, (query) => emit('update:query', query))

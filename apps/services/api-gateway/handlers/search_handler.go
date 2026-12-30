@@ -4,6 +4,7 @@ package handlers
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -11,6 +12,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -77,7 +79,9 @@ func (h *SearchHandler) fetchJSON(ctx context.Context, rawURL string, req search
 	if rawURL == "" {
 		return fmt.Errorf("search source URL is not configured")
 	}
-	httpReq, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
+	callCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	httpReq, err := http.NewRequestWithContext(callCtx, http.MethodGet, rawURL, nil)
 	if err != nil {
 		return err
 	}
@@ -112,7 +116,7 @@ func appendQuery(path string, values url.Values) string {
 	return path
 }
 
-func (h *SearchHandler) appendEntityResults(ctx context.Context, req searchRequest, project ProjectSummary, entityScope string, items *[]SearchResultItem) {
+func (h *SearchHandler) appendEntityResults(ctx context.Context, req searchRequest, project ProjectSummary, entityScope string) ([]SearchResultItem, error) {
 	ontologyID := project.OntologyID
 	if ontologyID == "" {
 		ontologyID = project.ID
@@ -122,6 +126,8 @@ func (h *SearchHandler) appendEntityResults(ctx context.Context, req searchReque
 		kinds = []string{entityScope}
 	}
 	types := map[string]string{"classes": "class", "properties": "property", "individuals": "individual"}
+	items := make([]SearchResultItem, 0)
+	var errs []error
 	for _, kind := range kinds {
 		path := appendQuery(
 			fmt.Sprintf("%s/api/v1/ontologies/%s/%s", h.ontologyBaseURL, url.PathEscape(ontologyID), kind),
@@ -132,6 +138,7 @@ func (h *SearchHandler) appendEntityResults(ctx context.Context, req searchReque
 		}
 		if err := h.fetchJSON(ctx, path, req, &payload); err != nil {
 			slog.Warn("gateway.search.upstream_failed", "source", "ontology-service", "kind", kind, "project_id", project.ID, "error", err)
+			errs = append(errs, fmt.Errorf("ontology-service/%s: %w", kind, err))
 			continue
 		}
 		for _, item := range payload.Items {
@@ -141,15 +148,16 @@ func (h *SearchHandler) appendEntityResults(ctx context.Context, req searchReque
 			if id == "" {
 				continue
 			}
-			*items = append(*items, SearchResultItem{
+			items = append(items, SearchResultItem{
 				ID: id, Type: types[kind], Label: label, Subtitle: subtitle, ProjectID: project.ID,
 				Route: fmt.Sprintf("/project/%s/workspace", project.ID),
 			})
 		}
 	}
+	return items, errors.Join(errs...)
 }
 
-func (h *SearchHandler) appendMergeRequestResults(ctx context.Context, req searchRequest, project ProjectSummary, items *[]SearchResultItem) {
+func (h *SearchHandler) appendMergeRequestResults(ctx context.Context, req searchRequest, project ProjectSummary) ([]SearchResultItem, error) {
 	values := url.Values{"search": {req.query}, "per_page": {"20"}}
 	if req.isOpen {
 		values.Set("state", "open")
@@ -160,8 +168,9 @@ func (h *SearchHandler) appendMergeRequestResults(ctx context.Context, req searc
 	}
 	if err := h.fetchJSON(ctx, path, req, &payload); err != nil {
 		slog.Warn("gateway.search.upstream_failed", "source", "versioning-service", "kind", "merge_requests", "project_id", project.ID, "error", err)
-		return
+		return nil, fmt.Errorf("versioning-service/merge_requests: %w", err)
 	}
+	items := make([]SearchResultItem, 0)
 	for _, item := range payload.Items {
 		title, _ := item["title"].(string)
 		state, _ := item["state"].(string)
@@ -173,15 +182,16 @@ func (h *SearchHandler) appendMergeRequestResults(ctx context.Context, req searc
 			continue
 		}
 		iid := fmt.Sprintf("%v", item["iid"])
-		*items = append(*items, SearchResultItem{
+		items = append(items, SearchResultItem{
 			ID: iid, Type: "merge_request", Label: title, Subtitle: fmt.Sprintf("!%s %s", iid, state),
 			ProjectID: project.ID, Route: fmt.Sprintf("/project/%s/merge_requests/%s", project.ID, iid),
 			State: state, Author: author,
 		})
 	}
+	return items, nil
 }
 
-func (h *SearchHandler) appendCommitResults(ctx context.Context, req searchRequest, project ProjectSummary, items *[]SearchResultItem) {
+func (h *SearchHandler) appendCommitResults(ctx context.Context, req searchRequest, project ProjectSummary) ([]SearchResultItem, error) {
 	values := url.Values{"search": {req.query}, "per_page": {"20"}}
 	if req.author != "" {
 		values.Set("author", req.author)
@@ -195,20 +205,22 @@ func (h *SearchHandler) appendCommitResults(ctx context.Context, req searchReque
 	}
 	if err := h.fetchJSON(ctx, path, req, &payload); err != nil {
 		slog.Warn("gateway.search.upstream_failed", "source", "versioning-service", "kind", "commits", "project_id", project.ID, "error", err)
-		return
+		return nil, fmt.Errorf("versioning-service/commits: %w", err)
 	}
+	items := make([]SearchResultItem, 0)
 	for _, item := range payload.Items {
 		message, _ := item["message"].(string)
 		author, _ := item["author_name"].(string)
 		id := fmt.Sprintf("%v", item["id"])
-		*items = append(*items, SearchResultItem{
+		items = append(items, SearchResultItem{
 			ID: id, Type: "commit", Label: message, Subtitle: author, ProjectID: project.ID,
 			Route: fmt.Sprintf("/project/%s/versioning/commits", project.ID), Author: author,
 		})
 	}
+	return items, nil
 }
 
-func (h *SearchHandler) appendCommentResults(ctx context.Context, req searchRequest, project ProjectSummary, items *[]SearchResultItem) {
+func (h *SearchHandler) appendCommentResults(ctx context.Context, req searchRequest, project ProjectSummary) ([]SearchResultItem, error) {
 	ontologyID := project.OntologyID
 	if ontologyID == "" {
 		ontologyID = project.ID
@@ -222,17 +234,29 @@ func (h *SearchHandler) appendCommentResults(ctx context.Context, req searchRequ
 	}
 	if err := h.fetchJSON(ctx, path, req, &payload); err != nil {
 		slog.Warn("gateway.search.upstream_failed", "source", "commenting-service", "kind", "comments", "project_id", project.ID, "error", err)
-		return
+		return nil, fmt.Errorf("commenting-service/comments: %w", err)
 	}
+	items := make([]SearchResultItem, 0)
 	for _, item := range payload.Comments {
 		body, _ := item["body"].(string)
 		author, _ := item["author_id"].(string)
 		id := fmt.Sprintf("%v", item["id"])
-		*items = append(*items, SearchResultItem{
+		routeValues := url.Values{}
+		if project.ID != "" {
+			routeValues.Set("projectId", project.ID)
+		}
+		if ontologyID != "" {
+			routeValues.Set("ontologyId", ontologyID)
+		}
+		if entityID, _ := item["entity_id"].(string); entityID != "" {
+			routeValues.Set("entityId", entityID)
+		}
+		items = append(items, SearchResultItem{
 			ID: id, Type: "comment", Label: body, Subtitle: author, ProjectID: project.ID,
-			Route: fmt.Sprintf("/project/%s/comments", project.ID), Author: author,
+			Route: appendQuery("/comments", routeValues), Author: author,
 		})
 	}
+	return items, nil
 }
 
 // HandleSearch serves GET /api/v1/search?q=&scope=&project_id=&limit=.
@@ -286,7 +310,11 @@ func (h *SearchHandler) HandleSearch(c *gin.Context) {
 
 	projects := make([]ProjectSummary, 0)
 	if needProjects {
-		listed, err := h.scopes.ListProjects(ctx, req.token, "")
+		projectSearch := ""
+		if req.scope == "projects" {
+			projectSearch = req.query
+		}
+		listed, err := h.scopes.ListProjects(ctx, req.token, projectSearch)
 		if err != nil {
 			logUpstreamFailure("GET /api/v1/search", reqID, "auth-service", err)
 			writeEnvelopeError(c, http.StatusServiceUnavailable, "SEARCH-UNAVAILABLE", "Search backend is unavailable.")
@@ -302,7 +330,7 @@ func (h *SearchHandler) HandleSearch(c *gin.Context) {
 
 	if includeProjects {
 		for _, project := range projects {
-			if !searchContainsFold(project.Name, req.query) && !searchContainsFold(project.Slug, req.query) && !searchContainsFold(project.Description, req.query) {
+			if req.scope != "projects" && !searchContainsFold(project.Name, req.query) && !searchContainsFold(project.Slug, req.query) && !searchContainsFold(project.Description, req.query) {
 				continue
 			}
 			subtitle := project.Slug
@@ -335,23 +363,57 @@ func (h *SearchHandler) HandleSearch(c *gin.Context) {
 		}
 	}
 
-	// Bound fan-out work across projects/services.
+	// Bound fan-out work across projects/services and run independent source
+	// calls concurrently so the shared 3s context is not consumed serially.
 	const maxFanoutProjects = 8
+	type searchTask func() ([]SearchResultItem, error)
+	tasks := make([]searchTask, 0)
 	for index, project := range projects {
 		if index >= maxFanoutProjects {
 			break
 		}
+		p := project
 		if includeEntities {
-			h.appendEntityResults(ctx, req, project, req.scope, &items)
+			tasks = append(tasks, func() ([]SearchResultItem, error) {
+				return h.appendEntityResults(ctx, req, p, req.scope)
+			})
 		}
 		if includeMR {
-			h.appendMergeRequestResults(ctx, req, project, &items)
+			tasks = append(tasks, func() ([]SearchResultItem, error) {
+				return h.appendMergeRequestResults(ctx, req, p)
+			})
 		}
 		if includeCommits {
-			h.appendCommitResults(ctx, req, project, &items)
+			tasks = append(tasks, func() ([]SearchResultItem, error) {
+				return h.appendCommitResults(ctx, req, p)
+			})
 		}
 		if includeComments {
-			h.appendCommentResults(ctx, req, project, &items)
+			tasks = append(tasks, func() ([]SearchResultItem, error) {
+				return h.appendCommentResults(ctx, req, p)
+			})
+		}
+	}
+	found := make([][]SearchResultItem, len(tasks))
+	taskErrors := make([]string, len(tasks))
+	var wg sync.WaitGroup
+	for index, task := range tasks {
+		wg.Add(1)
+		go func(idx int, t searchTask) {
+			defer wg.Done()
+			result, err := t()
+			found[idx] = result
+			if err != nil {
+				taskErrors[idx] = err.Error()
+			}
+		}(index, task)
+	}
+	wg.Wait()
+	partialErrors := make([]string, 0)
+	for index := range tasks {
+		items = append(items, found[index]...)
+		if taskErrors[index] != "" {
+			partialErrors = append(partialErrors, taskErrors[index])
 		}
 	}
 
@@ -372,10 +434,15 @@ func (h *SearchHandler) HandleSearch(c *gin.Context) {
 		items = items[:req.limit]
 	}
 
-	writeEnvelope(c, http.StatusOK, gin.H{"items": items, "total": total}, map[string]any{
+	meta := map[string]any{
 		"scope": req.scope,
 		"limit": req.limit,
-	})
+	}
+	if len(partialErrors) > 0 {
+		meta["partial"] = true
+		meta["errors"] = partialErrors
+	}
+	writeEnvelope(c, http.StatusOK, gin.H{"items": items, "total": total}, meta)
 	logRequestFinished(c, "GET /api/v1/search", start)
 }
 

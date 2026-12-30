@@ -38,7 +38,7 @@ impl MergeRequestRepository {
             r"
             SELECT COUNT(*) FROM merge_requests
             WHERE ($1::uuid IS NULL OR project_id = $1)
-              AND ($2::text IS NULL OR state = $2)
+              AND ($2::text IS NULL OR ($2 = 'open' AND state IN ('open', 'opened')) OR state = $2)
               AND ($3::text IS NULL OR title ILIKE '%' || $3 || '%' OR description ILIKE '%' || $3 || '%')
             ",
         )
@@ -55,7 +55,7 @@ impl MergeRequestRepository {
                    required_approvals, merge_commit_id, created_at, updated_at
             FROM merge_requests
             WHERE ($1::uuid IS NULL OR project_id = $1)
-              AND ($2::text IS NULL OR state = $2)
+              AND ($2::text IS NULL OR ($2 = 'open' AND state IN ('open', 'opened')) OR state = $2)
               AND ($3::text IS NULL OR title ILIKE '%' || $3 || '%' OR description ILIKE '%' || $3 || '%')
             ORDER BY created_at DESC, iid DESC
             LIMIT $4 OFFSET $5

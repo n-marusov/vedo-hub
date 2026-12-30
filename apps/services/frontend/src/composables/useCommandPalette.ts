@@ -68,7 +68,8 @@ export function useCommandPalette() {
   const isProjectContext = computed(() => {
     const path = routeRef?.path ?? ''
     const params = routeRef?.params as Record<string, unknown> | undefined
-    return typeof params?.id === 'string' && (path === '' || path.startsWith('/project/'))
+    const projectPath = path === '' || path.startsWith('/project/') || path.startsWith('/ontology/')
+    return typeof params?.id === 'string' && projectPath
   })
 
   const commands = computed<CommandItem[]>(() => {

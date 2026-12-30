@@ -2,6 +2,8 @@ package handlers
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -13,10 +15,14 @@ import (
 
 	"vedo-core/src/services/api-gateway/auth"
 	"vedo-core/src/services/api-gateway/proxy"
+	"vedo-core/src/services/api-gateway/services"
 	ai_orchestrationv1 "vedo-core/src/services/shared/proto/ai-orchestration/v1"
 )
 
-const maxNLQuestionRunes = 2000
+const (
+	maxNLQuestionRunes    = 2000
+	maxNLRequestBodyBytes = 16 << 10
+)
 
 // NLQueryService is the narrow gRPC surface needed by the NL query handlers.
 type NLQueryService interface {
@@ -29,8 +35,9 @@ type NLScopeResolver func(ctx context.Context, token, rawID string) (projectID, 
 
 // NLQueryHandler serves project-scoped NL query policy, generation and consent endpoints.
 type NLQueryHandler struct {
-	ai      NLQueryService
-	resolve NLScopeResolver
+	ai          NLQueryService
+	resolve     NLScopeResolver
+	rateLimiter *services.RateLimiter
 }
 
 // NewNLQueryHandler creates a handler backed by the gateway org client.
@@ -40,7 +47,11 @@ func NewNLQueryHandler(ai NLQueryService, orgClient *proxy.OrgServiceClient) *NL
 
 // NewNLQueryHandlerWithResolver creates a handler with an injected scope resolver.
 func NewNLQueryHandlerWithResolver(ai NLQueryService, resolve NLScopeResolver) *NLQueryHandler {
-	return &NLQueryHandler{ai: ai, resolve: resolve}
+	return &NLQueryHandler{
+		ai:          ai,
+		resolve:     resolve,
+		rateLimiter: services.NewRateLimiter(1000),
+	}
 }
 
 func defaultNLScopeResolver(orgClient *proxy.OrgServiceClient) NLScopeResolver {
@@ -114,6 +125,7 @@ func (h *NLQueryHandler) HandlePolicy(c *gin.Context) {
 		"provider_name":       resp.GetProviderName(),
 		"providers":           resp.GetProviders(),
 		"default_provider":    resp.GetDefaultProvider(),
+		"ontology_id":         ontologyID,
 		"ontology_visibility": policyVisibility,
 		"external_allowed":    resp.GetExternalAllowed(),
 		"max_length":          resp.GetMaxLength(),
@@ -135,8 +147,16 @@ func (h *NLQueryHandler) HandleGenerate(c *gin.Context) {
 		nlQueryError(c, http.StatusForbidden, auth.ErrObjectNotFoundOrDenied, "Project or ontology not found or access denied.")
 		return
 	}
+	if c.Request.Body != nil {
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxNLRequestBodyBytes)
+	}
 	var body nlGenerateBody
 	if err := c.ShouldBindJSON(&body); err != nil {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			nlQueryError(c, http.StatusRequestEntityTooLarge, "GATEWAY-NL-BODY-TOO-LARGE", "Request body exceeds the 16 KiB limit.")
+			return
+		}
 		nlQueryError(c, http.StatusBadRequest, "GATEWAY-INVALID-REQUEST", "Invalid request body.")
 		return
 	}
@@ -154,6 +174,24 @@ func (h *NLQueryHandler) HandleGenerate(c *gin.Context) {
 		nlQueryError(c, http.StatusServiceUnavailable, "GATEWAY-LLM-UNAVAILABLE", "AI service is not available.")
 		return
 	}
+	// Rate limit billed LLM generation per authenticated user (or source IP).
+	rateLimitKey := requestUserID(c)
+	if rateLimitKey == "" {
+		rateLimitKey = c.ClientIP()
+	}
+	allowed, retryAfter := h.rateLimiter.Allow(rateLimitKey, services.ResolveTier(c.GetStringSlice("auth_roles")))
+	if !allowed {
+		seconds := int(retryAfter.Seconds()) + 1
+		slog.Warn("nl_query.rate_limited",
+			"user_id", requestUserID(c),
+			"project_id", projectID,
+			"trace_id", requestID(c),
+			"retry_after", seconds,
+		)
+		c.Header("Retry-After", fmt.Sprintf("%d", seconds))
+		nlQueryError(c, http.StatusTooManyRequests, "GATEWAY-RATE-LIMITED", fmt.Sprintf("Rate limit exceeded. Retry after %d seconds.", seconds))
+		return
+	}
 	ctx := withVisibility(c.Request.Context(), visibility)
 	traceID := requestID(c)
 	policy, err := h.ai.GetQueryPolicy(ctx, &ai_orchestrationv1.GetQueryPolicyRequest{OntologyId: ontologyID, TraceId: traceID})
@@ -161,23 +199,43 @@ func (h *NLQueryHandler) HandleGenerate(c *gin.Context) {
 		aiOrchErrToHTTP(c, err, "nl-query-policy")
 		return
 	}
+	if policy.GetExternalProvider() && !policy.GetExternalAllowed() {
+		nlQueryError(c, http.StatusForbidden, "LLM-POLICY-BLOCKED", "External LLM access is blocked by policy for this ontology.")
+		return
+	}
+	provider := strings.TrimSpace(body.Provider)
+	if provider == "" {
+		provider = policy.GetDefaultProvider()
+	}
+	if provider == "" {
+		provider = policy.GetProviderName()
+	}
+	if len(policy.GetProviders()) > 0 {
+		known := false
+		for _, candidate := range policy.GetProviders() {
+			if candidate.GetId() == provider {
+				known = true
+				break
+			}
+		}
+		if !known {
+			nlQueryError(c, http.StatusBadRequest, "GATEWAY-INVALID-REQUEST", "Unknown LLM provider.")
+			return
+		}
+	}
 	if policy.GetExternalProvider() && !body.Consent {
 		slog.Warn("nl_query.denied",
 			"user_id", requestUserID(c),
 			"project_id", projectID,
 			"ontology_id", ontologyID,
 			"visibility", visibility,
-			"provider_name", policy.GetProviderName(),
+			"provider_name", provider,
 			"status", "denied",
 			"reason", "consent_required",
 			"trace_id", traceID,
 		)
 		nlQueryError(c, http.StatusForbidden, "GATEWAY-NL-CONSENT-REQUIRED", "Explicit consent is required before sending ontology data to an external LLM.")
 		return
-	}
-	provider := strings.TrimSpace(body.Provider)
-	if provider == "" {
-		provider = policy.GetDefaultProvider()
 	}
 	resp, err := h.ai.GenerateQuery(ctx, &ai_orchestrationv1.GenerateQueryRequest{
 		OntologyId: ontologyID,

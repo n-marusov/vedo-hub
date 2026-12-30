@@ -24,8 +24,8 @@ func queryVisibility(ctx context.Context) string {
 }
 
 func providerIsLocal(name string) bool {
-	switch strings.ToLower(name) {
-	case "ollama", "llama", "local-llm", "local", "stub", "":
+	switch strings.ToLower(strings.TrimSpace(name)) {
+	case "ollama", "llama", "local-llm", "local", "":
 		return true
 	default:
 		return false
@@ -33,41 +33,19 @@ func providerIsLocal(name string) bool {
 }
 
 func configuredProviders() []*ai_orchestrationv1.QueryProvider {
+	// Only the active provider is routable by GenerateQuery. Advertising
+	// additional LLM_PROVIDERS_* names would offer choices that the service
+	// cannot execute.
 	current := strings.ToLower(strings.TrimSpace(os.Getenv("LLM_PROVIDER")))
 	if current == "" {
 		current = "local"
 	}
-	seen := map[string]bool{}
-	names := []string{current}
-	for _, entry := range os.Environ() {
-		key, _, ok := strings.Cut(entry, "=")
-		if !ok {
-			continue
-		}
-		prefix := "LLM_PROVIDERS_"
-		if !strings.HasPrefix(key, prefix) {
-			continue
-		}
-		rest := strings.TrimPrefix(key, prefix)
-		name, _, ok := strings.Cut(rest, "_")
-		if !ok {
-			continue
-		}
-		name = strings.ToLower(name)
-		if name != "" && !seen[name] && name != current {
-			names = append(names, name)
-		}
-	}
-	providers := make([]*ai_orchestrationv1.QueryProvider, 0, len(names))
-	for i, name := range names {
-		providers = append(providers, &ai_orchestrationv1.QueryProvider{
-			Id:        name,
-			Label:     name,
-			External:  !providerIsLocal(name),
-			IsDefault: i == 0,
-		})
-	}
-	return providers
+	return []*ai_orchestrationv1.QueryProvider{{
+		Id:        current,
+		Label:     current,
+		External:  !providerIsLocal(current),
+		IsDefault: true,
+	}}
 }
 
 func (s *AIOrchestrationService) GetQueryPolicy(ctx context.Context, req *ai_orchestrationv1.GetQueryPolicyRequest) (*ai_orchestrationv1.GetQueryPolicyResponse, error) {
@@ -82,9 +60,11 @@ func (s *AIOrchestrationService) GetQueryPolicy(ctx context.Context, req *ai_orc
 	}
 	external := deployMode == middleware.DeployModeSaaS &&
 		(providerType == "external" || !providerIsLocal(current))
-	allowed := middleware.EvaluatePolicy(deployMode, visibility, providerType, false).Allowed
+	allowed := middleware.EvaluatePolicy(deployMode, visibility, providerType, middleware.UserIsAdmin(ctx)).Allowed
+	available := s.provider != nil &&
+		!(deployMode == middleware.DeployModeAirGapped && providerType == "external")
 	return &ai_orchestrationv1.GetQueryPolicyResponse{
-		Available:          s.provider != nil,
+		Available:          available,
 		ExternalProvider:   external,
 		ProviderName:       current,
 		Providers:          providers,

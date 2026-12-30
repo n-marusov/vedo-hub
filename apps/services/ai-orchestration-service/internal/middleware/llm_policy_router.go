@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -88,14 +89,15 @@ func UnaryLLMPolicyInterceptor() grpc.UnaryServerInterceptor {
 			return handler(ctx, req)
 		}
 
-		// Check cache
-		decision, ok := globalPolicyCache.get(ontologyID)
+		deployMode := GetDeployMode()
+		providerType := GetProviderType()
+		visibility := resolveVisibility(ctx, ontologyID)
+		admin := isAdmin(ctx)
+		cacheKey := ontologyID + "|" + visibility + "|" + strconv.FormatBool(admin)
+		decision, ok := globalPolicyCache.get(cacheKey)
 		if !ok {
-			deployMode := GetDeployMode()
-			providerType := GetProviderType()
-			visibility := resolveVisibility(ctx, ontologyID)
-			decision = EvaluatePolicy(deployMode, visibility, providerType, isAdmin(ctx))
-			globalPolicyCache.set(ontologyID, decision)
+			decision = EvaluatePolicy(deployMode, visibility, providerType, admin)
+			globalPolicyCache.set(cacheKey, decision)
 		}
 
 		if decision.Allowed {
@@ -140,7 +142,6 @@ func isAIRPCMethod(method string) bool {
 		"/vedo.ai_orchestration.v1.AIOrchestrationService/GenerateOWL",
 		"/vedo.ai_orchestration.v1.AIOrchestrationService/NaturalLanguageQuery",
 		"/vedo.ai_orchestration.v1.AIOrchestrationService/GenerateQuery",
-		"/vedo.ai_orchestration.v1.AIOrchestrationService/GetQueryPolicy",
 		"/vedo.ai_orchestration.v1.AIOrchestrationService/RefineOntology",
 		"/vedo.ai_orchestration.v1.AIOrchestrationService/Complete",
 	}
@@ -178,8 +179,8 @@ func GetDeployMode() string {
 // GetProviderType determines the LLM provider type from env config.
 func GetProviderType() string {
 	provider := os.Getenv("LLM_PROVIDER")
-	switch strings.ToLower(provider) {
-	case "ollama", "llama", "local-llm", "":
+	switch strings.ToLower(strings.TrimSpace(provider)) {
+	case "ollama", "llama", "local-llm", "local", "":
 		return "local"
 	default:
 		return "external"
@@ -215,14 +216,22 @@ func isAdmin(ctx context.Context) bool {
 	}
 
 	roles := md.Get("x-user-roles")
-	for _, role := range roles {
-		for _, admin := range []string{"admin", "vedo-admin", "organization-admin"} {
-			if strings.EqualFold(role, admin) {
-				return true
+	for _, value := range roles {
+		for _, role := range strings.Split(value, ",") {
+			role = strings.TrimSpace(role)
+			for _, admin := range []string{"admin", "vedo-admin", "organization-admin"} {
+				if strings.EqualFold(role, admin) {
+					return true
+				}
 			}
 		}
 	}
 	return false
+}
+
+// UserIsAdmin reports whether the caller carries an admin role in gRPC metadata.
+func UserIsAdmin(ctx context.Context) bool {
+	return isAdmin(ctx)
 }
 
 // EvaluatePolicy applies the LLM access policy matrix.

@@ -152,12 +152,28 @@ func stripSPARQLNoise(query string) string {
 		case '"':
 			inDouble = true
 		case '<':
-			inIRI = true
+			if hasIRITerminator(query, i+1) {
+				inIRI = true
+			} else {
+				b.WriteByte(ch)
+			}
 		default:
 			b.WriteByte(ch)
 		}
 	}
 	return b.String()
+}
+
+func hasIRITerminator(s string, start int) bool {
+	for i := start; i < len(s); i++ {
+		if s[i] == '>' {
+			return i > start
+		}
+		if s[i] == ' ' || s[i] == '\t' || s[i] == '\n' || s[i] == '\r' || s[i] == '<' {
+			return false
+		}
+	}
+	return false
 }
 
 // stripSPARQLLeadingPrologue removes UTF-8 BOM, comments, and leading

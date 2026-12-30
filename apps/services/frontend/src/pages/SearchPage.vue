@@ -118,6 +118,7 @@ const inlineResults = ref<SearchResultItem[]>([])
 const inlineLoading = ref(false)
 const inlineError = ref<string | null>(null)
 const inlineSeenQuery = ref(false)
+let searchSequence = 0
 
 function routeQueryText(): string {
   return typeof route.query.q === 'string' ? route.query.q : ''
@@ -125,20 +126,24 @@ function routeQueryText(): string {
 
 async function runInlineSearch(): Promise<void> {
   const text = inlineQuery.value.trim()
+  const sequence = ++searchSequence
   if (!text) {
     inlineResults.value = []
     inlineError.value = null
     inlineSeenQuery.value = false
+    inlineLoading.value = false
     return
   }
   inlineLoading.value = true
   inlineError.value = null
   try {
     const response = await searchGlobal(text)
+    if (sequence !== searchSequence) return
     inlineResults.value = response.items
     inlineSeenQuery.value = true
     logUiEvent('search.submit', { scope: 'all', queryLength: text.length }, 'debug')
   } catch (err: unknown) {
+    if (sequence !== searchSequence) return
     const mapped = mapApiError(err)
     inlineError.value =
       mapped.code === 'unavailable' ? t('palette.unavailable') : describeApiError(err, t, 'search')
@@ -146,21 +151,27 @@ async function runInlineSearch(): Promise<void> {
     inlineSeenQuery.value = true
     logUiEvent('search.submit.failed', { scope: 'all', errorCode: mapped.code }, 'debug')
   } finally {
-    inlineLoading.value = false
+    if (sequence === searchSequence) inlineLoading.value = false
   }
 }
 
 function clearInlineSearch(): void {
+  searchSequence += 1
   inlineQuery.value = ''
   inlineResults.value = []
   inlineError.value = null
   inlineSeenQuery.value = false
+  inlineLoading.value = false
 }
 
 function submitInline(): void {
   const text = inlineQuery.value.trim()
+  if (routeQueryText() === text) {
+    void runInlineSearch()
+    return
+  }
+  // Route watcher runs the search once after the URL update.
   void router.replace({ path: '/search', query: text ? { q: text } : {} })
-  void runInlineSearch()
 }
 
 function applyInitialQuery(initial: string): void {
@@ -181,8 +192,10 @@ watch(
     inlineQuery.value = initial
     if (initial) void runInlineSearch()
     else {
+      searchSequence += 1
       inlineResults.value = []
       inlineError.value = null
+      inlineLoading.value = false
     }
   }
 )

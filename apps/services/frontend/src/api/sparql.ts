@@ -105,6 +105,7 @@ export interface NlQueryPolicy {
   provider_name: string
   providers: NlQueryProvider[]
   default_provider: string
+  ontology_id: string
   ontology_visibility: string
   external_allowed: boolean
   max_length: number
@@ -126,6 +127,7 @@ export async function fetchNlQueryPolicy(projectId: string): Promise<NlQueryPoli
     provider_name: String(data?.provider_name ?? ''),
     providers: Array.isArray(data?.providers) ? data.providers : [],
     default_provider: String(data?.default_provider ?? data?.provider_name ?? ''),
+    ontology_id: String(data?.ontology_id ?? projectId),
     ontology_visibility: String(data?.ontology_visibility ?? 'private'),
     external_allowed: Boolean(data?.external_allowed),
     max_length: typeof data?.max_length === 'number' ? data.max_length : 2000

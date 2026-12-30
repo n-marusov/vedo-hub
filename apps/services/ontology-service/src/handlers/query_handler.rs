@@ -438,7 +438,7 @@ fn validate_readonly(query: &str, dialect: QueryDialect) -> Option<&'static str>
         QueryDialect::Sparql => SPARQL_MUTATION_KEYWORDS,
         QueryDialect::Cypher => CYPHER_MUTATION_KEYWORDS,
     };
-    let upper = strip_query_noise(query).to_uppercase();
+    let upper = strip_query_noise(query, dialect).to_uppercase();
     for kw in keywords {
         if contains_whole_word(&upper, kw) {
             return Some("ONT-QUERY-READONLY");
@@ -460,7 +460,7 @@ fn validate_readonly(query: &str, dialect: QueryDialect) -> Option<&'static str>
 
 /// Whole-word match so identifiers like `CreateResource` or `DeleteMe` are
 /// not flagged. Word boundaries are defined by anything non-alphanumeric.
-fn strip_query_noise(query: &str) -> String {
+fn strip_query_noise(query: &str, dialect: QueryDialect) -> String {
     let mut out = String::with_capacity(query.len());
     let mut chars = query.chars().peekable();
     let mut quote: Option<char> = None;
@@ -486,9 +486,31 @@ fn strip_query_noise(query: &str) -> String {
             continue;
         }
         match ch {
-            '\'' | '"' => quote = Some(ch),
-            '<' => in_iri = true,
-            '#' => {
+            '\'' | '"' | '`' => quote = Some(ch),
+            '<' => {
+                // SPARQL IRIREF is <...>; in Cypher '<' is a comparison or
+                // relationship-direction token and must not hide the rest of
+                // the query from mutation keyword checks.
+                let mut is_iri = false;
+                if matches!(dialect, QueryDialect::Sparql) {
+                    let mut lookahead = chars.clone();
+                    while let Some(next) = lookahead.next() {
+                        if next == '>' {
+                            is_iri = true;
+                            break;
+                        }
+                        if next.is_whitespace() || next == '<' {
+                            break;
+                        }
+                    }
+                }
+                if is_iri {
+                    in_iri = true;
+                } else {
+                    out.push(ch);
+                }
+            }
+            '#' if matches!(dialect, QueryDialect::Sparql) => {
                 for next in chars.by_ref() {
                     if next == '\n' {
                         out.push('\n');
@@ -496,7 +518,7 @@ fn strip_query_noise(query: &str) -> String {
                     }
                 }
             }
-            '/' if chars.peek() == Some(&'/') => {
+            '/' if matches!(dialect, QueryDialect::Cypher) && chars.peek() == Some(&'/') => {
                 chars.next();
                 for next in chars.by_ref() {
                     if next == '\n' {
@@ -505,7 +527,7 @@ fn strip_query_noise(query: &str) -> String {
                     }
                 }
             }
-            '/' if chars.peek() == Some(&'*') => {
+            '/' if matches!(dialect, QueryDialect::Cypher) && chars.peek() == Some(&'*') => {
                 chars.next();
                 while let Some(next) = chars.next() {
                     if next == '*' && chars.peek() == Some(&'/') {
@@ -1222,6 +1244,9 @@ fn scope_cypher_query(query: &str) -> Result<String, String> {
     if trimmed.is_empty() {
         return Err("empty query".into());
     }
+    if trimmed.contains(';') {
+        return Err("multiple statements cannot be safely scoped".into());
+    }
     if trimmed.contains("$vedo_ontology_id") {
         tracing::warn!("[FIX] Rejected CYPHER query referencing reserved scope parameter");
         return Err("$vedo_ontology_id is reserved for server-side ontology scoping".into());
@@ -1273,6 +1298,9 @@ fn scope_cypher_query(query: &str) -> Result<String, String> {
     } else {
         format!("{pattern_part} WHERE {predicate} {tail}")
     };
+    if validate_readonly(&scoped, QueryDialect::Cypher).is_some() {
+        return Err("scoped query contains mutation keywords".into());
+    }
     Ok(scoped)
 }
 
@@ -1396,6 +1424,30 @@ mod tests {
             validate_readonly("CREATE (n:Foo)", QueryDialect::Cypher),
             Some("ONT-QUERY-READONLY")
         );
+    }
+
+    #[test]
+    fn test_validate_readonly_cypher_rejects_mutation_after_less_than_operator() {
+        assert_eq!(
+            validate_readonly(
+                "MATCH (n) WHERE n.x < 5 SET n.y = 1 RETURN n",
+                QueryDialect::Cypher
+            ),
+            Some("ONT-QUERY-READONLY"),
+            "Cypher '<' must not hide a following SET clause"
+        );
+        assert_eq!(
+            validate_readonly("MATCH (a)<-[r]-(b) DELETE a RETURN a", QueryDialect::Cypher),
+            Some("ONT-QUERY-READONLY"),
+            "Cypher relationship direction must not hide a following DELETE clause"
+        );
+    }
+
+    #[test]
+    fn test_scope_cypher_query_rejects_multiple_statements() {
+        let err = scope_cypher_query("MATCH (n:Class) RETURN n; CREATE (x:Class) RETURN x")
+            .expect_err("multiple statements must be rejected");
+        assert!(err.contains("multiple statements"));
     }
 
     #[test]

@@ -241,7 +241,10 @@ test.describe('Query UI — CYPHER, NL opt-in, and graph results', () => {
     // then: the request goes to /cypher, table rows render, and the graph supports n/r/m
     expect(state.cypherBodies).toHaveLength(1);
     expect(state.sparqlBodies).toHaveLength(0);
-    expect(state.cypherBodies[0]?.query).toContain('MATCH (n:Organization)-[r:hasDepartment]->(m:Department)');
+    expect(state.cypherBodies[0]?.query).toContain('MATCH (n:Individual)-[r:HAS_REF]->(m:Individual)');
+    expect(state.cypherBodies[0]?.query).toContain("r.property_id = 'hasDepartment'");
+    expect(state.cypherBodies[0]?.query).toContain("c.id = 'Organization'");
+    expect(state.cypherBodies[0]?.query).toContain("d.id = 'Department'");
     await expect(sparql.getResultView()).toContainText('Organization');
     await sparql.showGraph();
     await expect(sparql.getGraph()).toBeVisible();

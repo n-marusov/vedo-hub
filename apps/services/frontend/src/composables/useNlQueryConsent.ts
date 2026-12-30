@@ -1,42 +1,66 @@
 import { recordNlConsent } from '@/api/sparql'
-import { computed, ref } from 'vue'
+import {
+  consentStorageKey,
+  onConsentStorageCleared,
+  readConsentStorage,
+  removeConsentStorage,
+  writeConsentStorage
+} from '@/utils/nl-consent-storage'
+import { type MaybeRefOrGetter, computed, ref, toValue, watch } from 'vue'
 
 const consentMap = ref<Record<string, boolean>>({})
 
-function storageKey(projectId: string, ontologyId: string): string {
-  return `vedo:nl-consent:${projectId}:${ontologyId}`
-}
+onConsentStorageCleared(() => {
+  consentMap.value = {}
+})
 
-function readStored(key: string): boolean {
-  if (typeof sessionStorage === 'undefined') return false
-  return sessionStorage.getItem(key) === 'granted'
-}
-
-export function useNlQueryConsent(projectId: string, ontologyId: string) {
-  const key = storageKey(projectId, ontologyId)
-  if (consentMap.value[key] === undefined) {
-    consentMap.value[key] = readStored(key)
-  }
-  const granted = computed(() => consentMap.value[key] === true)
+export function useNlQueryConsent(
+  projectId: MaybeRefOrGetter<string>,
+  ontologyId: MaybeRefOrGetter<string>,
+  userScope = 'anon'
+) {
+  const key = computed(() =>
+    consentStorageKey(toValue(projectId) || '', toValue(ontologyId) || '', userScope)
+  )
+  watch(
+    key,
+    (currentKey) => {
+      if (consentMap.value[currentKey] === undefined) {
+        consentMap.value[currentKey] = readConsentStorage(currentKey)
+      }
+    },
+    { immediate: true }
+  )
+  const granted = computed(() => consentMap.value[key.value] === true)
 
   async function grant(providerName: string): Promise<void> {
-    consentMap.value[key] = true
-    if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(key, 'granted')
-    await recordNlConsent(projectId, { decision: 'granted', provider_name: providerName }).catch(
-      () => undefined
-    )
+    const currentKey = key.value
+    consentMap.value = { ...consentMap.value, [currentKey]: true }
+    writeConsentStorage(currentKey)
+    await recordNlConsent(projectIdValue(), {
+      decision: 'granted',
+      provider_name: providerName
+    }).catch(() => undefined)
   }
 
   async function deny(providerName: string): Promise<void> {
-    consentMap.value[key] = false
-    if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(key)
-    await recordNlConsent(projectId, { decision: 'denied', provider_name: providerName }).catch(
-      () => undefined
-    )
+    const currentKey = key.value
+    const next = { ...consentMap.value }
+    delete next[currentKey]
+    consentMap.value = next
+    removeConsentStorage(currentKey)
+    await recordNlConsent(projectIdValue(), {
+      decision: 'denied',
+      provider_name: providerName
+    }).catch(() => undefined)
   }
 
   async function withdraw(providerName: string): Promise<void> {
     await deny(providerName)
+  }
+
+  function projectIdValue(): string {
+    return toValue(projectId)
   }
 
   return { granted, grant, deny, withdraw }

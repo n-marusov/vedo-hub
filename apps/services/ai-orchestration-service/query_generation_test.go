@@ -80,3 +80,42 @@ func TestGenerateQuery_OverLengthQuestion_ReturnsInvalidArgument(t *testing.T) {
 		t.Fatalf("code = %v, want InvalidArgument; err=%v", status.Code(err), err)
 	}
 }
+
+func TestGeneratedQueryIsReadOnly_PrefixedSelectAndEntityNames_Allowed(t *testing.T) {
+	queries := []struct {
+		query   string
+		dialect string
+	}{
+		{"PREFIX ex: <http://example.org/>\nSELECT ?s WHERE { ?s a ex:Address }", "sparql"},
+		{"SELECT ?s WHERE { ?s a <http://vedo.dev/ontology/o#ServiceOrder> }", "sparql"},
+		{"MATCH (n:Class) WHERE n.label = 'Asset' RETURN n LIMIT 10", "cypher"},
+	}
+	for _, tc := range queries {
+		if !generatedQueryIsReadOnly(tc.query, tc.dialect) {
+			t.Errorf("generatedQueryIsReadOnly(%q, %q) = false, want true", tc.query, tc.dialect)
+		}
+	}
+}
+
+func TestGeneratedQueryIsReadOnly_MutationsRejected(t *testing.T) {
+	if generatedQueryIsReadOnly("MATCH (n) WHERE n.x < 5 SET n.y = 1 RETURN n", "cypher") {
+		t.Error("Cypher SET after '<' must be rejected")
+	}
+	if generatedQueryIsReadOnly("PREFIX ex: <http://example.org/>\nINSERT DATA { ex:a ex:b ex:c }", "sparql") {
+		t.Error("SPARQL INSERT with PREFIX must be rejected")
+	}
+}
+
+func TestGetQueryPolicy_AdvertisesOnlyActiveProvider(t *testing.T) {
+	t.Setenv("LLM_PROVIDER", "openai")
+	t.Setenv("LLM_PROVIDERS_OLLAMA_BASE_URL", "http://localhost:11434/v1")
+	t.Setenv("LLM_PROVIDERS_OLLAMA_MODEL", "llama3")
+	svc := NewAIOrchestrationService(&queryTestProvider{}, nil)
+	resp, err := svc.GetQueryPolicy(context.Background(), &ai_orchestrationv1.GetQueryPolicyRequest{OntologyId: "ont-1"})
+	if err != nil {
+		t.Fatalf("GetQueryPolicy error: %v", err)
+	}
+	if len(resp.GetProviders()) != 1 || resp.GetProviders()[0].GetId() != "openai" {
+		t.Fatalf("providers = %+v, want only active openai provider", resp.GetProviders())
+	}
+}

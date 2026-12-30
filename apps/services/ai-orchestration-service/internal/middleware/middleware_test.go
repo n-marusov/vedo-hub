@@ -198,6 +198,17 @@ func TestGetProviderType_Empty_ReturnsLocal(t *testing.T) {
 	}
 }
 
+func TestGetProviderType_LocalAndStubClassification(t *testing.T) {
+	t.Setenv("LLM_PROVIDER", "local")
+	if pt := GetProviderType(); pt != "local" {
+		t.Errorf("expected 'local' for local provider, got %q", pt)
+	}
+	t.Setenv("LLM_PROVIDER", "stub")
+	if pt := GetProviderType(); pt != "external" {
+		t.Errorf("expected 'external' for stub provider, got %q", pt)
+	}
+}
+
 // =============================================================================
 // isAIRPCMethod tests
 // =============================================================================
@@ -232,9 +243,9 @@ func TestIsAIRPCMethod_GenerateQuery_ReturnsTrue(t *testing.T) {
 	}
 }
 
-func TestIsAIRPCMethod_GetQueryPolicy_ReturnsTrue(t *testing.T) {
-	if !isAIRPCMethod("/vedo.ai_orchestration.v1.AIOrchestrationService/GetQueryPolicy") {
-		t.Error("expected GetQueryPolicy to be an AI RPC method")
+func TestIsAIRPCMethod_GetQueryPolicy_ReturnsFalse(t *testing.T) {
+	if isAIRPCMethod("/vedo.ai_orchestration.v1.AIOrchestrationService/GetQueryPolicy") {
+		t.Error("expected GetQueryPolicy metadata RPC to bypass the access gate")
 	}
 }
 

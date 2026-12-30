@@ -38,7 +38,12 @@ describe('CypherBuilder', () => {
     // then: the emitted query is a bounded read-only MATCH
     const events = wrapper.emitted('update:query')
     const query = events?.[events.length - 1]?.[0] as string
-    expect(query).toContain('MATCH (n:Organization)-[r:hasDepartment]->(m:Department)')
+    expect(query).toContain('MATCH (n:Individual)-[r:HAS_REF]->(m:Individual)')
+    expect(query).toContain('(n)-[:INSTANCE_OF]->(c:Class)')
+    expect(query).toContain('(m)-[:INSTANCE_OF]->(d:Class)')
+    expect(query).toContain("r.property_id = 'hasDepartment'")
+    expect(query).toContain("c.id = 'Organization'")
+    expect(query).toContain("d.id = 'Department'")
     expect(query).toContain('RETURN n, r, m LIMIT 100')
     expect(query).not.toMatch(/\b(CREATE|DELETE|SET|MERGE)\b/)
   })
