@@ -77,7 +77,7 @@ func (f *fakeCommentStore) getRepliesRaw(context.Context, string, string) ([]Com
 	return nil, nil
 }
 
-func (f *fakeCommentStore) ListCommentFeed(context.Context, string, *time.Time, int) ([]Comment, int, error) {
+func (f *fakeCommentStore) ListCommentFeed(context.Context, string, *time.Time, string, int) ([]Comment, int, error) {
 	return nil, 0, nil
 }
 

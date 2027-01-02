@@ -20,6 +20,7 @@
         type="text"
         autocomplete="off"
         :data-testid="`${testId}-input`"
+        :data-tooltip="t('editor_tooltips.confirm_typed_input', { text: requireTyped })"
         :aria-invalid="!typedMatches"
         :aria-describedby="!typedMatches ? `${inputId}-hint` : undefined"
         @keyup.enter="onConfirm"
@@ -34,6 +35,7 @@
         type="button"
         class="confirm-dialog__btn confirm-dialog__btn--ghost"
         :data-testid="`${testId}-cancel`"
+        :data-tooltip="t('editor_tooltips.confirm_cancel')"
         :disabled="busy"
         @click="onCancel"
       >
@@ -43,6 +45,7 @@
         type="button"
         :class="['confirm-dialog__btn', danger ? 'confirm-dialog__btn--danger' : 'confirm-dialog__btn--primary']"
         :data-testid="`${testId}-confirm`"
+        :data-tooltip="t('editor_tooltips.confirm_submit')"
         :disabled="busy || !typedMatches"
         :aria-busy="busy"
         @click="onConfirm"

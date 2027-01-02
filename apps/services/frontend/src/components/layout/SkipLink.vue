@@ -1,7 +1,7 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
 <!-- @ctx: Skip link to main content for keyboard users -->
 <template>
-  <a class="skip-link" href="#main-content">{{ t('a11y.skip_to_content') }}</a>
+  <a class="skip-link" href="#main-content" :data-tooltip="t('ui_tooltips.skip_link')">{{ t('a11y.skip_to_content') }}</a>
 </template>
 
 <script setup lang="ts">

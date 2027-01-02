@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"os"
+	"strings"
 	"sync"
 	"time"
 	"vedo-core/src/services/api-gateway/auth"
@@ -143,11 +144,27 @@ func authUnaryClientInterceptor() grpc.UnaryClientInterceptor {
 		invoker grpc.UnaryInvoker,
 		opts ...grpc.CallOption,
 	) error {
-		// Extract JWT token from context (set by api-gateway auth middleware)
+		// Propagate JWT token and roles (set by api-gateway auth middleware)
+		// while preserving any outgoing metadata already attached to ctx
+		// (for example x-ontology-visibility for LLM policy checks).
+		md, _ := metadata.FromOutgoingContext(ctx)
+		if md == nil {
+			md = metadata.New(nil)
+		} else {
+			md = md.Copy()
+		}
+		changed := false
 		if token, ok := ctx.Value(auth.CtxKeyJWTToken).(string); ok && token != "" {
-			md := metadata.Pairs("authorization", "Bearer "+token)
-			ctx = metadata.NewOutgoingContext(ctx, md)
+			md.Set("authorization", "Bearer "+token)
+			changed = true
 			slog.Debug("grpc.auth.token_propagated", "method", method)
+		}
+		if roles, ok := ctx.Value(auth.CtxKeyRoles).([]string); ok && len(roles) > 0 {
+			md.Set("x-user-roles", strings.Join(roles, ","))
+			changed = true
+		}
+		if changed {
+			ctx = metadata.NewOutgoingContext(ctx, md)
 		}
 		return invoker(ctx, method, req, reply, cc, opts...)
 	}

@@ -78,6 +78,7 @@
               <LinkButton
                 class="gdp-cta"
                 data-testid="gdp-create-project-cta"
+                :data-tooltip="t('ui_tooltips.group_create_project')"
                 :to="{ name: 'project-create', query: { group: group.id } }"
               >
                 {{ t('projects.new_project') }}
@@ -93,6 +94,7 @@
                 class="ui-list-row-name gdp-list__link"
                 :to="`/project/${project.id}/overview`"
                 data-testid="page-group-detail-project-link"
+                :data-tooltip="t('ui_tooltips.group_project_link', { name: project.name })"
                 @click="rememberProjectFromGroup(project)"
               >
                 {{ project.name }}
@@ -115,6 +117,7 @@
               <PrimaryButton
                 class="gdp-cta"
                 data-testid="gdp-invite-member-cta"
+                :data-tooltip="t('ui_tooltips.group_invite_member')"
                 @click="inviteMember"
               >
                 {{ t('groups.invite_member') }}

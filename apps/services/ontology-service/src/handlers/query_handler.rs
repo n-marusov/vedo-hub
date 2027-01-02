@@ -20,6 +20,7 @@
 //! it re-validates the query server-side before touching Neo4j so a future
 //! gateway misconfiguration cannot leak mutations to the upstream.
 
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -437,7 +438,7 @@ fn validate_readonly(query: &str, dialect: QueryDialect) -> Option<&'static str>
         QueryDialect::Sparql => SPARQL_MUTATION_KEYWORDS,
         QueryDialect::Cypher => CYPHER_MUTATION_KEYWORDS,
     };
-    let upper = query.to_uppercase();
+    let upper = strip_query_noise(query, dialect).to_uppercase();
     for kw in keywords {
         if contains_whole_word(&upper, kw) {
             return Some("ONT-QUERY-READONLY");
@@ -459,6 +460,89 @@ fn validate_readonly(query: &str, dialect: QueryDialect) -> Option<&'static str>
 
 /// Whole-word match so identifiers like `CreateResource` or `DeleteMe` are
 /// not flagged. Word boundaries are defined by anything non-alphanumeric.
+fn strip_query_noise(query: &str, dialect: QueryDialect) -> String {
+    let mut out = String::with_capacity(query.len());
+    let mut chars = query.chars().peekable();
+    let mut quote: Option<char> = None;
+    let mut in_iri = false;
+    let mut escaped = false;
+    while let Some(ch) = chars.next() {
+        if let Some(q) = quote {
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == q {
+                quote = None;
+                out.push(' ');
+            }
+            continue;
+        }
+        if in_iri {
+            if ch == '>' {
+                in_iri = false;
+                out.push(' ');
+            }
+            continue;
+        }
+        match ch {
+            '\'' | '"' | '`' => quote = Some(ch),
+            '<' => {
+                // SPARQL IRIREF is <...>; in Cypher '<' is a comparison or
+                // relationship-direction token and must not hide the rest of
+                // the query from mutation keyword checks.
+                let mut is_iri = false;
+                if matches!(dialect, QueryDialect::Sparql) {
+                    let mut lookahead = chars.clone();
+                    while let Some(next) = lookahead.next() {
+                        if next == '>' {
+                            is_iri = true;
+                            break;
+                        }
+                        if next.is_whitespace() || next == '<' {
+                            break;
+                        }
+                    }
+                }
+                if is_iri {
+                    in_iri = true;
+                } else {
+                    out.push(ch);
+                }
+            }
+            '#' if matches!(dialect, QueryDialect::Sparql) => {
+                for next in chars.by_ref() {
+                    if next == '\n' {
+                        out.push('\n');
+                        break;
+                    }
+                }
+            }
+            '/' if matches!(dialect, QueryDialect::Cypher) && chars.peek() == Some(&'/') => {
+                chars.next();
+                for next in chars.by_ref() {
+                    if next == '\n' {
+                        out.push('\n');
+                        break;
+                    }
+                }
+            }
+            '/' if matches!(dialect, QueryDialect::Cypher) && chars.peek() == Some(&'*') => {
+                chars.next();
+                while let Some(next) = chars.next() {
+                    if next == '*' && chars.peek() == Some(&'/') {
+                        chars.next();
+                        break;
+                    }
+                }
+                out.push(' ');
+            }
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
 fn contains_whole_word(haystack: &str, needle: &str) -> bool {
     let needle_bytes = needle.as_bytes();
     if needle_bytes.is_empty() {
@@ -617,102 +701,473 @@ struct Translation {
 
 /// Translates the basic SPARQL BGP form to Cypher. Returns `Err(reason)` when
 /// the query shape is not supported by the M1 translator.
-fn translate_sparql_to_cypher(query: &str) -> Result<Translation, String> {
-    let normalized = query.trim();
-    let upper = normalized.to_uppercase();
+fn standard_prefixes() -> HashMap<String, String> {
+    HashMap::from([
+        (
+            "rdf".to_string(),
+            "http://www.w3.org/1999/02/22-rdf-syntax-ns#".to_string(),
+        ),
+        (
+            "rdfs".to_string(),
+            "http://www.w3.org/2000/01/rdf-schema#".to_string(),
+        ),
+        (
+            "owl".to_string(),
+            "http://www.w3.org/2002/07/owl#".to_string(),
+        ),
+        (
+            "xsd".to_string(),
+            "http://www.w3.org/2001/XMLSchema#".to_string(),
+        ),
+    ])
+}
 
-    // Only SELECT queries are accepted (gateway already rejects INSERT/DELETE/etc,
-    // but we double-check here for defense in depth).
-    if !upper.starts_with("SELECT") {
-        return Err("only SELECT queries are supported by the M1 translator".into());
+/// Removes UTF-8 BOM, leading comments and PREFIX/BASE declarations.
+fn strip_sparql_prologue(query: &str) -> Result<(String, HashMap<String, String>), String> {
+    let mut prefixes = standard_prefixes();
+    let mut s = query.trim_start_matches('\u{feff}').trim_start();
+    loop {
+        s = skip_sparql_ws_comments(s);
+        if s.is_empty() {
+            return Ok((String::new(), prefixes));
+        }
+        let lower = s.to_ascii_lowercase();
+        let prefix_boundary = s
+            .as_bytes()
+            .get(6)
+            .is_none_or(|b| !b.is_ascii_alphanumeric() && *b != b'_');
+        if lower.starts_with("prefix") && prefix_boundary {
+            let rest = skip_sparql_ws_comments(&s[6..]);
+            let colon = rest
+                .find(':')
+                .ok_or_else(|| "malformed PREFIX declaration".to_string())?;
+            let name = rest[..colon].trim().to_ascii_lowercase();
+            let after_colon = rest[colon + 1..].trim_start();
+            if !after_colon.starts_with('<') {
+                return Err("malformed PREFIX declaration: missing <iri>".into());
+            }
+            let end = after_colon
+                .find('>')
+                .ok_or_else(|| "malformed PREFIX declaration: unterminated <iri>".to_string())?;
+            prefixes.insert(name, after_colon[1..end].to_string());
+            s = &after_colon[end + 1..];
+            continue;
+        }
+        let base_boundary = s
+            .as_bytes()
+            .get(4)
+            .is_none_or(|b| !b.is_ascii_alphanumeric() && *b != b'_');
+        if lower.starts_with("base") && base_boundary {
+            let rest = skip_sparql_ws_comments(&s[4..]);
+            if !rest.starts_with('<') {
+                return Err("malformed BASE declaration: missing <iri>".into());
+            }
+            let end = rest
+                .find('>')
+                .ok_or_else(|| "malformed BASE declaration".to_string())?;
+            s = &rest[end + 1..];
+            continue;
+        }
+        return Ok((s.to_string(), prefixes));
     }
+}
 
-    // Extract optional LIMIT clause from the SPARQL query.
+fn skip_sparql_ws_comments(mut s: &str) -> &str {
+    loop {
+        s = s.trim_start();
+        if let Some(rest) = s.strip_prefix('#') {
+            s = rest.split_once('\n').map_or("", |(_, after)| after);
+            continue;
+        }
+        return s;
+    }
+}
+
+fn resolve_term(token: &str, prefixes: &HashMap<String, String>) -> String {
+    let token = token.trim();
+    if token.starts_with('<') && token.ends_with('>') && token.len() >= 2 {
+        return token[1..token.len() - 1].to_string();
+    }
+    if let Some((prefix, local)) = token.split_once(':') {
+        if let Some(base) = prefixes.get(prefix) {
+            return format!("{base}{local}");
+        }
+    }
+    token.to_string()
+}
+
+fn local_iri_id(iri: &str) -> String {
+    iri.rsplit(['#', '/']).next().unwrap_or(iri).to_string()
+}
+
+fn cypher_quote(value: &str) -> String {
+    value.replace('\\', "\\\\").replace('\'', "\\'")
+}
+
+fn split_triple_statements(body: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut current = String::new();
+    let mut in_iri = false;
+    let mut quote: Option<char> = None;
+    let mut escaped = false;
+    for ch in body.chars() {
+        if let Some(q) = quote {
+            current.push(ch);
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == q {
+                quote = None;
+            }
+            continue;
+        }
+        if in_iri {
+            current.push(ch);
+            if ch == '>' {
+                in_iri = false;
+            }
+            continue;
+        }
+        match ch {
+            '<' => {
+                in_iri = true;
+                current.push(ch);
+            }
+            '"' | '\'' => {
+                quote = Some(ch);
+                current.push(ch);
+            }
+            '.' => {
+                if !current.trim().is_empty() {
+                    out.push(current.trim().to_string());
+                }
+                current.clear();
+            }
+            _ => current.push(ch),
+        }
+    }
+    if !current.trim().is_empty() {
+        out.push(current.trim().to_string());
+    }
+    out
+}
+
+fn tokenize_triple(statement: &str) -> Vec<String> {
+    let mut tokens = Vec::new();
+    let mut current = String::new();
+    let mut in_iri = false;
+    let mut quote: Option<char> = None;
+    let mut escaped = false;
+    for ch in statement.chars() {
+        if let Some(q) = quote {
+            current.push(ch);
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == q {
+                quote = None;
+            }
+            continue;
+        }
+        if in_iri {
+            current.push(ch);
+            if ch == '>' {
+                in_iri = false;
+            }
+            continue;
+        }
+        match ch {
+            '<' => {
+                in_iri = true;
+                current.push(ch);
+            }
+            '"' | '\'' => {
+                quote = Some(ch);
+                current.push(ch);
+            }
+            c if c.is_whitespace() => {
+                if !current.is_empty() {
+                    tokens.push(std::mem::take(&mut current));
+                }
+            }
+            c => current.push(c),
+        }
+    }
+    if !current.is_empty() {
+        tokens.push(current);
+    }
+    tokens
+}
+
+fn extract_filters(where_body: &str) -> Result<(String, Vec<(String, String)>), String> {
+    let mut remaining = where_body.to_string();
+    let mut filters = Vec::new();
+    while let Some(idx) = remaining.to_ascii_uppercase().find("FILTER") {
+        let after = &remaining[idx + "FILTER".len()..];
+        let open_rel = after
+            .find('(')
+            .ok_or_else(|| "FILTER must be followed by a parenthesized expression".to_string())?;
+        let mut depth = 0i32;
+        let mut quote: Option<char> = None;
+        let mut close_rel = None;
+        for (i, ch) in after[open_rel..].char_indices() {
+            match ch {
+                '(' if quote.is_none() => depth += 1,
+                ')' if quote.is_none() => {
+                    depth -= 1;
+                    if depth == 0 {
+                        close_rel = Some(open_rel + i);
+                        break;
+                    }
+                }
+                '\'' | '"' => {
+                    if quote == Some(ch) {
+                        quote = None;
+                    } else if quote.is_none() {
+                        quote = Some(ch);
+                    }
+                }
+                _ => {}
+            }
+        }
+        let close_rel = close_rel.ok_or_else(|| "unterminated FILTER expression".to_string())?;
+        let expr = after[open_rel + 1..close_rel].trim();
+        let (left, right) = expr
+            .split_once('=')
+            .ok_or_else(|| "only equality FILTER expressions are supported".to_string())?;
+        let var = left.trim();
+        let var_ident = var_to_ident(var)
+            .ok_or_else(|| format!("FILTER variable '{var}' is not a valid SPARQL variable"))?;
+        let value = right.trim();
+        let literal = if (value.starts_with('"') && value.ends_with('"'))
+            || (value.starts_with('\'') && value.ends_with('\''))
+        {
+            value[1..value.len() - 1].to_string()
+        } else if value.starts_with('<') && value.ends_with('>') {
+            local_iri_id(&value[1..value.len() - 1])
+        } else {
+            return Err(format!("FILTER value '{value}' is not a literal or IRI"));
+        };
+        filters.push((var_ident.to_string(), literal));
+        let end_abs = idx + "FILTER".len() + close_rel + 1;
+        remaining.replace_range(idx..end_abs, " ");
+    }
+    Ok((remaining, filters))
+}
+
+fn translate_sparql_to_cypher(query: &str) -> Result<Translation, String> {
+    let (body, prefixes) = strip_sparql_prologue(query)?;
+    let normalized = body.trim();
+    let upper = normalized.to_uppercase();
+    if !upper.starts_with("SELECT") {
+        return Err("only SELECT queries are supported by the translator".into());
+    }
     let limit = extract_sparql_limit(&upper).unwrap_or(DEFAULT_QUERY_LIMIT);
-
-    // Extract the WHERE clause body — text between the first `{` and the
-    // matching `}` before any LIMIT clause.
-    let where_body = extract_where_block(normalized)
-        .ok_or_else(|| "could not locate a WHERE { ... } block".to_string())?;
-
-    // Reject FILTER, OPTIONAL, UNION, property paths and other constructs.
-    // This runs before triple tokenization so a FILTER clause (which the
-    // naive tokenizer would otherwise count as a 3-token pseudo-triple) is
-    // caught with the correct error message.
     for unsupported in [
-        "FILTER", "OPTIONAL", "UNION", "DISTINCT", "GROUP", "ORDER", "OFFSET",
+        "OPTIONAL", "UNION", "DISTINCT", "GROUP", "ORDER", "OFFSET", "MINUS", "SERVICE",
     ] {
         if upper.contains(unsupported) {
             return Err(format!(
-                "{unsupported} clauses are not supported by the M1 translator"
+                "{unsupported} clauses are not supported by the translator"
+            ));
+        }
+    }
+    let where_body = extract_where_block(normalized)
+        .ok_or_else(|| "could not locate a WHERE { ... } block".to_string())?;
+    let (triple_body, filters) = extract_filters(&where_body)?;
+    let statements = split_triple_statements(&triple_body);
+    if statements.is_empty() {
+        return Err("WHERE block contains no triple patterns".into());
+    }
+
+    let select_vars = parse_select_vars(normalized);
+    let mut clauses: Vec<String> = Vec::new();
+    let mut where_parts: Vec<String> = Vec::new();
+    let mut bound: HashSet<String> = HashSet::new();
+
+    for statement in statements {
+        let tokens = tokenize_triple(&statement);
+        if tokens.len() != 3 {
+            return Err(format!("unsupported triple pattern: {statement}"));
+        }
+        let s_tok = &tokens[0];
+        let p_tok = &tokens[1];
+        let o_tok = &tokens[2];
+        let s_ident = if s_tok.starts_with('?') {
+            var_to_ident(s_tok).map(str::to_string)
+        } else {
+            None
+        };
+        let p_ident = if p_tok.starts_with('?') {
+            var_to_ident(p_tok).map(str::to_string)
+        } else {
+            None
+        };
+        let o_ident = if o_tok.starts_with('?') {
+            var_to_ident(o_tok).map(str::to_string)
+        } else {
+            None
+        };
+        let s_alias = s_ident
+            .clone()
+            .ok_or_else(|| format!("SPARQL variable '{s_tok}' contains invalid characters"))?;
+
+        if p_ident.is_some() {
+            let p_alias = p_ident.clone().unwrap_or_default();
+            let o_alias = o_ident
+                .clone()
+                .ok_or_else(|| format!("triple object '{o_tok}' must be a SPARQL variable"))?;
+            clauses.push(format!("MATCH ({s_alias})-[{p_alias}]->({o_alias})"));
+            add_scope(&mut where_parts, &s_alias);
+            add_scope(&mut where_parts, &o_alias);
+            bound.insert(s_alias);
+            bound.insert(o_alias);
+            bound.insert(p_alias);
+            continue;
+        }
+
+        let predicate_iri = resolve_term(p_tok, &prefixes);
+        let rdf_type = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
+        let rdfs_subclass = "http://www.w3.org/2000/01/rdf-schema#subClassOf";
+        if p_tok == "a" || predicate_iri == rdf_type {
+            let class_alias = o_ident.clone().unwrap_or_else(|| "vedo_type".to_string());
+            clauses.push(format!(
+                "MATCH ({s_alias})-[:INSTANCE_OF]->({class_alias}:Class)"
+            ));
+            if o_ident.is_none() {
+                let class_id = local_iri_id(&resolve_term(o_tok, &prefixes));
+                where_parts.push(format!("{class_alias}.id = '{}'", cypher_quote(&class_id)));
+            }
+            add_scope(&mut where_parts, &s_alias);
+            add_scope(&mut where_parts, &class_alias);
+            bound.insert(s_alias);
+            bound.insert(class_alias);
+            continue;
+        }
+        if predicate_iri == rdfs_subclass {
+            let o_alias = o_ident.clone().ok_or_else(|| {
+                format!("rdfs:subClassOf object '{o_tok}' must be a SPARQL variable")
+            })?;
+            if bound.contains(&s_alias) {
+                clauses.push(format!("MATCH ({s_alias})-[:CHILD_OF]->({o_alias}:Class)"));
+            } else {
+                clauses.push(format!(
+                    "MATCH ({s_alias}:Class)-[:CHILD_OF]->({o_alias}:Class)"
+                ));
+            }
+            add_scope(&mut where_parts, &s_alias);
+            add_scope(&mut where_parts, &o_alias);
+            bound.insert(s_alias);
+            bound.insert(o_alias);
+            continue;
+        }
+
+        let property_id = local_iri_id(&predicate_iri);
+        let property_literal = cypher_quote(&property_id);
+        if !bound.contains(&s_alias) {
+            clauses.push(format!("MATCH ({s_alias})"));
+            bound.insert(s_alias.clone());
+        }
+        add_scope(&mut where_parts, &s_alias);
+        if let Some(o_alias) = o_ident {
+            let ref_alias = format!("{o_alias}_ref");
+            clauses.push(format!(
+                "OPTIONAL MATCH ({s_alias})-[ref_{o_alias}:HAS_REF {{property_id: '{property_literal}'}}]->({ref_alias}:Individual {{ontology_id: $vedo_ontology_id}})"
+            ));
+            clauses.push(format!(
+                "OPTIONAL MATCH ({s_alias})-[:HAS_VALUE]->(lv_{o_alias}:LiteralValue {{property_id: '{property_literal}'}})"
+            ));
+            clauses.push(format!(
+                "WITH *, coalesce({ref_alias}, lv_{o_alias}.value) AS {o_alias}"
+            ));
+            bound.insert(o_alias.clone());
+            where_parts.push(format!("{o_alias} IS NOT NULL"));
+        } else {
+            let literal = if (o_tok.starts_with('"') && o_tok.ends_with('"'))
+                || (o_tok.starts_with('\'') && o_tok.ends_with('\''))
+            {
+                o_tok[1..o_tok.len() - 1].to_string()
+            } else {
+                local_iri_id(&resolve_term(o_tok, &prefixes))
+            };
+            let lv_alias = format!("lv_literal_{s_alias}");
+            let literal_escaped = cypher_quote(&literal);
+            where_parts.push(format!(
+                "EXISTS {{ MATCH ({s_alias})-[:HAS_VALUE]->({lv_alias}:LiteralValue {{property_id: '{property_literal}', value: '{literal_escaped}'}}) }}"
             ));
         }
     }
 
-    // Tokenize the WHERE body into triple patterns separated by `.`.
-    let triples = parse_triples(&where_body);
-    if triples.is_empty() {
-        return Err("WHERE block contains no triple patterns".into());
-    }
-    if triples.len() > 1 {
-        return Err("the M1 translator supports a single triple pattern per WHERE block".into());
-    }
-    let triple = &triples[0];
-
-    let (s, p, o) = (&triple.subject, &triple.predicate, &triple.object);
-    // Only the variable triple `?s ?p ?o` (in any order, with any var names)
-    // is supported — translate to a full graph pattern.
-    if s.starts_with('?') && p.starts_with('?') && o.starts_with('?') {
-        let s_name = var_to_ident(s).ok_or_else(|| {
-            format!("SPARQL variable '{s}' contains characters outside [a-zA-Z0-9_]")
-        })?;
-        let p_name = var_to_ident(p).ok_or_else(|| {
-            format!("SPARQL variable '{p}' contains characters outside [a-zA-Z0-9_]")
-        })?;
-        let o_name = var_to_ident(o).ok_or_else(|| {
-            format!("SPARQL variable '{o}' contains characters outside [a-zA-Z0-9_]")
-        })?;
-        // [FIX] Use Cypher parameter for LIMIT to avoid interpolation.
-        // `limit` is a parsed usize but we still parameterize for defense-in-depth.
-        let cypher = format!(
-            "MATCH ({s_name})-[{p_name}]->({o_name}) \
-             WHERE {s_name}.ontology_id = $vedo_ontology_id \
-             AND {o_name}.ontology_id = $vedo_ontology_id \
-             RETURN {s_name}, {p_name}, {o_name} LIMIT $vedo_limit"
-        );
-        tracing::debug!(
-            cypher = %cypher,
-            limit,
-            "[FIX] SPARQL→Cypher translation with parameterized LIMIT"
-        );
-        return Ok(Translation { cypher, limit });
-    }
-
-    Err("only the variable triple pattern ?s ?p ?o is supported by the M1 translator".into())
-}
-
-#[derive(Debug, Clone)]
-struct TriplePattern {
-    subject: String,
-    predicate: String,
-    object: String,
-}
-
-/// Splits a WHERE block body into individual triple patterns terminated by `.`.
-fn parse_triples(body: &str) -> Vec<TriplePattern> {
-    let mut out = Vec::new();
-    for stmt in body.split('.') {
-        let toks: Vec<&str> = stmt.split_whitespace().collect();
-        if toks.len() != 3 {
-            continue;
+    for (var, value) in filters {
+        if !bound.contains(&var) {
+            return Err(format!(
+                "FILTER variable '?{var}' is not bound in the WHERE pattern"
+            ));
         }
-        out.push(TriplePattern {
-            subject: toks[0].to_string(),
-            predicate: toks[1].to_string(),
-            object: toks[2].to_string(),
-        });
+        where_parts.push(format!("{var} = '{}'", cypher_quote(&value)));
     }
-    out
+
+    let mut return_exprs = Vec::new();
+    if select_vars.is_empty() {
+        return_exprs.extend(select_vars_for_projection(&bound));
+    } else {
+        for var in select_vars {
+            let ident =
+                var_to_ident(&var).ok_or_else(|| format!("invalid SELECT variable '{var}'"))?;
+            if !bound.contains(ident) {
+                return Err(format!(
+                    "SELECT variable '?{ident}' is not bound in the WHERE pattern"
+                ));
+            }
+            return_exprs.push(ident.to_string());
+        }
+    }
+    if return_exprs.is_empty() {
+        return_exprs.push("s".to_string());
+    }
+    let where_clause = if where_parts.is_empty() {
+        String::new()
+    } else {
+        format!(" WHERE {}", where_parts.join(" AND "))
+    };
+    let cypher = format!(
+        "{} {} RETURN {} LIMIT $vedo_limit",
+        clauses.join(" "),
+        where_clause.trim(),
+        return_exprs.join(", ")
+    );
+    tracing::debug!(cypher = %cypher, limit, "[FIX] SPARQL→Cypher translation with parameterized LIMIT");
+    Ok(Translation { cypher, limit })
+}
+
+fn add_scope(where_parts: &mut Vec<String>, alias: &str) {
+    let clause = format!("{alias}.ontology_id = $vedo_ontology_id");
+    if !where_parts.contains(&clause) {
+        where_parts.push(clause);
+    }
+}
+
+fn parse_select_vars(query: &str) -> Vec<String> {
+    let upper = query.to_uppercase();
+    let Some(select_idx) = upper.find("SELECT") else {
+        return Vec::new();
+    };
+    let rest = &query[select_idx + "SELECT".len()..];
+    let where_idx = rest.to_uppercase().find("WHERE").unwrap_or(rest.len());
+    let projection = &rest[..where_idx];
+    projection
+        .split_whitespace()
+        .filter(|token| token.starts_with('?') && token.len() > 1)
+        .map(str::to_string)
+        .collect()
+}
+
+fn select_vars_for_projection(bound: &HashSet<String>) -> Vec<String> {
+    let mut vars: Vec<String> = bound.iter().cloned().collect();
+    vars.sort();
+    vars
 }
 
 /// Extracts the WHERE { ... } block contents (without the surrounding braces).
@@ -789,6 +1244,9 @@ fn scope_cypher_query(query: &str) -> Result<String, String> {
     if trimmed.is_empty() {
         return Err("empty query".into());
     }
+    if trimmed.contains(';') {
+        return Err("multiple statements cannot be safely scoped".into());
+    }
     if trimmed.contains("$vedo_ontology_id") {
         tracing::warn!("[FIX] Rejected CYPHER query referencing reserved scope parameter");
         return Err("$vedo_ontology_id is reserved for server-side ontology scoping".into());
@@ -840,6 +1298,9 @@ fn scope_cypher_query(query: &str) -> Result<String, String> {
     } else {
         format!("{pattern_part} WHERE {predicate} {tail}")
     };
+    if validate_readonly(&scoped, QueryDialect::Cypher).is_some() {
+        return Err("scoped query contains mutation keywords".into());
+    }
     Ok(scoped)
 }
 
@@ -963,6 +1424,30 @@ mod tests {
             validate_readonly("CREATE (n:Foo)", QueryDialect::Cypher),
             Some("ONT-QUERY-READONLY")
         );
+    }
+
+    #[test]
+    fn test_validate_readonly_cypher_rejects_mutation_after_less_than_operator() {
+        assert_eq!(
+            validate_readonly(
+                "MATCH (n) WHERE n.x < 5 SET n.y = 1 RETURN n",
+                QueryDialect::Cypher
+            ),
+            Some("ONT-QUERY-READONLY"),
+            "Cypher '<' must not hide a following SET clause"
+        );
+        assert_eq!(
+            validate_readonly("MATCH (a)<-[r]-(b) DELETE a RETURN a", QueryDialect::Cypher),
+            Some("ONT-QUERY-READONLY"),
+            "Cypher relationship direction must not hide a following DELETE clause"
+        );
+    }
+
+    #[test]
+    fn test_scope_cypher_query_rejects_multiple_statements() {
+        let err = scope_cypher_query("MATCH (n:Class) RETURN n; CREATE (x:Class) RETURN x")
+            .expect_err("multiple statements must be rejected");
+        assert!(err.contains("multiple statements"));
     }
 
     #[test]
@@ -1123,18 +1608,56 @@ mod tests {
     }
 
     #[test]
-    fn test_translate_sparql_rejects_filter() {
-        let err =
-            translate_sparql_to_cypher("SELECT ?s ?p ?o WHERE { ?s ?p ?o . FILTER(?s = <a>) }")
-                .expect_err("FILTER must be rejected");
-        assert!(err.contains("FILTER"));
+    fn test_translate_sparql_supports_filter_equality() {
+        let t = translate_sparql_to_cypher(
+            "SELECT ?s ?p ?o WHERE { ?s ?p ?o . FILTER(?s = \"Alice\") }",
+        )
+        .expect("equality FILTER must translate");
+        assert!(t.cypher.contains("s = 'Alice'"));
     }
 
     #[test]
-    fn test_translate_sparql_rejects_multi_pattern() {
-        let err = translate_sparql_to_cypher("SELECT ?s ?o WHERE { ?s ?p ?o . ?o ?p2 ?o2 }")
-            .expect_err("multi-pattern must be rejected");
-        assert!(err.contains("single triple"));
+    fn test_translate_sparql_rejects_unsupported_clauses_with_reason() {
+        for (query, clause) in [
+            (
+                "SELECT ?s ?o WHERE { ?s ?p ?o OPTIONAL { ?s ?p2 ?o2 } }",
+                "OPTIONAL",
+            ),
+            (
+                "SELECT ?s WHERE { { ?s ?p ?o } UNION { ?s ?p2 ?o2 } }",
+                "UNION",
+            ),
+            ("SELECT DISTINCT ?s WHERE { ?s ?p ?o }", "DISTINCT"),
+        ] {
+            let err =
+                translate_sparql_to_cypher(query).expect_err("unsupported clause must be rejected");
+            assert!(
+                err.contains(clause),
+                "expected {clause} in error, got: {err}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_translate_sparql_supports_prefix_and_multi_pattern() {
+        let t = translate_sparql_to_cypher(
+            "PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nSELECT ?child ?parent WHERE { ?child rdfs:subClassOf ?parent }",
+        )
+        .expect("prefixed subclass query must translate");
+        assert!(t.cypher.contains("CHILD_OF"));
+        assert!(t.cypher.contains("RETURN child, parent"));
+        assert!(t.cypher.contains("child.ontology_id = $vedo_ontology_id"));
+        assert!(t.cypher.contains("parent.ontology_id = $vedo_ontology_id"));
+
+        let multi = translate_sparql_to_cypher(
+            "SELECT ?subject ?object WHERE { ?subject a <Employee> . ?subject <employeeName> ?object . }",
+        )
+        .expect("multi-pattern builder query must translate");
+        assert!(multi.cypher.contains("INSTANCE_OF"));
+        assert!(multi.cypher.contains("property_id: 'employeeName'"));
+        assert!(multi
+            .cypher
+            .contains("subject.ontology_id = $vedo_ontology_id"));
     }
 
     #[test]
@@ -1148,63 +1671,48 @@ mod tests {
     }
 
     #[test]
-    fn test_validate_readonly_cypher_rejects_comments_containing_keywords() {
-        // Line comment with mutation keyword — must be rejected.
+    fn test_validate_readonly_cypher_allows_comments_containing_keywords() {
         assert_eq!(
             validate_readonly("MATCH (n) // CREATE\nRETURN n", QueryDialect::Cypher),
-            Some("ONT-QUERY-READONLY"),
-            "comment with CREATE must be rejected"
+            None,
+            "comment with CREATE must not be executed as a mutation"
         );
-        // Block comment with mutation keyword.
         assert_eq!(
             validate_readonly("MATCH (n) /* DELETE */ RETURN n", QueryDialect::Cypher),
-            Some("ONT-QUERY-READONLY"),
-            "block comment with DELETE must be rejected"
-        );
-        // MERGE inside a comment.
-        assert_eq!(
-            validate_readonly(
-                "MATCH (n) // MERGE with neighbor\nRETURN n",
-                QueryDialect::Cypher
-            ),
-            Some("ONT-QUERY-READONLY"),
-            "comment with MERGE must be rejected"
+            None,
+            "block comment with DELETE must not be executed as a mutation"
         );
     }
 
     #[test]
-    fn test_validate_readonly_sparql_rejects_comments_containing_keywords() {
+    fn test_validate_readonly_sparql_allows_comments_containing_keywords() {
         assert_eq!(
             validate_readonly(
                 "SELECT ?s WHERE { ?s ?p ?o } # INSERT DATA",
                 QueryDialect::Sparql
             ),
-            Some("ONT-QUERY-READONLY"),
-            "comment with INSERT must be rejected for SPARQL"
+            None,
+            "comment with INSERT is not a mutation"
         );
     }
 
     #[test]
-    fn test_validate_readonly_false_positive_string_literal() {
-        // String literals containing mutation keywords cause false positives:
-        // the keyword is not a Cypher/SPARQL mutation statement, but the
-        // word-boundary validator cannot distinguish it from a real keyword.
-        // This test documents the known limitation — see Task 2.1 for the fix.
+    fn test_validate_readonly_allows_string_literals_with_mutation_keywords() {
         assert_eq!(
             validate_readonly(
                 "MATCH (n) WHERE n.name = 'CREATE' RETURN n",
                 QueryDialect::Cypher
             ),
-            Some("ONT-QUERY-READONLY"),
-            "string literal 'CREATE' is falsely rejected (known limitation)"
+            None,
+            "string literal 'CREATE' must not be treated as a mutation"
         );
         assert_eq!(
             validate_readonly(
                 "MATCH (n) WHERE n.label CONTAINS 'DELETE' RETURN n",
                 QueryDialect::Cypher
             ),
-            Some("ONT-QUERY-READONLY"),
-            "string literal 'DELETE' is falsely rejected (known limitation)"
+            None,
+            "string literal 'DELETE' must not be treated as a mutation"
         );
     }
 

@@ -340,6 +340,107 @@
       },
       {
         "kind": "OBJECT",
+        "name": "ClassGraphNode",
+        "description": "Flat class graph node with parents and annotations.",
+        "fields": [
+          {
+            "name": "id",
+            "description": null,
+            "isDeprecated": false,
+            "deprecationReason": null,
+            "type": {
+              "kind": "NON_NULL",
+              "name": null,
+              "ofType": {
+                "kind": "SCALAR",
+                "name": "String",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "label",
+            "description": null,
+            "isDeprecated": false,
+            "deprecationReason": null,
+            "type": {
+              "kind": "NON_NULL",
+              "name": null,
+              "ofType": {
+                "kind": "SCALAR",
+                "name": "String",
+                "ofType": null
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "comment",
+            "description": null,
+            "isDeprecated": false,
+            "deprecationReason": null,
+            "type": {
+              "kind": "SCALAR",
+              "name": "String",
+              "ofType": null
+            },
+            "args": []
+          },
+          {
+            "name": "parents",
+            "description": null,
+            "isDeprecated": false,
+            "deprecationReason": null,
+            "type": {
+              "kind": "NON_NULL",
+              "name": null,
+              "ofType": {
+                "kind": "LIST",
+                "name": null,
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "name": null,
+                  "ofType": {
+                    "kind": "SCALAR",
+                    "name": "String"
+                  }
+                }
+              }
+            },
+            "args": []
+          },
+          {
+            "name": "annotations",
+            "description": null,
+            "isDeprecated": false,
+            "deprecationReason": null,
+            "type": {
+              "kind": "NON_NULL",
+              "name": null,
+              "ofType": {
+                "kind": "LIST",
+                "name": null,
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "name": null,
+                  "ofType": {
+                    "kind": "OBJECT",
+                    "name": "Annotation"
+                  }
+                }
+              }
+            },
+            "args": []
+          }
+        ],
+        "inputFields": null,
+        "interfaces": [],
+        "enumValues": null,
+        "possibleTypes": null
+      },
+      {
+        "kind": "OBJECT",
         "name": "ClassSummary",
         "description": "Lightweight class summary used in list responses.",
         "fields": [
@@ -1743,6 +1844,44 @@
                   "ofType": {
                     "kind": "OBJECT",
                     "name": "ClassTreeNode"
+                  }
+                }
+              }
+            },
+            "args": [
+              {
+                "name": "ontologyId",
+                "description": "Ontology ID",
+                "type": {
+                  "kind": "NON_NULL",
+                  "name": null,
+                  "ofType": {
+                    "kind": "SCALAR",
+                    "name": "String",
+                    "ofType": null
+                  }
+                },
+                "defaultValue": null
+              }
+            ]
+          },
+          {
+            "name": "classGraph",
+            "description": "Returns every class with parents and annotations for graph views.",
+            "isDeprecated": false,
+            "deprecationReason": null,
+            "type": {
+              "kind": "NON_NULL",
+              "name": null,
+              "ofType": {
+                "kind": "LIST",
+                "name": null,
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "name": null,
+                  "ofType": {
+                    "kind": "OBJECT",
+                    "name": "ClassGraphNode"
                   }
                 }
               }

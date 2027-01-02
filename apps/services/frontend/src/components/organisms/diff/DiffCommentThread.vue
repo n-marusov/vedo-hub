@@ -27,6 +27,7 @@
             class="diff-comments__link"
             type="button"
             :data-testid="comment.resolved ? 'diff-comment-unresolve' : 'diff-comment-resolve'"
+            :data-tooltip="t('editor_tooltips.diff_comment_resolve')"
             @click="toggleResolve(comment)"
           >
             {{ comment.resolved ? t('diff.unresolve') : t('diff.resolve') }}
@@ -35,6 +36,7 @@
             class="diff-comments__link"
             type="button"
             data-testid="diff-comment-reply"
+            :data-tooltip="t('editor_tooltips.diff_comment_reply')"
             @click="replyTo = comment.id"
           >
             {{ t('diff.reply') }}
@@ -47,7 +49,7 @@
     <div class="diff-comments__form">
       <p v-if="replyTo" class="diff-comments__replying">
         {{ t('diff.replying_to', { id: replyTo }) }}
-        <button class="diff-comments__link" type="button" @click="replyTo = null">
+        <button class="diff-comments__link" type="button" :data-tooltip="t('editor_tooltips.diff_comment_cancel_reply')" @click="replyTo = null">
           {{ t('common.cancel') }}
         </button>
       </p>
@@ -58,6 +60,7 @@
         class="diff-comments__input"
         data-testid="diff-comment-input"
         rows="2"
+        :data-tooltip="t('editor_tooltips.diff_comment_input')"
         :placeholder="t('diff.comment_placeholder')"
         :disabled="disabled"
       />
@@ -67,6 +70,7 @@
           type="button"
           data-testid="diff-comment-add"
           :disabled="disabled || !newComment.trim()"
+          :data-tooltip="t('editor_tooltips.diff_comment_add')"
           @click="submit"
         >
           {{ replyTo ? t('diff.reply') : t('diff.add_comment') }}

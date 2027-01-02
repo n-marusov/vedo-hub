@@ -54,6 +54,17 @@ pub struct GqlClassTreeNode {
     pub children: Vec<GqlClassTreeNode>,
 }
 
+/// Flat class graph node with parents and annotations.
+#[derive(SimpleObject)]
+#[graphql(name = "ClassGraphNode")]
+pub struct GqlClassGraphNode {
+    pub id: String,
+    pub label: String,
+    pub comment: Option<String>,
+    pub parents: Vec<String>,
+    pub annotations: Vec<GqlAnnotation>,
+}
+
 /// Breadcrumb path item from root to a given class.
 #[derive(SimpleObject)]
 #[graphql(name = "BreadcrumbItem")]

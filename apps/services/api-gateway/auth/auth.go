@@ -579,10 +579,11 @@ func NewMiddleware(cfg *Config) gin.HandlerFunc {
 			c.Request.Header.Set("X-User-Capabilities", strings.Join(capabilities, ","))
 		}
 
-		// Store the raw JWT token in the request context for gRPC auth propagation.
-		// The gRPC client interceptor reads this to add authorization metadata
-		// to downstream gRPC calls.
+		// Store the raw JWT token and roles in the request context for gRPC
+		// auth propagation. The gRPC client interceptor reads these to add
+		// authorization and x-user-roles metadata to downstream gRPC calls.
 		ctx := context.WithValue(c.Request.Context(), CtxKeyJWTToken, tokenString)
+		ctx = context.WithValue(ctx, CtxKeyRoles, roles)
 		c.Request = c.Request.WithContext(ctx)
 
 		slog.InfoContext(c.Request.Context(), "auth.granted",

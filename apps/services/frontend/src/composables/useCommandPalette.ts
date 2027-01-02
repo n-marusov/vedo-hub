@@ -15,8 +15,12 @@ export interface CommandItem extends SearchResultItem {
 export const COMMAND_SCOPES: SearchScope[] = [
   'all',
   'entities',
+  'classes',
+  'properties',
+  'individuals',
   'merge_requests',
   'commits',
+  'comments',
   'projects',
   'commands'
 ]
@@ -61,7 +65,15 @@ export function useCommandPalette() {
   if (router) routerRef = router
   if (route) routeRef = route
 
+  const isProjectContext = computed(() => {
+    const path = routeRef?.path ?? ''
+    const params = routeRef?.params as Record<string, unknown> | undefined
+    const projectPath = path === '' || path.startsWith('/project/') || path.startsWith('/ontology/')
+    return typeof params?.id === 'string' && projectPath
+  })
+
   const commands = computed<CommandItem[]>(() => {
+    if (!isProjectContext.value) return []
     const all: CommandItem[] = [
       {
         id: 'command-new-class',
@@ -104,17 +116,20 @@ export function useCommandPalette() {
               command.subtitle.toLowerCase().includes(term)
           )
         : []
+    const allowedTypes: Record<string, string[]> = {
+      entities: ['class', 'property', 'individual'],
+      classes: ['class'],
+      properties: ['property'],
+      individuals: ['individual'],
+      comments: ['comment'],
+      merge_requests: ['merge_request'],
+      commits: ['commit'],
+      projects: ['project']
+    }
     const filteredResults = results.value.filter((item) => {
       if (scope.value !== 'all' && scope.value !== 'commands') {
-        if (scope.value === 'entities') {
-          if (!['class', 'property', 'individual'].includes(item.type)) return false
-        } else if (item.type !== scope.value.replace(/s$/, '')) {
-          if (scope.value === 'merge_requests' && item.type !== 'merge_request') {
-            return false
-          }
-          if (scope.value === 'projects' && item.type !== 'project') return false
-          if (scope.value === 'commits' && item.type !== 'commit') return false
-        }
+        const allowed = allowedTypes[scope.value]
+        if (allowed && !allowed.includes(item.type)) return false
       }
       return true
     })
@@ -360,6 +375,7 @@ export function useCommandPalette() {
 
   return {
     isOpen,
+    isProjectContext,
     query,
     scope,
     results,

@@ -16,7 +16,7 @@
           aria-live="polite"
           data-testid="inbox-unread-count"
         />
-        <GhostButton :disabled="loading" @click="retryLoad">
+        <GhostButton :disabled="loading" :data-tooltip="t('ui_tooltips.inbox_refresh')" @click="retryLoad">
           <RefreshCw :size="14" aria-hidden="true" />
           {{ t('inbox.refresh') }}
         </GhostButton>

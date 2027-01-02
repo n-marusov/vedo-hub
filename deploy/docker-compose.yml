@@ -509,6 +509,7 @@ services:
       - LLM_PROVIDER=${LLM_PROVIDER:-}
       - LLM_API_KEY=${LLM_API_KEY:-}
       - LLM_MODEL=${LLM_MODEL:-}
+      - ONTOLOGY_SERVICE_URL=${ONTOLOGY_SERVICE_URL:-http://ontology-service:${ONTOLOGY_SERVICE_REST_PORT:-8082}}
       - REDIS_URL=${REDIS_URL:-redis://redis:${REDIS_CONTAINER_PORT:-6379}}
     depends_on:
       redis:

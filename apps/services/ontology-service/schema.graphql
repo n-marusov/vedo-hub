@@ -39,6 +39,17 @@ type ClassConnection {
 }
 
 """
+Flat class graph node with parents and annotations.
+"""
+type ClassGraphNode {
+	id: String!
+	label: String!
+	comment: String
+	parents: [String!]!
+	annotations: [Annotation!]!
+}
+
+"""
 Lightweight class summary used in list responses.
 """
 type ClassSummary {
@@ -246,6 +257,15 @@ type QueryRoot {
 		"""
 		ontologyId: String!
 	): [ClassTreeNode!]!
+	"""
+	Returns every class with parents and annotations for graph views.
+	"""
+	classGraph(
+		"""
+		Ontology ID
+		"""
+		ontologyId: String!
+	): [ClassGraphNode!]!
 	"""
 	Returns the ancestor chain (breadcrumb) for a class.
 	"""

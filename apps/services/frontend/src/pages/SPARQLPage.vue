@@ -2,10 +2,10 @@
 <template>
   <ProjectPage
     class="spq-page"
-    :aria-label="t('sparql.page_label')"
+    :aria-label="pageLabel"
     :icon="Search"
-    :title="t('sparql.title')"
-    :hint="t('sparql.page_hint')"
+    :title="pageTitle"
+    :hint="pageHint"
     :breadcrumbs="breadcrumbs"
   >
     <template #actions>
@@ -18,11 +18,73 @@
       :items="contextItems"
     />
 
+    <div class="spq-controls">
+      <SegmentedControl
+        v-model="queryLanguage"
+        data-testid="query-language-switch"
+        :label="t('sparql.language_label')"
+        :options="languageOptions"
+      />
+      <LlmPolicyIndicator
+        v-if="nlPolicy"
+        :external-provider="nlPolicy.external_provider"
+        :visibility="nlPolicy.ontology_visibility"
+        :provider-name="activeProvider || nlPolicy.provider_name"
+        :blocked="nlBlocked || !nlPolicy.available"
+      />
+      <Select
+        v-if="showProviderSelector"
+        v-model="selectedProvider"
+        data-testid="llm-provider-selector"
+        :label="t('sparql.llm_provider_label')"
+        :data-tooltip="t('ui_tooltips.sparql_provider')"
+        hide-label
+        :options="providerOptions"
+      />
+      <div class="spq-nl ui-form-inline">
+        <input
+          v-model="nlQuestion"
+          class="ui-input spq-nl__input"
+          type="text"
+          data-testid="sparql-nl-question"
+          :aria-label="t('sparql.nl_placeholder')"
+          :data-tooltip="t('ui_tooltips.sparql_nl_question')"
+          :placeholder="t('sparql.nl_placeholder')"
+          :disabled="nlDisabled"
+        />
+        <GhostButton
+          data-testid="sparql-nl-button"
+          :disabled="nlDisabled"
+          :data-tooltip="t('ui_tooltips.sparql_nl_button')"
+          @click="onNlClick"
+        >
+          🎤 {{ t('sparql.nl_button') }}
+        </GhostButton>
+        <GhostButton
+          v-if="nlConsent.granted.value"
+          data-testid="sparql-nl-withdraw"
+          :data-tooltip="t('ui_tooltips.sparql_withdraw_consent')"
+          @click="onWithdrawConsent"
+        >
+          {{ t('sparql.nl_dialog_withdraw') }}
+        </GhostButton>
+      </div>
+    </div>
+    <p v-if="nlError" class="spq-nl-error" role="alert" data-testid="sparql-nl-error">{{ nlError }}</p>
+
     <div class="spq-workspace">
       <aside class="spq-side">
         <SparqlBuilder
+          v-if="queryLanguage === 'sparql'"
           :classes="classes"
           :properties="properties"
+          :disabled="schemaLoading"
+          @update:query="onBuilderQuery"
+        />
+        <CypherBuilder
+          v-else
+          :classes="classes"
+          :relationship-types="relationshipTypes"
           :disabled="schemaLoading"
           @update:query="onBuilderQuery"
         />
@@ -51,7 +113,6 @@
         <SPARQLQueryEditor
           :query="queryText"
           :loading="loading"
-          :error="error"
           :results="resultsData"
           :show-results="false"
           @update:query="queryText = $event"
@@ -80,7 +141,16 @@
       />
     </div>
 
-    <div v-if="error && !results" class="spq-error" data-testid="spq-error">
+    <NlQueryOptInDialog
+      :open="nlDialogOpen"
+      :ontology-name="projectLabel"
+      :visibility="nlPolicy?.ontology_visibility || 'private'"
+      :provider-name="activeProvider"
+      @allow="onAllowNl"
+      @cancel="onCancelNl"
+    />
+
+    <div v-if="error" class="spq-error" data-testid="spq-error">
       <ErrorState
         :title="t('common.load_error')"
         :message="error"
@@ -107,31 +177,55 @@ import {
   fetchIntrospection,
   listSavedQueries
 } from '@/api/query-library'
-import { executeSparql } from '@/api/sparql'
+import type { QueryResult } from '@/api/query-result'
+import {
+  type NlQueryPolicy,
+  executeCypher,
+  executeSparql,
+  fetchNlQueryPolicy,
+  generateNlQuery
+} from '@/api/sparql'
+import { getSession } from '@/auth/session'
 import ProjectContextBar, { type ContextBarItem } from '@/components/layout/ProjectContextBar.vue'
 import ProjectPage from '@/components/layout/ProjectPage.vue'
+import SegmentedControl from '@/components/layout/SegmentedControl.vue'
+import CypherBuilder from '@/components/organisms/CypherBuilder.vue'
+import LlmPolicyIndicator from '@/components/organisms/LlmPolicyIndicator.vue'
+import NlQueryOptInDialog from '@/components/organisms/NlQueryOptInDialog.vue'
 import QueryResultView from '@/components/organisms/QueryResultView.vue'
 import SPARQLQueryEditor from '@/components/organisms/SPARQLQueryEditor.vue'
 import SavedQueryLibrary from '@/components/organisms/SavedQueryLibrary.vue'
 import SparqlBuilder from '@/components/organisms/SparqlBuilder.vue'
 import ErrorState from '@/components/ui-kit/ErrorState.vue'
+import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import Panel from '@/components/ui-kit/Panel.vue'
+import Select from '@/components/ui-kit/Select.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
 import StatusBadge from '@/components/ui-kit/StatusBadge.vue'
 import { useI18n } from '@/composables/useI18n'
+import { useNlQueryConsent } from '@/composables/useNlQueryConsent'
 import { useProjectBreadcrumbs } from '@/composables/useProjectBreadcrumbs'
 import { type SparqlExportFormat, downloadSparqlResults } from '@/utils/sparql-export'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError, errorCodeOf } from '@/utils/user-facing-error'
 import { Folder, GitBranch, Search } from '@lucide/vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 const { t } = useI18n()
 const route = useRoute()
 const projectId = computed(() => String(route.params.id ?? ''))
 const { projectLabel, projectBreadcrumbs } = useProjectBreadcrumbs(projectId)
-const breadcrumbs = computed(() => [...projectBreadcrumbs.value, { label: t('sparql.title') }])
+const pageTitle = computed(() =>
+  queryLanguage.value === 'cypher' ? t('sparql.cypher_title') : t('sparql.title')
+)
+const pageHint = computed(() =>
+  queryLanguage.value === 'cypher' ? t('sparql.cypher_page_hint') : t('sparql.page_hint')
+)
+const pageLabel = computed(() =>
+  queryLanguage.value === 'cypher' ? t('sparql.cypher_page_label') : t('sparql.page_label')
+)
+const breadcrumbs = computed(() => [...projectBreadcrumbs.value, { label: pageTitle.value }])
 const branch = computed(() => String(route.query.branch ?? route.query.ref ?? 'main'))
 const commit = computed(() => (route.query.commit ? String(route.query.commit) : ''))
 const contextItems = computed<ContextBarItem[]>(() => {
@@ -146,18 +240,70 @@ const contextItems = computed<ContextBarItem[]>(() => {
 
 const error = ref<string | null>(null)
 const queryText = ref('')
-const results = ref<{
-  columns: string[]
-  rows: unknown[][]
-  total: number
-  executionTimeMs: number
-} | null>(null)
+const queryLanguage = ref<'sparql' | 'cypher'>('sparql')
+const results = ref<QueryResult | null>(null)
 const loading = ref(false)
+const languageOptions = computed(() => [
+  {
+    value: 'sparql',
+    label: t('sparql.language_sparql'),
+    tooltip: t('ui_tooltips.sparql_language_sparql')
+  },
+  {
+    value: 'cypher',
+    label: t('sparql.language_cypher'),
+    tooltip: t('ui_tooltips.sparql_language_cypher')
+  }
+])
+watch(
+  queryLanguage,
+  (language, previous) => {
+    if (language === previous) return
+    queryText.value = ''
+    results.value = null
+    error.value = null
+    logUiEvent('query.language.changed', { dialect: language }, 'debug')
+  },
+  { flush: 'sync' }
+)
 
 const classes = ref<IntrospectionClass[]>([])
 const properties = ref<IntrospectionProperty[]>([])
+const relationshipTypes = ref<string[]>([])
 const schemaLoading = ref(false)
 const schemaError = ref<string | null>(null)
+
+const nlPolicy = ref<NlQueryPolicy | null>(null)
+const nlQuestion = ref('')
+const nlDialogOpen = ref(false)
+const nlGenerating = ref(false)
+const nlError = ref<string | null>(null)
+const selectedProvider = ref('')
+const session = getSession()
+const nlConsentUser = session
+  ? `${session.tenantId || 'tenant'}:${session.userId || 'user'}`
+  : 'anon'
+const consentOntologyId = ref(projectId.value)
+const nlConsent = useNlQueryConsent(projectId, consentOntologyId, nlConsentUser)
+const activeProvider = computed(() => selectedProvider.value || nlPolicy.value?.provider_name || '')
+const nlBlocked = computed(() =>
+  Boolean(nlPolicy.value?.external_provider && !nlPolicy.value.external_allowed)
+)
+const nlDisabled = computed(
+  () => !nlPolicy.value?.available || nlBlocked.value || nlGenerating.value
+)
+const showProviderSelector = computed(() => {
+  const providers = nlPolicy.value?.providers ?? []
+  return Boolean(
+    nlPolicy.value?.external_provider && nlPolicy.value.external_allowed && providers.length > 1
+  )
+})
+const providerOptions = computed(() =>
+  (nlPolicy.value?.providers ?? []).map((provider) => ({
+    value: provider.id,
+    label: provider.label
+  }))
+)
 
 const savedQueries = ref<SavedQuery[]>([])
 const savedLoading = ref(false)
@@ -194,6 +340,7 @@ async function loadSchema(): Promise<void> {
     const fragment = await fetchIntrospection(projectId.value, branch.value)
     classes.value = fragment.classes
     properties.value = fragment.properties
+    relationshipTypes.value = fragment.relationship_types
   } catch (err) {
     schemaError.value = describeApiError(err, t, 'sparql')
     logUiEvent(
@@ -219,28 +366,54 @@ async function loadSavedQueries(): Promise<void> {
   }
 }
 
+async function loadNlPolicy(): Promise<void> {
+  if (!projectId.value) return
+  try {
+    const policy = await fetchNlQueryPolicy(projectId.value)
+    consentOntologyId.value = policy.ontology_id || projectId.value
+    nlPolicy.value = policy
+    selectedProvider.value = policy.default_provider || policy.provider_name
+  } catch (err) {
+    nlPolicy.value = null
+    logUiEvent(
+      'sparql.nl_policy.failed',
+      { projectId: projectId.value, errorCode: errorCodeOf(err) },
+      'debug'
+    )
+  }
+}
+
 onMounted(() => {
   void loadSchema()
   void loadSavedQueries()
+  void loadNlPolicy()
 })
 
 function onBuilderQuery(q: string): void {
   queryText.value = q
   error.value = null
-  logUiEvent('sparql.builder.generated', { length: q.length })
+  logUiEvent(
+    queryLanguage.value === 'cypher' ? 'cypher.builder.generated' : 'sparql.builder.generated',
+    { dialect: queryLanguage.value, length: q.length }
+  )
 }
 
 function onLoadSavedQuery(item: {
   id: string
   name: string
   query_text: string
+  dialect?: string
 }): void {
+  queryLanguage.value = item.dialect === 'cypher' ? 'cypher' : 'sparql'
   queryText.value = item.query_text
   error.value = null
   logUiEvent('sparql.saved_query.loaded', { id: item.id })
 }
 
-async function onSaveQuery(name: string): Promise<void> {
+async function onSaveQuery(payload: {
+  name: string
+  visibility: 'private' | 'project'
+}): Promise<void> {
   if (!queryText.value.trim()) {
     savedError.value = t('sparql.save_requires_query')
     return
@@ -249,10 +422,10 @@ async function onSaveQuery(name: string): Promise<void> {
   savedError.value = null
   try {
     const created = await createSavedQuery(projectId.value, {
-      name,
-      dialect: 'sparql',
+      name: payload.name,
+      dialect: queryLanguage.value,
       query_text: queryText.value,
-      visibility: 'private'
+      visibility: payload.visibility
     })
     savedQueries.value = [...savedQueries.value, created]
     logUiEvent('sparql.saved_query.created', { id: created.id })
@@ -280,10 +453,11 @@ async function onRunQuery(q?: string): Promise<void> {
   error.value = null
   loading.value = true
 
+  const dialect = queryLanguage.value
   console.debug(
     JSON.stringify({
       level: 'debug',
-      msg: 'sparql.query.executing',
+      msg: dialect === 'cypher' ? 'cypher.query.executing' : 'sparql.query.executing',
       ontologyId: projectId.value,
       branch: branch.value,
       queryLength: sparqlQuery.length,
@@ -293,19 +467,33 @@ async function onRunQuery(q?: string): Promise<void> {
 
   try {
     // REST call — goes through API Gateway DoS protection (CircuitBreakerMiddleware).
-    const data = await executeSparql({
-      ontologyId: projectId.value,
-      query: sparqlQuery,
-      limit: 100,
-      offset: 0
-    })
+    const data =
+      dialect === 'cypher'
+        ? await executeCypher({
+            ontologyId: projectId.value,
+            query: sparqlQuery,
+            limit: 100,
+            offset: 0
+          })
+        : await executeSparql({
+            ontologyId: projectId.value,
+            query: sparqlQuery,
+            limit: 100,
+            offset: 0
+          })
 
-    results.value = {
-      columns: data.columns || [],
-      rows: data.rows || [],
-      total: data.total || 0,
-      executionTimeMs: data.executionTimeMs || 0
-    }
+    results.value = data
+    logUiEvent(
+      dialect === 'cypher' ? 'cypher.query.executed' : 'sparql.query.executed',
+      {
+        ontologyId: projectId.value,
+        dialect,
+        queryLength: sparqlQuery.length,
+        rowCount: data.total,
+        executionTimeMs: data.executionTimeMs
+      },
+      'debug'
+    )
   } catch (err) {
     const mapped = mapApiError(err)
     const message =
@@ -313,9 +501,10 @@ async function onRunQuery(q?: string): Promise<void> {
         ? t('sparql.readonly_error')
         : describeApiError(err, t, 'sparql')
     error.value = message
+    results.value = null
     logUiEvent(
-      'sparql.query.failed',
-      { ontologyId: projectId.value, errorCode: errorCodeOf(err) },
+      dialect === 'cypher' ? 'cypher.query.failed' : 'sparql.query.failed',
+      { ontologyId: projectId.value, dialect, errorCode: errorCodeOf(err) },
       'debug'
     )
   } finally {
@@ -326,6 +515,63 @@ async function onRunQuery(q?: string): Promise<void> {
 function onExportQuery(_q: string, format: SparqlExportFormat): void {
   if (!results.value) return
   onExportResults(format)
+}
+
+async function runNl(): Promise<void> {
+  const question = nlQuestion.value.trim()
+  if (!question || !nlPolicy.value?.available || nlBlocked.value) return
+  if (question.length > (nlPolicy.value.max_length || 2000)) {
+    nlError.value = t('sparql.nl_query_too_long')
+    return
+  }
+  nlGenerating.value = true
+  nlError.value = null
+  try {
+    const response = await generateNlQuery(projectId.value, {
+      query: question,
+      dialect: queryLanguage.value,
+      provider: activeProvider.value,
+      consent: !nlPolicy.value.external_provider || nlConsent.granted.value
+    })
+    queryText.value = response.query
+    logUiEvent(
+      'nl_query.generated',
+      { dialect: response.dialect, length: response.query.length },
+      'debug'
+    )
+  } catch (err) {
+    nlError.value = describeApiError(err, t, 'sparql')
+    logUiEvent('nl_query.failed', { errorCode: errorCodeOf(err) }, 'debug')
+  } finally {
+    nlGenerating.value = false
+  }
+}
+
+function onNlClick(): void {
+  if (!nlPolicy.value?.available || nlBlocked.value) return
+  if (nlPolicy.value.external_provider && !nlConsent.granted.value) {
+    nlDialogOpen.value = true
+    return
+  }
+  void runNl()
+}
+
+async function onAllowNl(): Promise<void> {
+  await nlConsent.grant(activeProvider.value)
+  nlDialogOpen.value = false
+  logUiEvent('nl_query.opt_in', { provider: activeProvider.value }, 'debug')
+  await runNl()
+}
+
+async function onCancelNl(): Promise<void> {
+  await nlConsent.deny(activeProvider.value)
+  nlDialogOpen.value = false
+  logUiEvent('nl_query.opt_in', { decision: 'denied', provider: activeProvider.value }, 'debug')
+}
+
+async function onWithdrawConsent(): Promise<void> {
+  await nlConsent.withdraw(activeProvider.value)
+  logUiEvent('nl_query.withdrawn', { provider: activeProvider.value }, 'debug')
 }
 
 function onExportResults(format: string): void {
@@ -345,18 +591,18 @@ function onExportResults(format: string): void {
 
 function onFormatQuery(q: string): void {
   if (!q || !q.trim()) return
-  // Simple SPARQL formatting — uppercase keywords, normalize whitespace, newlines before clauses
+  const isCypher = queryLanguage.value === 'cypher'
+  const keywordPattern = isCypher
+    ? /\b(match|optional\s+match|where|return|order\s+by|limit|skip|with|unwind|distinct|as|desc|asc|and|or|not|in|is|null|true|false)\b/gi
+    : /\b(select|where|filter|limit|offset|order\s+by|group\s+by|having|optional|union|minus|bind|values|distinct|reduced|as|desc|asc|prefix|base|construct|describe|ask|from|named|graph|service|sameTerm|isIRI|isBlank|isLiteral|str|lang|datatype|bound|if|coalesce|exists|not\s+exists|in|not\s+in|replace|regex|substr|strlen|ucase|lcase|encode_for_uri|contains|strstarts|strends|abs|round|ceil|floor|rand|now|year|month|day|hours|minutes|seconds|timezone|tz|md5|sha1|sha256|sha384|sha512|true|false|a)\b/gi
+  const clausePattern = isCypher
+    ? /(OPTIONAL MATCH|MATCH|WHERE|RETURN|ORDER BY|LIMIT|SKIP|WITH|UNWIND)\s/g
+    : /(SELECT|WHERE|FILTER|LIMIT|OFFSET|ORDER BY|GROUP BY|HAVING|OPTIONAL|UNION|MINUS|BIND|VALUES|DISTINCT|REDUCED|PREFIX|BASE|CONSTRUCT|DESCRIBE|ASK|FROM|NAMED|GRAPH|SERVICE)\s/g
   const formatted = q
     .replace(/\s+/g, ' ')
     .trim()
-    .replace(
-      /\b(select|where|filter|limit|offset|order\s+by|group\s+by|having|optional|union|minus|bind|values|distinct|reduced|as|desc|asc|prefix|base|construct|describe|ask|from|named|graph|service|sameTerm|isIRI|isBlank|isLiteral|str|lang|datatype|bound|if|coalesce|exists|not\s+exists|in|not\s+in|replace|regex|substr|strlen|ucase|lcase|encode_for_uri|contains|strstarts|strends|abs|round|ceil|floor|rand|now|year|month|day|hours|minutes|seconds|timezone|tz|md5|sha1|sha256|sha384|sha512|true|false|a)\b/gi,
-      (match: string) => match.toUpperCase()
-    )
-    .replace(
-      /(SELECT|WHERE|FILTER|LIMIT|OFFSET|ORDER BY|GROUP BY|HAVING|OPTIONAL|UNION|MINUS|BIND|VALUES|DISTINCT|REDUCED|PREFIX|BASE|CONSTRUCT|DESCRIBE|ASK|FROM|NAMED|GRAPH|SERVICE)\s/g,
-      '\n$1 '
-    )
+    .replace(keywordPattern, (match: string) => match.toUpperCase())
+    .replace(clausePattern, '\n$1 ')
     .replace(/\n\s*\n/g, '\n')
   queryText.value = formatted
   error.value = null
@@ -364,7 +610,7 @@ function onFormatQuery(q: string): void {
   console.debug(
     JSON.stringify({
       level: 'debug',
-      msg: 'sparql.query.formatted',
+      msg: isCypher ? 'cypher.query.formatted' : 'sparql.query.formatted',
       ts: new Date().toISOString()
     })
   )

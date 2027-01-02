@@ -16,6 +16,7 @@
           type="button"
           data-testid="diff-swap"
           :aria-label="t('diff.swap')"
+          :data-tooltip="t('editor_tooltips.diff_swap')"
           @click="swapRevisions"
         >
           <ArrowLeftRight :size="14" aria-hidden="true" />
@@ -35,6 +36,7 @@
             data-testid="diff-search"
             :placeholder="t('diff.search_placeholder')"
             :aria-label="t('diff.search_placeholder')"
+            :data-tooltip="t('editor_tooltips.diff_search')"
           />
         </label>
 
@@ -44,6 +46,7 @@
             data-testid="diff-filter"
             hide-label
             :label="t('diff.filter_label')"
+            :data-tooltip="t('editor_tooltips.diff_filter')"
             :options="[
               { value: 'all', label: t('diff.filter_all') },
               { value: 'added', label: t('diff.filter_added') },
@@ -63,6 +66,7 @@
             type="button"
             data-testid="diff-mode-semantic"
             :aria-pressed="modeState === 'semantic'"
+            :data-tooltip="t('editor_tooltips.diff_mode_semantic')"
             @click="setMode('semantic')"
           >
             {{ t('diff.mode_semantic') }}
@@ -73,6 +77,7 @@
             type="button"
             data-testid="diff-mode-raw"
             :aria-pressed="modeState === 'raw'"
+            :data-tooltip="t('editor_tooltips.diff_mode_raw')"
             @click="setMode('raw')"
           >
             {{ t('diff.mode_raw') }}
@@ -87,6 +92,7 @@
           :disabled="createMrDisabled"
           :aria-disabled="createMrDisabled"
           :title="createMrBlockedReason || undefined"
+          :data-tooltip="t('editor_tooltips.diff_create_mr')"
           @click="onCreateMr"
         >
           {{ t('diff.create_mr') }}
@@ -100,7 +106,7 @@
 
     <div v-else-if="error" class="semantic-diff__state semantic-diff__state--error" data-testid="diff-error" role="alert">
       <span>{{ error }}</span>
-      <button class="semantic-diff__btn" type="button" @click="$emit('retry')">
+      <button class="semantic-diff__btn" type="button" :data-tooltip="t('editor_tooltips.diff_retry')" @click="$emit('retry')">
         {{ t('common.retry') }}
       </button>
     </div>

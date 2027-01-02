@@ -126,7 +126,12 @@ func RegisterRoutesWithDatabases(r *gin.Engine, grpcPool *proxy.GrpcClientPool, 
 		getEnv("VERSIONING_SERVICE_URL", "http://localhost:8083"),
 		getEnv("COMMENTING_SERVICE_URL", "http://localhost:8087"),
 	)
-	searchHandler := handlers.NewSearchHandler(scopeSource)
+	searchHandler := handlers.NewSearchHandlerWithSources(
+		scopeSource,
+		getEnv("ONTOLOGY_SERVICE_URL", "http://localhost:8082"),
+		getEnv("VERSIONING_SERVICE_URL", "http://localhost:8083"),
+		getEnv("COMMENTING_SERVICE_URL", "http://localhost:8087"),
+	)
 	api.GET("/dashboard", dashboardHandler.HandleGetDashboard)
 	api.GET("/inbox", inboxHandler.HandleList)
 	api.GET("/inbox/counters", inboxHandler.HandleCounters)
@@ -527,6 +532,12 @@ func RegisterRoutesWithDatabases(r *gin.Engine, grpcPool *proxy.GrpcClientPool, 
 	queryHandler := handlers.NewQueryHandler(ontologyProxy, queryMaxLimit, ontologyGrpc)
 	api.POST("/sparql", handlers.RequireQueryObjectAccess(orgClient), queryHandler.HandleSPARQL)
 	api.POST("/cypher", handlers.RequireQueryObjectAccess(orgClient), queryHandler.HandleCYPHER)
+
+	// NL query opt-in endpoints — provider policy, consent-gated generation, consent audit.
+	nlQueryHandler := handlers.NewNLQueryHandler(aiOrchGrpc, orgClient)
+	api.GET("/projects/:id/query/nl-policy", handlers.RequireObjectAccess(orgClient), nlQueryHandler.HandlePolicy)
+	api.POST("/projects/:id/query/generate", handlers.RequireObjectAccess(orgClient), nlQueryHandler.HandleGenerate)
+	api.POST("/projects/:id/query/nl-consent", handlers.RequireObjectAccess(orgClient), nlQueryHandler.HandleConsent)
 
 	// Metrics-service proxy — ontology metrics read endpoints (Python FastAPI, port 8084).
 	metricsProxy := mustNewProxy(

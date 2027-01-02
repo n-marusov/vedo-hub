@@ -65,6 +65,7 @@
                     data-testid="workspace-ai-close"
                     :label="t('ontology_workspace.ai_close')"
                     :title="t('ontology_workspace.ai_close')"
+                    :data-tooltip="t('editor_tooltips.ai_close')"
                     @click="closeAiPanel"
                   >
                     <X :size="16" aria-hidden="true" />
@@ -126,6 +127,7 @@
                       class="nl-prompt__textarea ui-textarea"
                       data-testid="nl-to-owl-input"
                       :placeholder="t('ontology_workspace.nl_placeholder')"
+                      :data-tooltip="t('editor_tooltips.nl_prompt')"
                       :disabled="isGenerating"
                       rows="4"
                     ></textarea>
@@ -135,6 +137,7 @@
                         data-testid="nl-to-owl-generate"
                         :loading="isGenerating"
                         :disabled="!nlPrompt.trim() || isGenerating"
+                        :data-tooltip="t('editor_tooltips.nl_generate')"
                         @click="handleGenerateFromText"
                       >
                         {{ isGenerating ? t('ontology_workspace.generating') : t('ontology_workspace.generate') }}
@@ -148,7 +151,7 @@
                   <div class="nl-error">
                     <span class="nl-error__icon">!</span>
                     <span>{{ generationError }}</span>
-                    <GhostButton size="sm" class="nl-error__retry" @click="handleGenerateFromText">{{ t('common.retry') }}</GhostButton>
+                    <GhostButton size="sm" class="nl-error__retry" :data-tooltip="t('editor_tooltips.retry_generation')" @click="handleGenerateFromText">{{ t('common.retry') }}</GhostButton>
                   </div>
                 </div>
 
@@ -166,12 +169,14 @@
                         data-testid="refinement-input"
                         type="text"
                         :placeholder="t('ontology_workspace.refine_placeholder')"
+                        :data-tooltip="t('editor_tooltips.refinement_input')"
                         :disabled="isRefining"
                       />
                       <PrimaryButton
                         data-testid="refinement-submit"
                         :loading="isRefining"
                         :disabled="!refinementFeedback.trim() || isRefining || refinementLimitReached"
+                        :data-tooltip="t('editor_tooltips.refinement_submit')"
                         @click="handleRefine"
                       >
                         {{ isRefining ? t('ontology_workspace.refining') : t('ontology_workspace.refine') }}
@@ -242,6 +247,7 @@
                     data-testid="graph-neighborhood-depth"
                     hide-label
                     :label="t('graph.neighborhood_depth')"
+                    :data-tooltip="t('editor_tooltips.graph_depth')"
                     :options="neighborhoodDepthOptions"
                     @update:model-value="onGraphNeighborhoodDepthChange"
                   />
@@ -255,6 +261,7 @@
                   :pressed="isFullscreen"
                   :label="isFullscreen ? t('ontology_workspace.exit_fullscreen') : t('ontology_workspace.enter_fullscreen')"
                   :title="isFullscreen ? t('ontology_workspace.exit_fullscreen') : t('ontology_workspace.enter_fullscreen')"
+                  :data-tooltip="isFullscreen ? t('editor_tooltips.fullscreen_exit') : t('editor_tooltips.fullscreen_enter')"
                   @click="toggleFullscreen()"
                 >
                   <Minimize2 v-if="isFullscreen" :size="16" aria-hidden="true" />
@@ -268,6 +275,7 @@
                   aria-controls="workspace-class-drawer"
                   :aria-expanded="leftDrawerOpen"
                   :aria-label="t('ontology_workspace.class_tree_panel')"
+                  :data-tooltip="t('editor_tooltips.tree_drawer')"
                   @click="togglePanel('tree')"
                 >
                   {{ t('ontology_workspace.class_tree_panel') }}
@@ -280,6 +288,7 @@
                   aria-controls="workspace-inspector-drawer"
                   :aria-expanded="rightDrawerOpen"
                   :aria-label="t('ontology_workspace.inspector_panel')"
+                  :data-tooltip="t('editor_tooltips.inspector_drawer')"
                   @click="togglePanel('inspector')"
                 >
                   {{ t('ontology_workspace.inspector_panel') }}
@@ -305,6 +314,7 @@
                     size="sm"
                     class="drawer-close-btn"
                     :aria-label="t('common.close')"
+                    :data-tooltip="t('editor_tooltips.drawer_close')"
                     @click="closeDrawers('tree')"
                   >
                     {{ t('common.close') }}
@@ -326,6 +336,7 @@
                   :min="200"
                   :max="treeMax"
                   :label="t('ontology_workspace.resize_tree')"
+                  :data-tooltip="t('editor_tooltips.resize_tree')"
                   data-testid="workspace-resize-tree"
                   @update:model-value="treeWidth = $event"
                   @resize="onPanelResize('tree', $event)"
@@ -427,14 +438,18 @@
                           v-if="selectedClassId"
                           size="sm"
                           data-testid="show-all-individuals"
+                          :data-tooltip="t('editor_tooltips.show_all_individuals')"
                           @click="clearObjectsFilter"
                         >
                           {{ t('ontology_workspace.show_all_individuals') }}
                         </GhostButton>
                       </div>
                       <template v-else>
-                        <div class="indiv-head">
-                          <span class="i-name">{{ t('ontology_workspace.col_name') }}</span>
+                        <div class="indiv-head" :style="{ gridTemplateColumns: aboxGridTemplate }">
+                          <span class="i-check" aria-hidden="true"></span>
+                          <span v-if="aboxColumns.includes('name')" class="i-name">
+                            {{ t('ontology_workspace.col_name') }}
+                          </span>
                           <span v-if="aboxColumns.includes('type')" class="i-type">
                             {{ t('ontology_workspace.col_type') }}
                           </span>
@@ -447,12 +462,14 @@
                           :key="item.id"
                           class="indiv-row"
                           :class="{ 'indiv-row--selected': selectedIndividualIds.includes(item.id) }"
+                          :style="{ gridTemplateColumns: aboxGridTemplate }"
                           @click="toggleIndividualSelection(item.id)"
                         >
                           <Checkbox
                             :model-value="selectedIndividualIds.includes(item.id)"
                             :label="item.label ?? item.id"
                             :testid="'abox-row-checkbox'"
+                            :tooltip="t('editor_tooltips.row_checkbox')"
                             @click.stop
                             @update:model-value="toggleIndividualSelection(item.id)"
                           />
@@ -461,6 +478,7 @@
                               size="sm"
                               class="indiv-row__open"
                               data-testid="abox-row-open"
+                              :data-tooltip="t('editor_tooltips.row_open')"
                               @click.stop="openIndividual(item.id)"
                             >
                               {{ item.label }}
@@ -536,6 +554,7 @@
                           <GhostButton
                             size="sm"
                             class="property-summary-row__name"
+                            :data-tooltip="t('editor_tooltips.property_summary_open', { name: prop.label || prop.id })"
                             @click="selectProperty(prop.id)"
                           >
                             {{ prop.label || prop.id }}
@@ -570,6 +589,7 @@
                           <GhostButton
                             size="sm"
                             class="property-summary-row__name"
+                            :data-tooltip="t('editor_tooltips.property_summary_open', { name: prop.label || prop.id })"
                             @click="selectProperty(prop.id)"
                           >
                             {{ prop.label || prop.id }}
@@ -607,6 +627,7 @@
                   :min="260"
                   :max="inspectorMax"
                   :label="t('ontology_workspace.resize_inspector')"
+                  :data-tooltip="t('editor_tooltips.resize_inspector')"
                   :invert="true"
                   data-testid="workspace-resize-inspector"
                   @update:model-value="inspectorWidth = $event"
@@ -630,6 +651,7 @@
                     size="sm"
                     class="drawer-close-btn"
                     :aria-label="t('common.close')"
+                    :data-tooltip="t('editor_tooltips.drawer_close')"
                     @click="closeDrawers('inspector')"
                   >
                     {{ t('common.close') }}
@@ -638,6 +660,7 @@
                     <GhostButton
                       size="sm"
                       data-testid="workspace-inspector-back"
+                      :data-tooltip="t('editor_tooltips.inspector_back')"
                       @click="inspectorBack"
                     >
                       <ArrowLeft :size="14" aria-hidden="true" />
@@ -660,6 +683,7 @@
                     v-if="selectedClassId"
                     class="workspace-ai-suggestions"
                     :title="t('ontology_workspace.ai_import_title')"
+                    :tooltip="t('editor_tooltips.ai_suggestions_toggle')"
                     :open="aiSuggestionsOpen"
                     @toggle="aiSuggestionsOpen = !aiSuggestionsOpen"
                   >
@@ -751,17 +775,17 @@
         <div class="bulk-dialog" data-testid="abox-bulk-edit-dialog">
           <label class="bulk-dialog__field">
             <span>{{ t('ontology_workspace.col_name') }}</span>
-            <input v-model="bulkEditLabel" class="ui-input" type="text" data-testid="abox-bulk-edit-label" />
+            <input v-model="bulkEditLabel" class="ui-input" type="text" data-testid="abox-bulk-edit-label" :data-tooltip="t('editor_tooltips.bulk_edit_label')" />
           </label>
           <label class="bulk-dialog__field">
             <span>{{ t('ontology_workspace.col_type') }}</span>
-            <input v-model="bulkEditComment" class="ui-input" type="text" data-testid="abox-bulk-edit-comment" />
+            <input v-model="bulkEditComment" class="ui-input" type="text" data-testid="abox-bulk-edit-comment" :data-tooltip="t('editor_tooltips.bulk_edit_comment')" />
           </label>
           <p v-if="bulkError" class="panel-state panel-state--error" role="alert">{{ bulkError }}</p>
         </div>
         <template #footer>
-          <GhostButton @click="showBulkEditDialog = false">{{ t('common.cancel') }}</GhostButton>
-          <PrimaryButton :loading="bulkBusy" data-testid="abox-bulk-edit-submit" @click="submitBulkEdit">
+          <GhostButton :data-tooltip="t('editor_tooltips.dialog_cancel')" @click="showBulkEditDialog = false">{{ t('common.cancel') }}</GhostButton>
+          <PrimaryButton :loading="bulkBusy" data-testid="abox-bulk-edit-submit" :data-tooltip="t('editor_tooltips.bulk_edit_submit')" @click="submitBulkEdit">
             {{ t('abox.bulk_edit') }}
           </PrimaryButton>
         </template>
@@ -776,7 +800,7 @@
         <div class="bulk-dialog" data-testid="abox-bulk-delete-dialog">
           <p>{{ t('abox.bulk_delete_confirm', { count: String(selectedIndividualIds.length) }) }}</p>
           <label class="bulk-dialog__check">
-            <input v-model="bulkDeleteCascade" type="checkbox" data-testid="abox-bulk-delete-cascade" />
+            <input v-model="bulkDeleteCascade" type="checkbox" data-testid="abox-bulk-delete-cascade" :data-tooltip="t('editor_tooltips.bulk_delete_cascade')" />
             <span>{{ t('abox.bulk_delete_cascade') }}</span>
           </label>
           <ul v-if="bulkDeleteConflicts.length" class="bulk-dialog__conflicts" role="alert" data-testid="abox-bulk-delete-conflicts">
@@ -787,8 +811,8 @@
           <p v-if="bulkError" class="panel-state panel-state--error" role="alert">{{ bulkError }}</p>
         </div>
         <template #footer>
-          <GhostButton @click="showBulkDeleteDialog = false">{{ t('common.cancel') }}</GhostButton>
-          <PrimaryButton :loading="bulkBusy" data-testid="abox-bulk-delete-submit" @click="submitBulkDelete">
+          <GhostButton :data-tooltip="t('editor_tooltips.dialog_cancel')" @click="showBulkDeleteDialog = false">{{ t('common.cancel') }}</GhostButton>
+          <PrimaryButton :loading="bulkBusy" data-testid="abox-bulk-delete-submit" :data-tooltip="t('editor_tooltips.bulk_delete_submit')" @click="submitBulkDelete">
             {{ t('abox.bulk_delete') }}
           </PrimaryButton>
         </template>
@@ -869,7 +893,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { generateFromText, refineSequence } from '../api/ai'
 import type { AiGenerationResult } from '../api/ai'
 import type { RefInfo } from '../api/versioning'
-import { CLASS_TREE_QUERY, LIST_INDIVIDUALS_QUERY } from '../apollo/queries'
+import { CLASS_GRAPH_QUERY, CLASS_TREE_QUERY, LIST_INDIVIDUALS_QUERY } from '../apollo/queries'
 import type { AiSuggestion, ExtractionPreview, SequenceStep } from '../types/extraction'
 
 const route = useRoute()
@@ -1070,22 +1094,47 @@ const switcherRefs = computed<RefInfo[]>(() => [
 ])
 
 const centerViewOptions = computed(() => [
-  { value: 'objects', label: t('ontology_workspace.center_view_objects') },
-  { value: 'graph', label: t('ontology_workspace.center_view_graph') }
+  {
+    value: 'objects',
+    label: t('ontology_workspace.center_view_objects'),
+    tooltip: t('editor_tooltips.center_objects')
+  },
+  {
+    value: 'graph',
+    label: t('ontology_workspace.center_view_graph'),
+    tooltip: t('editor_tooltips.center_graph')
+  }
 ])
 const objectsSubTabOptions = computed(() => [
-  { value: 'objects', label: t('ontology_workspace.objects_subtab_objects') },
-  { value: 'literals', label: t('ontology_workspace.objects_subtab_literals') },
-  { value: 'references', label: t('ontology_workspace.objects_subtab_references') }
+  {
+    value: 'objects',
+    label: t('ontology_workspace.objects_subtab_objects'),
+    tooltip: t('editor_tooltips.objects_subtab_objects')
+  },
+  {
+    value: 'literals',
+    label: t('ontology_workspace.objects_subtab_literals'),
+    tooltip: t('editor_tooltips.objects_subtab_literals')
+  },
+  {
+    value: 'references',
+    label: t('ontology_workspace.objects_subtab_references'),
+    tooltip: t('editor_tooltips.objects_subtab_references')
+  }
 ])
 const graphKindOptions = computed(() => [
-  { value: 'tbox', label: t('graph.kind_tbox') },
-  { value: 'abox', label: t('graph.kind_abox') }
+  { value: 'tbox', label: t('graph.kind_tbox'), tooltip: t('editor_tooltips.graph_kind_tbox') },
+  { value: 'abox', label: t('graph.kind_abox'), tooltip: t('editor_tooltips.graph_kind_abox') }
 ])
 const graphViewModeOptions = computed(() => [
-  { value: '2d', label: t('graph.view_2d') },
-  { value: '3d', label: t('graph.view_3d'), disabled: !webglSupported },
-  { value: 'table', label: t('graph.view_table') }
+  { value: '2d', label: t('graph.view_2d'), tooltip: t('editor_tooltips.graph_view_2d') },
+  {
+    value: '3d',
+    label: t('graph.view_3d'),
+    disabled: !webglSupported,
+    tooltip: t('editor_tooltips.graph_view_3d')
+  },
+  { value: 'table', label: t('graph.view_table'), tooltip: t('editor_tooltips.graph_view_table') }
 ])
 const neighborhoodDepthOptions = computed(() => [
   { value: '1', label: '1' },
@@ -1142,19 +1191,29 @@ const aiTabItems = computed(() => [
     value: 'document',
     label: t('ontology_workspace.document_import'),
     icon: FileText,
-    testid: 'ai-tab-document'
+    testid: 'ai-tab-document',
+    tooltip: t('editor_tooltips.ai_tab_document')
   },
   {
     value: 'nl-to-owl',
     label: 'NL→OWL',
     icon: MessageSquare,
-    testid: 'ai-tab-nl-to-owl'
+    testid: 'ai-tab-nl-to-owl',
+    tooltip: t('editor_tooltips.ai_tab_nl')
   }
 ])
 
 const uploadModeOptions = computed(() => [
-  { value: 'single', label: t('ontology_workspace.single_file') },
-  { value: 'batch', label: t('ontology_workspace.batch_upload') }
+  {
+    value: 'single',
+    label: t('ontology_workspace.single_file'),
+    tooltip: t('editor_tooltips.ai_mode_single')
+  },
+  {
+    value: 'batch',
+    label: t('ontology_workspace.batch_upload'),
+    tooltip: t('editor_tooltips.ai_mode_batch')
+  }
 ])
 
 // ── NL→OWL Generation state ────────────────────────────────────────────────
@@ -1426,10 +1485,27 @@ async function handleRefine(): Promise<void> {
 
 // ── Graph visualization data ───────────────────────────────────────────────────────────
 
+type ClassGraphAnnotation = { propertyIri: string; value: string }
+type ClassGraphNode = {
+  id: string
+  label: string
+  comment?: string | null
+  parents?: string[] | null
+  annotations?: ClassGraphAnnotation[] | null
+}
+
+type FlatClassNode = {
+  id: string
+  label: string
+  comment?: string | null
+  parentId?: string
+  parents: string[]
+  annotations: ClassGraphAnnotation[]
+}
+
 // Recursively flatten the class tree so nested children appear as graph nodes.
 // CLASS_TREE_QUERY returns a recursive { id, label, comment, children } shape;
-// without flattening, only top-level classes would be visualized and subclass edges
-// (and any individual→child-class edges) would silently drop.
+// CLASS_GRAPH_QUERY returns a flat list with every parent and annotation.
 function flattenClassTree(
   nodes: ReadonlyArray<{
     id: string
@@ -1437,18 +1513,8 @@ function flattenClassTree(
     comment?: string | null
     children?: unknown[]
   }>
-): Array<{
-  id: string
-  label: string
-  comment?: string | null
-  parentId?: string
-}> {
-  const out: Array<{
-    id: string
-    label: string
-    comment?: string | null
-    parentId?: string
-  }> = []
+): FlatClassNode[] {
+  const out: FlatClassNode[] = []
   const walk = (
     list: ReadonlyArray<{
       id: string
@@ -1459,7 +1525,14 @@ function flattenClassTree(
     parentId?: string
   ) => {
     for (const n of list) {
-      out.push({ id: n.id, label: n.label, comment: n.comment, parentId })
+      out.push({
+        id: n.id,
+        label: n.label,
+        comment: n.comment,
+        parentId,
+        parents: parentId ? [parentId] : [],
+        annotations: []
+      })
       const kids = Array.isArray(n.children)
         ? (n.children as Array<{
             id: string
@@ -1476,7 +1549,22 @@ function flattenClassTree(
 }
 
 // Flattened class list (all classes including nested children) for graph rendering
-const flatClasses = computed(() => flattenClassTree(classTree.value))
+const flatClasses = computed<FlatClassNode[]>(() => {
+  if (classGraph.value.length > 0) {
+    return classGraph.value.map((node) => {
+      const parents = node.parents ?? []
+      return {
+        id: node.id,
+        label: node.label,
+        comment: node.comment,
+        parentId: parents[0],
+        parents,
+        annotations: node.annotations ?? []
+      }
+    })
+  }
+  return flattenClassTree(classTree.value)
+})
 
 // Currently selected class details (label + comment) for the detail panel
 const selectedClass = computed(
@@ -1514,6 +1602,31 @@ const applicableReferenceProperties = computed(() =>
   )
 )
 
+const classRelations = computed(() => {
+  const cls = selectedClass.value
+  if (!cls) return []
+  const objectProperties = new Map(
+    ontologyProperties.value
+      .filter((property) => property.propertyType === 'object')
+      .map((property) => [property.id, property])
+  )
+  const classLabels = new Map(flatClasses.value.map((item) => [item.id, item.label]))
+  const seen = new Set<string>()
+  const relations: Array<{ type: string; target: string }> = []
+  for (const annotation of cls.annotations) {
+    const property = objectProperties.get(annotation.propertyIri)
+    if (!property) continue
+    const key = `${property.id}\u0000${annotation.value}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    relations.push({
+      type: property.label || property.id,
+      target: classLabels.get(annotation.value) ?? annotation.value
+    })
+  }
+  return relations
+})
+
 const selectedClassEntity = computed(() =>
   selectedClass.value
     ? {
@@ -1521,7 +1634,8 @@ const selectedClassEntity = computed(() =>
         label: selectedClass.value.label,
         type: 'class',
         description: selectedClass.value.comment ?? undefined,
-        properties: classProperties.value
+        properties: classProperties.value,
+        relations: classRelations.value
       }
     : null
 )
@@ -1579,32 +1693,61 @@ const tboxGraphEdges = computed(() => {
   }> = []
   const classLabels = new Map(flatClasses.value.map((cls) => [cls.id, cls.label]))
   const classIds = new Set(classLabels.keys())
+  const seen = new Set<string>()
+  const pushEdge = (edge: (typeof edges)[number]) => {
+    const key = `${edge.source}\u0000${edge.target}\u0000${edge.type}\u0000${edge.label ?? ''}`
+    if (seen.has(key)) return
+    seen.add(key)
+    edges.push(edge)
+  }
   for (const cls of flatClasses.value) {
-    if (cls.parentId) {
-      const parentLabel = classLabels.get(cls.parentId) ?? cls.parentId
-      edges.push({
+    for (const parentId of cls.parents) {
+      if (!classIds.has(parentId)) continue
+      const parentLabel = classLabels.get(parentId) ?? parentId
+      pushEdge({
         source: cls.id,
-        target: cls.parentId,
+        target: parentId,
         type: 'subclass_of',
         label: `${cls.label} — subClassOf — ${parentLabel}`
       })
     }
   }
-  for (const property of ontologyProperties.value) {
-    if (property.propertyType !== 'object') continue
+  const objectProperties = new Map(
+    ontologyProperties.value
+      .filter((property) => property.propertyType === 'object')
+      .map((property) => [property.id, property])
+  )
+  for (const property of objectProperties.values()) {
     const propertyLabel = property.label || property.id
     for (const domain of property.domains ?? []) {
       for (const range of property.ranges ?? []) {
         if (!classIds.has(domain) || !classIds.has(range)) continue
         const domainLabel = classLabels.get(domain) ?? domain
         const rangeLabel = classLabels.get(range) ?? range
-        edges.push({
+        pushEdge({
           source: domain,
           target: range,
           type: 'object_property',
           label: `${domainLabel} — ${propertyLabel} — ${rangeLabel}`
         })
       }
+    }
+  }
+  // OBO ontologies store class relations as annotations (part_of, develops_from,
+  // has_part, ...). Render every annotation whose predicate is an object
+  // property and whose target is a class in the graph.
+  for (const cls of flatClasses.value) {
+    for (const annotation of cls.annotations) {
+      const property = objectProperties.get(annotation.propertyIri)
+      if (!property || !classIds.has(annotation.value) || annotation.value === cls.id) continue
+      const propertyLabel = property.label || property.id
+      const targetLabel = classLabels.get(annotation.value) ?? annotation.value
+      pushEdge({
+        source: cls.id,
+        target: annotation.value,
+        type: 'object_property',
+        label: `${cls.label} — ${propertyLabel} — ${targetLabel}`
+      })
     }
   }
   return edges
@@ -1752,7 +1895,36 @@ type ClassTreeNode = {
   childrenCount?: number
 }
 
+type MutableClassTreeNode = {
+  id: string
+  label: string
+  children: MutableClassTreeNode[]
+}
+
+function buildClassTreeFromGraph(nodes: ClassGraphNode[]): ClassTreeNode[] {
+  const byId = new Map<string, MutableClassTreeNode>()
+  for (const node of nodes) {
+    byId.set(node.id, { id: node.id, label: node.label, children: [] })
+  }
+  const roots: MutableClassTreeNode[] = []
+  for (const node of nodes) {
+    const target = byId.get(node.id)
+    if (!target) continue
+    const parentId = (node.parents ?? []).find((parent) => byId.has(parent))
+    if (parentId) byId.get(parentId)?.children.push(target)
+    else roots.push(target)
+  }
+  const finalize = (node: MutableClassTreeNode): ClassTreeNode => ({
+    id: node.id,
+    label: node.label,
+    children: node.children.length ? node.children.map(finalize) : undefined,
+    childrenCount: node.children.length || undefined
+  })
+  return roots.map(finalize)
+}
+
 const classTreeNodes = computed<ClassTreeNode[]>(() => {
+  if (classGraph.value.length > 0) return buildClassTreeFromGraph(classGraph.value)
   const mapNode = (node: ClassTreeSourceNode): ClassTreeNode => ({
     id: node.id,
     label: node.label,
@@ -2046,6 +2218,17 @@ const { result: classTreeResult, refetch: refetchClassTree } = useQuery(
 
 const classTree = computed(() => classTreeResult.value?.classTree || [])
 
+const { result: classGraphResult } = useQuery(
+  CLASS_GRAPH_QUERY,
+  () => ({ ontologyId: ontologyId.value }),
+  {
+    fetchPolicy: 'cache-and-network',
+    enabled: computed(() => !!ontologyId.value)
+  }
+)
+
+const classGraph = computed<ClassGraphNode[]>(() => classGraphResult.value?.classGraph || [])
+
 watch(flatClasses, (classes) => {
   if (classes.length === 0) return
   const urlEntity = typeof route.query.entity === 'string' ? route.query.entity : null
@@ -2063,6 +2246,14 @@ const listPage = ref(0)
 const listPageSize = ref(10)
 const listSort = ref<AboxSortState>({ field: null, direction: 'asc' })
 const aboxColumns = ref<AboxColumnId[]>(['name', 'type'])
+// Shared grid template for header and rows so checkbox and data columns line up.
+const aboxGridTemplate = computed(() => {
+  const tracks = ['var(--target-min-size)']
+  if (aboxColumns.value.includes('name')) tracks.push('minmax(0, 2fr)')
+  if (aboxColumns.value.includes('type')) tracks.push('minmax(0, 1fr)')
+  if (aboxColumns.value.includes('id')) tracks.push('minmax(0, 1fr)')
+  return tracks.join(' ')
+})
 
 const {
   result: individualsResult,
@@ -3085,10 +3276,10 @@ watch(currentRef, () => {
 
 .indiv-head,
 .indiv-row {
-  display: flex;
+  display: grid;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
+  gap: var(--space-2);
+  padding: var(--space-1) 12px;
   font-family: var(--font-family-sans);
 }
 
@@ -3099,25 +3290,46 @@ watch(currentRef, () => {
 }
 
 .indiv-row {
-  min-height: 36px;
+  min-height: 32px;
   border-radius: var(--radius-sm);
   font-size: var(--font-size-sm);
   cursor: pointer;
 }
 
-.indiv-row input[type="checkbox"] {
-  width: var(--target-min-size);
-  height: var(--target-min-size);
-  min-width: var(--target-min-size);
-  cursor: pointer;
+.indiv-row :deep(.checkbox) {
+  min-height: var(--target-min-size);
+  gap: 0;
+}
+
+/* Keep the checkbox accessible name for screen readers without repeating the row label visually. */
+.indiv-row :deep(.checkbox__label) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .indiv-row:hover {
   background: var(--surface-hover);
 }
 
-.i-name { width: 170px; }
-.i-type { width: 100px; }
+.i-check,
+.i-name,
+.i-type {
+  min-width: 0;
+}
+
+.i-name,
+.i-type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 .i-type--active { color: var(--primary); font-weight: 600; }
 
@@ -3375,8 +3587,12 @@ watch(currentRef, () => {
 }
 
 .indiv-row__open.btn {
+  display: block;
   min-height: auto;
-  justify-content: flex-start;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 0;
   border: 0;
   background: transparent;

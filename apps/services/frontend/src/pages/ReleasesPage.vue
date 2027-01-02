@@ -22,6 +22,7 @@
         data-testid="release-publish-button"
         :disabled="!canPublish"
         :title="!canPublish ? t('releases.role_denied') : undefined"
+        :data-tooltip="canPublish ? t('ui_tooltips.releases_publish') : t('releases.role_denied')"
         @click="showPublishDialog = true"
       >
         {{ t('releases.publish_button') }}
@@ -58,6 +59,7 @@
           <PrimaryButton
             v-if="canPublish"
             data-testid="release-empty-publish"
+            :data-tooltip="t('ui_tooltips.releases_publish')"
             @click="showPublishDialog = true"
           >
             {{ t('releases.publish_button') }}

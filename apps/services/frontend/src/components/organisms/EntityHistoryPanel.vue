@@ -4,20 +4,20 @@
     <header v-if="!embedded" class="entity-history__header">
       <h4 class="entity-history__title">{{ entityLabel || entityId }}</h4>
       <div class="entity-history__copy">
-        <button class="entity-history__btn" type="button" data-testid="entity-copy-iri" @click="copy(entityIri || entityId, 'iri')">
+        <button class="entity-history__btn" type="button" data-testid="entity-copy-iri" :data-tooltip="t('editor_tooltips.entity_copy_iri')" @click="copy(entityIri || entityId, 'iri')">
           {{ t('entity_history.copy_iri') }}
         </button>
-        <button class="entity-history__btn" type="button" data-testid="entity-copy-permalink" @click="copy(permalink, 'permalink')">
+        <button class="entity-history__btn" type="button" data-testid="entity-copy-permalink" :data-tooltip="t('editor_tooltips.entity_copy_permalink')" @click="copy(permalink, 'permalink')">
           {{ t('entity_history.copy_permalink') }}
         </button>
       </div>
     </header>
 
     <div v-if="embedded" class="entity-history__copy entity-history__copy--embedded">
-      <button class="entity-history__btn" type="button" data-testid="entity-copy-iri" @click="copy(entityIri || entityId, 'iri')">
+      <button class="entity-history__btn" type="button" data-testid="entity-copy-iri" :data-tooltip="t('editor_tooltips.entity_copy_iri')" @click="copy(entityIri || entityId, 'iri')">
         {{ t('entity_history.copy_iri') }}
       </button>
-      <button class="entity-history__btn" type="button" data-testid="entity-copy-permalink" @click="copy(permalink, 'permalink')">
+      <button class="entity-history__btn" type="button" data-testid="entity-copy-permalink" :data-tooltip="t('editor_tooltips.entity_copy_permalink')" @click="copy(permalink, 'permalink')">
         {{ t('entity_history.copy_permalink') }}
       </button>
     </div>
@@ -34,6 +34,7 @@
         role="tab"
         :aria-selected="activeTab === 'history'"
         data-testid="entity-history-tab"
+        :data-tooltip="t('editor_tooltips.entity_history_tab')"
         @click="setTab('history')"
       >
         {{ t('entity_history.history_tab') }}
@@ -45,6 +46,7 @@
         role="tab"
         :aria-selected="activeTab === 'blame'"
         data-testid="entity-blame-tab"
+        :data-tooltip="t('editor_tooltips.entity_blame_tab')"
         @click="setTab('blame')"
       >
         {{ t('entity_history.blame_tab') }}
@@ -58,6 +60,7 @@
         class="entity-history__btn entity-history__retry"
         type="button"
         data-testid="entity-history-retry"
+        :data-tooltip="t('editor_tooltips.entity_retry')"
         @click="retryActive"
       >
         {{ t('entity_history.retry') }}
@@ -75,6 +78,7 @@
             :class="{ 'entity-history__commit--active': selectedCommitId === entry.commitId }"
             type="button"
             :data-testid="`entity-history-entry-${entry.commitId}`"
+            :data-tooltip="t('editor_tooltips.entity_history_commit')"
             @click="selectCommit(entry)"
           >
             <code>{{ entry.commitId.slice(0, 7) }}</code>

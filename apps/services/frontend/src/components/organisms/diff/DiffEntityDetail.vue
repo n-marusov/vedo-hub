@@ -46,6 +46,7 @@
         type="checkbox"
         :checked="viewed"
         :data-testid="`diff-viewed-${change.entityId}`"
+        :data-tooltip="t('editor_tooltips.diff_viewed')"
         @change="$emit('toggleViewed', change)"
       />
       <span>{{ t('diff.viewed') }}</span>

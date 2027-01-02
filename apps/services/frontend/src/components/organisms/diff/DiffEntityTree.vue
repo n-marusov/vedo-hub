@@ -26,6 +26,7 @@
           role="treeitem"
           :aria-selected="changeKey(change) === selectedKey"
           :data-testid="`diff-entity-${change.entityId}`"
+          :data-tooltip="t('editor_tooltips.diff_entity_item', { label: change.entityLabel || change.entityId })"
           @click="$emit('select', change)"
         >
           <component :is="statusIcon(change.changeType)" :size="14" aria-hidden="true" />

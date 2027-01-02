@@ -231,6 +231,7 @@ Compare the plan against what you found. Categorize issues:
 **4.1: Missing tasks**
 - Tasks that should exist but don't (e.g., migration, config update, index creation)
 - Tasks for edge cases not covered
+- Only tasks required to satisfy the existing plan scope; new capabilities, milestones, or features are scope expansion and MUST follow the Scope Guard below.
 
 **4.2: Task quality issues**
 - Descriptions too vague (no file paths, no specific implementation details)
@@ -265,6 +266,12 @@ If the user provided specific improvement instructions in `$ARGUMENTS` (excludin
 - Add new tasks if the user's prompt requires them
 
 This is a dispatcher step, not a separate finding category. Each finding it produces is routed to its natural group based on its nature: a new task goes to 4.1 (`missing`), a rewording or expansion of an existing task goes to 4.2 (`improvements`), an explicit removal request goes to 4.4 (`removals`), and a "useful-but-out-of-scope" idea goes to 4.6 (`out_of_scope`). There is no separate 4.7 group in the Step 5 report or in `+check` validation.
+
+### Scope Guard (mandatory)
+
+`$aif-improve` refines the existing plan; it MUST NOT expand the plan's scope. Do not add new capabilities, milestones, or features, and do not create new tasks for work that is not required by the plan's existing scope. Prefer folding required implementation gaps into existing tasks.
+
+If a finding genuinely requires scope expansion to make the plan correct, do not include it in normal findings and do not apply it under "Yes, apply all". Report it separately as a proposed scope change and ask the user explicitly for approval before modifying the plan. Without explicit approval, route the idea to `💡 Out of scope — for later` and leave the active plan unchanged.
 
 ### Optional: `+check` validation between Step 4 and Step 5
 
@@ -322,7 +329,7 @@ Options:
 ```
 
 **Based on choice:**
-- Yes, apply all → apply all improvements to the plan file
+- Yes, apply all → apply all in-scope improvements to the plan file; scope-expansion proposals are never covered by this choice and require a separate explicit approval
 - Let me pick which ones → present each improvement individually for approval
 - No, keep the plan as is → exit without modifications
 
@@ -356,7 +363,7 @@ TaskUpdate(taskId, description: "improved description", subject: "improved subje
 
 **6.2: Add missing tasks**
 
-For new tasks:
+Add only tasks required by the existing plan scope; never add a scope-expanding task without explicit user approval. For new tasks:
 ```
 TaskCreate(subject, description, activeForm)
 TaskUpdate(taskId, addBlockedBy: [...]) → set dependencies
@@ -433,7 +440,7 @@ Suggest the user to free up context space if needed: `/clear` (full reset) or `/
 2. **Preserve completed work** — never modify or remove `- [x]` completed tasks
 3. **Traceable improvements** — every change must be justified by codebase analysis or user input
 4. **Respect settings** — if testing is "no", don't add test tasks. If logging is "minimal", don't add verbose logging tasks
-5. **No gold-plating** — don't propose adding tasks outside the feature scope unless critical. When you find a task already in the plan that drifts outside scope, route it to the "💡 Out of scope" report section, not to "🗑️ Removals" — the user should see useful-but-not-here ideas separately from dead-weight duplicates.
+5. **Never expand scope** — do not propose new features, capabilities, milestones, or out-of-scope tasks during refinement. Required implementation gaps may be folded into existing tasks or added as minimal missing tasks, but genuine scope expansion MUST be surfaced separately and explicitly approved by the user before it is applied. When a task already in the plan drifts outside scope, route it to the "💡 Out of scope" report section, not to "🗑️ Removals" — the user should see useful-but-not-here ideas separately from dead-weight duplicates.
 6. **Minimal viable improvements** — suggest only what matters, not every possible enhancement
 7. **User approves first** — never apply changes without user confirmation
 8. **Keep plan file in sync** — the plan file MUST match the task list after improvements

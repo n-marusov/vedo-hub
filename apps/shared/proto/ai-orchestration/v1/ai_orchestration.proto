@@ -80,6 +80,56 @@ message NaturalLanguageQueryResponse {
 }
 
 // =============================================================================
+// GenerateQuery — NL→SPARQL/CYPHER query generation (unary)
+// =============================================================================
+
+message GenerateQueryRequest {
+  string ontology_id = 1;
+  string question = 2;
+  string dialect = 3;          // sparql | cypher
+  string model = 4;
+  string provider = 5;         // Optional selected provider id from GetQueryPolicy
+  string trace_id = 6;
+}
+
+message GenerateQueryResponse {
+  string query = 1;
+  string dialect = 2;
+  string provider_name = 3;
+  bool external_provider = 4;
+  int32 tokens_used = 5;
+  vedo.common.v1.ErrorDetail error = 6;
+}
+
+// =============================================================================
+// GetQueryPolicy — Provider availability and consent policy for NL queries
+// =============================================================================
+
+message QueryProvider {
+  string id = 1;
+  string label = 2;
+  bool external = 3;
+  bool is_default = 4;
+}
+
+message GetQueryPolicyRequest {
+  string ontology_id = 1;
+  string trace_id = 2;
+}
+
+message GetQueryPolicyResponse {
+  bool available = 1;
+  bool external_provider = 2;
+  string provider_name = 3;
+  repeated QueryProvider providers = 4;
+  string default_provider = 5;
+  string ontology_visibility = 6;
+  bool external_allowed = 7;
+  int32 max_length = 8;
+  vedo.common.v1.ErrorDetail error = 9;
+}
+
+// =============================================================================
 // RefineOntology — Iterative refinement (server-streaming)
 // =============================================================================
 
@@ -192,6 +242,12 @@ service AIOrchestrationService {
 
   // NaturalLanguageQuery — Answer NL questions grounded in ontology context (unary)
   rpc NaturalLanguageQuery(NaturalLanguageQueryRequest) returns (NaturalLanguageQueryResponse);
+
+  // GenerateQuery — Generate read-only SPARQL or CYPHER from natural language
+  rpc GenerateQuery(GenerateQueryRequest) returns (GenerateQueryResponse);
+
+  // GetQueryPolicy — Provider metadata and consent policy for NL queries
+  rpc GetQueryPolicy(GetQueryPolicyRequest) returns (GetQueryPolicyResponse);
 
   // RefineOntology — Iterative refinement with server-streaming updates
   rpc RefineOntology(RefineOntologyRequest) returns (stream RefineOntologyResponse);

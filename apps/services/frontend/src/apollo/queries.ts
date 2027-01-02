@@ -116,6 +116,21 @@ export const CLASS_TREE_QUERY = gql`
   }
 `;
 
+export const CLASS_GRAPH_QUERY = gql`
+  query ClassGraph($ontologyId: String!) {
+    classGraph(ontologyId: $ontologyId) {
+      id
+      label
+      comment
+      parents
+      annotations {
+        propertyIri
+        value
+      }
+    }
+  }
+`;
+
 export const CLASS_ANCESTORS_QUERY = gql`
   query ClassAncestors($ontologyId: String!, $classId: String!) {
     classAncestors(ontologyId: $ontologyId, classId: $classId) {

@@ -11,6 +11,7 @@
       size="sm"
       data-testid="workspace-create-individual"
       :disabled="readonly"
+      :data-tooltip="readonly ? t('editor_tooltips.readonly_action') : t('editor_tooltips.create_individual')"
       @click="$emit('create')"
     >
       <Plus :size="14" aria-hidden="true" />
@@ -23,6 +24,7 @@
         data-testid="abox-columns-toggle"
         aria-haspopup="dialog"
         :aria-expanded="columnsOpen ? 'true' : 'false'"
+        :data-tooltip="t('editor_tooltips.columns_toggle')"
         @click="columnsOpen = !columnsOpen"
       >
         <Columns3 :size="14" aria-hidden="true" />
@@ -39,18 +41,21 @@
           :model-value="visibleColumns.includes('name')"
           :label="t('ontology_workspace.col_name')"
           testid="abox-column-name"
+          :tooltip="t('editor_tooltips.column_name')"
           @update:model-value="toggleColumn('name', $event)"
         />
         <Checkbox
           :model-value="visibleColumns.includes('type')"
           :label="t('ontology_workspace.col_type')"
           testid="abox-column-type"
+          :tooltip="t('editor_tooltips.column_type')"
           @update:model-value="toggleColumn('type', $event)"
         />
         <Checkbox
           :model-value="visibleColumns.includes('id')"
           :label="t('ontology_workspace.abox_column_id')"
           testid="abox-column-id"
+          :tooltip="t('editor_tooltips.column_id')"
           @update:model-value="toggleColumn('id', $event)"
         />
       </div>
@@ -67,6 +72,7 @@
           size="sm"
           data-testid="abox-sort-toggle"
           :aria-pressed="currentSort.field ? 'true' : 'false'"
+          :data-tooltip="t('editor_tooltips.sort_toggle')"
           v-bind="attrs"
         >
           <ArrowUpDown :size="14" aria-hidden="true" />
@@ -82,6 +88,7 @@
         aria-haspopup="dialog"
         :aria-expanded="filterOpen ? 'true' : 'false'"
         :aria-pressed="hasActiveFilter ? 'true' : 'false'"
+        :data-tooltip="t('editor_tooltips.filter_toggle')"
         @click="filterOpen = !filterOpen"
       >
         <Filter :size="14" aria-hidden="true" />
@@ -100,6 +107,8 @@
           :placeholder="t('ontology_workspace.abox_filter_name_placeholder')"
           :label="t('ontology_workspace.abox_filter_label')"
           clearable
+          :tooltip="t('editor_tooltips.filter_search')"
+          :clear-tooltip="t('editor_tooltips.filter_search_clear')"
           :clear-label="t('ontology_workspace.abox_filter_clear')"
           @update:model-value="onSearchInput"
         />
@@ -108,11 +117,12 @@
           :model-value="selectedClassId ?? ''"
           data-testid="abox-class-select"
           :label="t('ontology_workspace.abox_class_label')"
+          :data-tooltip="t('editor_tooltips.filter_class')"
           :options="classOptions"
           @update:model-value="onClassChange"
         />
         <div class="abox-objects-toolbar__popover-actions">
-          <GhostButton size="sm" data-testid="abox-filter-clear" @click="clearFilter">
+          <GhostButton size="sm" data-testid="abox-filter-clear" :data-tooltip="t('editor_tooltips.filter_clear')" @click="clearFilter">
             {{ t('ontology_workspace.abox_filter_clear') }}
           </GhostButton>
         </div>
@@ -125,6 +135,7 @@
       data-testid="abox-page-size"
       hide-label
       :label="t('ontology_workspace.abox_page_size')"
+      :data-tooltip="t('editor_tooltips.page_size')"
       :options="pageSizeOptions"
       @update:model-value="onPageSizeChange"
     />
@@ -135,6 +146,7 @@
         data-testid="abox-page-prev"
         :label="t('ontology_workspace.abox_page_prev')"
         :title="t('ontology_workspace.abox_page_prev')"
+        :data-tooltip="t('editor_tooltips.page_prev')"
         :disabled="page <= 0"
         @click="$emit('update:page', Math.max(0, page - 1))"
       >
@@ -148,6 +160,7 @@
         data-testid="abox-page-next"
         :label="t('ontology_workspace.abox_page_next')"
         :title="t('ontology_workspace.abox_page_next')"
+        :data-tooltip="t('editor_tooltips.page_next')"
         :disabled="page >= totalPages - 1"
         @click="$emit('update:page', Math.min(totalPages - 1, page + 1))"
       >
@@ -310,43 +323,50 @@ const sortItems = computed<DropdownMenuEntry[]>(() => [
     id: 'name-asc',
     label: `${t('ontology_workspace.abox_sort_name')} — ${t('ontology_workspace.abox_sort_asc')}`,
     testId: 'abox-sort-name-asc',
+    tooltip: t('editor_tooltips.sort_name_asc'),
     selected: currentSort.value.field === 'name' && currentSort.value.direction === 'asc'
   },
   {
     id: 'name-desc',
     label: `${t('ontology_workspace.abox_sort_name')} — ${t('ontology_workspace.abox_sort_desc')}`,
     testId: 'abox-sort-name-desc',
+    tooltip: t('editor_tooltips.sort_name_desc'),
     selected: currentSort.value.field === 'name' && currentSort.value.direction === 'desc'
   },
   {
     id: 'type-asc',
     label: `${t('ontology_workspace.abox_sort_type')} — ${t('ontology_workspace.abox_sort_asc')}`,
     testId: 'abox-sort-type-asc',
+    tooltip: t('editor_tooltips.sort_type_asc'),
     selected: currentSort.value.field === 'type' && currentSort.value.direction === 'asc'
   },
   {
     id: 'type-desc',
     label: `${t('ontology_workspace.abox_sort_type')} — ${t('ontology_workspace.abox_sort_desc')}`,
     testId: 'abox-sort-type-desc',
+    tooltip: t('editor_tooltips.sort_type_desc'),
     selected: currentSort.value.field === 'type' && currentSort.value.direction === 'desc'
   },
   {
     id: 'id-asc',
     label: `${t('ontology_workspace.abox_sort_id')} — ${t('ontology_workspace.abox_sort_asc')}`,
     testId: 'abox-sort-id-asc',
+    tooltip: t('editor_tooltips.sort_id_asc'),
     selected: currentSort.value.field === 'id' && currentSort.value.direction === 'asc'
   },
   {
     id: 'id-desc',
     label: `${t('ontology_workspace.abox_sort_id')} — ${t('ontology_workspace.abox_sort_desc')}`,
     testId: 'abox-sort-id-desc',
+    tooltip: t('editor_tooltips.sort_id_desc'),
     selected: currentSort.value.field === 'id' && currentSort.value.direction === 'desc'
   },
   { id: 'divider', divider: true },
   {
     id: 'reset',
     label: t('ontology_workspace.abox_sort_reset'),
-    testId: 'abox-sort-reset'
+    testId: 'abox-sort-reset',
+    tooltip: t('editor_tooltips.sort_reset')
   }
 ])
 

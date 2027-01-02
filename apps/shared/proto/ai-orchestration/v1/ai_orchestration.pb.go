@@ -145,7 +145,7 @@ func (x RefineOntologyResponse_RefinementType) Number() protoreflect.EnumNumber 
 
 // Deprecated: Use RefineOntologyResponse_RefinementType.Descriptor instead.
 func (RefineOntologyResponse_RefinementType) EnumDescriptor() ([]byte, []int) {
-	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{6, 0}
+	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{11, 0}
 }
 
 type CompleteRequest_CompletionType int32
@@ -200,7 +200,7 @@ func (x CompleteRequest_CompletionType) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use CompleteRequest_CompletionType.Descriptor instead.
 func (CompleteRequest_CompletionType) EnumDescriptor() ([]byte, []int) {
-	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{7, 0}
+	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{12, 0}
 }
 
 type SequenceStep struct {
@@ -599,6 +599,402 @@ func (x *NaturalLanguageQueryResponse) GetError() *v1.ErrorDetail {
 	return nil
 }
 
+type GenerateQueryRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	OntologyId    string                 `protobuf:"bytes,1,opt,name=ontology_id,json=ontologyId,proto3" json:"ontology_id,omitempty"`
+	Question      string                 `protobuf:"bytes,2,opt,name=question,proto3" json:"question,omitempty"`
+	Dialect       string                 `protobuf:"bytes,3,opt,name=dialect,proto3" json:"dialect,omitempty"` // sparql | cypher
+	Model         string                 `protobuf:"bytes,4,opt,name=model,proto3" json:"model,omitempty"`
+	Provider      string                 `protobuf:"bytes,5,opt,name=provider,proto3" json:"provider,omitempty"` // Optional selected provider id from GetQueryPolicy
+	TraceId       string                 `protobuf:"bytes,6,opt,name=trace_id,json=traceId,proto3" json:"trace_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GenerateQueryRequest) Reset() {
+	*x = GenerateQueryRequest{}
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GenerateQueryRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GenerateQueryRequest) ProtoMessage() {}
+
+func (x *GenerateQueryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GenerateQueryRequest.ProtoReflect.Descriptor instead.
+func (*GenerateQueryRequest) Descriptor() ([]byte, []int) {
+	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *GenerateQueryRequest) GetOntologyId() string {
+	if x != nil {
+		return x.OntologyId
+	}
+	return ""
+}
+
+func (x *GenerateQueryRequest) GetQuestion() string {
+	if x != nil {
+		return x.Question
+	}
+	return ""
+}
+
+func (x *GenerateQueryRequest) GetDialect() string {
+	if x != nil {
+		return x.Dialect
+	}
+	return ""
+}
+
+func (x *GenerateQueryRequest) GetModel() string {
+	if x != nil {
+		return x.Model
+	}
+	return ""
+}
+
+func (x *GenerateQueryRequest) GetProvider() string {
+	if x != nil {
+		return x.Provider
+	}
+	return ""
+}
+
+func (x *GenerateQueryRequest) GetTraceId() string {
+	if x != nil {
+		return x.TraceId
+	}
+	return ""
+}
+
+type GenerateQueryResponse struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Query            string                 `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
+	Dialect          string                 `protobuf:"bytes,2,opt,name=dialect,proto3" json:"dialect,omitempty"`
+	ProviderName     string                 `protobuf:"bytes,3,opt,name=provider_name,json=providerName,proto3" json:"provider_name,omitempty"`
+	ExternalProvider bool                   `protobuf:"varint,4,opt,name=external_provider,json=externalProvider,proto3" json:"external_provider,omitempty"`
+	TokensUsed       int32                  `protobuf:"varint,5,opt,name=tokens_used,json=tokensUsed,proto3" json:"tokens_used,omitempty"`
+	Error            *v1.ErrorDetail        `protobuf:"bytes,6,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *GenerateQueryResponse) Reset() {
+	*x = GenerateQueryResponse{}
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GenerateQueryResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GenerateQueryResponse) ProtoMessage() {}
+
+func (x *GenerateQueryResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GenerateQueryResponse.ProtoReflect.Descriptor instead.
+func (*GenerateQueryResponse) Descriptor() ([]byte, []int) {
+	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *GenerateQueryResponse) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
+func (x *GenerateQueryResponse) GetDialect() string {
+	if x != nil {
+		return x.Dialect
+	}
+	return ""
+}
+
+func (x *GenerateQueryResponse) GetProviderName() string {
+	if x != nil {
+		return x.ProviderName
+	}
+	return ""
+}
+
+func (x *GenerateQueryResponse) GetExternalProvider() bool {
+	if x != nil {
+		return x.ExternalProvider
+	}
+	return false
+}
+
+func (x *GenerateQueryResponse) GetTokensUsed() int32 {
+	if x != nil {
+		return x.TokensUsed
+	}
+	return 0
+}
+
+func (x *GenerateQueryResponse) GetError() *v1.ErrorDetail {
+	if x != nil {
+		return x.Error
+	}
+	return nil
+}
+
+type QueryProvider struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Label         string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	External      bool                   `protobuf:"varint,3,opt,name=external,proto3" json:"external,omitempty"`
+	IsDefault     bool                   `protobuf:"varint,4,opt,name=is_default,json=isDefault,proto3" json:"is_default,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *QueryProvider) Reset() {
+	*x = QueryProvider{}
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *QueryProvider) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*QueryProvider) ProtoMessage() {}
+
+func (x *QueryProvider) ProtoReflect() protoreflect.Message {
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use QueryProvider.ProtoReflect.Descriptor instead.
+func (*QueryProvider) Descriptor() ([]byte, []int) {
+	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *QueryProvider) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *QueryProvider) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *QueryProvider) GetExternal() bool {
+	if x != nil {
+		return x.External
+	}
+	return false
+}
+
+func (x *QueryProvider) GetIsDefault() bool {
+	if x != nil {
+		return x.IsDefault
+	}
+	return false
+}
+
+type GetQueryPolicyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	OntologyId    string                 `protobuf:"bytes,1,opt,name=ontology_id,json=ontologyId,proto3" json:"ontology_id,omitempty"`
+	TraceId       string                 `protobuf:"bytes,2,opt,name=trace_id,json=traceId,proto3" json:"trace_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetQueryPolicyRequest) Reset() {
+	*x = GetQueryPolicyRequest{}
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetQueryPolicyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetQueryPolicyRequest) ProtoMessage() {}
+
+func (x *GetQueryPolicyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetQueryPolicyRequest.ProtoReflect.Descriptor instead.
+func (*GetQueryPolicyRequest) Descriptor() ([]byte, []int) {
+	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *GetQueryPolicyRequest) GetOntologyId() string {
+	if x != nil {
+		return x.OntologyId
+	}
+	return ""
+}
+
+func (x *GetQueryPolicyRequest) GetTraceId() string {
+	if x != nil {
+		return x.TraceId
+	}
+	return ""
+}
+
+type GetQueryPolicyResponse struct {
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	Available          bool                   `protobuf:"varint,1,opt,name=available,proto3" json:"available,omitempty"`
+	ExternalProvider   bool                   `protobuf:"varint,2,opt,name=external_provider,json=externalProvider,proto3" json:"external_provider,omitempty"`
+	ProviderName       string                 `protobuf:"bytes,3,opt,name=provider_name,json=providerName,proto3" json:"provider_name,omitempty"`
+	Providers          []*QueryProvider       `protobuf:"bytes,4,rep,name=providers,proto3" json:"providers,omitempty"`
+	DefaultProvider    string                 `protobuf:"bytes,5,opt,name=default_provider,json=defaultProvider,proto3" json:"default_provider,omitempty"`
+	OntologyVisibility string                 `protobuf:"bytes,6,opt,name=ontology_visibility,json=ontologyVisibility,proto3" json:"ontology_visibility,omitempty"`
+	ExternalAllowed    bool                   `protobuf:"varint,7,opt,name=external_allowed,json=externalAllowed,proto3" json:"external_allowed,omitempty"`
+	MaxLength          int32                  `protobuf:"varint,8,opt,name=max_length,json=maxLength,proto3" json:"max_length,omitempty"`
+	Error              *v1.ErrorDetail        `protobuf:"bytes,9,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *GetQueryPolicyResponse) Reset() {
+	*x = GetQueryPolicyResponse{}
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetQueryPolicyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetQueryPolicyResponse) ProtoMessage() {}
+
+func (x *GetQueryPolicyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetQueryPolicyResponse.ProtoReflect.Descriptor instead.
+func (*GetQueryPolicyResponse) Descriptor() ([]byte, []int) {
+	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *GetQueryPolicyResponse) GetAvailable() bool {
+	if x != nil {
+		return x.Available
+	}
+	return false
+}
+
+func (x *GetQueryPolicyResponse) GetExternalProvider() bool {
+	if x != nil {
+		return x.ExternalProvider
+	}
+	return false
+}
+
+func (x *GetQueryPolicyResponse) GetProviderName() string {
+	if x != nil {
+		return x.ProviderName
+	}
+	return ""
+}
+
+func (x *GetQueryPolicyResponse) GetProviders() []*QueryProvider {
+	if x != nil {
+		return x.Providers
+	}
+	return nil
+}
+
+func (x *GetQueryPolicyResponse) GetDefaultProvider() string {
+	if x != nil {
+		return x.DefaultProvider
+	}
+	return ""
+}
+
+func (x *GetQueryPolicyResponse) GetOntologyVisibility() string {
+	if x != nil {
+		return x.OntologyVisibility
+	}
+	return ""
+}
+
+func (x *GetQueryPolicyResponse) GetExternalAllowed() bool {
+	if x != nil {
+		return x.ExternalAllowed
+	}
+	return false
+}
+
+func (x *GetQueryPolicyResponse) GetMaxLength() int32 {
+	if x != nil {
+		return x.MaxLength
+	}
+	return 0
+}
+
+func (x *GetQueryPolicyResponse) GetError() *v1.ErrorDetail {
+	if x != nil {
+		return x.Error
+	}
+	return nil
+}
+
 type RefineOntologyRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	OntologyId    string                 `protobuf:"bytes,1,opt,name=ontology_id,json=ontologyId,proto3" json:"ontology_id,omitempty"`
@@ -612,7 +1008,7 @@ type RefineOntologyRequest struct {
 
 func (x *RefineOntologyRequest) Reset() {
 	*x = RefineOntologyRequest{}
-	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[5]
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -624,7 +1020,7 @@ func (x *RefineOntologyRequest) String() string {
 func (*RefineOntologyRequest) ProtoMessage() {}
 
 func (x *RefineOntologyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[5]
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -637,7 +1033,7 @@ func (x *RefineOntologyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefineOntologyRequest.ProtoReflect.Descriptor instead.
 func (*RefineOntologyRequest) Descriptor() ([]byte, []int) {
-	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{5}
+	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *RefineOntologyRequest) GetOntologyId() string {
@@ -689,7 +1085,7 @@ type RefineOntologyResponse struct {
 
 func (x *RefineOntologyResponse) Reset() {
 	*x = RefineOntologyResponse{}
-	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[6]
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -701,7 +1097,7 @@ func (x *RefineOntologyResponse) String() string {
 func (*RefineOntologyResponse) ProtoMessage() {}
 
 func (x *RefineOntologyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[6]
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -714,7 +1110,7 @@ func (x *RefineOntologyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefineOntologyResponse.ProtoReflect.Descriptor instead.
 func (*RefineOntologyResponse) Descriptor() ([]byte, []int) {
-	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{6}
+	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *RefineOntologyResponse) GetType() RefineOntologyResponse_RefinementType {
@@ -773,7 +1169,7 @@ type CompleteRequest struct {
 
 func (x *CompleteRequest) Reset() {
 	*x = CompleteRequest{}
-	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[7]
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -785,7 +1181,7 @@ func (x *CompleteRequest) String() string {
 func (*CompleteRequest) ProtoMessage() {}
 
 func (x *CompleteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[7]
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -798,7 +1194,7 @@ func (x *CompleteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteRequest.ProtoReflect.Descriptor instead.
 func (*CompleteRequest) Descriptor() ([]byte, []int) {
-	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{7}
+	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CompleteRequest) GetType() CompleteRequest_CompletionType {
@@ -857,7 +1253,7 @@ type CompleteResponse struct {
 
 func (x *CompleteResponse) Reset() {
 	*x = CompleteResponse{}
-	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[8]
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -869,7 +1265,7 @@ func (x *CompleteResponse) String() string {
 func (*CompleteResponse) ProtoMessage() {}
 
 func (x *CompleteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[8]
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -882,7 +1278,7 @@ func (x *CompleteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteResponse.ProtoReflect.Descriptor instead.
 func (*CompleteResponse) Descriptor() ([]byte, []int) {
-	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{8}
+	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *CompleteResponse) GetCompletion() isCompleteResponse_Completion {
@@ -944,7 +1340,7 @@ type SuggestionBatch struct {
 
 func (x *SuggestionBatch) Reset() {
 	*x = SuggestionBatch{}
-	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[9]
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -956,7 +1352,7 @@ func (x *SuggestionBatch) String() string {
 func (*SuggestionBatch) ProtoMessage() {}
 
 func (x *SuggestionBatch) ProtoReflect() protoreflect.Message {
-	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[9]
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -969,7 +1365,7 @@ func (x *SuggestionBatch) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SuggestionBatch.ProtoReflect.Descriptor instead.
 func (*SuggestionBatch) Descriptor() ([]byte, []int) {
-	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{9}
+	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *SuggestionBatch) GetSuggestions() []string {
@@ -1005,7 +1401,7 @@ type CheckPolicyRequest struct {
 
 func (x *CheckPolicyRequest) Reset() {
 	*x = CheckPolicyRequest{}
-	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[10]
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1017,7 +1413,7 @@ func (x *CheckPolicyRequest) String() string {
 func (*CheckPolicyRequest) ProtoMessage() {}
 
 func (x *CheckPolicyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[10]
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1030,7 +1426,7 @@ func (x *CheckPolicyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckPolicyRequest.ProtoReflect.Descriptor instead.
 func (*CheckPolicyRequest) Descriptor() ([]byte, []int) {
-	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{10}
+	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *CheckPolicyRequest) GetOntologyId() string {
@@ -1075,7 +1471,7 @@ type CheckPolicyResponse struct {
 
 func (x *CheckPolicyResponse) Reset() {
 	*x = CheckPolicyResponse{}
-	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[11]
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1087,7 +1483,7 @@ func (x *CheckPolicyResponse) String() string {
 func (*CheckPolicyResponse) ProtoMessage() {}
 
 func (x *CheckPolicyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[11]
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1100,7 +1496,7 @@ func (x *CheckPolicyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckPolicyResponse.ProtoReflect.Descriptor instead.
 func (*CheckPolicyResponse) Descriptor() ([]byte, []int) {
-	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{11}
+	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *CheckPolicyResponse) GetAllowed() bool {
@@ -1163,7 +1559,7 @@ type LogLLMUsageRequest struct {
 
 func (x *LogLLMUsageRequest) Reset() {
 	*x = LogLLMUsageRequest{}
-	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[12]
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1175,7 +1571,7 @@ func (x *LogLLMUsageRequest) String() string {
 func (*LogLLMUsageRequest) ProtoMessage() {}
 
 func (x *LogLLMUsageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[12]
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1188,7 +1584,7 @@ func (x *LogLLMUsageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogLLMUsageRequest.ProtoReflect.Descriptor instead.
 func (*LogLLMUsageRequest) Descriptor() ([]byte, []int) {
-	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{12}
+	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *LogLLMUsageRequest) GetOntologyId() string {
@@ -1271,7 +1667,7 @@ type LogLLMUsageResponse struct {
 
 func (x *LogLLMUsageResponse) Reset() {
 	*x = LogLLMUsageResponse{}
-	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[13]
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1283,7 +1679,7 @@ func (x *LogLLMUsageResponse) String() string {
 func (*LogLLMUsageResponse) ProtoMessage() {}
 
 func (x *LogLLMUsageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[13]
+	mi := &file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1296,7 +1692,7 @@ func (x *LogLLMUsageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogLLMUsageResponse.ProtoReflect.Descriptor instead.
 func (*LogLLMUsageResponse) Descriptor() ([]byte, []int) {
-	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{13}
+	return file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *LogLLMUsageResponse) GetRecorded() bool {
@@ -1364,7 +1760,44 @@ const file_ai_orchestration_v1_ai_orchestration_proto_rawDesc = "" +
 	"\vtokens_used\x18\x02 \x01(\x05R\n" +
 	"tokensUsed\x12#\n" +
 	"\rprompt_tokens\x18\x03 \x01(\x05R\fpromptTokens\x121\n" +
-	"\x05error\x18\x04 \x01(\v2\x1b.vedo.common.v1.ErrorDetailR\x05error\"\xa4\x01\n" +
+	"\x05error\x18\x04 \x01(\v2\x1b.vedo.common.v1.ErrorDetailR\x05error\"\xba\x01\n" +
+	"\x14GenerateQueryRequest\x12\x1f\n" +
+	"\vontology_id\x18\x01 \x01(\tR\n" +
+	"ontologyId\x12\x1a\n" +
+	"\bquestion\x18\x02 \x01(\tR\bquestion\x12\x18\n" +
+	"\adialect\x18\x03 \x01(\tR\adialect\x12\x14\n" +
+	"\x05model\x18\x04 \x01(\tR\x05model\x12\x1a\n" +
+	"\bprovider\x18\x05 \x01(\tR\bprovider\x12\x19\n" +
+	"\btrace_id\x18\x06 \x01(\tR\atraceId\"\xed\x01\n" +
+	"\x15GenerateQueryResponse\x12\x14\n" +
+	"\x05query\x18\x01 \x01(\tR\x05query\x12\x18\n" +
+	"\adialect\x18\x02 \x01(\tR\adialect\x12#\n" +
+	"\rprovider_name\x18\x03 \x01(\tR\fproviderName\x12+\n" +
+	"\x11external_provider\x18\x04 \x01(\bR\x10externalProvider\x12\x1f\n" +
+	"\vtokens_used\x18\x05 \x01(\x05R\n" +
+	"tokensUsed\x121\n" +
+	"\x05error\x18\x06 \x01(\v2\x1b.vedo.common.v1.ErrorDetailR\x05error\"p\n" +
+	"\rQueryProvider\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x12\x1a\n" +
+	"\bexternal\x18\x03 \x01(\bR\bexternal\x12\x1d\n" +
+	"\n" +
+	"is_default\x18\x04 \x01(\bR\tisDefault\"S\n" +
+	"\x15GetQueryPolicyRequest\x12\x1f\n" +
+	"\vontology_id\x18\x01 \x01(\tR\n" +
+	"ontologyId\x12\x19\n" +
+	"\btrace_id\x18\x02 \x01(\tR\atraceId\"\xa8\x03\n" +
+	"\x16GetQueryPolicyResponse\x12\x1c\n" +
+	"\tavailable\x18\x01 \x01(\bR\tavailable\x12+\n" +
+	"\x11external_provider\x18\x02 \x01(\bR\x10externalProvider\x12#\n" +
+	"\rprovider_name\x18\x03 \x01(\tR\fproviderName\x12E\n" +
+	"\tproviders\x18\x04 \x03(\v2'.vedo.ai_orchestration.v1.QueryProviderR\tproviders\x12)\n" +
+	"\x10default_provider\x18\x05 \x01(\tR\x0fdefaultProvider\x12/\n" +
+	"\x13ontology_visibility\x18\x06 \x01(\tR\x12ontologyVisibility\x12)\n" +
+	"\x10external_allowed\x18\a \x01(\bR\x0fexternalAllowed\x12\x1d\n" +
+	"\n" +
+	"max_length\x18\b \x01(\x05R\tmaxLength\x121\n" +
+	"\x05error\x18\t \x01(\v2\x1b.vedo.common.v1.ErrorDetailR\x05error\"\xa4\x01\n" +
 	"\x15RefineOntologyRequest\x12\x1f\n" +
 	"\vontology_id\x18\x01 \x01(\tR\n" +
 	"ontologyId\x12\x1d\n" +
@@ -1442,10 +1875,12 @@ const file_ai_orchestration_v1_ai_orchestration_proto_rawDesc = "" +
 	"durationMs\"d\n" +
 	"\x13LogLLMUsageResponse\x12\x1a\n" +
 	"\brecorded\x18\x01 \x01(\bR\brecorded\x121\n" +
-	"\x05error\x18\x02 \x01(\v2\x1b.vedo.common.v1.ErrorDetailR\x05error2\xc0\x05\n" +
+	"\x05error\x18\x02 \x01(\v2\x1b.vedo.common.v1.ErrorDetailR\x05error2\xa7\a\n" +
 	"\x16AIOrchestrationService\x12j\n" +
 	"\vGenerateOWL\x12,.vedo.ai_orchestration.v1.GenerateOWLRequest\x1a-.vedo.ai_orchestration.v1.GenerateOWLResponse\x12\x85\x01\n" +
-	"\x14NaturalLanguageQuery\x125.vedo.ai_orchestration.v1.NaturalLanguageQueryRequest\x1a6.vedo.ai_orchestration.v1.NaturalLanguageQueryResponse\x12u\n" +
+	"\x14NaturalLanguageQuery\x125.vedo.ai_orchestration.v1.NaturalLanguageQueryRequest\x1a6.vedo.ai_orchestration.v1.NaturalLanguageQueryResponse\x12p\n" +
+	"\rGenerateQuery\x12..vedo.ai_orchestration.v1.GenerateQueryRequest\x1a/.vedo.ai_orchestration.v1.GenerateQueryResponse\x12s\n" +
+	"\x0eGetQueryPolicy\x12/.vedo.ai_orchestration.v1.GetQueryPolicyRequest\x1a0.vedo.ai_orchestration.v1.GetQueryPolicyResponse\x12u\n" +
 	"\x0eRefineOntology\x12/.vedo.ai_orchestration.v1.RefineOntologyRequest\x1a0.vedo.ai_orchestration.v1.RefineOntologyResponse0\x01\x12c\n" +
 	"\bComplete\x12).vedo.ai_orchestration.v1.CompleteRequest\x1a*.vedo.ai_orchestration.v1.CompleteResponse0\x01\x12j\n" +
 	"\vCheckPolicy\x12,.vedo.ai_orchestration.v1.CheckPolicyRequest\x1a-.vedo.ai_orchestration.v1.CheckPolicyResponse\x12j\n" +
@@ -1465,7 +1900,7 @@ func file_ai_orchestration_v1_ai_orchestration_proto_rawDescGZIP() []byte {
 }
 
 var file_ai_orchestration_v1_ai_orchestration_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_ai_orchestration_v1_ai_orchestration_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_ai_orchestration_v1_ai_orchestration_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_ai_orchestration_v1_ai_orchestration_proto_goTypes = []any{
 	(SequenceStep_Operation)(0),                // 0: vedo.ai_orchestration.v1.SequenceStep.Operation
 	(RefineOntologyResponse_RefinementType)(0), // 1: vedo.ai_orchestration.v1.RefineOntologyResponse.RefinementType
@@ -1475,47 +1910,59 @@ var file_ai_orchestration_v1_ai_orchestration_proto_goTypes = []any{
 	(*GenerateOWLResponse)(nil),                // 5: vedo.ai_orchestration.v1.GenerateOWLResponse
 	(*NaturalLanguageQueryRequest)(nil),        // 6: vedo.ai_orchestration.v1.NaturalLanguageQueryRequest
 	(*NaturalLanguageQueryResponse)(nil),       // 7: vedo.ai_orchestration.v1.NaturalLanguageQueryResponse
-	(*RefineOntologyRequest)(nil),              // 8: vedo.ai_orchestration.v1.RefineOntologyRequest
-	(*RefineOntologyResponse)(nil),             // 9: vedo.ai_orchestration.v1.RefineOntologyResponse
-	(*CompleteRequest)(nil),                    // 10: vedo.ai_orchestration.v1.CompleteRequest
-	(*CompleteResponse)(nil),                   // 11: vedo.ai_orchestration.v1.CompleteResponse
-	(*SuggestionBatch)(nil),                    // 12: vedo.ai_orchestration.v1.SuggestionBatch
-	(*CheckPolicyRequest)(nil),                 // 13: vedo.ai_orchestration.v1.CheckPolicyRequest
-	(*CheckPolicyResponse)(nil),                // 14: vedo.ai_orchestration.v1.CheckPolicyResponse
-	(*LogLLMUsageRequest)(nil),                 // 15: vedo.ai_orchestration.v1.LogLLMUsageRequest
-	(*LogLLMUsageResponse)(nil),                // 16: vedo.ai_orchestration.v1.LogLLMUsageResponse
-	(*v1.ErrorDetail)(nil),                     // 17: vedo.common.v1.ErrorDetail
+	(*GenerateQueryRequest)(nil),               // 8: vedo.ai_orchestration.v1.GenerateQueryRequest
+	(*GenerateQueryResponse)(nil),              // 9: vedo.ai_orchestration.v1.GenerateQueryResponse
+	(*QueryProvider)(nil),                      // 10: vedo.ai_orchestration.v1.QueryProvider
+	(*GetQueryPolicyRequest)(nil),              // 11: vedo.ai_orchestration.v1.GetQueryPolicyRequest
+	(*GetQueryPolicyResponse)(nil),             // 12: vedo.ai_orchestration.v1.GetQueryPolicyResponse
+	(*RefineOntologyRequest)(nil),              // 13: vedo.ai_orchestration.v1.RefineOntologyRequest
+	(*RefineOntologyResponse)(nil),             // 14: vedo.ai_orchestration.v1.RefineOntologyResponse
+	(*CompleteRequest)(nil),                    // 15: vedo.ai_orchestration.v1.CompleteRequest
+	(*CompleteResponse)(nil),                   // 16: vedo.ai_orchestration.v1.CompleteResponse
+	(*SuggestionBatch)(nil),                    // 17: vedo.ai_orchestration.v1.SuggestionBatch
+	(*CheckPolicyRequest)(nil),                 // 18: vedo.ai_orchestration.v1.CheckPolicyRequest
+	(*CheckPolicyResponse)(nil),                // 19: vedo.ai_orchestration.v1.CheckPolicyResponse
+	(*LogLLMUsageRequest)(nil),                 // 20: vedo.ai_orchestration.v1.LogLLMUsageRequest
+	(*LogLLMUsageResponse)(nil),                // 21: vedo.ai_orchestration.v1.LogLLMUsageResponse
+	(*v1.ErrorDetail)(nil),                     // 22: vedo.common.v1.ErrorDetail
 }
 var file_ai_orchestration_v1_ai_orchestration_proto_depIdxs = []int32{
 	0,  // 0: vedo.ai_orchestration.v1.SequenceStep.operation:type_name -> vedo.ai_orchestration.v1.SequenceStep.Operation
 	3,  // 1: vedo.ai_orchestration.v1.GenerateOWLResponse.steps:type_name -> vedo.ai_orchestration.v1.SequenceStep
-	17, // 2: vedo.ai_orchestration.v1.GenerateOWLResponse.error:type_name -> vedo.common.v1.ErrorDetail
-	17, // 3: vedo.ai_orchestration.v1.NaturalLanguageQueryResponse.error:type_name -> vedo.common.v1.ErrorDetail
-	1,  // 4: vedo.ai_orchestration.v1.RefineOntologyResponse.type:type_name -> vedo.ai_orchestration.v1.RefineOntologyResponse.RefinementType
-	3,  // 5: vedo.ai_orchestration.v1.RefineOntologyResponse.steps:type_name -> vedo.ai_orchestration.v1.SequenceStep
-	17, // 6: vedo.ai_orchestration.v1.RefineOntologyResponse.error:type_name -> vedo.common.v1.ErrorDetail
-	2,  // 7: vedo.ai_orchestration.v1.CompleteRequest.type:type_name -> vedo.ai_orchestration.v1.CompleteRequest.CompletionType
-	12, // 8: vedo.ai_orchestration.v1.CompleteResponse.batch:type_name -> vedo.ai_orchestration.v1.SuggestionBatch
-	17, // 9: vedo.ai_orchestration.v1.CompleteResponse.error:type_name -> vedo.common.v1.ErrorDetail
-	17, // 10: vedo.ai_orchestration.v1.CheckPolicyResponse.error:type_name -> vedo.common.v1.ErrorDetail
-	17, // 11: vedo.ai_orchestration.v1.LogLLMUsageResponse.error:type_name -> vedo.common.v1.ErrorDetail
-	4,  // 12: vedo.ai_orchestration.v1.AIOrchestrationService.GenerateOWL:input_type -> vedo.ai_orchestration.v1.GenerateOWLRequest
-	6,  // 13: vedo.ai_orchestration.v1.AIOrchestrationService.NaturalLanguageQuery:input_type -> vedo.ai_orchestration.v1.NaturalLanguageQueryRequest
-	8,  // 14: vedo.ai_orchestration.v1.AIOrchestrationService.RefineOntology:input_type -> vedo.ai_orchestration.v1.RefineOntologyRequest
-	10, // 15: vedo.ai_orchestration.v1.AIOrchestrationService.Complete:input_type -> vedo.ai_orchestration.v1.CompleteRequest
-	13, // 16: vedo.ai_orchestration.v1.AIOrchestrationService.CheckPolicy:input_type -> vedo.ai_orchestration.v1.CheckPolicyRequest
-	15, // 17: vedo.ai_orchestration.v1.AIOrchestrationService.LogLLMUsage:input_type -> vedo.ai_orchestration.v1.LogLLMUsageRequest
-	5,  // 18: vedo.ai_orchestration.v1.AIOrchestrationService.GenerateOWL:output_type -> vedo.ai_orchestration.v1.GenerateOWLResponse
-	7,  // 19: vedo.ai_orchestration.v1.AIOrchestrationService.NaturalLanguageQuery:output_type -> vedo.ai_orchestration.v1.NaturalLanguageQueryResponse
-	9,  // 20: vedo.ai_orchestration.v1.AIOrchestrationService.RefineOntology:output_type -> vedo.ai_orchestration.v1.RefineOntologyResponse
-	11, // 21: vedo.ai_orchestration.v1.AIOrchestrationService.Complete:output_type -> vedo.ai_orchestration.v1.CompleteResponse
-	14, // 22: vedo.ai_orchestration.v1.AIOrchestrationService.CheckPolicy:output_type -> vedo.ai_orchestration.v1.CheckPolicyResponse
-	16, // 23: vedo.ai_orchestration.v1.AIOrchestrationService.LogLLMUsage:output_type -> vedo.ai_orchestration.v1.LogLLMUsageResponse
-	18, // [18:24] is the sub-list for method output_type
-	12, // [12:18] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	22, // 2: vedo.ai_orchestration.v1.GenerateOWLResponse.error:type_name -> vedo.common.v1.ErrorDetail
+	22, // 3: vedo.ai_orchestration.v1.NaturalLanguageQueryResponse.error:type_name -> vedo.common.v1.ErrorDetail
+	22, // 4: vedo.ai_orchestration.v1.GenerateQueryResponse.error:type_name -> vedo.common.v1.ErrorDetail
+	10, // 5: vedo.ai_orchestration.v1.GetQueryPolicyResponse.providers:type_name -> vedo.ai_orchestration.v1.QueryProvider
+	22, // 6: vedo.ai_orchestration.v1.GetQueryPolicyResponse.error:type_name -> vedo.common.v1.ErrorDetail
+	1,  // 7: vedo.ai_orchestration.v1.RefineOntologyResponse.type:type_name -> vedo.ai_orchestration.v1.RefineOntologyResponse.RefinementType
+	3,  // 8: vedo.ai_orchestration.v1.RefineOntologyResponse.steps:type_name -> vedo.ai_orchestration.v1.SequenceStep
+	22, // 9: vedo.ai_orchestration.v1.RefineOntologyResponse.error:type_name -> vedo.common.v1.ErrorDetail
+	2,  // 10: vedo.ai_orchestration.v1.CompleteRequest.type:type_name -> vedo.ai_orchestration.v1.CompleteRequest.CompletionType
+	17, // 11: vedo.ai_orchestration.v1.CompleteResponse.batch:type_name -> vedo.ai_orchestration.v1.SuggestionBatch
+	22, // 12: vedo.ai_orchestration.v1.CompleteResponse.error:type_name -> vedo.common.v1.ErrorDetail
+	22, // 13: vedo.ai_orchestration.v1.CheckPolicyResponse.error:type_name -> vedo.common.v1.ErrorDetail
+	22, // 14: vedo.ai_orchestration.v1.LogLLMUsageResponse.error:type_name -> vedo.common.v1.ErrorDetail
+	4,  // 15: vedo.ai_orchestration.v1.AIOrchestrationService.GenerateOWL:input_type -> vedo.ai_orchestration.v1.GenerateOWLRequest
+	6,  // 16: vedo.ai_orchestration.v1.AIOrchestrationService.NaturalLanguageQuery:input_type -> vedo.ai_orchestration.v1.NaturalLanguageQueryRequest
+	8,  // 17: vedo.ai_orchestration.v1.AIOrchestrationService.GenerateQuery:input_type -> vedo.ai_orchestration.v1.GenerateQueryRequest
+	11, // 18: vedo.ai_orchestration.v1.AIOrchestrationService.GetQueryPolicy:input_type -> vedo.ai_orchestration.v1.GetQueryPolicyRequest
+	13, // 19: vedo.ai_orchestration.v1.AIOrchestrationService.RefineOntology:input_type -> vedo.ai_orchestration.v1.RefineOntologyRequest
+	15, // 20: vedo.ai_orchestration.v1.AIOrchestrationService.Complete:input_type -> vedo.ai_orchestration.v1.CompleteRequest
+	18, // 21: vedo.ai_orchestration.v1.AIOrchestrationService.CheckPolicy:input_type -> vedo.ai_orchestration.v1.CheckPolicyRequest
+	20, // 22: vedo.ai_orchestration.v1.AIOrchestrationService.LogLLMUsage:input_type -> vedo.ai_orchestration.v1.LogLLMUsageRequest
+	5,  // 23: vedo.ai_orchestration.v1.AIOrchestrationService.GenerateOWL:output_type -> vedo.ai_orchestration.v1.GenerateOWLResponse
+	7,  // 24: vedo.ai_orchestration.v1.AIOrchestrationService.NaturalLanguageQuery:output_type -> vedo.ai_orchestration.v1.NaturalLanguageQueryResponse
+	9,  // 25: vedo.ai_orchestration.v1.AIOrchestrationService.GenerateQuery:output_type -> vedo.ai_orchestration.v1.GenerateQueryResponse
+	12, // 26: vedo.ai_orchestration.v1.AIOrchestrationService.GetQueryPolicy:output_type -> vedo.ai_orchestration.v1.GetQueryPolicyResponse
+	14, // 27: vedo.ai_orchestration.v1.AIOrchestrationService.RefineOntology:output_type -> vedo.ai_orchestration.v1.RefineOntologyResponse
+	16, // 28: vedo.ai_orchestration.v1.AIOrchestrationService.Complete:output_type -> vedo.ai_orchestration.v1.CompleteResponse
+	19, // 29: vedo.ai_orchestration.v1.AIOrchestrationService.CheckPolicy:output_type -> vedo.ai_orchestration.v1.CheckPolicyResponse
+	21, // 30: vedo.ai_orchestration.v1.AIOrchestrationService.LogLLMUsage:output_type -> vedo.ai_orchestration.v1.LogLLMUsageResponse
+	23, // [23:31] is the sub-list for method output_type
+	15, // [15:23] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_ai_orchestration_v1_ai_orchestration_proto_init() }
@@ -1523,7 +1970,7 @@ func file_ai_orchestration_v1_ai_orchestration_proto_init() {
 	if File_ai_orchestration_v1_ai_orchestration_proto != nil {
 		return
 	}
-	file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[8].OneofWrappers = []any{
+	file_ai_orchestration_v1_ai_orchestration_proto_msgTypes[13].OneofWrappers = []any{
 		(*CompleteResponse_Token)(nil),
 		(*CompleteResponse_Batch)(nil),
 	}
@@ -1533,7 +1980,7 @@ func file_ai_orchestration_v1_ai_orchestration_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_ai_orchestration_v1_ai_orchestration_proto_rawDesc), len(file_ai_orchestration_v1_ai_orchestration_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   14,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

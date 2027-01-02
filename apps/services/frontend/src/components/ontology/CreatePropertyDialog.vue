@@ -19,6 +19,7 @@
             type="text"
             class="form-input"
             :placeholder="t('create_property.name_placeholder')"
+            :data-tooltip="t('editor_tooltips.create_property_name')"
             :disabled="submitting"
             :aria-invalid="validationError?.field === 'name' ? 'true' : undefined"
             :aria-describedby="validationError?.field === 'name' ? 'create-property-name-error' : undefined"
@@ -37,6 +38,7 @@
             v-model="propertyType"
             class="form-select"
             :label="t('create_property.type')"
+            :data-tooltip="t('editor_tooltips.create_property_type')"
             :disabled="submitting"
             :options="[
               { value: 'object', label: t('create_property.object') },
@@ -54,6 +56,7 @@
             type="text"
             class="form-input"
             :placeholder="t('create_property.domain_placeholder')"
+            :data-tooltip="t('editor_tooltips.create_property_domain')"
             :disabled="submitting"
           />
         </div>
@@ -66,6 +69,7 @@
             type="text"
             class="form-input"
             :placeholder="propertyType === 'datatype' ? t('create_property.range_datatype_placeholder') : t('create_property.range_object_placeholder')"
+            :data-tooltip="t('editor_tooltips.create_property_range')"
             :disabled="submitting"
           />
         </div>
@@ -79,8 +83,8 @@
     </div>
 
     <template #footer>
-      <GhostButton :disabled="submitting" @click="$emit('close')">{{ t('common.cancel') }}</GhostButton>
-      <PrimaryButton :loading="submitting" @click="submit">{{ submitting ? t('common.creating') : t('common.create') }}</PrimaryButton>
+      <GhostButton :disabled="submitting" :data-tooltip="t('editor_tooltips.dialog_cancel')" @click="$emit('close')">{{ t('common.cancel') }}</GhostButton>
+      <PrimaryButton :loading="submitting" :data-tooltip="t('editor_tooltips.dialog_create')" @click="submit">{{ submitting ? t('common.creating') : t('common.create') }}</PrimaryButton>
     </template>
   </Dialog>
 </template>
@@ -110,8 +114,16 @@ const { t } = useI18n()
 
 const activeTab = ref<'config' | 'preview'>('config')
 const tabItems = computed(() => [
-  { value: 'config', label: t('create_property.config') },
-  { value: 'preview', label: t('create_property.preview') }
+  {
+    value: 'config',
+    label: t('create_property.config'),
+    tooltip: t('editor_tooltips.create_property_tab_config')
+  },
+  {
+    value: 'preview',
+    label: t('create_property.preview'),
+    tooltip: t('editor_tooltips.create_property_tab_preview')
+  }
 ])
 const propertyName = ref('')
 const propertyType = ref<PropertyType>('object')

@@ -49,6 +49,7 @@
                             <PrimaryButton
                                 class="cm-empty__cta"
                                 data-testid="comments-empty-cta"
+                                :data-tooltip="t('ui_tooltips.comments_empty_cta')"
                                 @click="focusCommentInput"
                             >
                                 {{ t('comments.empty_cta') }}
@@ -70,6 +71,7 @@
                         :placeholder="t('comments.write_placeholder')"
                         rows="3"
                         :aria-label="t('comments.new_comment_label')"
+                        :data-tooltip="t('ui_tooltips.comments_input')"
                         :disabled="loading"
                         @keydown.enter.exact.prevent="submitComment"
                     />
@@ -83,6 +85,7 @@
                         <PrimaryButton
                             class="cm-new-comment__submit"
                             :loading="loading"
+                            :data-tooltip="t('ui_tooltips.comments_send')"
                             @click="submitComment"
                         >
                             {{ t('comments.send') }}

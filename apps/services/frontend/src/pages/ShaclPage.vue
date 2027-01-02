@@ -57,6 +57,7 @@
             <PrimaryButton
               :loading="validating"
               data-testid="shacl-empty-run"
+              :data-tooltip="t('ui_tooltips.shacl_run')"
               @click="runValidation"
             >
               {{ t('shacl.run_validation') }}

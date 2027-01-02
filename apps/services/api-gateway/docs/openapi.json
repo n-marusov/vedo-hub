@@ -1064,6 +1064,82 @@
         }
       }
     },
+    "/projects/{id}/query/nl-policy": {
+      "get": {
+        "summary": "Read NL query provider policy",
+        "description": "Returns provider availability, ontology visibility, consent requirement, and maximum question length for NL query generation.",
+        "operationId": "getNlQueryPolicy",
+        "tags": ["Queries"],
+        "security": [{"bearerAuth": []}],
+        "responses": {
+          "200": {"description": "Provider policy", "content": {"application/json": {"schema": {"type": "object"}}}},
+          "401": {"$ref": "#/components/responses/401Response"},
+          "403": {"$ref": "#/components/responses/403Response"}
+        }
+      }
+    },
+    "/projects/{id}/query/generate": {
+      "post": {
+        "summary": "Generate a read-only query from natural language",
+        "description": "Generates SPARQL or CYPHER from a natural-language question. External providers require explicit consent and enforce the 2000-character limit.",
+        "operationId": "generateNlQuery",
+        "tags": ["Queries"],
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "query": {"type": "string"},
+                  "dialect": {"type": "string", "enum": ["sparql", "cypher"]},
+                  "provider": {"type": "string"},
+                  "consent": {"type": "boolean"}
+                },
+                "required": ["query", "dialect"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {"description": "Generated query", "content": {"application/json": {"schema": {"type": "object"}}}},
+          "400": {"$ref": "#/components/responses/400Response"},
+          "401": {"$ref": "#/components/responses/401Response"},
+          "403": {"$ref": "#/components/responses/403Response"}
+        }
+      }
+    },
+    "/projects/{id}/query/nl-consent": {
+      "post": {
+        "summary": "Record NL query consent decision",
+        "description": "Records an explicit allow or deny decision for an external LLM provider without invoking the LLM.",
+        "operationId": "recordNlQueryConsent",
+        "tags": ["Queries"],
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "decision": {"type": "string", "enum": ["granted", "denied"]},
+                  "provider_name": {"type": "string"}
+                },
+                "required": ["decision"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {"description": "Decision recorded", "content": {"application/json": {"schema": {"type": "object"}}}},
+          "400": {"$ref": "#/components/responses/400Response"},
+          "401": {"$ref": "#/components/responses/401Response"},
+          "403": {"$ref": "#/components/responses/403Response"}
+        }
+      }
+    },
     "/sparql": {
       "post": {
         "summary": "Execute SPARQL query",

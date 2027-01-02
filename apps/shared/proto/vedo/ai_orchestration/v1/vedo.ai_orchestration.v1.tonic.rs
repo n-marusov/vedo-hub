@@ -155,6 +155,68 @@ pub mod ai_orchestration_service_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /** GenerateQuery — Generate read-only SPARQL or CYPHER from natural language
+*/
+        pub async fn generate_query(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GenerateQueryRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::GenerateQueryResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/vedo.ai_orchestration.v1.AIOrchestrationService/GenerateQuery",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "vedo.ai_orchestration.v1.AIOrchestrationService",
+                        "GenerateQuery",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        /** GetQueryPolicy — Provider metadata and consent policy for NL queries
+*/
+        pub async fn get_query_policy(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GetQueryPolicyRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::GetQueryPolicyResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/vedo.ai_orchestration.v1.AIOrchestrationService/GetQueryPolicy",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "vedo.ai_orchestration.v1.AIOrchestrationService",
+                        "GetQueryPolicy",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /** RefineOntology — Iterative refinement with server-streaming updates
 */
         pub async fn refine_ontology(
@@ -310,6 +372,24 @@ pub mod ai_orchestration_service_server {
             request: tonic::Request<super::NaturalLanguageQueryRequest>,
         ) -> std::result::Result<
             tonic::Response<super::NaturalLanguageQueryResponse>,
+            tonic::Status,
+        >;
+        /** GenerateQuery — Generate read-only SPARQL or CYPHER from natural language
+*/
+        async fn generate_query(
+            &self,
+            request: tonic::Request<super::GenerateQueryRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::GenerateQueryResponse>,
+            tonic::Status,
+        >;
+        /** GetQueryPolicy — Provider metadata and consent policy for NL queries
+*/
+        async fn get_query_policy(
+            &self,
+            request: tonic::Request<super::GetQueryPolicyRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::GetQueryPolicyResponse>,
             tonic::Status,
         >;
         /// Server streaming response type for the RefineOntology method.
@@ -518,6 +598,104 @@ pub mod ai_orchestration_service_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = NaturalLanguageQuerySvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/vedo.ai_orchestration.v1.AIOrchestrationService/GenerateQuery" => {
+                    #[allow(non_camel_case_types)]
+                    struct GenerateQuerySvc<T: AiOrchestrationService>(pub Arc<T>);
+                    impl<
+                        T: AiOrchestrationService,
+                    > tonic::server::UnaryService<super::GenerateQueryRequest>
+                    for GenerateQuerySvc<T> {
+                        type Response = super::GenerateQueryResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::GenerateQueryRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as AiOrchestrationService>::generate_query(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GenerateQuerySvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/vedo.ai_orchestration.v1.AIOrchestrationService/GetQueryPolicy" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetQueryPolicySvc<T: AiOrchestrationService>(pub Arc<T>);
+                    impl<
+                        T: AiOrchestrationService,
+                    > tonic::server::UnaryService<super::GetQueryPolicyRequest>
+                    for GetQueryPolicySvc<T> {
+                        type Response = super::GetQueryPolicyResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::GetQueryPolicyRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as AiOrchestrationService>::get_query_policy(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetQueryPolicySvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

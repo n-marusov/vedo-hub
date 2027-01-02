@@ -17,6 +17,7 @@
       type="button"
       class="error-state__retry"
       :data-testid="retryTestid"
+      :data-tooltip="t('ui_tooltips.retry')"
       @click="$emit('retry')"
     >
       {{ retryLabel }}
@@ -25,7 +26,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '@/composables/useI18n'
 import { AlertCircle, WifiOff } from '@lucide/vue'
+
+const { t } = useI18n()
 
 withDefaults(
   defineProps<{

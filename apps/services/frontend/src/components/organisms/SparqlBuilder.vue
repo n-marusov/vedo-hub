@@ -42,22 +42,16 @@
         >
           <span class="ui-label">{{ t("sparql.builder_property") }}</span>
           <ul class="sparql-builder__chips" role="list">
-            <li v-for="prop in properties" :key="prop.id">
+            <li v-for="prop in availableProperties" :key="prop.id">
               <button
                 type="button"
                 class="sparql-builder__chip"
                 :class="{
-                  'sparql-builder__chip--selected': selectedProperty === prop.id,
-                  'sparql-builder__chip--blocked': !isPropertyAvailable(prop)
+                  'sparql-builder__chip--selected': selectedProperty === prop.id
                 }"
-                :disabled="disabled || !isPropertyAvailable(prop)"
-                :title="
-                  isPropertyAvailable(prop)
-                    ? prop.label
-                    : t('sparql.builder_domain_restriction')
-                "
+                :disabled="disabled"
                 :data-testid="`sparql-builder-property-${prop.id}`"
-                :draggable="!disabled && isPropertyAvailable(prop)"
+                :draggable="!disabled"
                 @click="selectedProperty = prop.id"
                 @dragstart="onDragStart(prop.id, $event)"
               >
@@ -66,11 +60,18 @@
             </li>
           </ul>
           <p
-            v-if="domainBlockedCount > 0"
+            v-if="subjectClass && availableProperties.length === 0"
+            class="ui-help"
+            data-testid="sparql-builder-no-properties"
+          >
+            {{ t("sparql.builder_no_available_properties") }}
+          </p>
+          <p
+            v-else-if="hiddenPropertyCount > 0"
             class="ui-help"
             data-testid="sparql-builder-domain-hint"
           >
-            {{ t("sparql.builder_domain_restriction") }}
+            {{ t("sparql.builder_domain_filtered_hint") }}
           </p>
         </div>
 
@@ -127,12 +128,14 @@ const { t } = useI18n()
 
 const props = withDefaults(
   defineProps<{
-    classes?: Array<{ id: string; label: string }>
+    classes?: Array<{ id: string; iri?: string; label: string; parents?: string[] }>
     properties?: Array<{
       id: string
+      iri?: string
       label: string
-      domain?: string | null
-      range?: string | null
+      property_type?: string
+      domains?: string[]
+      xsd_type?: string
     }>
     disabled?: boolean
   }>(),
@@ -149,15 +152,37 @@ const selectedProperty = ref('')
 const filterProperty = ref('')
 const filterValue = ref('')
 
-function isPropertyAvailable(prop: {
-  id: string
-  domain?: string | null
-}): boolean {
-  return !prop.domain || !subjectClass.value || prop.domain === subjectClass.value
+const selectedClassIds = computed<Set<string> | null>(() => {
+  if (!subjectClass.value) return null
+  const ids = new Set<string>([subjectClass.value])
+  const parentsById = new Map(props.classes.map((cls) => [cls.id, cls.parents ?? []]))
+  const queue = [subjectClass.value]
+  while (queue.length > 0) {
+    const current = queue.pop() as string
+    for (const parent of parentsById.get(current) ?? []) {
+      if (!ids.has(parent)) {
+        ids.add(parent)
+        queue.push(parent)
+      }
+    }
+  }
+  return ids
+})
+
+function isPropertyAvailable(prop: { id: string; domains?: string[] }): boolean {
+  const allowedClassIds = selectedClassIds.value
+  if (!allowedClassIds) return true
+  const domains = prop.domains ?? []
+  if (domains.length === 0) return true
+  return domains.some((domain) => allowedClassIds.has(domain))
 }
 
-const domainBlockedCount = computed(
-  () => props.properties.filter((prop) => !isPropertyAvailable(prop)).length
+const availableProperties = computed(() =>
+  props.properties.filter((prop) => isPropertyAvailable(prop))
+)
+
+const hiddenPropertyCount = computed(
+  () => props.properties.length - availableProperties.value.length
 )
 
 function escapeIri(value: string): string {
@@ -168,16 +193,26 @@ function escapeLiteral(value: string): string {
   return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
 }
 
+function classToken(id: string): string {
+  const cls = props.classes.find((item) => item.id === id)
+  return cls?.iri ? `<${escapeIri(cls.iri)}>` : `<${escapeIri(id)}>`
+}
+
+function propertyToken(id: string): string {
+  const prop = props.properties.find((item) => item.id === id)
+  return prop?.iri ? `<${escapeIri(prop.iri)}>` : `<${escapeIri(id)}>`
+}
+
 const generatedQuery = computed(() => {
   const lines: string[] = ['SELECT ?subject ?object WHERE {']
   if (subjectClass.value) {
-    lines.push(`  ?subject a <${escapeIri(subjectClass.value)}> .`)
+    lines.push(`  ?subject a ${classToken(subjectClass.value)} .`)
   }
   if (selectedProperty.value) {
-    lines.push(`  ?subject <${escapeIri(selectedProperty.value)}> ?object .`)
+    lines.push(`  ?subject ${propertyToken(selectedProperty.value)} ?object .`)
   }
   if (objectClass.value) {
-    lines.push(`  ?object a <${escapeIri(objectClass.value)}> .`)
+    lines.push(`  ?object a ${classToken(objectClass.value)} .`)
   }
   const filterProp = filterProperty.value.trim()
   const filterVal = filterValue.value.trim()
@@ -196,11 +231,7 @@ watch(generatedQuery, (query) => {
 watch(subjectClass, () => {
   if (
     selectedProperty.value &&
-    !isPropertyAvailable(
-      props.properties.find((p) => p.id === selectedProperty.value) ?? {
-        id: selectedProperty.value
-      }
-    )
+    !availableProperties.value.some((prop) => prop.id === selectedProperty.value)
   ) {
     selectedProperty.value = ''
   }
@@ -216,8 +247,7 @@ function onDragOver(event: DragEvent): void {
 
 function onDrop(event: DragEvent): void {
   const propertyId = event.dataTransfer?.getData('text/plain') ?? ''
-  const prop = props.properties.find((candidate) => candidate.id === propertyId)
-  if (!prop || !isPropertyAvailable(prop)) return
+  if (!availableProperties.value.some((prop) => prop.id === propertyId)) return
   selectedProperty.value = propertyId
 }
 
@@ -295,8 +325,4 @@ function reset(): void {
   color: var(--primary-text);
 }
 
-.sparql-builder__chip--blocked {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
 </style>

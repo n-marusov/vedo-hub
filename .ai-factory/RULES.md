@@ -17,6 +17,7 @@
 
 1. **Reference specification artifacts in plan tasks** — every task in a plan must cite the concrete specification artifact(s) it implements (requirement/ADR/BR/UC/US ID plus exact `specs/...` path); phase DoD must state which specification acceptance criteria that phase verifies.
 2. **Commit after each plan phase** — during plan implementation, commit after each phase once its DoD acceptance criteria pass, using the commit message defined for that phase in the plan's Commit Plan.
+3. **Never expand plan scope during `$aif-improve`** — plan refinement must preserve the feature scope; do not add new capabilities, milestones, or unrelated tasks. If scope expansion is genuinely required, ask the user explicitly for approval before changing the plan.
 
 ## Code Quality
 

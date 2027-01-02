@@ -97,6 +97,15 @@ func TestIntrospection_AllowedFragment_ReturnsSchemaAndAudit(t *testing.T) {
 	if len(body.Datatypes) != 1 || body.Datatypes[0] != "xsd:string" {
 		t.Errorf("datatypes = %v, want [xsd:string]", body.Datatypes)
 	}
+	if len(body.RelationshipTypes) != 1 || body.RelationshipTypes[0] != "worksFor" {
+		t.Errorf("relationship_types = %v, want [worksFor]", body.RelationshipTypes)
+	}
+	if body.Classes[0].IRI != "http://vedo.dev/ontology/proj-1#Person" {
+		t.Errorf("class iri = %q, want canonical IRI", body.Classes[0].IRI)
+	}
+	if body.Properties[0].IRI != "http://vedo.dev/ontology/proj-1#worksFor" {
+		t.Errorf("property iri = %q, want canonical IRI", body.Properties[0].IRI)
+	}
 	if body.Branch != "main" {
 		t.Errorf("branch = %q, want main", body.Branch)
 	}

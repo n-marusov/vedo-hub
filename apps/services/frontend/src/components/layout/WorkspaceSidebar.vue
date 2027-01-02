@@ -22,6 +22,7 @@
           :class="['sidebar-item', { 'sidebar-item--active': isActive(item.matches) }]"
           :aria-current="isActive(item.matches) ? 'page' : undefined"
           :title="item.label"
+          :data-tooltip="t('ui_tooltips.sidebar_item', { label: item.label })"
         >
           <span class="sidebar-item-indicator" aria-hidden="true"></span>
           <component :is="item.icon" :size="17" class="sidebar-item-icon" aria-hidden="true" />
@@ -39,7 +40,7 @@
 
     <span class="sidebar-spacer"></span>
 
-    <button class="sidebar-item" type="button" :aria-label="t('header.help')" @click="$emit('help')">
+    <button class="sidebar-item" type="button" :aria-label="t('header.help')" :data-tooltip="t('ui_tooltips.help')" @click="$emit('help')">
       <Info :size="17" class="sidebar-item-icon" aria-hidden="true" />
       <span class="sidebar-item-label">{{ t('header.help') }}</span>
     </button>
@@ -51,6 +52,7 @@
       type="button"
       :aria-label="collapsed ? t('nav.expand_sidebar') : t('nav.collapse_sidebar')"
       :title="collapsed ? t('nav.expand_sidebar') : t('nav.collapse_sidebar')"
+      :data-tooltip="collapsed ? t('ui_tooltips.sidebar_expand') : t('ui_tooltips.sidebar_collapse')"
       :aria-expanded="!collapsed"
       @click="$emit('toggle')"
     >

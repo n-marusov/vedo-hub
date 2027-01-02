@@ -190,58 +190,48 @@ impl CommitRepositoryTrait for CommitRepository {
 
         let limit = params.per_page.min(100);
         let offset = params.page * limit;
-
-        let (count_query, data_query, branch_filter) = match params.branch_id {
-            Some(_bid) => (
-                "SELECT COUNT(*) FROM commits WHERE branch_id = $1",
-                r"
-                SELECT id, branch_id, parent_commit_id, message, author_id, author_name,
-                       delta, created_at
-                FROM commits
-                WHERE branch_id = $1
-                ORDER BY created_at DESC
-                LIMIT $2 OFFSET $3
-                ",
-                true,
-            ),
-            None => (
-                "SELECT COUNT(*) FROM commits",
-                r"
-                SELECT id, branch_id, parent_commit_id, message, author_id, author_name,
-                       delta, created_at
-                FROM commits
-                ORDER BY created_at DESC
-                LIMIT $1 OFFSET $2
-                ",
-                false,
-            ),
-        };
-
-        let total: i64 = if branch_filter {
-            sqlx::query_scalar(count_query)
-                .bind(params.branch_id)
-                .fetch_one(self.pool())
-                .await?
-        } else {
-            sqlx::query_scalar(count_query)
-                .fetch_one(self.pool())
-                .await?
-        };
-
-        let rows = if branch_filter {
-            sqlx::query(data_query)
-                .bind(params.branch_id)
-                .bind(limit as i64)
-                .bind(offset as i64)
-                .fetch_all(self.pool())
-                .await?
-        } else {
-            sqlx::query(data_query)
-                .bind(limit as i64)
-                .bind(offset as i64)
-                .fetch_all(self.pool())
-                .await?
-        };
+        let search = params.search.as_deref().filter(|value| !value.is_empty());
+        let author = params.author.as_deref().filter(|value| !value.is_empty());
+        let branch = params.branch.as_deref().filter(|value| !value.is_empty());
+        let count_query = r"
+            SELECT COUNT(*)
+            FROM commits c
+            WHERE ($1::uuid IS NULL OR c.branch_id IN (SELECT id FROM branches WHERE ontology_id = $1))
+              AND ($2::uuid IS NULL OR c.branch_id = $2)
+              AND ($3::text IS NULL OR c.message ILIKE '%' || $3 || '%' OR c.author_name ILIKE '%' || $3 || '%')
+              AND ($4::text IS NULL OR c.author_name ILIKE '%' || $4 || '%')
+              AND ($5::text IS NULL OR c.branch_id IN (SELECT id FROM branches WHERE name = $5))
+        ";
+        let data_query = r"
+            SELECT c.id, c.branch_id, c.parent_commit_id, c.message, c.author_id, c.author_name,
+                   c.delta, c.created_at
+            FROM commits c
+            WHERE ($1::uuid IS NULL OR c.branch_id IN (SELECT id FROM branches WHERE ontology_id = $1))
+              AND ($2::uuid IS NULL OR c.branch_id = $2)
+              AND ($3::text IS NULL OR c.message ILIKE '%' || $3 || '%' OR c.author_name ILIKE '%' || $3 || '%')
+              AND ($4::text IS NULL OR c.author_name ILIKE '%' || $4 || '%')
+              AND ($5::text IS NULL OR c.branch_id IN (SELECT id FROM branches WHERE name = $5))
+            ORDER BY c.created_at DESC
+            LIMIT $6 OFFSET $7
+        ";
+        let total: i64 = sqlx::query_scalar(count_query)
+            .bind(params.ontology_id)
+            .bind(params.branch_id)
+            .bind(search)
+            .bind(author)
+            .bind(branch)
+            .fetch_one(self.pool())
+            .await?;
+        let rows = sqlx::query(data_query)
+            .bind(params.ontology_id)
+            .bind(params.branch_id)
+            .bind(search)
+            .bind(author)
+            .bind(branch)
+            .bind(limit as i64)
+            .bind(offset as i64)
+            .fetch_all(self.pool())
+            .await?;
 
         let include_delta = params.include_delta.unwrap_or(false);
         let mut items = Vec::with_capacity(rows.len());
@@ -554,6 +544,10 @@ mod tests {
     fn test_list_params_defaults() {
         let params = ListCommitsParams {
             branch_id: None,
+            search: None,
+            author: None,
+            branch: None,
+            ontology_id: None,
             page: 0,
             per_page: 20,
             include_delta: None,
@@ -590,6 +584,10 @@ mod tests {
     fn test_per_page_clamped_to_max() {
         let params = ListCommitsParams {
             branch_id: None,
+            search: None,
+            author: None,
+            branch: None,
+            ontology_id: None,
             page: 0,
             per_page: 200,
             include_delta: None,

@@ -26,6 +26,7 @@
           :label="t('deployments.show_stopped')"
           input-class="dp-show-stopped"
           testid="page-deployments-show-stopped"
+          :tooltip="t('ui_tooltips.deployments_show_stopped')"
           @update:model-value="fetchDeployments"
         />
       </template>
@@ -56,7 +57,7 @@
       <div v-else-if="resolvedDeployments.length === 0" class="ui-list-state" data-testid="deployments-empty">
         <EmptyState :title="t('deployments.empty')" :description="t('deployments.empty_hint')">
           <template #actions>
-            <GhostButton size="sm" data-testid="deployments-refresh" @click="fetchDeployments()">
+            <GhostButton size="sm" data-testid="deployments-refresh" :data-tooltip="t('ui_tooltips.deployments_refresh')" @click="fetchDeployments()">
               {{ t('common.refresh') }}
             </GhostButton>
           </template>

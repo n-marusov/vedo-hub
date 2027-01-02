@@ -5,20 +5,24 @@ APIs:
 
 - group hierarchy `VEDO Dev / Platform` and public `VEDO Demos`
 - project `VEDO Core Dev` in `VEDO Dev` with a platform-services ontology
-- default project `VEDO Hub Domain` in `Platform` with the VEDO Hub domain
-  ontology (`specs/domain/ontology.ttl`) plus sample individuals
-- six public demo projects (`Organization`, `Product`, `Process`, `Glossary`,
-  `Event`, `ENVO`) built from `deploy/seeds/vedo-demos/*.json` and
-  `deploy/seeds/vedo-demos/envo.obo` (real Environment Ontology)
-- three commits per ontology (`main`), plus feature branches and merge
+- default project `VEDO Hub Domain` in `Platform` with an extended VEDO Hub
+  domain ontology (organization, ontologies, versioning, review, publishing,
+  collaboration, validation, AI sandboxes, social features, support; 27 classes,
+  56 properties, 32 sample individuals) plus annotations
+- five public demo projects in `VEDO Demos` (`ENVO`, `UO`, `PO`, `QUDT`,
+  `Brick`) loaded from `deploy/seeds/vedo-demos/`:
+  - ENVO, UO, PO — OBO ontologies parsed at seed time;
+  - QUDT, Brick — normalized JSON converted from pinned RDF releases by
+    `deploy/seeds/vedo-demos/convert_rdf_ontologies.py`
+- commits per ontology (`main`, chunked and tagged with the source revision
+  and content digest for large ontologies), plus feature branches and merge
   requests (open, merged and closed states) with notes and approvals
 - threaded comments on classes, properties and individuals (stored once under
-  the canonical ontology id; 11 seeded comments in total)
+  the canonical ontology id; 8 seeded comments in total)
 - a `v1.0.0` release on each project
-- stars, issues and saved SPARQL/Cypher queries for every project
-- an attribute policy (`uri_prefix` read rule) per project
-- validation history runs, agent sandboxes with proposals/gate/audit entries,
-  and MCP audit records
+- stars, an attribute policy (`uri_prefix` read rule), validation history,
+  agent sandboxes and MCP audit records for every project; issues and saved
+  SPARQL/Cypher queries for the default project
 - dev inbox items, owner profile, commission and sponsorship (startup seed)
 
 ## Usage
@@ -82,7 +86,8 @@ commissions always use PostgreSQL.
 | File | Purpose |
 |------|---------|
 | `seed.mjs` | Idempotent API seeding + verification |
-| `seed-data.mjs` | Default ontology, demo projects, members, comments, merge requests, issues, saved queries, agent proposals |
+| `seed-data.mjs` | Default VEDO Hub ontology, demo project definitions, members, comments, merge requests, issues, saved queries, agent proposals |
+| `../vedo-demos/` | Demo ontology sources: `envo.obo`, `uo.obo`, `po.obo`, `qudt.json`, `brick.json` and the RDF converter |
 | `ensure-dbs.sh` | Creates missing per-service PostgreSQL databases on existing dev volumes and runs the idempotent comment alias cleanup |
 | `cleanup-comment-aliases.sql` | Idempotent KI-048 cleanup: moves legacy comments from `project.id` to the paired `ontology_id` and removes duplicate threads |
 
@@ -98,3 +103,6 @@ commissions always use PostgreSQL.
 - The seed uses the dev JWT private key `tests/e2e/scripts/test-jwt-key.pem` to
   mint short-lived Owner/Maintainer/Developer tokens for users `user-123`,
   `alice` and `bob`.
+- Demo ontology attribution: ENVO (CC0 1.0), UO (CC BY 4.0), PO (CC BY 4.0),
+  QUDT (CC BY 4.0), Brick Schema (BSD-3-Clause). See
+  `deploy/seeds/vedo-demos/README.md` for source URLs and pinned releases.

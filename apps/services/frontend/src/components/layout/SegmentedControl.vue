@@ -10,6 +10,7 @@
       role="radio"
       :aria-checked="modelValue === option.value"
       :disabled="option.disabled"
+      :data-tooltip="option.tooltip"
       :tabindex="modelValue === option.value ? 0 : -1"
       :class="['segmented__item', { 'segmented__item--active': modelValue === option.value }]"
       @click="select(option)"
@@ -25,7 +26,7 @@ import { type ComponentPublicInstance, ref } from 'vue'
 
 const props = defineProps<{
   modelValue?: string
-  options: Array<{ value: string; label: string; disabled?: boolean }>
+  options: Array<{ value: string; label: string; disabled?: boolean; tooltip?: string }>
   label?: string
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()

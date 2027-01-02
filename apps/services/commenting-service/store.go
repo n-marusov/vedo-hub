@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	_ "github.com/lib/pq"
@@ -347,7 +348,7 @@ func (s *CommentStore) getReplies(ctx context.Context, ontologyID, parentID stri
 }
 
 // ListCommentFeed returns a project-wide comment feed, optionally filtered by "since" timestamp.
-func (s *CommentStore) ListCommentFeed(ctx context.Context, ontologyID string, since *time.Time, limit int) ([]Comment, int, error) {
+func (s *CommentStore) ListCommentFeed(ctx context.Context, ontologyID string, since *time.Time, q string, limit int) ([]Comment, int, error) {
 	slog.Debug("comment.feed.list",
 		"canonical_ontology_id", ontologyID,
 		"since", since,
@@ -358,46 +359,28 @@ func (s *CommentStore) ListCommentFeed(ctx context.Context, ontologyID string, s
 		limit = DefaultPageSize
 	}
 
-	// Count total
+	needle := strings.ToLower(strings.TrimSpace(q))
+	where := "ontology_id = $1"
+	args := []any{ontologyID}
+	if since != nil {
+		args = append(args, *since)
+		where += fmt.Sprintf(" AND created_at > $%d", len(args))
+	}
+	if needle != "" {
+		args = append(args, "%"+needle+"%")
+		idx := len(args)
+		where += fmt.Sprintf(" AND (LOWER(body) LIKE $%d OR LOWER(author_id) LIKE $%d)", idx, idx)
+	}
 	var total int
-	if since != nil {
-		err := s.db.QueryRowContext(ctx,
-			`SELECT COUNT(*) FROM comments WHERE ontology_id = $1 AND created_at > $2`,
-			ontologyID, *since,
-		).Scan(&total)
-		if err != nil {
-			return nil, 0, fmt.Errorf("failed to count feed: %w", err)
-		}
-	} else {
-		err := s.db.QueryRowContext(ctx,
-			`SELECT COUNT(*) FROM comments WHERE ontology_id = $1`,
-			ontologyID,
-		).Scan(&total)
-		if err != nil {
-			return nil, 0, fmt.Errorf("failed to count feed: %w", err)
-		}
+	if err := s.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM comments WHERE "+where, args...).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("failed to count feed: %w", err)
 	}
-
-	// Fetch comments ordered by creation time descending
-	var rows *sql.Rows
-	var err error
-	if since != nil {
-		rows, err = s.db.QueryContext(ctx, `
-			SELECT id, ontology_id, entity_id, entity_type, author_id, body, parent_comment_id, created_at, updated_at, metadata
-			FROM comments
-			WHERE ontology_id = $1 AND created_at > $2
-			ORDER BY created_at DESC
-			LIMIT $3
-		`, ontologyID, *since, limit)
-	} else {
-		rows, err = s.db.QueryContext(ctx, `
-			SELECT id, ontology_id, entity_id, entity_type, author_id, body, parent_comment_id, created_at, updated_at, metadata
-			FROM comments
-			WHERE ontology_id = $1
-			ORDER BY created_at DESC
-			LIMIT $2
-		`, ontologyID, limit)
-	}
+	args = append(args, limit)
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT id, ontology_id, entity_id, entity_type, author_id, body, parent_comment_id, created_at, updated_at, metadata
+		 FROM comments WHERE `+where+fmt.Sprintf(" ORDER BY created_at DESC LIMIT $%d", len(args)),
+		args...,
+	)
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to list feed: %w", err)
 	}

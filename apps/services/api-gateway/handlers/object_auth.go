@@ -6,6 +6,7 @@ package handlers
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -270,6 +271,15 @@ func RequireQueryObjectAccess(orgClient *proxy.OrgServiceClient) gin.HandlerFunc
 		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1<<20)
 		raw, err := io.ReadAll(c.Request.Body)
 		if err != nil {
+			var maxErr *http.MaxBytesError
+			if errors.As(err, &maxErr) {
+				c.JSON(http.StatusBadRequest, models.ErrorResponse{Error: models.ErrorDetail{
+					Code:    "GATEWAY-QUERY-BODY-TOO-LARGE",
+					Message: "Query request body exceeds the 1 MiB limit.",
+				}})
+				c.Abort()
+				return
+			}
 			c.JSON(http.StatusBadRequest, models.ErrorResponse{Error: models.ErrorDetail{
 				Code:    QueryOntologyRequiredCode,
 				Message: "ontologyId is required for query execution.",

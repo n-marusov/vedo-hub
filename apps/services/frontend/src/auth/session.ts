@@ -1,4 +1,5 @@
 // auth session management — JWT storage, role extraction, token validation per GUI-LOGIN-001
+import { clearAllConsentStorage } from '@/utils/nl-consent-storage'
 import { logUiEvent } from '@/utils/structured-logger'
 
 export interface UserSession {
@@ -173,6 +174,7 @@ export function hasRole(role: string): boolean {
 export function logout(): void {
   sessionStorage.removeItem(SESSION_KEY)
   localStorage.removeItem('vedo-jwt-token')
+  clearAllConsentStorage()
 }
 
 // ── Post-login redirect & auth notice ───────────────────────────────────────

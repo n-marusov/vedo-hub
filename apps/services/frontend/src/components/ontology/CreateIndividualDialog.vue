@@ -11,6 +11,7 @@
           type="text"
           class="form-input"
           :placeholder="t('create_individual.name_placeholder')"
+          :data-tooltip="t('editor_tooltips.create_individual_name')"
           :disabled="submitting"
           :aria-invalid="validationError?.field === 'name' ? 'true' : undefined"
           :aria-describedby="validationError?.field === 'name' ? 'create-individual-name-error' : undefined"
@@ -29,6 +30,7 @@
           v-model="selectedClass"
           class="form-select"
           :label="t('create_individual.class')"
+          :data-tooltip="t('editor_tooltips.create_individual_class')"
           :disabled="submitting"
           :options="classOptions"
         />
@@ -43,6 +45,7 @@
               class="form-input form-input--sm"
               :aria-label="t('create_individual.property_placeholder')"
               :placeholder="t('create_individual.property_placeholder')"
+              :data-tooltip="t('editor_tooltips.create_individual_property')"
               :disabled="submitting"
             />
             <input
@@ -50,18 +53,19 @@
               class="form-input form-input--sm"
               :aria-label="t('create_individual.value_placeholder')"
               :placeholder="t('create_individual.value_placeholder')"
+              :data-tooltip="t('editor_tooltips.create_individual_value')"
               :disabled="submitting"
             />
-            <GhostButton :disabled="submitting" @click="propertyValues.splice(i, 1)">✕</GhostButton>
+            <GhostButton :disabled="submitting" :data-tooltip="t('editor_tooltips.create_individual_remove_property')" @click="propertyValues.splice(i, 1)">✕</GhostButton>
           </div>
         </div>
-        <GhostButton :disabled="submitting" @click="propertyValues.push({ property: '', value: '' })">{{ t('create_individual.add_property') }}</GhostButton>
+        <GhostButton :disabled="submitting" :data-tooltip="t('editor_tooltips.create_individual_add_property')" @click="propertyValues.push({ property: '', value: '' })">{{ t('create_individual.add_property') }}</GhostButton>
       </div>
     </div>
 
     <template #footer>
-      <GhostButton :disabled="submitting" @click="$emit('close')">{{ t('common.cancel') }}</GhostButton>
-      <PrimaryButton :loading="submitting" @click="submit">{{ submitting ? t('common.creating') : t('common.create') }}</PrimaryButton>
+      <GhostButton :disabled="submitting" :data-tooltip="t('editor_tooltips.dialog_cancel')" @click="$emit('close')">{{ t('common.cancel') }}</GhostButton>
+      <PrimaryButton :loading="submitting" :data-tooltip="t('editor_tooltips.dialog_create')" @click="submit">{{ submitting ? t('common.creating') : t('common.create') }}</PrimaryButton>
     </template>
   </Dialog>
 </template>

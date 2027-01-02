@@ -15,6 +15,7 @@
           v-model="annotationProperty"
           class="form-select"
           :label="t('annotation.property')"
+          :data-tooltip="t('editor_tooltips.annotation_property')"
           :disabled="submitting"
           :options="[
             { value: '', label: t('annotation.select') },
@@ -35,6 +36,7 @@
           type="text"
           class="form-input"
           :placeholder="t('annotation.value_placeholder')"
+          :data-tooltip="t('editor_tooltips.annotation_value')"
           :disabled="submitting"
           @keyup.enter="submit"
         />
@@ -51,12 +53,13 @@
     </div>
 
     <template #footer>
-      <GhostButton :disabled="submitting" data-testid="dialog-annotation-cancel" @click="$emit('close')">
+      <GhostButton :disabled="submitting" data-testid="dialog-annotation-cancel" :data-tooltip="t('editor_tooltips.dialog_cancel')" @click="$emit('close')">
         {{ t('common.cancel') }}
       </GhostButton>
       <PrimaryButton
         :loading="submitting"
         data-testid="dialog-annotation-submit"
+        :data-tooltip="t('editor_tooltips.annotation_save')"
         @click="submit"
       >
         {{ t('common.save') }}

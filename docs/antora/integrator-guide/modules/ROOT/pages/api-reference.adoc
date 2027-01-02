@@ -36,6 +36,27 @@ All external requests go through the API Gateway. The frontend never accesses ba
 |`GET` |`/api/v1/ontologies/{id}/export` |Export to Turtle/RDF/XML/OWL
 |===
 
+== Query & Search
+
+|===
+|Method |Path |Description
+
+|`POST` |`/api/v1/sparql` |Execute a read-only SPARQL SELECT/ASK/CONSTRUCT/DESCRIBE query (PREFIX prologue and multi-pattern BGP supported)
+|`POST` |`/api/v1/cypher` |Execute a read-only Cypher query
+|`GET` |`/api/v1/projects/{id}/introspection` |Load canonical IRIs and relationship identifiers for query builders
+|`GET` |`/api/v1/projects/{id}/query/nl-policy` |Read NL query provider policy, visibility, and consent requirement
+|`POST` |`/api/v1/projects/{id}/query/generate` |Generate a read-only SPARQL/CYPHER query from a natural-language question (external providers require consent; max 2000 characters)
+|`POST` |`/api/v1/projects/{id}/query/nl-consent` |Record an explicit `granted`/`denied` NL provider consent decision without invoking the LLM
+|`GET` |`/api/v1/search` |Search across entities, merge requests, commits, and comments (`q`, `scope`, `project_id`, `is_open`, `author`, `branch`)
+|===
+
+`/sparql` and `/cypher` responses use the normalized contract
+`{results, triple_count, execution_time_ms}`; the frontend also accepts legacy
+`{results}` arrays and SPARQL JSON. NL query text is never logged; the gateway
+returns `GATEWAY-QUERY-READONLY`, `ONT-SPARQL-UNSUPPORTED`,
+`GATEWAY-NL-CONSENT-REQUIRED`, and `GATEWAY-NL-QUERY-TOO-LONG` for rejected
+requests.
+
 == Versioning (API Gateway → versioning-service)
 
 The canonical project-scoped surface follows `ADR-DES.API.rest-gitlab-alignment`

@@ -4,11 +4,25 @@
 
 The SPARQL page (`/project/:id/query`) loads a scoped schema fragment from
 `GET /api/v1/projects/{id}/introspection` and feeds the visual query builder.
+Use the query language switch to work in SPARQL or CYPHER; the builder emits
+read-only patterns from the current ontology schema and supports `PREFIX`
+prologues, multiple graph patterns, `rdfs:subClassOf`, and equality `FILTER`.
 Use the *Saved queries* panel to store private or project-visible SPARQL/CYPHER
-queries (`/projects/{id}/saved_queries`). Running a query returns the unified
-column/row result set with table/graph views and client-side CSV, JSON, or
-Turtle export. Bulk export of saved queries is available through the
-user-scoped export job API (`/user/queries/export`).
+queries (`/projects/{id}/saved_queries`); loading a saved query switches to its
+stored dialect. Running a query returns the unified column/row result set with
+table/graph views and client-side CSV, JSON, or Turtle export. Bulk export of
+saved queries is available through the user-scoped export job API
+(`/user/queries/export`).
+
+The microphone action in the query editor opens NL query generation only after
+explicit per-session opt-in for external providers. The dialog shows the
+ontology name, visibility, provider name, and a required confirmation checkbox;
+refusal is audited and disables NL generation for that session. Provider policy
+is read from `GET /api/v1/projects/{id}/query/nl-policy`, generation uses
+`POST /api/v1/projects/{id}/query/generate`, and consent decisions are recorded
+through `POST /api/v1/projects/{id}/query/nl-consent`. On-premise/local providers
+do not show the external-provider dialog. NL questions are limited to 2000
+characters.
 
 == ABox Objects View, Toolbar, and Graph
 

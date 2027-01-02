@@ -27,6 +27,7 @@
         aria-controls="workspace-ai-panel"
         :disabled="isReadOnly"
         :title="isReadOnly ? t('ontology_workspace.readonly_disabled') : t('ontology_workspace.ai_import')"
+        :data-tooltip="isReadOnly ? t('editor_tooltips.readonly_action') : t('editor_tooltips.ai_import')"
         @click="$emit('toggleAi')"
       >
         <Zap :size="14" aria-hidden="true" />
@@ -38,6 +39,7 @@
         data-testid="workspace-commit"
         :disabled="isReadOnly"
         :title="isReadOnly ? t('ontology_workspace.readonly_disabled') : t('ontology_workspace.commit_changes')"
+        :data-tooltip="isReadOnly ? t('editor_tooltips.readonly_action') : t('editor_tooltips.commit')"
         @click="$emit('commit')"
       >
         {{ t('ontology_workspace.commit') }}

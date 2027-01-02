@@ -82,6 +82,7 @@ async fn test_introspection_reveals_graph_only_fields() {
         "class",
         "classes",
         "classTree",
+        "classGraph",
         "classAncestors",
         "classDescendants",
         "graphNeighborhood",

@@ -8,6 +8,7 @@
 		:aria-label="`${starred ? t('social.star_remove') : t('social.star_add')} (${count})`"
 		:aria-disabled="disabled || loading"
 		:disabled="disabled || loading"
+		:data-tooltip="starred ? t('ui_tooltips.star_remove') : t('ui_tooltips.star_add')"
 		data-testid="star-button"
 		@click="$emit('toggle', !starred)"
 	>

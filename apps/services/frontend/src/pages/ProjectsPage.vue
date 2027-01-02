@@ -16,6 +16,7 @@
         <GhostButton
           :disabled="!canForkProjects"
           :title="!canForkProjects ? t('permissions.read_only_hint') : undefined"
+          :data-tooltip="canForkProjects ? t('ui_tooltips.projects_fork') : t('permissions.read_only_hint')"
           @click="openForkDialog"
         >
           <GitFork :size="14" aria-hidden="true" />{{ t('projects.fork_demo') }}
@@ -24,6 +25,7 @@
           class="pp-new-btn"
           :disabled="!canCreateProjects"
           :title="!canCreateProjects ? t('permissions.read_only_hint') : undefined"
+          :data-tooltip="canCreateProjects ? t('ui_tooltips.projects_new') : t('permissions.read_only_hint')"
           @click="navigateToCreateProject"
         >
           <Plus :size="14" aria-hidden="true" />{{ t('projects.new_project') }}
@@ -81,6 +83,7 @@
           <PrimaryButton
             :disabled="!canCreateProjects"
             data-testid="projects-empty-create"
+            :data-tooltip="canCreateProjects ? t('ui_tooltips.projects_new') : t('permissions.read_only_hint')"
             @click="navigateToCreateProject"
           >
             <Plus :size="14" aria-hidden="true" />{{ t('projects.new_project') }}

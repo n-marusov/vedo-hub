@@ -1,6 +1,7 @@
 export interface GraphThemeTokens {
   primary: string
   warning: string
+  error: string
   muted: string
   card: string
   surface: string
@@ -10,6 +11,7 @@ export interface GraphThemeTokens {
 const FALLBACK_TOKENS: GraphThemeTokens = {
   primary: 'var(--primary)',
   warning: 'var(--status-warning)',
+  error: 'var(--status-error)',
   muted: 'var(--text-muted)',
   card: 'var(--card)',
   surface: '#161A23',
@@ -68,6 +70,7 @@ export function getGraphThemeTokens(): GraphThemeTokens {
   return {
     primary: read('--primary', FALLBACK_TOKENS.primary),
     warning: read('--status-warning', FALLBACK_TOKENS.warning),
+    error: read('--status-error', FALLBACK_TOKENS.error),
     muted: read('--text-muted', FALLBACK_TOKENS.muted),
     card: read('--card', FALLBACK_TOKENS.card),
     surface: read('--surface-secondary', FALLBACK_TOKENS.surface),

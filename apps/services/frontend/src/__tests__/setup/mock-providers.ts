@@ -59,6 +59,9 @@ const VITEST_MOCK_RESOLVERS: Record<string, () => unknown> = {
       }
     ]
   }),
+  ClassGraph: () => ({
+    classGraph: []
+  }),
   // Graph neighborhood
   GraphNeighborhood: () => ({
     graphNeighborhood: { nodes: [], edges: [] }

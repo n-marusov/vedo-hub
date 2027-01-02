@@ -14,6 +14,7 @@
 				size="sm"
 				data-testid="abox-bulk-edit"
 				:disabled="disabled || busy || selectedCount === 0"
+				:data-tooltip="t('editor_tooltips.bulk_edit')"
 				@click="$emit('edit')"
 			>
 				{{ t("abox.bulk_edit") }}
@@ -22,6 +23,7 @@
 				size="sm"
 				data-testid="abox-bulk-export"
 				:disabled="disabled || busy || selectedCount === 0"
+				:data-tooltip="t('editor_tooltips.bulk_export')"
 				@click="$emit('export')"
 			>
 				{{ t("abox.bulk_export") }}
@@ -31,6 +33,7 @@
 				variant="danger"
 				data-testid="abox-bulk-delete"
 				:disabled="disabled || busy || selectedCount === 0"
+				:data-tooltip="t('editor_tooltips.bulk_delete')"
 				@click="$emit('delete')"
 			>
 				{{ t("abox.bulk_delete") }}
@@ -39,6 +42,7 @@
 				size="sm"
 				data-testid="abox-bulk-clear"
 				:disabled="disabled || busy || selectedCount === 0"
+				:data-tooltip="t('editor_tooltips.bulk_clear')"
 				@click="$emit('clear')"
 			>
 				{{ t("abox.bulk_clear") }}

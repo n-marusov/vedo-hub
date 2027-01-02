@@ -28,6 +28,7 @@
 						type="checkbox"
 						:value="column.id"
 						:data-testid="`individual-export-column-${column.id}`"
+						:data-tooltip="t('editor_tooltips.export_column')"
 					/>
 					<span>{{ column.label }}</span>
 				</label>
@@ -37,11 +38,12 @@
 		</div>
 
 		<template #footer>
-			<GhostButton @click="$emit('close')">{{ t("common.cancel") }}</GhostButton>
+			<GhostButton :data-tooltip="t('editor_tooltips.dialog_cancel')" @click="$emit('close')">{{ t("common.cancel") }}</GhostButton>
 			<PrimaryButton
 				:disabled="!canExport"
 				:loading="exporting"
 				data-testid="individual-export-submit"
+				:data-tooltip="t('editor_tooltips.export_submit')"
 				@click="submit"
 			>
 				{{ t("abox.export_submit") }}

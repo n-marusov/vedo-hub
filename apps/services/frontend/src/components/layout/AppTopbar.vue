@@ -8,6 +8,7 @@
       :aria-label="t('nav.main_navigation')"
       aria-controls="mobile-nav-drawer"
       :aria-expanded="drawerOpen"
+      :data-tooltip="t('ui_tooltips.menu')"
       @click="$emit('open-drawer')"
     >
       <Menu :size="18" aria-hidden="true" />
@@ -17,6 +18,7 @@
       class="header-brand"
       type="button"
       :aria-label="t('header.go_dashboard')"
+      :data-tooltip="t('ui_tooltips.brand')"
       @click="$emit('navigate', '/dashboard/home')"
     >
       <BrandLogo :size="28" decorative />
@@ -32,6 +34,7 @@
         class="header-search-input"
         type="search"
         :aria-label="t('common.search')"
+        :data-tooltip="t('ui_tooltips.global_search')"
         :placeholder="t('header.search_placeholder')"
         @input="$emit('update:searchQuery', ($event.target as HTMLInputElement).value)"
         @keydown.enter="$emit('search')"
@@ -59,6 +62,7 @@
             :disabled="!canCreate"
             :aria-disabled="!canCreate"
             :title="!canCreate ? t('permissions.read_only_hint') : undefined"
+            :data-tooltip="!canCreate ? t('ui_tooltips.create_disabled') : t('ui_tooltips.create')"
             v-bind="attrs"
           >
             <Plus :size="15" aria-hidden="true" />
@@ -70,6 +74,7 @@
         class="header-combo-btn"
         type="button"
         :aria-label="`${t('nav.merge_requests')}: ${navCounts.mr}`"
+        :data-tooltip="t('ui_tooltips.merge_requests')"
         @click="$emit('navigate', '/dashboard/merge_requests')"
       >
         <GitMerge :size="16" aria-hidden="true" />
@@ -83,6 +88,7 @@
         class="header-combo-btn"
         type="button"
         :aria-label="`${t('nav.comments')}: ${navCounts.comments}`"
+        :data-tooltip="t('ui_tooltips.comments')"
         @click="$emit('navigate', '/comments')"
       >
         <MessageSquare :size="16" aria-hidden="true" />
@@ -96,6 +102,7 @@
         class="header-icon-btn header-search-trigger"
         type="button"
         :aria-label="t('common.search')"
+        :data-tooltip="t('ui_tooltips.search_trigger')"
         data-testid="header-search-trigger"
         @click="$emit('open-search')"
       >
@@ -105,11 +112,12 @@
         class="header-icon-btn header-help-btn"
         type="button"
         :aria-label="t('header.help')"
+        :data-tooltip="t('ui_tooltips.help')"
         @click="$emit('help')"
       >
         <CircleHelp :size="16" aria-hidden="true" />
       </button>
-      <button class="header-icon-btn" type="button" :aria-label="themeLabel" @click="$emit('toggle-theme')">
+      <button class="header-icon-btn" type="button" :aria-label="themeLabel" :data-tooltip="t('ui_tooltips.theme')" @click="$emit('toggle-theme')">
         <component :is="themeIcon" :size="16" aria-hidden="true" />
       </button>
       <DropdownMenu
@@ -126,6 +134,7 @@
             type="button"
             data-testid="header-user-trigger"
             :aria-label="t('header.user_menu')"
+            :data-tooltip="t('ui_tooltips.user_menu')"
             v-bind="attrs"
           >
             <span class="header-avatar">

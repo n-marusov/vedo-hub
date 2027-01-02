@@ -43,6 +43,7 @@
           id="cpp-group-select"
           v-model="selectedGroupId"
           :label="t('projects.group')"
+          :data-tooltip="t('ui_tooltips.create_project_group')"
           :placeholder="loadingGroups ? t('common.loading') : t('projects.group_placeholder')"
           :disabled="loadingGroups || creating"
           :error="groupError || undefined"
@@ -76,6 +77,7 @@
           class="cpp-input ui-input"
           :placeholder="t('projects.name_placeholder')"
           :aria-label="t('projects.name')"
+          :data-tooltip="t('ui_tooltips.create_project_name')"
           :aria-invalid="!!nameError"
           :aria-describedby="nameError ? 'cpp-name-error' : undefined"
           :disabled="creating"
@@ -109,6 +111,7 @@
           class="cpp-textarea ui-textarea"
           :placeholder="t('projects.description_placeholder')"
           :aria-label="t('projects.description')"
+          :data-tooltip="t('ui_tooltips.create_project_description')"
           :disabled="creating"
           rows="3"
         ></textarea>
@@ -134,6 +137,7 @@
               :value="opt.value"
               v-model="selectedVisibility"
               class="cpp-vis-radio ui-choice-radio"
+              :data-tooltip="t('ui_tooltips.create_project_visibility')"
               :disabled="creating"
             />
             <div class="cpp-vis-body ui-choice-body">
@@ -164,13 +168,14 @@
 
       <!-- Actions -->
       <div class="cpp-actions ui-form-actions">
-        <LinkButton to="/dashboard/projects" class="cpp-btn-cancel">
+        <LinkButton to="/dashboard/projects" class="cpp-btn-cancel" :data-tooltip="t('ui_tooltips.create_project_cancel')">
           {{ t('projects.cancel') }}
         </LinkButton>
         <PrimaryButton
           class="cpp-btn-create"
           :loading="creating"
           :disabled="creating"
+          :data-tooltip="t('ui_tooltips.create_project_submit')"
           @click="handleCreate"
         >
           {{ creating ? t('projects.creating') : t('projects.create_button') }}

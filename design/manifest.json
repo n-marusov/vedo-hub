@@ -35,7 +35,7 @@
     "OnboardingChecklist",
     "ReleaseList"
   ],
-  "componentCount": 177,
+  "componentCount": 182,
   "components": [
     {
       "name": "App",
@@ -1301,6 +1301,7 @@
         "command-palette-input",
         "command-palette-loading",
         "command-palette-overlay",
+        "command-palette-project-context-hint",
         "command-palette-retry"
       ]
     },
@@ -1491,6 +1492,29 @@
       ],
       "states": [],
       "testids": []
+    },
+    {
+      "name": "CypherBuilder",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/CypherBuilder.vue",
+      "core": false,
+      "props": [
+        "classes",
+        "relationshipTypes",
+        "disabled"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [
+        "disabled"
+      ],
+      "testids": [
+        "cypher-builder",
+        "cypher-builder-node-class",
+        "cypher-builder-relationship",
+        "cypher-builder-reset",
+        "cypher-builder-target-class"
+      ]
     },
     {
       "name": "DeploymentCard",
@@ -1912,6 +1936,25 @@
       ]
     },
     {
+      "name": "LlmPolicyIndicator",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/LlmPolicyIndicator.vue",
+      "core": false,
+      "props": [
+        "externalProvider",
+        "visibility",
+        "providerName",
+        "blocked",
+        "testid"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": [
+        "testid"
+      ]
+    },
+    {
       "name": "MembersPanel",
       "layer": "organism",
       "source": "apps/services/frontend/src/components/organisms/MembersPanel.vue",
@@ -2059,6 +2102,30 @@
       "testids": []
     },
     {
+      "name": "NlQueryOptInDialog",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/NlQueryOptInDialog.vue",
+      "core": false,
+      "props": [
+        "open",
+        "ontologyName",
+        "visibility",
+        "providerName"
+      ],
+      "slots": [],
+      "events": [
+        "allow",
+        "cancel"
+      ],
+      "states": [
+        "open"
+      ],
+      "testids": [
+        "nl-query-opt-in-allow",
+        "nl-query-opt-in-cancel"
+      ]
+    },
+    {
       "name": "OnboardingChecklist",
       "layer": "organism",
       "source": "apps/services/frontend/src/components/organisms/OnboardingChecklist.vue",
@@ -2177,6 +2244,22 @@
       ]
     },
     {
+      "name": "QueryResultGraph",
+      "layer": "organism",
+      "source": "apps/services/frontend/src/components/organisms/QueryResultGraph.vue",
+      "core": false,
+      "props": [
+        "columns",
+        "rows"
+      ],
+      "slots": [],
+      "events": [],
+      "states": [],
+      "testids": [
+        "query-results-graph"
+      ]
+    },
+    {
       "name": "QueryResultView",
       "layer": "organism",
       "source": "apps/services/frontend/src/components/organisms/QueryResultView.vue",
@@ -2203,7 +2286,6 @@
         "query-result-view",
         "query-results-empty",
         "query-results-error",
-        "query-results-graph",
         "query-results-graph-view",
         "query-results-summary",
         "query-results-table",
@@ -2377,7 +2459,8 @@
         "saved-queries-error",
         "saved-query-library",
         "saved-query-name",
-        "saved-query-save"
+        "saved-query-save",
+        "saved-query-visibility"
       ]
     },
     {
@@ -2463,6 +2546,7 @@
         "sparql-builder-domain-hint",
         "sparql-builder-filter-property",
         "sparql-builder-filter-value",
+        "sparql-builder-no-properties",
         "sparql-builder-object-class",
         "sparql-builder-property-drop",
         "sparql-builder-reset",
@@ -3056,7 +3140,7 @@
       "events": [],
       "states": [],
       "testids": [
-        "command-palette",
+        "`search-inline-result-${item.type}-${item.id}`",
         "search-inline-empty",
         "search-inline-error",
         "search-inline-input",
@@ -3091,6 +3175,12 @@
       "events": [],
       "states": [],
       "testids": [
+        "llm-provider-selector",
+        "query-language-switch",
+        "sparql-nl-button",
+        "sparql-nl-error",
+        "sparql-nl-question",
+        "sparql-nl-withdraw",
         "spq-error",
         "spq-schema-error"
       ]
@@ -3212,7 +3302,8 @@
         "disabled",
         "id",
         "testid",
-        "inputClass"
+        "inputClass",
+        "tooltip"
       ],
       "slots": [],
       "events": [],
@@ -3424,7 +3515,8 @@
       "props": [
         "title",
         "open",
-        "badge"
+        "badge",
+        "tooltip"
       ],
       "slots": [
         "default"
@@ -3664,6 +3756,8 @@
         "loading",
         "clearable",
         "clearLabel",
+        "clearTooltip",
+        "tooltip",
         "id",
         "testid"
       ],
@@ -3854,6 +3948,17 @@
         "error",
         "dismissed"
       ],
+      "testids": []
+    },
+    {
+      "name": "TooltipLayer",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/TooltipLayer.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
       "testids": []
     }
   ]

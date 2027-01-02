@@ -8,6 +8,7 @@
       type="button"
       :disabled="disabled || stepCount === 0"
       :title="disabled ? t('common.upload_document_first') : t('common.import_entities_title', { count: String(stepCount) })"
+      :data-tooltip="t('editor_tooltips.apply_sequence')"
       @click="onApplyClick"
     >
       <Upload :size="16" />

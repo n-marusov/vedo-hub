@@ -53,6 +53,7 @@
   <Toast />
   <ErrorCenter />
   <CommandPalette v-if="showShell" />
+  <TooltipLayer />
 </template>
 
 <script setup lang="ts">
@@ -72,6 +73,7 @@ import WorkspaceSidebar, { type SidebarNavItem } from '@/components/layout/Works
 import CommandPalette from '@/components/organisms/CommandPalette.vue'
 import ErrorCenter from '@/components/ui-kit/ErrorCenter.vue'
 import Toast from '@/components/ui-kit/Toast.vue'
+import TooltipLayer from '@/components/ui-kit/TooltipLayer.vue'
 import { useCommandPalette } from '@/composables/useCommandPalette'
 import { useCurrentUser } from '@/composables/useCurrentUser'
 import { useI18n } from '@/composables/useI18n'

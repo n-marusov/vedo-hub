@@ -22,7 +22,6 @@ import {
   AGENT_PROPOSALS,
   COMMENTS,
   DEFAULT_PROJECT,
-  DEMO_INDIVIDUALS,
   DEMO_PROJECTS,
   DEV_PROJECT,
   FEATURE_BRANCHES,
@@ -257,7 +256,7 @@ function individualTriples(ind) {
   return out
 }
 
-function ontologyMaterializedTriples(ontology) {
+export function ontologyMaterializedTriples(ontology) {
   return [
     ...ontology.classes.flatMap(classTriples),
     ...ontology.properties.flatMap(propertyTriples),
@@ -265,77 +264,46 @@ function ontologyMaterializedTriples(ontology) {
   ]
 }
 
-// ── Demo ontology loader (reuses deploy/seeds/vedo-demos/*.json) ────────
+// ── Demo ontology loaders (deploy/seeds/vedo-demos) ─────────────────────
 
-function loadDemoOntology(projectKey) {
-  const file = path.resolve(__dirname, '..', 'vedo-demos', `${projectKey}.json`)
-  const operations = JSON.parse(fs.readFileSync(file, 'utf8'))
-  const classes = []
-  const properties = []
-  const annotations = []
-
-  for (const op of operations) {
-    switch (op.operation) {
-      case 'CREATE_CLASS':
-        classes.push({
-          id: op.entity_id,
-          label: op.label ?? op.entity_id,
-          comment: op.comment,
-          parents: op.parent_id ? [op.parent_id] : (op.parent_ids ?? [])
-        })
-        break
-      case 'CREATE_OBJECT_PROPERTY':
-        properties.push({
-          id: op.entity_id,
-          label: op.label ?? op.entity_id,
-          type: 'object',
-          domains: op.domain ? [op.domain] : (op.domains ?? []),
-          ranges: op.range ? [op.range] : (op.ranges ?? [])
-        })
-        break
-      case 'CREATE_DATATYPE_PROPERTY': {
-        const range = op.range ?? 'xsd:string'
-        const short = range.replace(/^xsd:/, '').replace(/^decimal$/, 'float')
-        properties.push({
-          id: op.entity_id,
-          label: op.label ?? op.entity_id,
-          type: 'datatype',
-          domains: op.domain ? [op.domain] : (op.domains ?? []),
-          xsdType: short
-        })
-        break
-      }
-      case 'ADD_ANNOTATION':
-        annotations.push(op)
-        break
-      default:
-        break
-    }
-  }
-
-  for (const op of annotations) {
-    const target = classes.find((c) => c.id === op.entity_id) || properties.find((p) => p.id === op.entity_id)
-    if (!target) continue
-    for (const raw of op.annotations ?? []) {
-      const match = /^([^=]+)=(.*)$/s.exec(raw)
-      if (!match) continue
-      const [, predicate, value] = match
-      if (predicate === 'rdfs:comment') target.comment = value
-    }
-  }
-
-  return {
-    name: projectKey,
-    classes,
-    properties,
-    individuals: DEMO_INDIVIDUALS[projectKey] ?? []
+const DEMO_DIR = path.resolve(__dirname, '..', 'vedo-demos')
+const OBO_SOURCES = {
+  envo: {
+    file: 'envo.obo',
+    name: 'ENVO',
+    revision: 'envo-obo-2026-10-23-full'
+  },
+  uo: {
+    file: 'uo.obo',
+    name: 'UO',
+    revision: 'uo-obo-2026-10-12'
+  },
+  po: {
+    file: 'po.obo',
+    name: 'PO',
+    revision: 'po-obo-2026-01-09'
   }
 }
 
-// ── ENVO ontology loader (deploy/seeds/vedo-demos/envo.obo) ─────────────
+function loadOntologyJson(projectKey) {
+  const file = path.resolve(DEMO_DIR, `${projectKey}.json`)
+  const raw = JSON.parse(fs.readFileSync(file, 'utf8'))
+  return {
+    name: raw.name ?? projectKey,
+    revision: raw.revision,
+    classes: raw.classes ?? [],
+    properties: raw.properties ?? [],
+    individuals: raw.individuals ?? []
+  }
+}
 
-const ENVO_OBO_PATH = path.resolve(__dirname, '..', 'vedo-demos', 'envo.obo')
-const ENVO_SEED_REVISION = 'envo-obo-2026-10-23-full'
+export function loadDemoOntology(demo) {
+  const source = OBO_SOURCES[demo.key]
+  if (demo.loader === 'obo' && source) return loadOboOntology(source)
+  return loadOntologyJson(demo.key)
+}
+
+// ── OBO ontology loader (envo, uo, po, ...) ─────────────────────────────
 
 const OBO_SYNONYM_IRIS = {
   EXACT: 'oboInOwl:hasExactSynonym',
@@ -617,8 +585,8 @@ function buildOboPropertyAnnotations(typedef) {
   return dedupeAnnotations(annotations)
 }
 
-function loadEnvoOntology() {
-  const { terms, typedefs } = parseOboFile(ENVO_OBO_PATH)
+function loadOboOntology(source) {
+  const { terms, typedefs } = parseOboFile(path.resolve(DEMO_DIR, source.file))
   const liveTerms = [...terms.values()]
     .filter((term) => !term.obsolete && term.name)
     .sort((a, b) => a.id.localeCompare(b.id))
@@ -694,8 +662,8 @@ function loadEnvoOntology() {
   }
 
   return {
-    name: 'ENVO',
-    revision: ENVO_SEED_REVISION,
+    name: source.name,
+    revision: source.revision,
     classes,
     properties,
     individuals: []
@@ -739,6 +707,39 @@ async function ensureGroup(def, parentId) {
 async function listProjects() {
   const response = await api('/api/v1/projects?perPage=100', { token: TOKENS.owner })
   return response.data?.data ?? []
+}
+
+// Demo projects replaced by ENVO/UO/PO/QUDT/Brick. Remove them from already
+// seeded dev/test environments so the public VEDO Demos group converges.
+const LEGACY_DEMO_PROJECT_NAMES = new Set([
+  'Organization',
+  'Product',
+  'Process',
+  'Glossary',
+  'Event'
+])
+
+async function removeLegacyDemoProjects(demosGroupId) {
+  const projects = await listProjects()
+  const legacy = projects.filter(
+    (project) =>
+      project.parent_id === demosGroupId && LEGACY_DEMO_PROJECT_NAMES.has(project.name)
+  )
+  for (const project of legacy) {
+    await api(`/api/v1/projects/${encodeURIComponent(project.id)}`, {
+      method: 'DELETE',
+      token: TOKENS.owner,
+      allow: [404]
+    })
+    logStep({
+      step: 'project.cleanup',
+      projectKey: project.name.toLowerCase(),
+      projectId: project.id,
+      ontologyId: project.ontology_id ?? '',
+      outcome: 'removed_legacy_demo'
+    })
+  }
+  return legacy.length
 }
 
 async function ensureProject(def, groupId) {
@@ -1079,9 +1080,9 @@ async function seedMergeRequests(project, mainBranch, definitions) {
 // Author profile -> VEDO Demos project keys (KI-049). Links are registered
 // with the real project/ontology UUIDs resolved at seed time, never demo-* IDs.
 const AUTHOR_ONTOLOGY_LINKS = {
-  alice: ['product'],
-  bob: ['process'],
-  'user-123': ['organization', 'product', 'process', 'glossary', 'event', 'envo']
+  alice: ['uo', 'qudt'],
+  bob: ['po', 'brick'],
+  'user-123': ['envo', 'uo', 'po', 'qudt', 'brick']
 }
 
 async function seedAuthorOntologies(projectByKey) {
@@ -1668,6 +1669,16 @@ async function main() {
     console.log(`[seed] group ${group.name}: ${created.id}`)
   }
 
+  const removedLegacyDemos = await removeLegacyDemoProjects(groupIds.demos)
+  logStep({
+    step: 'project.cleanup',
+    projectKey: 'all',
+    projectId: '',
+    ontologyId: '',
+    outcome: 'done',
+    removed: removedLegacyDemos
+  })
+
   const summary = []
   const projectByKey = new Map()
 
@@ -1757,12 +1768,11 @@ async function main() {
   await seedProject(DEV_PROJECT, DEV_PROJECT.ontology, MEMBERS.default)
 
   for (const demo of DEMO_PROJECTS) {
-    const ontology = demo.key === 'envo' ? loadEnvoOntology() : loadDemoOntology(demo.key)
-    if (demo.key === 'envo') {
-      console.log(
-        `[seed] ENVO ontology: ${ontology.classes.length} classes, ${ontology.properties.length} properties`
-      )
-    }
+    const ontology = loadDemoOntology(demo)
+    console.log(
+      `[seed] ${demo.name} ontology: ${ontology.classes.length} classes, ` +
+        `${ontology.properties.length} properties, ${ontology.individuals.length} individuals`
+    )
     await seedProject(demo, ontology, MEMBERS.demo ?? MEMBERS.demos)
   }
 
@@ -1838,8 +1848,10 @@ async function main() {
   )
 }
 
-main().catch((error) => {
-  logStep({ step: 'failed', projectKey: '', projectId: '', ontologyId: '', outcome: 'error', error: String(error?.message ?? error) })
-  console.error(`[seed] FAILED: ${error?.stack ?? error}`)
-  process.exitCode = 1
-})
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    logStep({ step: 'failed', projectKey: '', projectId: '', ontologyId: '', outcome: 'error', error: String(error?.message ?? error) })
+    console.error(`[seed] FAILED: ${error?.stack ?? error}`)
+    process.exitCode = 1
+  })
+}

@@ -65,7 +65,7 @@
                 <div v-if="commits.length === 0" class="ui-list-state" data-testid="mr-commits-empty">
                   <EmptyState :title="t('merge_requests.no_commits')">
                     <template #actions>
-                      <LinkButton :to="`/project/${projectId}/versioning/commits`">
+                      <LinkButton :to="`/project/${projectId}/versioning/commits`" :data-tooltip="t('ui_tooltips.mr_open_commits')">
                         {{ t('overview.open_commits') }}
                       </LinkButton>
                     </template>

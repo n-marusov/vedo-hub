@@ -135,7 +135,7 @@ Instead of creating an ontology from scratch, you can fork one of the 5 demo pro
 
 . Navigate to the *Projects* page.
 . Click *Fork demo project*.
-. Browse the available demo projects (Organization, Product, Process, Glossary, Event).
+. Browse the available demo projects (ENVO, UO, PO, QUDT, Brick).
 . Click *Fork* on the project you want to use as a starting point.
 . A new private project is created in your personal workspace with a copy of the ontology.
 

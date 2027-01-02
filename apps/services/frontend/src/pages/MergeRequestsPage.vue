@@ -27,6 +27,7 @@
           class="mr-project-select"
           data-testid="mr-project-select"
           :label="t('merge_requests.select_project')"
+          :data-tooltip="t('ui_tooltips.mr_project_select')"
           hide-label
           :options="[
             { value: '', label: t('merge_requests.all_projects') },
@@ -52,7 +53,7 @@
       <div v-else-if="planned" class="ui-list-state" data-testid="mr-planned">
         <EmptyState :title="t('merge_requests.planned_notice')">
           <template #actions>
-            <GhostButton size="sm" type="button" @click="fetchMRs">{{ t('common.retry') }}</GhostButton>
+            <GhostButton size="sm" type="button" :data-tooltip="t('ui_tooltips.mr_retry')" @click="fetchMRs">{{ t('common.retry') }}</GhostButton>
           </template>
         </EmptyState>
       </div>
@@ -70,7 +71,7 @@
       <div v-else-if="filteredMRs.length === 0" class="ui-list-state" data-testid="mr-empty">
         <EmptyState :title="t('merge_requests.empty')">
           <template #actions>
-            <GhostButton size="sm" type="button" @click="fetchMRs">
+            <GhostButton size="sm" type="button" :data-tooltip="t('ui_tooltips.mr_refresh')" @click="fetchMRs">
               {{ t('common.refresh') }}
             </GhostButton>
           </template>

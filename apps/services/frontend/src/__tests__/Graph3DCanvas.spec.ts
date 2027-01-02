@@ -15,11 +15,22 @@ const threeState = vi.hoisted(() => ({
   },
   controls: null as null | { dispose: ReturnType<typeof vi.fn> },
   intersects: [] as Array<{ object: { userData: { nodeId?: string; edgeLabel?: string } } }>,
-  materials: [] as Array<{ color: { set: ReturnType<typeof vi.fn> } }>,
+  materials: [] as Array<{
+    color: { set: ReturnType<typeof vi.fn> }
+    emissiveIntensity: number
+  }>,
   rafSpy: vi.fn(),
   reducedMotion: false,
   sprites: [] as Array<{ position: { set: Mock }; userData: Record<string, unknown> }>,
-  meshPositions: [] as Array<[number, number, number]>
+  meshPositions: [] as Array<[number, number, number]>,
+  coneGeometries: [] as unknown[],
+  meshes: [] as Array<{
+    geometry?: unknown
+    material?: unknown
+    userData: Record<string, unknown>
+  }>,
+  edgeMeshPositions: new Map<unknown, [number, number, number]>(),
+  scene: null as null | { background: unknown; fog: { near: number; far: number } | null }
 }))
 
 vi.mock('@/utils/graphEnvironment', () => ({
@@ -29,6 +40,7 @@ vi.mock('@/utils/graphEnvironment', () => ({
   getGraphThemeTokens: () => ({
     primary: '#111111',
     warning: '#222222',
+    error: '#FF6B70',
     muted: '#333333',
     card: '#ffffff',
     surface: '#f5f5f5',
@@ -40,9 +52,13 @@ vi.mock('@/utils/graphEnvironment', () => ({
 vi.mock('three', () => {
   class Scene {
     background: unknown = null
-    fog: unknown = null
+    fog: { near: number; far: number } | null = null
     add = vi.fn()
     remove = vi.fn()
+    updateMatrixWorld = vi.fn()
+    constructor() {
+      threeState.scene = this
+    }
   }
   class Fog {
     color: Color
@@ -90,12 +106,12 @@ vi.mock('three', () => {
     ) {}
   }
   class Vector3 {
+    set = vi.fn()
     constructor(
       public x = 0,
       public y = 0,
       public z = 0
     ) {}
-    set = vi.fn()
   }
   class Color {
     constructor(public value?: string) {}
@@ -119,36 +135,47 @@ vi.mock('three', () => {
   class SphereGeometry {
     dispose = vi.fn()
   }
-  class MeshBasicMaterial {
-    color = { set: vi.fn() }
+  class ConeGeometry {
     dispose = vi.fn()
+    rotateZ = vi.fn()
+    translate = vi.fn()
     constructor() {
-      threeState.materials.push(this)
+      threeState.coneGeometries.push(this)
     }
   }
   class MeshStandardMaterial {
     color = { set: vi.fn() }
+    emissive = { set: vi.fn() }
+    emissiveIntensity = 0
     dispose = vi.fn()
     constructor() {
       threeState.materials.push(this)
     }
   }
   class Mesh {
+    userData: Record<string, unknown> = {}
+    visible = true
     position = {
       x: 0,
       y: 0,
       z: 0,
       set: (...position: [number, number, number]) => {
+        if (this.userData.edgeLabel) {
+          threeState.edgeMeshPositions.set(this, position)
+          return
+        }
         threeState.meshPositions.push(position)
       }
     }
-    scale = { setScalar: vi.fn() }
-    userData: Record<string, unknown> = {}
+    scale = { set: vi.fn(), setScalar: vi.fn() }
+    quaternion = { setFromUnitVectors: vi.fn(), copy: vi.fn() }
     rotation = { x: 0, y: 0, z: 0 }
     constructor(
       public geometry?: unknown,
       public material?: unknown
-    ) {}
+    ) {
+      threeState.meshes.push(this)
+    }
   }
   class Group {
     add = vi.fn()
@@ -156,20 +183,17 @@ vi.mock('three', () => {
   }
   class BufferGeometry {
     setFromPoints = vi.fn().mockReturnThis()
+    setAttribute = vi.fn()
+    computeVertexNormals = vi.fn()
+    rotateZ = vi.fn()
+    translate = vi.fn()
     dispose = vi.fn()
   }
-  class LineBasicMaterial {
+  class Float32BufferAttribute {
     dispose = vi.fn()
-  }
-  class LineDashedMaterial {
-    dispose = vi.fn()
-  }
-  class Line {
-    computeLineDistances = vi.fn()
-    userData: Record<string, unknown> = {}
     constructor(
-      public geometry?: unknown,
-      public material?: unknown
+      public array?: unknown,
+      public itemSize?: number
     ) {}
   }
   class Raycaster {
@@ -193,17 +217,16 @@ vi.mock('three', () => {
     SpriteMaterial,
     Sprite,
     SphereGeometry,
-    MeshBasicMaterial,
+    ConeGeometry,
     MeshStandardMaterial,
     Mesh,
     Group,
     BufferGeometry,
-    LineBasicMaterial,
-    LineDashedMaterial,
-    Line,
+    Float32BufferAttribute,
     Raycaster,
     AmbientLight,
-    DirectionalLight
+    DirectionalLight,
+    DoubleSide: 2
   }
 })
 
@@ -230,6 +253,16 @@ const nodes = [
 ]
 const edges = [{ source: 'cls-1', target: 'cls-2', type: 'subclass_of' as const }]
 
+function lastColorCall(material: { color: { set: Mock } }): unknown {
+  const calls = material.color.set.mock.calls
+  return calls[calls.length - 1]?.[0]
+}
+
+function lastScaleCall(mesh: { scale: { setScalar: Mock } }): unknown {
+  const calls = mesh.scale.setScalar.mock.calls
+  return calls[calls.length - 1]?.[0]
+}
+
 describe('Graph3DCanvas', () => {
   beforeEach(() => {
     threeState.renderer = null
@@ -239,6 +272,10 @@ describe('Graph3DCanvas', () => {
     threeState.materials = []
     threeState.sprites = []
     threeState.meshPositions = []
+    threeState.coneGeometries = []
+    threeState.meshes = []
+    threeState.edgeMeshPositions = new Map()
+    threeState.scene = null
     threeState.reducedMotion = false
     vi.stubGlobal('requestAnimationFrame', threeState.rafSpy)
     vi.stubGlobal('cancelAnimationFrame', vi.fn())
@@ -252,6 +289,7 @@ describe('Graph3DCanvas', () => {
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     vi.unstubAllGlobals()
     document.body.innerHTML = ''
   })
@@ -296,17 +334,176 @@ describe('Graph3DCanvas', () => {
     wrapper.unmount()
   })
 
-  it('should visually distinguish the selected node in 3D', async () => {
+  it('should visually distinguish the selected node in 3D as a red sphere', async () => {
     // given/when: the 3D canvas mounts with cls-2 selected
     const wrapper = mountWithProviders(Graph3DCanvas, {
       props: { nodes, edges, selectedNodeId: 'cls-2' }
     })
     await nextTick()
-    // then: the selected node is recolored with the highlight token
+    // then: the selected node is recolored red
     const selectedColorCalls = threeState.materials.flatMap((material) =>
       material.color.set.mock.calls.map((call) => call[0])
     )
-    expect(selectedColorCalls).toContain('#000000')
+    expect(selectedColorCalls).toContain('#FF6B70')
+    wrapper.unmount()
+  })
+
+  it('should render directed edges as ribbon arrows pointing at the target', async () => {
+    // given: two classes joined by a subclass edge
+    // when: the 3D scene builds
+    const wrapper = mountWithProviders(Graph3DCanvas, { props: { nodes, edges } })
+    await nextTick()
+    // then: every edge renders a ribbon shaft plus an oriented cone arrow head
+    const edgeMeshes = threeState.meshes.filter(
+      (mesh) => mesh.userData.edgeLabel === 'Employee — subClassOf — Person'
+    )
+    expect(edgeMeshes).toHaveLength(2)
+    const cone = threeState.coneGeometries[0]
+    const arrowMesh = edgeMeshes.find((mesh) => mesh.geometry === cone)
+    const ribbonMesh = edgeMeshes.find((mesh) => mesh.geometry !== cone)
+    expect(arrowMesh).toBeDefined()
+    expect(ribbonMesh).toBeDefined()
+    const arrow = arrowMesh as unknown as {
+      quaternion: { setFromUnitVectors: Mock }
+      material?: { emissive?: unknown }
+    }
+    expect(arrow.quaternion.setFromUnitVectors).toHaveBeenCalled()
+    expect(arrow.material?.emissive).toBeDefined()
+    // and: the arrow head sits at the target end, closer to the target than the ribbon start
+    const [sourcePos, targetPos] = threeState.meshPositions.slice(-nodes.length)
+    const arrowPos = threeState.edgeMeshPositions.get(arrowMesh)
+    const ribbonPos = threeState.edgeMeshPositions.get(ribbonMesh)
+    expect(arrowPos).toBeDefined()
+    expect(ribbonPos).toBeDefined()
+    if (!arrowPos || !ribbonPos) throw new Error('edge mesh positions not recorded')
+    const arrowToTarget = Math.hypot(
+      arrowPos[0] - targetPos[0],
+      arrowPos[1] - targetPos[1],
+      arrowPos[2] - targetPos[2]
+    )
+    const arrowToSource = Math.hypot(
+      arrowPos[0] - sourcePos[0],
+      arrowPos[1] - sourcePos[1],
+      arrowPos[2] - sourcePos[2]
+    )
+    const ribbonToTarget = Math.hypot(
+      ribbonPos[0] - targetPos[0],
+      ribbonPos[1] - targetPos[1],
+      ribbonPos[2] - targetPos[2]
+    )
+    expect(arrowToTarget).toBeLessThan(arrowToSource)
+    expect(arrowToTarget).toBeLessThan(ribbonToTarget)
+    wrapper.unmount()
+  })
+
+  it('should draw every 3D edge as the same solid ribbon regardless of edge type', async () => {
+    // given: a subclass edge and an object property edge between the same nodes
+    const mixedEdges = [
+      ...edges,
+      { source: 'cls-2', target: 'cls-1', type: 'object_property' as const }
+    ]
+    // when: the 3D scene builds
+    const wrapper = mountWithProviders(Graph3DCanvas, { props: { nodes, edges: mixedEdges } })
+    await nextTick()
+    // then: both edges share one solid ribbon geometry (no dashed variant) and the cone arrow
+    const cone = threeState.coneGeometries[0]
+    const ribbons = threeState.meshes.filter(
+      (mesh) => mesh.userData.edgeLabel && mesh.geometry !== cone
+    )
+    expect(ribbons).toHaveLength(2)
+    expect(ribbons[0]?.geometry).toBeDefined()
+    expect(ribbons[0]?.geometry).toBe(ribbons[1]?.geometry)
+    wrapper.unmount()
+  })
+
+  it('should highlight the newly selected node red before animating the scene switch', async () => {
+    // given: a mounted 3D canvas with cls-1 selected
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const wrapper = mountWithProviders(Graph3DCanvas, {
+      props: { nodes, edges, selectedNodeId: 'cls-1' }
+    })
+    await nextTick()
+    const initialMeshCount = threeState.meshes.length
+    const initialMaterialCount = threeState.materials.length
+    threeState.rafSpy.mockClear()
+    // when: the selection moves to cls-2
+    await wrapper.setProps({ selectedNodeId: 'cls-2' })
+    await nextTick()
+    // then: cls-2 turns red in the current scene with no relayout yet
+    const node2Material = threeState.materials[1]
+    expect(lastColorCall(node2Material)).toBe('#FF6B70')
+    expect(threeState.meshes.length).toBe(initialMeshCount)
+    expect(threeState.materials.length).toBe(initialMaterialCount)
+    // when: the highlight beat elapses
+    vi.advanceTimersByTime(180)
+    // then: the scene rebuilds with fresh meshes and starts the animated transition
+    expect(threeState.meshes.length).toBeGreaterThan(initialMeshCount)
+    expect(threeState.materials.length).toBeGreaterThan(initialMaterialCount)
+    expect(threeState.rafSpy).toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('should strengthen the hover highlight on the selected node', async () => {
+    // given: cls-2 is selected and the pointer hits it
+    threeState.intersects = [{ object: { userData: { nodeId: 'cls-2' } } }]
+    const wrapper = mountWithProviders(Graph3DCanvas, {
+      props: { nodes, edges, selectedNodeId: 'cls-2' }
+    })
+    await nextTick()
+    const node2Material = threeState.materials[1]
+    const node2Mesh = threeState.meshes[1] as unknown as { scale: { setScalar: Mock } }
+    expect(node2Material.emissiveIntensity).toBe(0.45)
+    expect(lastScaleCall(node2Mesh)).toBe(1.6)
+    // when: the pointer moves over the selected node
+    await wrapper.get('canvas').trigger('pointermove', { clientX: 40, clientY: 30 })
+    // then: the selected node keeps its red color but gains stronger glow and size
+    expect(lastColorCall(node2Material)).toBe('#FF6B70')
+    expect(node2Material.emissiveIntensity).toBe(0.8)
+    expect(lastScaleCall(node2Mesh)).toBeCloseTo(1.76)
+    // when: the pointer leaves
+    await wrapper.get('canvas').trigger('pointerleave')
+    // then: the selected state returns to its base glow and size
+    expect(node2Material.emissiveIntensity).toBe(0.45)
+    expect(lastScaleCall(node2Mesh)).toBe(1.6)
+    wrapper.unmount()
+  })
+
+  it('should keep the hover highlight after the scene is rebuilt', async () => {
+    // given: the pointer hovers unselected cls-2
+    threeState.intersects = [{ object: { userData: { nodeId: 'cls-2' } } }]
+    const wrapper = mountWithProviders(Graph3DCanvas, {
+      props: { nodes, edges, selectedNodeId: 'cls-1' }
+    })
+    await nextTick()
+    await wrapper.get('canvas').trigger('pointermove', { clientX: 40, clientY: 30 })
+    const materialsBefore = threeState.materials.length
+    // when: the graph props change and the scene is rebuilt
+    await wrapper.setProps({ nodes: nodes.map((node) => ({ ...node })) })
+    await nextTick()
+    // then: the rebuilt scene re-applies the hover highlight under the cursor
+    const rebuiltMaterials = threeState.materials.slice(materialsBefore)
+    expect(rebuiltMaterials.length).toBeGreaterThan(0)
+    expect(
+      rebuiltMaterials.filter((material) => lastColorCall(material) === '#222222')
+    ).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('should highlight a hovered node and restore its color on pointer leave', async () => {
+    // given: pointer raycast hits node cls-2
+    threeState.intersects = [{ object: { userData: { nodeId: 'cls-2' } } }]
+    const wrapper = mountWithProviders(Graph3DCanvas, { props: { nodes, edges } })
+    await nextTick()
+    const canvas = wrapper.get('canvas')
+    // when: pointer moves over the node
+    await canvas.trigger('pointermove', { clientX: 40, clientY: 30 })
+    // then: the hovered node is recolored with the hover token
+    const node2Material = threeState.materials[1]
+    expect(lastColorCall(node2Material)).toBe('#222222')
+    // when: pointer leaves the canvas
+    await canvas.trigger('pointerleave')
+    // then: the node returns to the base token color
+    expect(lastColorCall(node2Material)).toBe('#111111')
     wrapper.unmount()
   })
 
@@ -358,6 +555,46 @@ describe('Graph3DCanvas', () => {
     wrapper.unmount()
   })
 
+  it('should keep a minimum spacing between 3D nodes in a dense neighborhood', async () => {
+    // given: a selected root with fourteen direct neighbors on the same BFS level
+    const starNodes = [
+      { id: 'root', label: 'Root', type: 'class' as const, x: 0, y: 0 },
+      ...Array.from({ length: 14 }, (_, index) => ({
+        id: `child-${index}`,
+        label: `Child ${index}`,
+        type: 'class' as const,
+        x: 0,
+        y: 0
+      }))
+    ]
+    const starEdges = starNodes.slice(1).map((node) => ({
+      source: 'root',
+      target: node.id,
+      type: 'subclass_of' as const
+    }))
+    // when: the 3D scene builds
+    const wrapper = mountWithProviders(Graph3DCanvas, {
+      props: { nodes: starNodes, edges: starEdges, selectedNodeId: 'root' }
+    })
+    await nextTick()
+    const finalPositions = threeState.meshPositions.slice(-starNodes.length)
+    // then: every pair of nodes is at least 12 node radii apart and the root stays centered
+    let minPairDistance = Number.POSITIVE_INFINITY
+    for (let i = 0; i < finalPositions.length; i += 1) {
+      for (let j = i + 1; j < finalPositions.length; j += 1) {
+        const a = finalPositions[i]
+        const b = finalPositions[j]
+        minPairDistance = Math.min(
+          minPairDistance,
+          Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+        )
+      }
+    }
+    expect(minPairDistance).toBeGreaterThanOrEqual(191)
+    expect(finalPositions[0]).toEqual([0, 0, 0])
+    wrapper.unmount()
+  })
+
   it('should vary radii within a dense BFS shell instead of placing every node on one sphere surface', async () => {
     // given: root with twelve direct children on the same BFS level
     const denseNodes = [
@@ -403,10 +640,14 @@ describe('Graph3DCanvas', () => {
     expect(wrapper.emitted('edge-hover')?.[0]?.[0]).toMatchObject({
       label: 'Employee — subClassOf — Person'
     })
+    // and: the hovered edge is highlighted with the highlight token
+    const edgeMaterial = threeState.materials[2]
+    expect(lastColorCall(edgeMaterial)).toBe('#000000')
     // when: pointer leaves the canvas
     await canvas.trigger('pointerleave')
-    // then: the tooltip is cleared
+    // then: the tooltip is cleared and the edge returns to its semantic color
     expect(wrapper.emitted('edge-leave')).toHaveLength(1)
+    expect(lastColorCall(edgeMaterial)).toBe('#111111')
     wrapper.unmount()
   })
 

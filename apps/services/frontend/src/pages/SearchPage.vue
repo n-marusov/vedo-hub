@@ -25,10 +25,11 @@
             type="search"
             data-testid="search-inline-input"
             :aria-label="t('common.search')"
+            :data-tooltip="t('ui_tooltips.search_input')"
             :placeholder="t('palette.placeholder')"
             @input="runInlineSearch"
           />
-          <PrimaryButton type="submit">{{ t('common.search') }}</PrimaryButton>
+          <PrimaryButton type="submit" :data-tooltip="t('ui_tooltips.search_submit')">{{ t('common.search') }}</PrimaryButton>
         </form>
       </template>
 
@@ -58,18 +59,33 @@
       >
         <EmptyState :title="t('palette.empty')">
           <template #actions>
-            <GhostButton size="sm" @click="clearInlineSearch">
+            <GhostButton size="sm" :data-tooltip="t('ui_tooltips.search_clear')" @click="clearInlineSearch">
               {{ t('common.clear') }}
             </GhostButton>
           </template>
         </EmptyState>
       </div>
       <ul v-else-if="inlineResults.length > 0" class="ui-list search-inline__list" data-testid="search-inline-results">
-        <li v-for="item in inlineResults" :key="`${item.type}:${item.id}`" class="ui-list-row search-inline__item">
-          <span class="ui-list-row-icon" aria-hidden="true"><SearchIcon :size="16" /></span>
-          <span class="ui-list-row-main">
-            <span class="ui-list-row-name search-inline__label">{{ item.label }}</span>
-            <span class="ui-list-row-desc search-inline__subtitle">{{ item.subtitle }}</span>
+        <li v-for="item in inlineResults" :key="`${item.type}:${item.id}`">
+          <RouterLink
+            v-if="item.route"
+            :to="item.route"
+            class="ui-list-row search-inline__item"
+            :data-testid="`search-inline-result-${item.type}-${item.id}`"
+            :data-tooltip="t('ui_tooltips.search_result', { label: item.label })"
+          >
+            <span class="ui-list-row-icon" aria-hidden="true"><SearchIcon :size="16" /></span>
+            <span class="ui-list-row-main">
+              <span class="ui-list-row-name search-inline__label">{{ item.label }}</span>
+              <span class="ui-list-row-desc search-inline__subtitle">{{ item.subtitle }}</span>
+            </span>
+          </RouterLink>
+          <span v-else class="ui-list-row search-inline__item">
+            <span class="ui-list-row-icon" aria-hidden="true"><SearchIcon :size="16" /></span>
+            <span class="ui-list-row-main">
+              <span class="ui-list-row-name search-inline__label">{{ item.label }}</span>
+              <span class="ui-list-row-desc search-inline__subtitle">{{ item.subtitle }}</span>
+            </span>
           </span>
         </li>
       </ul>
@@ -88,54 +104,48 @@ import ErrorState from '@/components/ui-kit/ErrorState.vue'
 import GhostButton from '@/components/ui-kit/GhostButton.vue'
 import PrimaryButton from '@/components/ui-kit/PrimaryButton.vue'
 import Skeleton from '@/components/ui-kit/Skeleton.vue'
-import { useCommandPalette } from '@/composables/useCommandPalette'
 import { useI18n } from '@/composables/useI18n'
 import { logUiEvent } from '@/utils/structured-logger'
 import { describeApiError } from '@/utils/user-facing-error'
 import { Search as SearchIcon } from '@lucide/vue'
-import { nextTick, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { onMounted, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
-const palette = useCommandPalette()
-
 const showInline = ref(false)
-const paletteAvailable = ref(false)
 const inlineQuery = ref('')
 const inlineResults = ref<SearchResultItem[]>([])
 const inlineLoading = ref(false)
 const inlineError = ref<string | null>(null)
 const inlineSeenQuery = ref(false)
+let searchSequence = 0
 
 function routeQueryText(): string {
   return typeof route.query.q === 'string' ? route.query.q : ''
 }
 
-function paletteDomMounted(): boolean {
-  return (
-    typeof document !== 'undefined' &&
-    document.querySelector('[data-testid="command-palette"]') !== null
-  )
-}
-
 async function runInlineSearch(): Promise<void> {
   const text = inlineQuery.value.trim()
+  const sequence = ++searchSequence
   if (!text) {
     inlineResults.value = []
     inlineError.value = null
     inlineSeenQuery.value = false
+    inlineLoading.value = false
     return
   }
   inlineLoading.value = true
   inlineError.value = null
   try {
     const response = await searchGlobal(text)
+    if (sequence !== searchSequence) return
     inlineResults.value = response.items
     inlineSeenQuery.value = true
     logUiEvent('search.submit', { scope: 'all', queryLength: text.length }, 'debug')
   } catch (err: unknown) {
+    if (sequence !== searchSequence) return
     const mapped = mapApiError(err)
     inlineError.value =
       mapped.code === 'unavailable' ? t('palette.unavailable') : describeApiError(err, t, 'search')
@@ -143,58 +153,51 @@ async function runInlineSearch(): Promise<void> {
     inlineSeenQuery.value = true
     logUiEvent('search.submit.failed', { scope: 'all', errorCode: mapped.code }, 'debug')
   } finally {
-    inlineLoading.value = false
+    if (sequence === searchSequence) inlineLoading.value = false
   }
 }
 
 function clearInlineSearch(): void {
+  searchSequence += 1
   inlineQuery.value = ''
   inlineResults.value = []
   inlineError.value = null
   inlineSeenQuery.value = false
+  inlineLoading.value = false
 }
 
 function submitInline(): void {
   const text = inlineQuery.value.trim()
+  if (routeQueryText() === text) {
+    void runInlineSearch()
+    return
+  }
+  // Route watcher runs the search once after the URL update.
   void router.replace({ path: '/search', query: text ? { q: text } : {} })
-  void runInlineSearch()
 }
 
-async function applyInitialQuery(initial: string): Promise<void> {
-  palette.openPalette(initial)
-  await nextTick()
-  paletteAvailable.value = paletteDomMounted()
-  if (!paletteAvailable.value) {
-    showInline.value = true
-    inlineQuery.value = initial
-    if (initial) void runInlineSearch()
-  } else {
-    showInline.value = false
-  }
+function applyInitialQuery(initial: string): void {
+  showInline.value = true
+  inlineQuery.value = initial
+  if (initial) void runInlineSearch()
 }
 
 onMounted(() => {
-  void applyInitialQuery(routeQueryText())
+  applyInitialQuery(routeQueryText())
 })
 
 watch(
   () => route.query.q,
   (value) => {
     const initial = typeof value === 'string' ? value : ''
-    if (paletteAvailable.value) {
-      if (!palette.isOpen.value) {
-        palette.openPalette(initial)
-      } else if (palette.query.value !== initial) {
-        palette.setQuery(initial)
-      }
-      return
-    }
     showInline.value = true
     inlineQuery.value = initial
     if (initial) void runInlineSearch()
     else {
+      searchSequence += 1
       inlineResults.value = []
       inlineError.value = null
+      inlineLoading.value = false
     }
   }
 )

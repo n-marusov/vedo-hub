@@ -7,6 +7,7 @@
       type="checkbox"
       :class="inputClass"
       :data-testid="testid"
+      :data-tooltip="tooltip"
       :checked="modelValue"
       :disabled="disabled"
       :aria-checked="modelValue"
@@ -27,6 +28,7 @@ const props = defineProps<{
   id?: string
   testid?: string
   inputClass?: string
+  tooltip?: string
 }>()
 
 defineEmits<{

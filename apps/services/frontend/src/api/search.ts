@@ -8,6 +8,10 @@ export type SearchScope =
   | 'merge_requests'
   | 'commits'
   | 'entities'
+  | 'classes'
+  | 'properties'
+  | 'individuals'
+  | 'comments'
   | 'commands'
 
 export type SearchResultType =

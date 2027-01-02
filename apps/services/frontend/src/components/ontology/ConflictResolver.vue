@@ -30,6 +30,7 @@
                   class="conflict-item__choose"
                   :class="{ 'conflict-item__choose--selected': conflict.resolution === 'keep_a' }"
                   type="button"
+                  :data-tooltip="t('editor_tooltips.conflict_keep_a')"
                   @click="selectResolution(index, 'keep_a')"
                 >
                   {{ conflict.resolution === 'keep_a' ? t('conflict.selected') : t('conflict.keep_a') }}
@@ -42,6 +43,7 @@
                   class="conflict-item__choose"
                   :class="{ 'conflict-item__choose--selected': conflict.resolution === 'keep_b' }"
                   type="button"
+                  :data-tooltip="t('editor_tooltips.conflict_keep_b')"
                   @click="selectResolution(index, 'keep_b')"
                 >
                   {{ conflict.resolution === 'keep_b' ? t('conflict.selected') : t('conflict.keep_b') }}
@@ -54,6 +56,7 @@
                 <input
                   type="radio"
                   :checked="conflict.resolution === 'custom'"
+                  :data-tooltip="t('editor_tooltips.conflict_custom_radio')"
                   @change="selectResolution(index, 'custom', conflict.customValue)"
                 />
                 {{ t('conflict.custom_label') }}
@@ -63,6 +66,7 @@
                 :value="conflict.customValue"
                 class="conflict-item__custom-input"
                 :placeholder="t('conflict.custom_placeholder')"
+                :data-tooltip="t('editor_tooltips.conflict_custom_input')"
                 @input="onCustomInput(index, ($event.target as HTMLInputElement).value)"
               />
             </div>
@@ -70,13 +74,14 @@
         </div>
 
         <div class="conflict-modal__footer">
-          <button class="conflict-btn conflict-btn--secondary" type="button" @click="$emit('close')">
+          <button class="conflict-btn conflict-btn--secondary" type="button" :data-tooltip="t('editor_tooltips.conflict_cancel')" @click="$emit('close')">
             {{ t('common.cancel') }}
           </button>
           <button
             class="conflict-btn conflict-btn--primary"
             type="button"
             :disabled="!allResolved"
+            :data-tooltip="t('editor_tooltips.conflict_apply')"
             @click="$emit('apply')"
           >
             {{ t('conflict.apply') }}

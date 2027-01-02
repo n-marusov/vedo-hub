@@ -54,6 +54,13 @@
         </button>
       </div>
 
+      <p
+        v-if="!isProjectContext && (scope === 'all' || scope === 'commands')"
+        class="command-palette__state"
+        data-testid="command-palette-project-context-hint"
+      >
+        {{ t('palette.project_commands_unavailable') }}
+      </p>
       <p v-if="loading" class="command-palette__state" role="status" data-testid="command-palette-loading">
         {{ t('palette.loading') }}
       </p>
@@ -128,6 +135,7 @@ import { ref } from 'vue'
 const { t } = useI18n()
 const {
   isOpen,
+  isProjectContext,
   query,
   scope,
   loading,
@@ -156,6 +164,10 @@ useModalFocus(() => isOpen.value, {
 
 function scopeLabel(itemScope: SearchScope): string {
   if (itemScope === 'entities') return t('palette.scope_entities')
+  if (itemScope === 'classes') return t('palette.scope_classes')
+  if (itemScope === 'properties') return t('palette.scope_properties')
+  if (itemScope === 'individuals') return t('palette.scope_individuals')
+  if (itemScope === 'comments') return t('palette.scope_comments')
   if (itemScope === 'merge_requests') return t('palette.scope_merge_requests')
   if (itemScope === 'commits') return t('palette.scope_commits')
   if (itemScope === 'projects') return t('palette.scope_projects')

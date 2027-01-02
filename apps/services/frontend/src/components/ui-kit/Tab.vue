@@ -13,6 +13,7 @@
       :aria-selected="modelValue === tab.value"
       :aria-controls="tab.ariaControls"
       :data-testid="tab.testid"
+      :data-tooltip="tab.tooltip"
       :disabled="tab.disabled"
       :tabindex="modelValue === tab.value ? 0 : -1"
       @click="select(tab)"
@@ -42,6 +43,7 @@ type TabItem = {
   ariaControls?: string
   class?: string
   activeClass?: string
+  tooltip?: string
 }
 
 const props = defineProps<{

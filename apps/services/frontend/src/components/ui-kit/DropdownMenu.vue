@@ -27,6 +27,7 @@
               type="button"
               role="menuitem"
               :data-testid="entry.testId"
+              :data-tooltip="entry.tooltip"
               :class="[
                 'dropdown-menu__item',
                 {
@@ -75,6 +76,7 @@ export interface DropdownMenuItem {
   selected?: boolean
   danger?: boolean
   testId?: string
+  tooltip?: string
 }
 
 export interface DropdownMenuDivider {

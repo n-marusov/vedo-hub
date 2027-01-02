@@ -171,7 +171,7 @@ describe('Search flow and command palette', () => {
     wrapper.unmount()
   })
 
-  it('should keep /search?q= in sync when palette closes and reopens', async () => {
+  it('should render /search?q= inline without opening the global palette', async () => {
     searchGlobalMock.mockResolvedValue(searchResults)
     routeState.query = { q: 'event' }
     const Host = defineComponent({
@@ -189,20 +189,17 @@ describe('Search flow and command palette', () => {
       }),
       { attachTo: document.body }
     )
-    await nextTick()
+    await flushPromises()
     await nextTick()
     const palette = useCommandPalette()
-    expect(palette.query.value).toBe('event')
-
-    palette.closePalette()
-    await nextTick()
     expect(palette.isOpen.value).toBe(false)
+    expect(wrapper.find('[data-testid="search-inline"]').exists()).toBe(true)
 
     routeState.query = { q: 'alpha' }
+    await flushPromises()
     await nextTick()
-    await nextTick()
-    expect(palette.isOpen.value).toBe(true)
-    expect(palette.query.value).toBe('alpha')
+    expect(palette.isOpen.value).toBe(false)
+    expect(wrapper.find('[data-testid="search-inline"]').exists()).toBe(true)
     wrapper.unmount()
   })
 })
