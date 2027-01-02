@@ -17,6 +17,11 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
+    // Page-mount specs (OntologyWorkspace*, SPARQLPage, VersioningPage,
+    // WorkspaceResponsive) exceed the 5s default when the whole suite runs in
+    // parallel; they pass in isolation in 2-5s, so keep headroom for load.
+    testTimeout: 15000,
+    hookTimeout: 15000,
     include: ['src/**/*.test.ts', 'src/**/*.spec.ts'],
     setupFiles: ['vitest.setup.ts']
   },
