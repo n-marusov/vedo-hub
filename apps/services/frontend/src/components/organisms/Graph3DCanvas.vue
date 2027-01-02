@@ -1,5 +1,5 @@
 <!-- @hlv:artifact code-frontend implements spec-gui-ow-001 -->
-<!-- @ctx: Organism Graph3DCanvas — lazy-loaded Three.js 3D graph with raycast clicks and token colors -->
+<!-- @ctx: Organism Graph3DCanvas — lazy-loaded Three.js 3D graph with raycast clicks, ribbon arrows, hover highlight and token colors -->
 <template>
   <div
     ref="rootRef"
@@ -17,6 +17,16 @@
 <script setup lang="ts">
 import { useI18n } from '@/composables/useI18n'
 import type { GraphEdge, GraphNode } from '@/types/graph'
+import { compute3DPositions } from '@/utils/graph3dLayout'
+import {
+  LABEL_WORLD_HEIGHT,
+  createEdgeGeometries,
+  createEdgeMaterial,
+  createLabelSprite,
+  disposeEdgeGeometries,
+  updateEdgeVisual
+} from '@/utils/graph3dPrimitives'
+import type { EdgeGeometries, EdgeVisual, Vec3 } from '@/utils/graph3dPrimitives'
 import {
   getGraphThemeTokens,
   onReducedMotionChange,
@@ -47,6 +57,30 @@ const { t } = useI18n()
 const rootRef = ref<HTMLElement | null>(null)
 const unavailable = ref(false)
 
+const NODE_RADIUS = 16
+const LAYER_SPACING = 170
+const LABEL_Y_OFFSET = NODE_RADIUS + LABEL_WORLD_HEIGHT / 2
+const TRANSITION_DURATION = 420
+const SCENE_SWITCH_DELAY = 180
+const SELECTED_NODE_SCALE = 1.6
+const SELECTED_HOVER_NODE_SCALE = SELECTED_NODE_SCALE * 1.1
+const SELECTED_EMISSIVE = 0.45
+const HOVER_NODE_SCALE = 1.25
+const HOVER_EMISSIVE = 0.8
+const FOG_NEAR_FACTOR = 0.45
+const FOG_FAR_FACTOR = 1.25
+const FOG_MIN_NEAR = 10
+const FOG_INITIAL_NEAR = 1
+const FOG_INITIAL_FAR = 1000
+const CAMERA_FIT_FACTOR = 2.4
+const MIN_CAMERA_DISTANCE = 380
+
+interface NodeVisual {
+  id: string
+  mesh: THREE.Mesh
+  material: THREE.MeshStandardMaterial
+}
+
 let renderer: THREE.WebGLRenderer | null = null
 let scene: THREE.Scene | null = null
 let camera: THREE.PerspectiveCamera | null = null
@@ -58,21 +92,29 @@ let stopThemeListener: (() => void) | null = null
 let stopReducedMotionListener: (() => void) | null = null
 let reducedMotion = false
 let staticDisposables: Array<{ dispose: () => void }> = []
-const nodeMeshes: THREE.Mesh[] = []
-const edgeLines: Array<{ line: THREE.Line; type: GraphEdge['type']; label: string }> = []
+let nodeVisuals: NodeVisual[] = []
+let nodePickables: THREE.Mesh[] = []
+let edgeVisuals: EdgeVisual[] = []
+let edgePickables: THREE.Mesh[] = []
+let edgeGeometries: EdgeGeometries | null = null
 let edgeHovered = false
+let hoveredNodeId: string | null = null
+let hoveredEdge: EdgeVisual | null = null
+let themeTokens: GraphThemeTokens = getGraphThemeTokens()
+const pointerVector = new THREE.Vector2()
+let hoverFrameId: number | null = null
+let pendingPointerX = 0
+let pendingPointerY = 0
+let hasPendingPointer = false
+let pointerInCanvas = false
+let lastPointerX = 0
+let lastPointerY = 0
 const dynamicObjects: THREE.Object3D[] = []
 const dynamicDisposables: Array<{ dispose: () => void }> = []
-const NODE_RADIUS = 16
-const LAYER_SPACING = 170
-const LABEL_WORLD_HEIGHT = 32
-const LABEL_Y_OFFSET = NODE_RADIUS + LABEL_WORLD_HEIGHT / 2
-const TRANSITION_DURATION = 420
 let sceneExtent = 100
 let transitionFrameId: number | null = null
+let sceneSwitchTimer: ReturnType<typeof setTimeout> | null = null
 let currentPositions = new Map<string, [number, number, number]>()
-
-type Vec3 = [number, number, number]
 
 function lerpVec3(start: Vec3, end: Vec3, t: number): Vec3 {
   return [
@@ -93,146 +135,117 @@ function stopTransition(): void {
   }
 }
 
+function cancelSceneSwitch(): void {
+  if (sceneSwitchTimer !== null) {
+    clearTimeout(sceneSwitchTimer)
+    sceneSwitchTimer = null
+  }
+}
+
+function scheduleSceneSwitch(): void {
+  cancelSceneSwitch()
+  sceneSwitchTimer = setTimeout(() => {
+    sceneSwitchTimer = null
+    buildScene(true)
+    renderFrame()
+  }, SCENE_SWITCH_DELAY)
+}
+
 function edgeColor(type: GraphEdge['type'], tokens: GraphThemeTokens): string {
   if (type === 'subclass_of') return tokens.primary
   if (type === 'object_property') return tokens.warning
   return tokens.muted
 }
 
-function compute3DPositions(): Map<string, [number, number, number]> {
-  const positions = new Map<string, [number, number, number]>()
-  const nodes = props.nodes
-  if (nodes.length === 0) return positions
-  const known = new Set(nodes.map((node) => node.id))
-  const rootId =
-    props.selectedNodeId && known.has(props.selectedNodeId) ? props.selectedNodeId : nodes[0].id
-  const adjacency = new Map<string, Set<string>>()
-  for (const node of nodes) adjacency.set(node.id, new Set())
-  for (const edge of props.edges) {
-    if (!known.has(edge.source) || !known.has(edge.target)) continue
-    adjacency.get(edge.source)?.add(edge.target)
-    adjacency.get(edge.target)?.add(edge.source)
-  }
-
-  const distance = new Map<string, number>([[rootId, 0]])
-  let frontier: string[] = [rootId]
-  for (let level = 0; frontier.length > 0; level += 1) {
-    const next: string[] = []
-    for (const current of frontier) {
-      for (const neighbor of [...(adjacency.get(current) ?? [])].sort()) {
-        if (distance.has(neighbor)) continue
-        distance.set(neighbor, level + 1)
-        next.push(neighbor)
-      }
-    }
-    frontier = next
-  }
-  const maxDistance = Math.max(0, ...distance.values())
-  for (const node of nodes) {
-    if (!distance.has(node.id)) distance.set(node.id, maxDistance + 1)
-  }
-
-  const levels = new Map<number, GraphNode[]>()
-  for (const node of nodes) {
-    const level = distance.get(node.id) ?? 0
-    const list = levels.get(level) ?? []
-    list.push(node)
-    levels.set(level, list)
-  }
-
-  const goldenAngle = Math.PI * (3 - Math.sqrt(5))
-  const sortedLevels = [...levels.entries()].sort(([left], [right]) => left - right)
-  for (const [level, levelNodes] of sortedLevels) {
-    const ordered = [...levelNodes].sort((left, right) => left.id.localeCompare(right.id))
-    if (level === 0) {
-      positions.set(ordered[0].id, [0, 0, 0])
-      continue
-    }
-    const count = ordered.length
-    const minRadius = Math.max(NODE_RADIUS * 2.5, (level - 0.35) * LAYER_SPACING)
-    const maxRadius = (level + 0.35) * LAYER_SPACING
-    const minCube = minRadius ** 3
-    const maxCube = maxRadius ** 3
-    const twist = level * 0.65
-    ordered.forEach((node, index) => {
-      const levelFraction = (level * 0.61803398875) % 1
-      const radialFraction = ((index + 0.5) * 0.7548776662 + level * 0.37) % 1
-      const radius = Math.cbrt(minCube + radialFraction * (maxCube - minCube))
-      const yUnit = count === 1 ? 1 - 2 * levelFraction : 1 - (2 * index + 1) / count
-      const ringRadius = Math.sqrt(Math.max(0, 1 - yUnit * yUnit))
-      const angle =
-        count === 1 ? level * goldenAngle + 0.65 : goldenAngle * index + twist + level * 0.9
-      positions.set(node.id, [
-        Math.cos(angle) * ringRadius * radius,
-        yUnit * radius,
-        Math.sin(angle) * ringRadius * radius
-      ])
-    })
-  }
-  return positions
+function ensureEdgeGeometries(): EdgeGeometries {
+  if (!edgeGeometries) edgeGeometries = createEdgeGeometries()
+  return edgeGeometries
 }
 
-function createLabelSprite(
-  label: string,
-  tokens: GraphThemeTokens
-): { sprite: THREE.Sprite; disposables: Array<{ dispose: () => void }> } | null {
-  try {
-    const canvas = document.createElement('canvas')
-    if (typeof canvas.getContext !== 'function') return null
-    const context = canvas.getContext('2d')
-    if (!context) return null
-    const fontSize = 28
-    const padding = 10
-    context.font = `600 ${fontSize}px Inter, sans-serif`
-    const textWidth = Math.max(48, Math.ceil(context.measureText(label).width) + padding * 2)
-    canvas.width = textWidth
-    canvas.height = fontSize + padding * 2
-    context.font = `600 ${fontSize}px Inter, sans-serif`
-    context.fillStyle = tokens.text
-    context.textBaseline = 'middle'
-    context.fillText(label, padding, canvas.height / 2)
-    const texture = new THREE.CanvasTexture(canvas)
-    const material = new THREE.SpriteMaterial({
-      map: texture,
-      transparent: true,
-      depthTest: false,
-      depthWrite: false,
-      fog: true
-    })
-    const sprite = new THREE.Sprite(material)
-    sprite.scale.set((textWidth / canvas.height) * LABEL_WORLD_HEIGHT, LABEL_WORLD_HEIGHT, 1)
-    sprite.renderOrder = 10
-    return { sprite, disposables: [texture, material] }
-  } catch {
-    return null
+function nodeHighlightScale(isSelected: boolean, isHovered: boolean): number {
+  if (isSelected) return isHovered ? SELECTED_HOVER_NODE_SCALE : SELECTED_NODE_SCALE
+  return isHovered ? HOVER_NODE_SCALE : 1
+}
+
+function nodeEmissiveIntensity(isSelected: boolean, isHovered: boolean): number {
+  if (isHovered) return HOVER_EMISSIVE
+  return isSelected ? SELECTED_EMISSIVE : 0
+}
+
+function refreshNodeVisuals(tokens: GraphThemeTokens = themeTokens): void {
+  const selectedId = props.selectedNodeId
+  for (const visual of nodeVisuals) {
+    const isSelected = Boolean(selectedId) && visual.id === selectedId
+    const isHovered = hoveredNodeId === visual.id
+    const color = isSelected ? tokens.error : isHovered ? tokens.warning : tokens.primary
+    visual.material.color.set(color)
+    if (isSelected || isHovered) visual.material.emissive.set(color)
+    visual.material.emissiveIntensity = nodeEmissiveIntensity(isSelected, isHovered)
+    visual.mesh.scale.setScalar(nodeHighlightScale(isSelected, isHovered))
   }
+}
+
+function refreshEdgeVisuals(tokens: GraphThemeTokens = themeTokens): void {
+  for (const visual of edgeVisuals) {
+    const isHovered = hoveredEdge === visual
+    visual.material.color.set(isHovered ? tokens.text : visual.baseColor)
+    if (isHovered) visual.material.emissive.set(tokens.text)
+    visual.material.emissiveIntensity = isHovered ? HOVER_EMISSIVE : 0
+  }
+}
+
+function setHoveredNode(nextId: string | null): boolean {
+  if (hoveredNodeId === nextId) return false
+  hoveredNodeId = nextId
+  refreshNodeVisuals()
+  return true
+}
+
+function setHoveredEdge(next: EdgeVisual | null): boolean {
+  if (hoveredEdge === next) return false
+  hoveredEdge = next
+  refreshEdgeVisuals()
+  return true
 }
 
 function clearSceneGraph(): void {
+  cancelSceneSwitch()
   stopTransition()
   if (edgeHovered) {
     edgeHovered = false
     emit('edge-leave')
   }
+  hoveredNodeId = null
+  hoveredEdge = null
   for (const object of dynamicObjects) scene?.remove(object)
   for (const disposable of dynamicDisposables) disposable.dispose()
   dynamicObjects.length = 0
   dynamicDisposables.length = 0
-  nodeMeshes.length = 0
-  edgeLines.length = 0
+  nodeVisuals = []
+  nodePickables = []
+  edgeVisuals = []
+  edgePickables = []
 }
 
 function buildScene(animate = false): void {
   if (!scene) return
+  cancelSceneSwitch()
   const tokens = getGraphThemeTokens()
-  const targetPositions = compute3DPositions()
+  themeTokens = tokens
+  const targetPositions = compute3DPositions(
+    props.nodes,
+    props.edges,
+    props.selectedNodeId,
+    NODE_RADIUS,
+    LAYER_SPACING
+  )
   const previousPositions = animate ? new Map(currentPositions) : new Map<string, Vec3>()
   sceneExtent = [...targetPositions.values()].reduce(
     (max, [x, y, z]) => Math.max(max, Math.hypot(x, y, z)),
     100
   )
   scene.background = new THREE.Color(tokens.surface)
-  scene.fog = new THREE.Fog(tokens.surface, 1, 1000)
+  scene.fog = new THREE.Fog(tokens.surface, FOG_INITIAL_NEAR, FOG_INITIAL_FAR)
   clearSceneGraph()
 
   type NodeTrack = {
@@ -243,12 +256,11 @@ function buildScene(animate = false): void {
     target: Vec3
   }
   type EdgeTrack = {
-    line: THREE.Line
+    visual: EdgeVisual
     startSource: Vec3
     startTarget: Vec3
     targetSource: Vec3
     targetTarget: Vec3
-    dashed: boolean
   }
   const nodeTracks: NodeTrack[] = []
   const edgeTracks: EdgeTrack[] = []
@@ -269,9 +281,8 @@ function buildScene(animate = false): void {
       fog: true
     })
     const mesh = new THREE.Mesh(geometry, material)
-    mesh.position.set(...start)
     mesh.userData.nodeId = node.id
-    nodeMeshes.push(mesh)
+    mesh.position.set(...start)
     dynamicObjects.push(mesh)
     dynamicDisposables.push(geometry, material)
     scene?.add(mesh)
@@ -286,9 +297,12 @@ function buildScene(animate = false): void {
       dynamicDisposables.push(...label.disposables)
       scene?.add(label.sprite)
     }
+    nodeVisuals.push({ id: node.id, mesh, material })
+    nodePickables.push(mesh)
     nodeTracks.push({ id: node.id, mesh, sprite, start, target })
   }
 
+  const geometries = ensureEdgeGeometries()
   const nodeLabels = new Map(props.nodes.map((node) => [node.id, node.label]))
   for (const edge of props.edges) {
     const targetSource = targetPositions.get(edge.source)
@@ -296,18 +310,10 @@ function buildScene(animate = false): void {
     if (!targetSource || !targetTarget) continue
     const startSource = startPositionFor(edge.source)
     const startTarget = startPositionFor(edge.target)
-    const geometry = new THREE.BufferGeometry().setFromPoints([
-      new THREE.Vector3(...startSource),
-      new THREE.Vector3(...startTarget)
-    ])
-    const color = new THREE.Color(edgeColor(edge.type, tokens))
-    const material =
-      edge.type === 'object_property'
-        ? new THREE.LineDashedMaterial({ color, dashSize: 12, gapSize: 8, fog: true })
-        : new THREE.LineBasicMaterial({ color, fog: true })
-    const line = new THREE.Line(geometry, material)
-    const dashed = edge.type === 'object_property'
-    if (dashed) line.computeLineDistances()
+    const baseColor = edgeColor(edge.type, tokens)
+    const material = createEdgeMaterial(baseColor)
+    const ribbon = new THREE.Mesh(geometries.ribbon, material)
+    const arrow = new THREE.Mesh(geometries.arrow, material)
     const predicate =
       edge.type === 'subclass_of'
         ? 'subClassOf'
@@ -317,22 +323,22 @@ function buildScene(animate = false): void {
     const label =
       edge.label ??
       `${nodeLabels.get(edge.source) ?? edge.source} — ${predicate} — ${nodeLabels.get(edge.target) ?? edge.target}`
-    line.userData = { edgeLabel: label }
-    edgeLines.push({ line, type: edge.type, label })
-    dynamicObjects.push(line)
-    dynamicDisposables.push(geometry, material)
-    scene?.add(line)
-    edgeTracks.push({
-      line,
-      startSource,
-      startTarget,
-      targetSource,
-      targetTarget,
-      dashed
-    })
+    const edgeIndex = edgeVisuals.length
+    ribbon.userData = { edgeLabel: label, edgeIndex }
+    arrow.userData = { edgeLabel: label, edgeIndex }
+    const visual: EdgeVisual = { material, ribbon, arrow, label, baseColor }
+    edgeVisuals.push(visual)
+    edgePickables.push(ribbon, arrow)
+    dynamicObjects.push(ribbon, arrow)
+    dynamicDisposables.push(material)
+    scene?.add(ribbon)
+    scene?.add(arrow)
+    edgeTracks.push({ visual, startSource, startTarget, targetSource, targetTarget })
+    updateEdgeVisual(visual, startSource, startTarget, NODE_RADIUS)
   }
 
-  applySelection(tokens)
+  refreshNodeVisuals(tokens)
+  refreshEdgeVisuals(tokens)
   currentPositions = renderedPositions
 
   const applyFrame = (eased: number): void => {
@@ -345,11 +351,7 @@ function buildScene(animate = false): void {
     for (const track of edgeTracks) {
       const source = lerpVec3(track.startSource, track.targetSource, eased)
       const target = lerpVec3(track.startTarget, track.targetTarget, eased)
-      track.line.geometry.setFromPoints([
-        new THREE.Vector3(...source),
-        new THREE.Vector3(...target)
-      ])
-      if (track.dashed) track.line.computeLineDistances()
+      updateEdgeVisual(track.visual, source, target, NODE_RADIUS)
     }
   }
 
@@ -359,6 +361,7 @@ function buildScene(animate = false): void {
     applyFrame(1)
     for (const [id, position] of targetPositions) currentPositions.set(id, position)
     renderFrame()
+    refreshHoverAfterRebuild()
     return
   }
 
@@ -383,18 +386,7 @@ function buildScene(animate = false): void {
     currentPositions = new Map(targetPositions)
     renderFrame()
   }
-}
-
-function applySelection(tokens: GraphThemeTokens = getGraphThemeTokens()): void {
-  const selectedId = props.selectedNodeId
-  for (const mesh of nodeMeshes) {
-    const material = mesh.material as THREE.MeshStandardMaterial
-    const isSelected = Boolean(selectedId) && mesh.userData.nodeId === selectedId
-    material.color.set(isSelected ? tokens.text : tokens.primary)
-    if (mesh.scale && typeof mesh.scale.setScalar === 'function') {
-      mesh.scale.setScalar(isSelected ? 1.6 : 1)
-    }
-  }
+  refreshHoverAfterRebuild()
 }
 
 function zoom3D(factor: number): void {
@@ -421,7 +413,7 @@ function zoomOut(): void {
 
 function fitView(): void {
   if (!camera || !controls) return
-  const distance = Math.max(380, sceneExtent * 1.9)
+  const distance = Math.max(MIN_CAMERA_DISTANCE, sceneExtent * CAMERA_FIT_FACTOR)
   camera.position.set(0, 0, distance)
   controls.target.set(0, 0, 0)
   controls.update()
@@ -443,8 +435,8 @@ function renderFrame(): void {
   if (!renderer || !scene || !camera) return
   if (scene.fog instanceof THREE.Fog) {
     const distance = Math.hypot(camera.position.x, camera.position.y, camera.position.z)
-    scene.fog.near = Math.max(10, distance - sceneExtent * 0.2)
-    scene.fog.far = distance + sceneExtent * 2
+    scene.fog.near = Math.max(FOG_MIN_NEAR, distance - sceneExtent * FOG_NEAR_FACTOR)
+    scene.fog.far = distance + sceneExtent * FOG_FAR_FACTOR
   }
   renderer.render(scene, camera)
 }
@@ -477,17 +469,19 @@ function onResize(): void {
   renderFrame()
 }
 
+function pointerToNdc(clientX: number, clientY: number): THREE.Vector2 {
+  const rect = renderer?.domElement.getBoundingClientRect()
+  const width = rect?.width || 1
+  const height = rect?.height || 1
+  pointerVector.x = ((clientX - (rect?.left ?? 0)) / width) * 2 - 1
+  pointerVector.y = -((clientY - (rect?.top ?? 0)) / height) * 2 + 1
+  return pointerVector
+}
+
 function onCanvasClick(event: MouseEvent): void {
   if (!renderer || !camera || !raycaster) return
-  const rect = renderer.domElement.getBoundingClientRect()
-  const width = rect.width || 1
-  const height = rect.height || 1
-  const pointer = new THREE.Vector2(
-    ((event.clientX - rect.left) / width) * 2 - 1,
-    -((event.clientY - rect.top) / height) * 2 + 1
-  )
-  raycaster.setFromCamera(pointer, camera)
-  const hits = raycaster.intersectObjects(nodeMeshes, false)
+  raycaster.setFromCamera(pointerToNdc(event.clientX, event.clientY), camera)
+  const hits = raycaster.intersectObjects(nodePickables, false)
   const first = hits[0] as { object?: { userData?: { nodeId?: string } } } | undefined
   const nodeId = first?.object?.userData?.nodeId
   if (!nodeId) return
@@ -497,37 +491,94 @@ function onCanvasClick(event: MouseEvent): void {
   emit('node-click', node)
 }
 
-function onCanvasPointerMove(event: PointerEvent): void {
+function updateHoverAt(clientX: number, clientY: number): void {
   if (!renderer || !camera || !raycaster) return
-  const rect = renderer.domElement.getBoundingClientRect()
-  const width = rect.width || 1
-  const height = rect.height || 1
-  const pointer = new THREE.Vector2(
-    ((event.clientX - rect.left) / width) * 2 - 1,
-    -((event.clientY - rect.top) / height) * 2 + 1
-  )
-  raycaster.setFromCamera(pointer, camera)
-  const hits = raycaster.intersectObjects(
-    edgeLines.map((entry) => entry.line),
-    false
-  )
-  const first = hits[0] as { object?: { userData?: { edgeLabel?: string } } } | undefined
-  const label = first?.object?.userData?.edgeLabel
-  if (!label) {
+  raycaster.setFromCamera(pointerToNdc(clientX, clientY), camera)
+  const nodeHits = raycaster.intersectObjects(nodePickables, false)
+  const firstNode = nodeHits[0] as { object?: { userData?: { nodeId?: string } } } | undefined
+  const nodeId = firstNode?.object?.userData?.nodeId
+  if (nodeId) {
+    let changed = setHoveredNode(nodeId)
+    changed = setHoveredEdge(null) || changed
     if (edgeHovered) {
       edgeHovered = false
       emit('edge-leave')
     }
+    if (changed) renderFrame()
     return
   }
+  if (setHoveredNode(null)) renderFrame()
+
+  const edgeHits = raycaster.intersectObjects(edgePickables, false)
+  const firstEdge = edgeHits[0] as
+    | { object?: { userData?: { edgeLabel?: string; edgeIndex?: number } } }
+    | undefined
+  const hitObject = firstEdge?.object
+  const label = hitObject?.userData?.edgeLabel
+  if (!label) {
+    const changed = setHoveredEdge(null)
+    if (edgeHovered) {
+      edgeHovered = false
+      emit('edge-leave')
+    }
+    if (changed) renderFrame()
+    return
+  }
+  const edgeIndex = hitObject?.userData?.edgeIndex
+  const visual =
+    typeof edgeIndex === 'number'
+      ? (edgeVisuals[edgeIndex] ?? null)
+      : (edgeVisuals.find((candidate) => candidate.label === label) ?? null)
+  const changed = setHoveredEdge(visual)
+  if (changed) renderFrame()
   edgeHovered = true
-  emit('edge-hover', { clientX: event.clientX, clientY: event.clientY, label })
+  emit('edge-hover', { clientX, clientY, label })
+}
+
+function flushHoverPointer(): void {
+  hoverFrameId = null
+  if (!hasPendingPointer) return
+  hasPendingPointer = false
+  updateHoverAt(pendingPointerX, pendingPointerY)
+}
+
+function onCanvasPointerMove(event: PointerEvent): void {
+  pointerInCanvas = true
+  lastPointerX = event.clientX
+  lastPointerY = event.clientY
+  pendingPointerX = event.clientX
+  pendingPointerY = event.clientY
+  hasPendingPointer = true
+  if (hoverFrameId !== null) return
+  // Leading edge keeps hover instant; moves inside the same frame coalesce
+  // into one trailing raycast on the next animation frame.
+  flushHoverPointer()
+  const frameId = requestAnimationFrame(flushHoverPointer)
+  hoverFrameId = typeof frameId === 'number' ? frameId : null
+}
+
+function refreshHoverAfterRebuild(): void {
+  if (!pointerInCanvas || !scene) return
+  if (typeof scene.updateMatrixWorld === 'function') {
+    scene.updateMatrixWorld()
+    updateHoverAt(lastPointerX, lastPointerY)
+  }
 }
 
 function onCanvasPointerLeave(): void {
-  if (!edgeHovered) return
-  edgeHovered = false
-  emit('edge-leave')
+  pointerInCanvas = false
+  hasPendingPointer = false
+  if (hoverFrameId !== null) {
+    cancelAnimationFrame(hoverFrameId)
+    hoverFrameId = null
+  }
+  let changed = setHoveredNode(null)
+  changed = setHoveredEdge(null) || changed
+  if (edgeHovered) {
+    edgeHovered = false
+    emit('edge-leave')
+  }
+  if (changed) renderFrame()
 }
 
 function onContextLost(event: Event): void {
@@ -540,6 +591,13 @@ function onContextLost(event: Event): void {
 function dispose(): void {
   stopAnimationLoop()
   stopTransition()
+  cancelSceneSwitch()
+  if (hoverFrameId !== null) {
+    cancelAnimationFrame(hoverFrameId)
+    hoverFrameId = null
+  }
+  hasPendingPointer = false
+  pointerInCanvas = false
   resizeObserver?.disconnect()
   resizeObserver = null
   stopThemeListener?.()
@@ -558,6 +616,8 @@ function dispose(): void {
     renderer = null
   }
   clearSceneGraph()
+  if (edgeGeometries) disposeEdgeGeometries(edgeGeometries)
+  edgeGeometries = null
   for (const disposable of staticDisposables) disposable.dispose()
   staticDisposables = []
   scene = null
@@ -593,12 +653,18 @@ function init(): void {
 
   scene = new THREE.Scene()
   camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 5000)
-  const positions = compute3DPositions()
+  const positions = compute3DPositions(
+    props.nodes,
+    props.edges,
+    props.selectedNodeId,
+    NODE_RADIUS,
+    LAYER_SPACING
+  )
   const maxExtent = [...positions.values()].reduce(
     (max, [x, y, z]) => Math.max(max, Math.hypot(x, y, z)),
     100
   )
-  camera.position.set(0, 0, Math.max(380, maxExtent * 1.9))
+  camera.position.set(0, 0, Math.max(MIN_CAMERA_DISTANCE, maxExtent * CAMERA_FIT_FACTOR))
   camera.lookAt(0, 0, 0)
 
   controls = new OrbitControls(camera, renderer.domElement)
@@ -616,7 +682,6 @@ function init(): void {
   fillLight.position.set(-200, -60, 140)
   scene.add(fillLight)
   raycaster = new THREE.Raycaster()
-  raycaster.params.Line.threshold = 12
   buildScene()
 
   if (typeof ResizeObserver !== 'undefined') {
@@ -639,10 +704,33 @@ function init(): void {
   startAnimationLoop()
 }
 
-watch([() => props.nodes, () => props.edges, () => props.selectedNodeId], () => {
-  buildScene(true)
-  renderFrame()
-})
+watch(
+  [() => props.nodes, () => props.edges, () => props.selectedNodeId],
+  ([nextNodes, nextEdges, nextSelected], [prevNodes, prevEdges, prevSelected]) => {
+    if (!scene) return
+    const graphChanged = nextNodes !== prevNodes || nextEdges !== prevEdges
+    const selectionChanged = nextSelected !== prevSelected
+    if (!graphChanged && !selectionChanged) return
+    const selectionInScene =
+      Boolean(nextSelected) && nodeVisuals.some((visual) => visual.id === nextSelected)
+    if (selectionChanged && selectionInScene) {
+      // 1) recolor the new node red in the current scene without relayout
+      refreshNodeVisuals()
+      renderFrame()
+      // 2) after the highlight is visible, animate to the new centered layout
+      scheduleSceneSwitch()
+      return
+    }
+    if (selectionChanged) {
+      refreshNodeVisuals()
+      renderFrame()
+    }
+    if (graphChanged) {
+      buildScene(true)
+      renderFrame()
+    }
+  }
+)
 
 onMounted(init)
 onBeforeUnmount(dispose)

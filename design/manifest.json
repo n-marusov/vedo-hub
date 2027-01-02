@@ -35,7 +35,7 @@
     "OnboardingChecklist",
     "ReleaseList"
   ],
-  "componentCount": 181,
+  "componentCount": 182,
   "components": [
     {
       "name": "App",
@@ -2546,6 +2546,7 @@
         "sparql-builder-domain-hint",
         "sparql-builder-filter-property",
         "sparql-builder-filter-value",
+        "sparql-builder-no-properties",
         "sparql-builder-object-class",
         "sparql-builder-property-drop",
         "sparql-builder-reset",
@@ -3301,7 +3302,8 @@
         "disabled",
         "id",
         "testid",
-        "inputClass"
+        "inputClass",
+        "tooltip"
       ],
       "slots": [],
       "events": [],
@@ -3513,7 +3515,8 @@
       "props": [
         "title",
         "open",
-        "badge"
+        "badge",
+        "tooltip"
       ],
       "slots": [
         "default"
@@ -3753,6 +3756,8 @@
         "loading",
         "clearable",
         "clearLabel",
+        "clearTooltip",
+        "tooltip",
         "id",
         "testid"
       ],
@@ -3943,6 +3948,17 @@
         "error",
         "dismissed"
       ],
+      "testids": []
+    },
+    {
+      "name": "TooltipLayer",
+      "layer": "ui-kit",
+      "source": "apps/services/frontend/src/components/ui-kit/TooltipLayer.vue",
+      "core": false,
+      "props": [],
+      "slots": [],
+      "events": [],
+      "states": [],
       "testids": []
     }
   ]
